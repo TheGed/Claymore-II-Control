@@ -1508,14 +1508,13 @@ static class ClaymoreBridge
         cr = (byte)(r1 * 255); cg = (byte)(g1 * 255); cb = (byte)(b1 * 255);
     }
 
-    static bool Render(out byte[] keyRgb)
+    static bool Render(DateTime now, out byte[] keyRgb)
     {
         var s = cfg;
         int[] pos = Positions();                         // keys + indicator bars
         int n = pos.Length / 2;
         keyRgb = new byte[n * 3];
         if (blackout) return false;
-        DateTime now = DateTime.UtcNow;
         List<Ripple> live;
         lock (rippleLock)
         {
@@ -1815,7 +1814,7 @@ static class ClaymoreBridge
             if (onboardShow || onboardMode) continue;        // the keyboard shows its onboard effect
             if (!dirty && !animating && (now - lastSend).TotalSeconds < 1) continue;
             byte[] rgb;
-            animating = Render(out rgb);
+            animating = Render(DateTime.UtcNow, out rgb);
             lastFrame = rgb;
             try
             {
@@ -2046,6 +2045,86 @@ static class ClaymoreBridge
         }
     }
 
+    // ---- self-check: renders every effect without a keyboard -------------------------------------
+    // "ClaymoreBridge.exe --selfcheck [file]": no device, no settings file, nothing is sent. Writes one line per case
+    // (name, "animates" flag, checksum of the frame) and returns the number of failed checks. build.ps1 runs it.
+    static string CheckFrame(System.Text.StringBuilder sb, string name, double t, out byte[] rgb)
+    {
+        bool anim = Render(startTime.AddSeconds(t), out rgb);
+        uint h = 2166136261;
+        foreach (byte x in rgb) h = (h ^ x) * 16777619;
+        string line = name + " t=" + t.ToString("0.00", CultureInfo.InvariantCulture) + " anim=" + (anim ? 1 : 0) + " " + h.ToString("X8");
+        sb.AppendLine(line);
+        return line.Substring(line.IndexOf(" anim="));
+    }
+
+    static int SelfCheck(string outPath)
+    {
+        var sb = new System.Text.StringBuilder();
+        int fails = 0;
+        Action<bool, string> check = (ok, what) => { if (!ok) { fails++; sb.AppendLine("FAIL " + what); } };
+        string[] effects = { "static", "breathing", "cycle", "rainbow", "wave", "visor", "gradient", "aurora", "fire", "heatmap" };
+        double[] times = { 0, 0.37, 1.9, 12.5 };
+        byte[] rgb;
+        battery = -1;
+        foreach (string sd in new[] { "right", "left" })
+        {
+            side = sd;
+            foreach (string fx in effects)
+            {
+                var s = new Settings { Effect = fx, RippleMode = "off", Gauge = "off" };
+                s.BuildSpecial(); cfg = s;
+                lock (heatLock) { Array.Clear(heatVal, 0, heatVal.Length); heatVal[40] = 0.8; heatTime[40] = startTime; }
+                string first = null; bool moved = false, anim = false;
+                foreach (double t in times)
+                {
+                    string r = CheckFrame(sb, sd + " effect " + fx, t, out rgb);
+                    anim |= r.StartsWith(" anim=1");
+                    if (first == null) first = r.Substring(8); else if (r.Substring(8) != first) moved = true;
+                }
+                bool still = fx == "static" || fx == "gradient";
+                check(moved != still, fx + (still ? " must not move" : " must move"));
+                check(anim != still, fx + " animates flag");
+            }
+            // ripples over a static colour, both colour modes; a fixed key and the battery gauge on top
+            foreach (string mode in new[] { "auto", "color" })
+            {
+                var s = new Settings { Base = "static", RippleMode = mode, Gauge = "always" };
+                s.Fixed[5] = new byte[] { 1, 2, 3 };
+                s.BuildSpecial(); cfg = s;
+                battery = 73;
+                foreach (double t in times)
+                {
+                    lock (rippleLock) { ripples.Clear(); ripples.Add(new Ripple { X = 8, Y = 3, T = startTime.AddSeconds(t - 0.2) }); ripples.Add(new Ripple { X = 15, Y = 5, T = startTime.AddSeconds(t - 0.5) }); }
+                    string r = CheckFrame(sb, sd + " ripple " + mode, t, out rgb);
+                    check(r.StartsWith(" anim=1"), "a live ripple animates");
+                    check(rgb[15] == 1 && rgb[16] == 2 && rgb[17] == 3, "fixed key keeps its colour");
+                    check(rgb[9] == 0 && rgb[10] == 255 && rgb[11] == 40, "battery gauge on F1");
+                }
+                lock (rippleLock) ripples.Clear();
+                battery = -1;
+            }
+            // OpenRGB mode: a test grid, then the idle fallback to the built-in effect
+            {
+                var g = new byte[GRID_LEDS * 3];
+                for (int i = 0; i < g.Length; i++) g[i] = (byte)(i * 7 + 3);
+                lastGrid = g; lastGridTime = startTime.AddSeconds(1.9);
+                var s = new Settings { Base = "follow", RippleMode = "off", Gauge = "off", FollowIdle = "effect" };
+                s.BuildSpecial(); cfg = s;
+                check(CheckFrame(sb, sd + " follow", 1.9, out rgb).StartsWith(" anim=0"), "OpenRGB frame is still");
+                check(CheckFrame(sb, sd + " follow idle", 12.5, out rgb).StartsWith(" anim=1"), "idle fallback animates");
+                lastGrid = null; lastGridTime = DateTime.MinValue;
+            }
+        }
+        blackout = true;
+        CheckFrame(sb, "blackout", 1, out rgb);
+        check(Array.TrueForAll(rgb, x => x == 0), "blackout is black");
+        blackout = false;
+        sb.AppendLine(fails == 0 ? "OK" : "FAILED " + fails);
+        if (outPath != null) File.WriteAllText(outPath, sb.ToString()); else Console.Write(sb.ToString());
+        return fails;
+    }
+
     static int Test()
     {
         if (!OpenKeyboard()) { Log("TEST: Claymore II not found"); return 1; }
@@ -2071,6 +2150,7 @@ static class ClaymoreBridge
         for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "--test") test = true;
+            else if (args[i] == "--selfcheck") return SelfCheck(i + 1 < args.Length ? args[i + 1] : null);
             else if (args[i] == "--numpad" && i + 1 < args.Length) { forcedSide = args[++i]; side = forcedSide; cmdLineSide = true; }
             else if (args[i] == "--universe" && i + 1 < args.Length) universe = int.Parse(args[++i]);
         }

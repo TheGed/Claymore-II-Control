@@ -11,6 +11,9 @@ Write-Host 'Bridge...'
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize /platform:x64 /target:winexe `
     /r:System.Windows.Forms.dll /out:"$root\build\ClaymoreBridge.exe" "$root\bridge\ClaymoreBridge.cs"
 if ($LASTEXITCODE) { throw 'bridge build failed' }
+# renders every effect without a keyboard and compares basic expectations (no device, nothing is sent)
+$check = Start-Process "$root\build\ClaymoreBridge.exe" -ArgumentList '--selfcheck', "`"$root\build\selfcheck.txt`"" -Wait -PassThru
+if ($check.ExitCode) { throw "bridge self-check failed, see $root\build\selfcheck.txt" }
 
 $proj = "$root\app\ClaymoreControl\ClaymoreControl.csproj"
 Write-Host "App$(if ($Release) { ' (self-contained)' })..."
