@@ -21,6 +21,7 @@
                 <ListBoxItem Tag="Ripple">💧  Ripples</ListBoxItem>
                 <ListBoxItem Tag="Battery">🔋  Battery</ListBoxItem>
                 <ListBoxItem Tag="Power">⏻  Power</ListBoxItem>
+                <ListBoxItem Tag="Onboard">💾  Onboard memory</ListBoxItem>
                 <ListBoxItem Tag="Macros">⌨  Macros &amp; remap</ListBoxItem>
                 <ListBoxItem Tag="Settings">⚙  Settings</ListBoxItem>
             </ListBox>
@@ -165,6 +166,20 @@
                                 <Slider x:Name="GaugeLowLevel" Minimum="5" Maximum="50" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="battery:low:F0" AutoToolTipPlacement="TopLeft"/>
                             </StackPanel>
                         </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard's battery indicator"/>
+                                <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="The keyboard's own setting (the same one Armoury Crate has): show the battery level, or follow the lighting instead."/>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <ComboBox x:Name="IndicatorBox" Width="220" SelectionChanged="Combo_Changed" Tag="battery:indicator">
+                                        <ComboBoxItem Tag="default">Leave as it is</ComboBoxItem>
+                                        <ComboBoxItem Tag="battery">Shows the battery level</ComboBoxItem>
+                                        <ComboBoxItem Tag="lighting">Follows the lighting</ComboBoxItem>
+                                    </ComboBox>
+                                    <TextBlock x:Name="IndicatorNow" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
 
                     <!-- POWER -->
@@ -178,7 +193,7 @@
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard power (wireless)"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Sent to the keyboard itself. These commands are from the keyboard's protocol but not fully verified — if something looks wrong, set them back to Default."/>
+                                <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Stored in the keyboard itself. Default leaves the keyboard's own setting alone."/>
                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                     <TextBlock Text="Sleep after" Width="120" VerticalAlignment="Center"/>
                                     <ComboBox x:Name="KbSleep" Width="160" SelectionChanged="Combo_Changed" Tag="power:keyboard_sleep">
@@ -200,6 +215,79 @@
                                         <ComboBoxItem Tag="leds_off">Lights off</ComboBoxItem>
                                     </ComboBox>
                                 </StackPanel>
+                                <TextBlock x:Name="KbPowerNow" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- ONBOARD MEMORY -->
+                    <StackPanel x:Name="OnboardPage" Visibility="Collapsed">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="On the keyboard"/>
+                                <TextBlock x:Name="OnbInfo" Text="—"/>
+                                <TextBlock Text="Active profile" Margin="0,10,0,4"/>
+                                <WrapPanel x:Name="OnbSwitchPanel"/>
+                                <CheckBox x:Name="OnbShow" Content="Show the onboard lighting on the keyboard while this page is open" Margin="0,10,0,0" Click="OnbShow_Click"/>
+                                <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="Claymore Control's lighting normally covers the onboard lighting. The keyboard shows its onboard profile when Claymore Control isn't running — before you sign in, in the BIOS, or on another PC."/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Edit the profiles"/>
+                                <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Changes are saved in the app only. Press Sync to keyboard to write them to the keyboard's memory."/>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <TextBlock Text="Profile" Width="110" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="OnbSlot" Width="160" SelectionChanged="OnbSlot_Changed"/>
+                                    <Button Content="Copy my current look" Click="OnbCopyLook_Click" Margin="12,0,0,0"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBlock Text="Effect" Width="110" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="OnbEffect" Width="260" SelectionChanged="OnbEdit_Changed"/>
+                                </StackPanel>
+                                <StackPanel x:Name="OnbOptions">
+                                    <CheckBox x:Name="OnbRandom" Content="Random / rainbow colours" Margin="110,8,0,0" Click="OnbEdit_Click"/>
+                                    <StackPanel x:Name="OnbColours" Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock Text="Colour" Width="110" VerticalAlignment="Center"/>
+                                        <Button x:Name="OnbC1Btn" Width="64" Height="28" Click="OnbPickColor_Click" Tag="c1"/>
+                                        <CheckBox x:Name="OnbUseC2" Content="Second colour" Margin="16,0,6,0" VerticalAlignment="Center" Click="OnbEdit_Click"/>
+                                        <Button x:Name="OnbC2Btn" Width="64" Height="28" Click="OnbPickColor_Click" Tag="c2"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="OnbBgRow" Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock Text="Background" Width="110" VerticalAlignment="Center"/>
+                                        <CheckBox x:Name="OnbUseBg" Content="On" Margin="0,0,6,0" VerticalAlignment="Center" Click="OnbEdit_Click"/>
+                                        <Button x:Name="OnbBgBtn" Width="64" Height="28" Click="OnbPickColor_Click" Tag="bg"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="OnbDirRow" Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock Text="Direction" Width="110" VerticalAlignment="Center"/>
+                                        <ComboBox x:Name="OnbDir" Width="160" SelectionChanged="OnbEdit_Changed">
+                                            <ComboBoxItem Tag="right">Left → right</ComboBoxItem>
+                                            <ComboBoxItem Tag="left">Right → left</ComboBoxItem>
+                                            <ComboBoxItem Tag="down">Top → bottom</ComboBoxItem>
+                                            <ComboBoxItem Tag="up">Bottom → top</ComboBoxItem>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel x:Name="OnbSpeedRow" Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock Text="Speed" Width="110" VerticalAlignment="Center"/>
+                                        <Slider x:Name="OnbSpeed" Width="260" Minimum="1" Maximum="5" TickFrequency="1" IsSnapToTickEnabled="True" TickPlacement="BottomRight" ValueChanged="OnbSlider_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock Text="Brightness" Width="110" VerticalAlignment="Center"/>
+                                        <Slider x:Name="OnbBright" Width="260" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="OnbSlider_Changed" AutoToolTipPlacement="TopLeft"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock x:Name="OnbSummary" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="OnbSyncBtn" Content="Sync to keyboard" Click="OnbSync_Click" Padding="16,6"/>
+                                    <TextBlock x:Name="OnbSyncStatus" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                           Text="Writes every profile that isn't “Leave unchanged” to the keyboard's memory and saves it there (a few seconds). Nothing on the keyboard is changed until you press this."/>
                             </StackPanel>
                         </Border>
                     </StackPanel>

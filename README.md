@@ -2,7 +2,7 @@
 
 Standalone settings and lighting for the ASUS ROG Claymore II keyboard. It works on its own, and can optionally sync with OpenRGB.
 
-Version 1.1.
+Version 1.2.
 
 It is keyboard only. It never controls other RGB devices on your PC.
 
@@ -13,10 +13,11 @@ It is keyboard only. It never controls other RGB devices on your PC.
 ## Features
 
 - **Built-in effects:** static, breathing, colour cycle, rainbow wave, two-colour wave, and Visor (a beam colour sweeping over a background colour).
+- **Onboard memory:** the keyboard stores 6 profiles. Edit them in the app with the built-in keyboard effects (static, breathing, colour cycle, reactive, wave, ripple, starry night, current, and rain drop), and set their colours, speed, brightness, and direction. Changes are saved in the app only. **Sync to keyboard** writes them to the keyboard's memory, like Armoury Crate. This is one-way: the keyboard can't report what a profile contains, so changes made elsewhere don't come back to the app. Switch the active onboard profile from the page or the tray menu. You can also choose to show the onboard lighting while the page is open. The onboard lighting is what the keyboard shows when Claymore Control isn't running (before sign-in, in BIOS, or on another PC).
 - **Key-press ripples:** droplet ripples drawn on top of any lighting, from a built-in effect or from OpenRGB sync.
 - **Detachable numpad:** the numpad is detected automatically as left or right, and the app switches live when it is attached or removed.
-- **Battery:** battery percentage and an on-key battery gauge. In `low` mode, Esc pulses red at or below the threshold. In `always` mode, F1-F10 show the level.
-- **Keyboard sleep and power saving (experimental):** sleep timeout and power-saving mode. Not verified on all firmware.
+- **Battery:** battery percentage and an on-key battery gauge. In `low` mode, Esc pulses red at or below the threshold. In `always` mode, F1-F10 show the level. The **Keyboard's battery indicator** setting shows the battery level, or follows the lighting (as in Armoury Crate).
+- **Power:** keyboard sleep timeout and power-saving mode. The page shows what the keyboard reports: sleep time, power saving, and the low-battery level.
 - **Software macros and remapping:** remap a key, send a key combo, type text, run a program or URL, send media keys, or disable a key.
 - **Black on sleep and shutdown:** the keyboard goes dark when the PC sleeps or shuts down.
 - **WPF app:** live keyboard preview with a Windows 11 Fluent look.
@@ -24,7 +25,7 @@ It is keyboard only. It never controls other RGB devices on your PC.
 - **Colour picker:** colour square, hue bar, hex field, presets, and recent colours. The keyboard shows the colour live while you pick. Cancel restores the old colour.
 - **ISO and ANSI layouts:** the preview draws the right Enter and Shift shape, and key labels follow your Windows keyboard language (for example, Turkish Q shows Ğ Ü Ş İ Ö Ç).
 - **First-run setup:** a one-page welcome screen on first start (layout, numpad side, start with Windows, tray icon, starting look). Run it again from **Settings > Run first-time setup**.
-- **Tray quick-switch:** right-click the tray icon to change profile or effect, switch to OpenRGB, turn ripples on or off, open the window, or exit.
+- **Tray quick-switch:** right-click the tray icon to change profile, effect, or onboard profile, switch to OpenRGB, turn ripples on or off, open the window, or exit.
 - **Tray or exit:** close the window to the tray, or exit completely.
 - **Sleep resume:** the keyboard comes back reliably after sleep (the bridge reopens it on resume).
 - **OpenRGB setup buttons:** Add keyboard to OpenRGB / Remove from OpenRGB buttons in the app add or remove an E1.31 device with a 21 x 7 grid through OpenRGB's local settings channel. No admin rights needed.
@@ -115,10 +116,11 @@ Profiles are small `.ini` files in `%LOCALAPPDATA%\ClaymoreControl\Profiles`. On
 | | `strength` | 0 to 1 |
 | `[power]` | `black_on_sleep` | `true` turns the keyboard black on sleep |
 | | `black_on_shutdown` | `true` turns the keyboard black on shutdown or sign-out |
-| | `keyboard_sleep` | Keyboard sleep timeout: `default`, `1`, `2`, `3`, `5`, `10`, or `never` (minutes). Experimental |
-| | `power_saving` | `default`, `off`, `leds_off`, or `dim`. Experimental |
+| | `keyboard_sleep` | Keyboard sleep timeout: `default`, `1`, `2`, `3`, `5`, `10`, or `never` (minutes). |
+| | `power_saving` | `default`, `off`, `leds_off`, or `dim`. |
 | `[battery]` | `gauge` | `off`, `low` (Esc pulses red), or `always` (F1-F10 show the level) |
 | | `low` | Threshold percentage for `low` mode |
+| | `indicator` | Keyboard's battery indicator: `default` (leave alone), `battery` (shows the level), or `lighting` (follows the lighting) |
 | `[macros]` | `enabled` | `true` or `false` to turn `[keys]` actions on or off |
 | `[keys]` | `<key> = <action>` | Remap or action for a key (see below) |
 
@@ -200,6 +202,8 @@ The **OpenRGB** card in **Settings** controls how the app finds and starts OpenR
 - The numpad side comes from the status query `0x12`. Byte 17 is the reply: `0x00` means left, and `0x01` or `0xFF` means right.
 - Live numpad attach and detach events arrive as `03 81 04 00 side` on usage page `0xFFC0`.
 
+More protocol notes are in `docs/protocol.md`.
+
 **Local ports** (both bound to 127.0.0.1 only):
 
 | Port | Purpose |
@@ -214,9 +218,13 @@ The **OpenRGB** card in **Settings** controls how the app finds and starts OpenR
 - Protocol knowledge comes from SignalRGB's publicly distributed Claymore II plugin. This project re-implements it and copies no code.
 - [OpenRGB](https://openrgb.org) project, for the E1.31 device and sync mode.
 
+## Known limits
+
+- Fn+F12 (fast charging / USB passthrough) can't be switched from the app. ASUS only offers it as a keyboard shortcut.
+- Hardware macros stored on the keyboard aren't supported. Macros run in the app.
+
 ## Roadmap
 
-- Onboard profiles.
 - Hardware macros.
 - More effects.
 

@@ -17,6 +17,8 @@
 //   [00, C0, 81, 0x90 - 0x0F*n, 00] + 15 x (key_index, R, G, B), 8 packets per frame.
 // Detachable numpad: side from the 0x12 status reply (byte 17) and live events [03 81 04 00 side] on
 // usage page 0xFFC0. 0x00 = left, 0x01/0xFF = right.
+// Onboard profiles, battery indicator and power settings: see docs/protocol.md (from OpenRGB and ASUS's own
+// GearLink code for the same command family, verified on the keyboard).
 //
 // Build:  csc /platform:x64 /target:winexe /r:System.Windows.Forms.dll /out:ClaymoreBridge.exe ClaymoreBridge.cs
 
@@ -35,7 +37,7 @@ static class ClaymoreBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568, CONTROL_PORT = 5570;
-    const string VERSION = "1.1";
+    const string VERSION = "1.2";
     static volatile byte[] lastFrame;
     static readonly ushort[] PIDS = { 0x1934, 0x196B };
 
@@ -44,6 +46,10 @@ static class ClaymoreBridge
     // Tab Q-P [ ] \, Del End PgDn, Num7 8 9 +, Caps A-L ; ' ISO# Enter, Num4 5 6,
     // LShift ISO< Z-M , . / RShift, Up, Num1 2 3 NumEnter, LCtrl LWin LAlt Space RAlt Fn Menu RCtrl,
     // Left Down Right, Num0 Num.
+    // battery-indicator lights above the numpad (LED ids) and the numpad keys below them (key-table positions)
+    static readonly int[] IND_LEFT = { 0, 8, 16, 24 }, IND_RIGHT = { 152, 160, 168, 176 };
+    static int[] numTop;
+    static int[] NUM_TOP { get { return numTop ?? (numTop = new[] { Array.IndexOf(KEY_NAMES, "NumLock"), Array.IndexOf(KEY_NAMES, "NumDivide"), Array.IndexOf(KEY_NAMES, "NumMultiply"), Array.IndexOf(KEY_NAMES, "NumMinus") }); } }
     static readonly int[] KEYS_RIGHT = {
         6, 14,
         0, 24, 32, 40, 48, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144,
@@ -165,6 +171,11 @@ static class ClaymoreBridge
     }
 
     static volatile int battery = -1, batteryState = -1;   // percent, charging state (as reported)
+    // read back from the keyboard (-1 = not reported yet)
+    static volatile int kbIdle = -1, kbSaving = -1, kbLowLevel = -1, indicatorMode = -1;
+    static volatile int profileCount = -1, activeProfile = -1, onboardFx = -1;
+    static volatile string firmware = "";
+    static DateTime infoStamp = DateTime.MinValue;
 
     static void Reader(object o)
     {
@@ -175,23 +186,39 @@ static class ClaymoreBridge
         {
             if (n > 17 && buf[1] == 0x12 && buf[2] == 0x01)
             {
-                // reply to battery query 00 12 01: byte 6 = %, byte 9 = state
+                // power info 00 12 01: [6] battery %, [7] sleep code, [8] power saving, [9] charging, [10] low-battery level
                 if (buf[6] <= 100) { if (battery != buf[6]) dirty = true; battery = buf[6]; batteryState = buf[9]; }
+                kbIdle = buf[7]; kbSaving = buf[8]; kbLowLevel = buf[10];
             }
-            else if (n > 17 && buf[1] == 0x12) SetSide(buf[17], "status");
+            else if (n > 6 && buf[1] == 0x12 && buf[2] == 0x02) indicatorMode = buf[6];        // 0 follows lighting, 1 battery
+            else if (n > 17 && buf[1] == 0x12 && buf[2] == 0x00)
+            {
+                // device info 00 12 00: [5..8] firmware (LE), [9] onboard profiles, [10] active profile's effect,
+                // [11] active profile (1-based), [17] numpad side
+                firmware = buf[7].ToString("X") + "." + buf[6].ToString("X2") + "." + buf[5].ToString("X2");
+                profileCount = buf[9]; onboardFx = buf[10]; activeProfile = buf[11];
+                infoStamp = DateTime.UtcNow;
+                SetSide(buf[17], "status");
+            }
             if (n > 2 && buf[1] == 0x12) lastReply = DateTime.UtcNow;      // the keyboard answered a status query
             else if (n > 4 && buf[0] == 0x03 && buf[1] == 0x81 && buf[2] == 0x04 && buf[3] == 0x00) SetSide(buf[4], "event");
+            // other reports on the event interface (key states) are ignored and never logged
         }
     }
 
-    static void QueryBattery() { try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch (IOException) { } }
+    static void QueryBattery()
+    {
+        try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); HidWrite(new byte[] { 0x00, 0x12, 0x02 }); } catch (IOException) { }
+    }
 
-    // keyboard_sleep: 1,2,3,5,10 minutes or never. power_saving: off | leds_off | dim. "default" = leave alone.
+    // Keyboard settings (verified against ASUS's own code and read back with 12 01 / 12 02):
+    // keyboard_sleep: 1,2,3,5,10 minutes or never (51 38). power_saving: off | leds_off | dim (51 39).
+    // battery indicator: battery | lighting (51 0A: 1 shows the battery, 0 follows the lighting). "default" = leave alone.
     static string appliedPower = "";
     static void ApplyPower()
     {
         var s = cfg;
-        string sig = s.KbSleep + "|" + s.PowerSaving;
+        string sig = s.KbSleep + "|" + s.PowerSaving + "|" + s.Indicator;
         if (sig == appliedPower || ctrl == null) return;
         try
         {
@@ -200,10 +227,191 @@ static class ClaymoreBridge
             if (sleepCodes.TryGetValue(s.KbSleep, out code)) HidWrite(new byte[] { 0x00, 0x51, 0x38, 0x00, 0x00, code });
             var saveCodes = new Dictionary<string, byte> { { "off", 0x00 }, { "leds_off", 0x01 }, { "dim", 0x02 } };
             if (saveCodes.TryGetValue(s.PowerSaving, out code)) HidWrite(new byte[] { 0x00, 0x51, 0x39, 0x00, 0x00, code });
+            if (s.Indicator == "battery" || s.Indicator == "lighting")
+                HidWrite(new byte[] { 0x00, 0x51, 0x0A, 0x00, 0x00, (byte)(s.Indicator == "battery" ? 1 : 0) });
             appliedPower = sig;
-            Log("Keyboard power settings applied: sleep=" + s.KbSleep + " saving=" + s.PowerSaving);
+            Log("Keyboard settings applied: sleep=" + s.KbSleep + " saving=" + s.PowerSaving + " indicator=" + s.Indicator);
+            QueryBattery();                                   // read the values back
         }
-        catch (IOException e) { Log("Power settings failed: " + e.Message); }
+        catch (IOException e) { Log("Keyboard settings failed: " + e.Message); }
+    }
+
+    // ---- onboard memory (6 profiles stored on the keyboard) ----------------------------------
+    // The app edits Onboard.ini; nothing is written until the app asks for ONBOARD SYNC.
+    //   51 00 00 00 n   switch to profile n (1..6)        50 55   save current settings to the active profile
+    //   51 2C type hi … lighting effect of the active profile (ASUS layout, see docs/protocol.md)
+    static volatile string onboardState = "idle";       // idle | syncing | done | error:<text>
+    static volatile bool onboardShow;                    // pause our lighting so the onboard effect is visible
+    static DateTime onboardShowUntil;                    // the app renews SHOW while its Onboard page is open
+    static readonly string[] FX_NAMES = { "static", "breathing", "cycle", "reactive", "wave", "ripple", "starry", "quicksand", "current", "raindrop" };
+    // speed presets per effect (slow -> fast), from ASUS's code; static has none
+    static readonly int[][] FX_SPEEDS = {
+        new[] { 255, 255, 255, 255, 255 }, new[] { 42, 36, 30, 23, 15 }, new[] { 62, 46, 31, 25, 18 }, new[] { 22, 19, 15, 11, 8 },
+        new[] { 70, 56, 21, 14, 7 }, new[] { 120, 107, 100, 90, 80 }, new[] { 10, 12, 15, 20, 25 }, new[] { 11, 9, 7, 5, 3 },
+        new[] { 12, 10, 8, 6, 4 }, new[] { 27, 23, 20, 17, 14 } };
+
+    class OnboardSlot
+    {
+        public int Fx = -1;                  // index into FX_NAMES, -1 = not managed by the app
+        public byte[] C1 = { 0xFF, 0x00, 0x00 }, C2;
+        public byte[] Bg;                    // background colour (reactive, starry, current, raindrop, ripple)
+        public bool Random;                  // random / rainbow colours
+        public int Speed = 3, Brightness = 100, Direction;   // speed 1..5, direction 0 LtR, 2 TtB, 4 RtL, 6 BtT
+    }
+
+    static OnboardSlot[] ReadOnboard()
+    {
+        var slots = new OnboardSlot[7];
+        for (int i = 1; i <= 6; i++) slots[i] = new OnboardSlot();
+        string path = Path.Combine(Path.GetDirectoryName(iniPath), "Onboard.ini");
+        if (!File.Exists(path)) return slots;
+        int cur = 0;
+        foreach (string raw in File.ReadAllLines(path))
+        {
+            string line = raw.Trim();
+            if (line.Length == 0 || line[0] == ';') continue;
+            if (line[0] == '[') { string sec = line.Trim('[', ']').Trim().ToLowerInvariant(); cur = sec.StartsWith("slot") ? ParseInt(sec.Substring(4), 0) : 0; if (cur < 1 || cur > 6) cur = 0; continue; }
+            int eq = line.IndexOf('='); if (eq < 0 || cur == 0) continue;
+            string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
+            var s = slots[cur];
+            switch (k)
+            {
+                case "effect": s.Fx = Array.IndexOf(FX_NAMES, v.ToLowerInvariant()); break;
+                case "color1": s.C1 = Hex(v, s.C1); break;
+                case "color2": s.C2 = v.Length == 0 || v == "none" ? null : Hex(v, null); break;
+                case "background": s.Bg = v.Length == 0 || v == "none" ? null : Hex(v, null); break;
+                case "random": s.Random = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1"; break;
+                case "speed": s.Speed = Math.Max(1, Math.Min(5, ParseInt(v, 3))); break;
+                case "brightness": s.Brightness = Math.Max(0, Math.Min(100, ParseInt(v, 100))); break;
+                case "direction": s.Direction = v == "left" ? 4 : v == "up" ? 6 : v == "down" ? 2 : 0; break;
+            }
+        }
+        return slots;
+    }
+
+    static int ParseInt(string s, int def) { int v; return int.TryParse(s.Trim(), out v) ? v : def; }
+
+    // 7 rainbow stops (location, r, g, b), the keyboard's own rainbow as SignalRGB restores it
+    static readonly byte[] RAINBOW_STOPS = {
+        0x0E, 0xF5, 0x00, 0xFF, 0x1D, 0x00, 0x06, 0xFF, 0x2B, 0x00, 0xFA, 0xFF, 0x39, 0x01, 0xFF, 0x00,
+        0x48, 0xFF, 0xF6, 0x00, 0x56, 0xFF, 0x78, 0x07, 0x64, 0xFF, 0x00, 0x0D };
+
+    // the HID packets that set one effect on the active profile
+    static List<byte[]> EffectPackets(OnboardSlot s)
+    {
+        var list = new List<byte[]>();
+        byte type = (byte)s.Fx, speed = (byte)FX_SPEEDS[s.Fx][s.Speed - 1], bright = (byte)s.Brightness;
+        byte[] bg = s.Bg ?? new byte[3];
+        if (s.Fx == 4 || s.Fx == 5)
+        {
+            // wave / ripple, Claymore II layout (one packet, as SignalRGB's plugin sends it):
+            // speed bright 00 direction width(2) count + count x (location 0..100, r, g, b)
+            var pkt = new List<byte> { 0x00, 0x51, 0x2C, type, 0x00, speed, bright, 0x00, (byte)s.Direction, 0x02 };
+            if (s.Random) { pkt.Add(7); pkt.AddRange(RAINBOW_STOPS); }
+            else if (s.C2 == null) { pkt.Add(1); pkt.Add(100); pkt.AddRange(s.C1); }
+            else { pkt.Add(2); pkt.Add(50); pkt.AddRange(s.C1); pkt.Add(100); pkt.AddRange(s.C2); }
+            list.Add(pkt.ToArray());
+        }
+        else if (s.Fx == 7) throw new IOException("quicksand is not supported");
+        else
+        {
+            // single packet: speed, brightness, flags (two colours << 4 | random), FF, FF, colour 1, colour 2, background
+            bool two = s.C2 != null;
+            var pkt = new List<byte> { 0x00, 0x51, 0x2C, type, 0x00, speed, bright, (byte)((two ? 0x10 : 0) | (s.Random ? 1 : 0)), 0xFF, 0xFF };
+            pkt.AddRange(s.C1); pkt.AddRange(s.C2 ?? new byte[3]); pkt.AddRange(bg);
+            list.Add(pkt.ToArray());
+        }
+        return list;
+    }
+
+    // waits for a fresh 12 00 reply (device info) and returns true when it arrived
+    static bool RefreshInfo(int ms)
+    {
+        DateTime asked = DateTime.UtcNow;
+        HidWrite(new byte[] { 0x00, 0x12 });
+        while ((DateTime.UtcNow - asked).TotalMilliseconds < ms)
+        {
+            if (infoStamp > asked) return true;
+            Thread.Sleep(20);
+        }
+        return false;
+    }
+
+    static void SyncOnboard()
+    {
+        onboardState = "syncing";
+        try
+        {
+            var slots = ReadOnboard();
+            if (!RefreshInfo(1000)) throw new IOException("the keyboard didn't answer");
+            int back = activeProfile, n = Math.Min(6, profileCount), done = 0;
+            for (int i = 1; i <= n; i++)
+            {
+                var s = slots[i];
+                if (s.Fx < 0) continue;
+                HidWrite(new byte[] { 0x00, 0x51, 0x00, 0x00, 0x00, (byte)i });
+                Thread.Sleep(150);
+                foreach (var pkt in EffectPackets(s)) { HidWrite(pkt); Thread.Sleep(40); }
+                Thread.Sleep(100);
+                HidWrite(new byte[] { 0x00, 0x50, 0x55 });
+                Thread.Sleep(300);
+                if (!RefreshInfo(1000) || activeProfile != i || onboardFx != s.Fx)
+                    throw new IOException("slot " + i + " didn't take the effect (keyboard reports slot " + activeProfile + ", effect " + onboardFx + ")");
+                done++;
+            }
+            if (back >= 1 && back <= n) { HidWrite(new byte[] { 0x00, 0x51, 0x00, 0x00, 0x00, (byte)back }); Thread.Sleep(150); RefreshInfo(1000); }
+            onboardState = "done:" + done;
+            Log("Onboard sync: " + done + " slot(s) written and saved");
+        }
+        catch (Exception e) { onboardState = "error:" + e.Message.Replace(' ', '_'); Log("Onboard sync failed: " + e.Message); }
+    }
+
+    static string OnboardCommand(string req)
+    {
+        // ONBOARD SYNC | ONBOARD SWITCH n | ONBOARD SHOW 1|0
+        var p = req.Split(' ');
+        if (ctrl == null) return "ONBOARD error=not_connected";
+        if (p.Length >= 2 && p[1] == "SYNC")
+        {
+            if (onboardState == "syncing") return "ONBOARD busy";
+            onboardState = "syncing";
+            new Thread(SyncOnboard) { IsBackground = true }.Start();
+            return "ONBOARD started";
+        }
+        if (p.Length >= 3 && p[1] == "SWITCH")
+        {
+            int n = ParseInt(p[2], 0);
+            if (n < 1 || n > Math.Max(1, profileCount)) return "ONBOARD error=bad_slot";
+            if (onboardState == "syncing") return "ONBOARD busy";
+            try { HidWrite(new byte[] { 0x00, 0x51, 0x00, 0x00, 0x00, (byte)n }); HidWrite(new byte[] { 0x00, 0x12 }); }
+            catch (IOException e) { return "ONBOARD error=" + e.Message.Replace(' ', '_'); }
+            Log("Onboard profile -> " + n);
+            return "ONBOARD ok";
+        }
+        if (p.Length >= 3 && p[1] == "SHOW")
+        {
+            bool on = p[2] == "1";
+            if (on) onboardShowUntil = DateTime.UtcNow.AddSeconds(10);
+            if (on != onboardShow)
+            {
+                onboardShow = on; dirty = true;
+                // per-key colours keep the keyboard in software mode, and a profile switch alone doesn't end it. Any
+                // effect command does (SignalRGB hands the keyboard back the same way); it is not saved, and re-selecting
+                // the active profile then reloads the profile's saved effect.
+                if (on && activeProfile >= 1)
+                    try
+                    {
+                        Thread.Sleep(100);
+                        HidWrite(new byte[] { 0x00, 0x51, 0x2C, 0x00, 0x00, 0xFF, 0x00, 0x00, 0xFF, 0xFF });
+                        Thread.Sleep(100);
+                        HidWrite(new byte[] { 0x00, 0x51, 0x00, 0x00, 0x00, (byte)activeProfile });
+                    }
+                    catch (IOException) { }
+                Log(on ? "Showing the onboard lighting (our lighting paused)" : "Our lighting resumed");
+            }
+            return "ONBOARD ok";
+        }
+        return "ONBOARD error=unknown";
     }
 
     static bool OpenKeyboard()
@@ -294,6 +502,15 @@ static class ClaymoreBridge
             data[i * 4] = (byte)keys[i];
             data[i * 4 + 1] = keyRgb[i * 3]; data[i * 4 + 2] = keyRgb[i * 3 + 1]; data[i * 4 + 3] = keyRgb[i * 3 + 2];
         }
+        // the 4 battery-indicator lights above the numpad: when the indicator "follows the lighting" they take the colour
+        // of the numpad key below them (NumLock, /, *, -); otherwise the keyboard draws the battery level itself
+        int[] ind = side == "left" ? IND_LEFT : IND_RIGHT;
+        for (int j = 0; j < 4; j++)
+        {
+            int k = keys.Length + j, src = NUM_TOP[j];
+            data[k * 4] = (byte)ind[j];
+            data[k * 4 + 1] = keyRgb[src * 3]; data[k * 4 + 2] = keyRgb[src * 3 + 1]; data[k * 4 + 3] = keyRgb[src * 3 + 2];
+        }
         for (int n = 0; n < 8; n++)
         {
             var pkt = new byte[65];
@@ -320,6 +537,7 @@ static class ClaymoreBridge
         public string Gauge = "low";                // off | low | always
         public int GaugeLow = 20;
         public string KbSleep = "default", PowerSaving = "default";
+        public string Indicator = "default";       // battery indicator: default | battery | lighting
         public Dictionary<string, string> Keys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public bool MacrosEnabled = true;
         public double BeamWidth = 0.175;            // visor beam half-width as a fraction of the sweep
@@ -378,6 +596,8 @@ static class ClaymoreBridge
         "; gauge = off | low (Esc pulses red at/below 'low') | always (F1-F10 show the level)\r\n" +
         "gauge = low\r\n" +
         "low = 20\r\n" +
+        "; keyboard's battery indicator: default (leave alone) | battery (shows the level) | lighting (follows the lighting)\r\n" +
+        "indicator = default\r\n" +
         "\r\n" +
         "[macros]\r\n" +
         "enabled = true\r\n" +
@@ -460,6 +680,7 @@ static class ClaymoreBridge
                     case "gauge": s.Gauge = v.ToLowerInvariant(); break;
                     case "keyboard_sleep": s.KbSleep = v.ToLowerInvariant(); break;
                     case "power_saving": s.PowerSaving = v.ToLowerInvariant(); break;
+                    case "indicator": s.Indicator = v.ToLowerInvariant(); break;
                 }
             }
             cfg = s;
@@ -711,13 +932,17 @@ static class ClaymoreBridge
                 }
                 else if (sock == control)
                 {
-                    // app requests: STATUS, FRAME. Replies go back to the sender (localhost only).
+                    // app requests: STATUS, FRAME, ONBOARD ... Replies go back to the sender (localhost only).
                     string req = System.Text.Encoding.ASCII.GetString(buf, 0, len).Trim();
                     string reply = null;
                     if (req == "STATUS")
                         reply = "STATUS connected=" + (ctrl != null ? 1 : 0) + " side=" + side + " battery=" + battery +
                                 " state=" + batteryState + " blackout=" + (blackout ? 1 : 0) + " version=" + VERSION +
-                                " sync=" + ((DateTime.UtcNow - lastGridTime).TotalSeconds < 3 ? 1 : 0) + " base=" + cfg.Base;
+                                " sync=" + ((DateTime.UtcNow - lastGridTime).TotalSeconds < 3 ? 1 : 0) + " base=" + cfg.Base +
+                                " fw=" + (firmware.Length > 0 ? firmware : "-") + " profiles=" + profileCount + " profile=" + activeProfile +
+                                " fx=" + onboardFx + " idle=" + kbIdle + " saving=" + kbSaving + " lowlevel=" + kbLowLevel +
+                                " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0);
+                    else if (req.StartsWith("ONBOARD")) reply = OnboardCommand(req);
                     else if (req == "FRAME")
                     {
                         var f = lastFrame;
@@ -729,6 +954,8 @@ static class ClaymoreBridge
                 }
             }
             if (sideChanged) { sideChanged = false; dirty = true; }
+            if (onboardShow && DateTime.UtcNow > onboardShowUntil) { onboardShow = false; dirty = true; Log("Our lighting resumed"); }
+            if (onboardShow) continue;                       // the keyboard shows its onboard effect
             if (!dirty && !animating && (now - lastSend).TotalSeconds < 1) continue;
             byte[] rgb;
             animating = Render(out rgb);

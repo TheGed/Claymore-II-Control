@@ -40,6 +40,24 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
   sign-in task / Start-menu shortcut / usual folders, or Browse; profile = same as the sign-in task by default); an already
   running OpenRGB window is brought to the front instead.
 
+- **v1.2 = M3** built 2026-11-12: Onboard memory page (6 slots edited in the app, Sync to keyboard, switch active
+  profile from the page and the tray, "show onboard lighting" preview), battery indicator mode (Battery page), Power page
+  reads the keyboard's sleep / power saving / low-battery level back (commands verified), installer keeps the
+  start-with-Windows choice (delay / off), the 4 battery-indicator lights above the numpad follow the lighting.
+  Tested by the user on the keyboard (6 onboard profiles synced, preview, indicator). Protocol notes: `docs/protocol.md`.
+
+### M3 decisions (2026-11-12)
+- Protocol source: ASUS's own WebHID code for the ROG Azoth (GearLink, same command family) + OpenRGB + read-only probes;
+  findings outside the repo in `C:\Users\gorke\ClaymoreResearch\FINDINGS.md`, summary in `docs/protocol.md`.
+- **Onboard profiles: the app is the master.** 6 slots are edited and stored locally (`Onboard.ini`); nothing reaches
+  the keyboard until the user presses **Sync to keyboard** (like Armoury Crate). One-way: changes made on the keyboard
+  or elsewhere never flow back (the keyboard can't report a slot's contents, only the active slot and its effect type).
+  Only the keyboard's built-in effects can be stored. Switching the active slot is immediate (app + tray).
+- Battery indicator mode (follows lighting / shows battery) is a keyboard setting, applied immediately like power settings.
+- Power page reads sleep / power saving / charging / low-battery level back from the keyboard (commands verified).
+- **Fn+F12 (fast charging / USB passthrough): skipped** — ASUS documents it only as a keyboard shortcut; no command found.
+- Hardware key remap (`51 20`) and hardware macro sequences: not in v1.2 (untested / no command found).
+
 ## Requested goals (added 2026-11-12)
 - **Wake from sleep:** the keyboard must come back reliably after the PC resumes, also when "black on sleep" is
   turned off in the app. *(done: the bridge reopens the keyboard and re-sends the lighting on resume — tested with

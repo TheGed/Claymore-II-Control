@@ -5,9 +5,22 @@ using System.Text;
 namespace ClaymoreControl.Services;
 
 public sealed record BridgeStatus(bool Reachable, bool Connected, string Side, int Battery, int BatteryState, bool Blackout, string Version,
-    bool Sync = false, string Base = "");
+    bool Sync = false, string Base = "")
+{
+    // read back from the keyboard (-1 = not reported)
+    public string Firmware { get; init; } = "";
+    public int Profiles { get; init; } = -1;
+    public int Profile { get; init; } = -1;
+    public int OnboardFx { get; init; } = -1;
+    public int Idle { get; init; } = -1;
+    public int Saving { get; init; } = -1;
+    public int LowLevel { get; init; } = -1;
+    public int Indicator { get; init; } = -1;
+    public string Onboard { get; init; } = "idle";      // idle | syncing | done:n | error:text
+    public bool ShowingOnboard { get; init; }
+}
 
-/// <summary>Talks to ClaymoreBridge on 127.0.0.1:5570 (STATUS / FRAME). Never blocks the UI for long.</summary>
+/// <summary>Talks to ClaymoreBridge on 127.0.0.1:5570 (STATUS / FRAME / ONBOARD). Never blocks the UI for long.</summary>
 public sealed class BridgeClient : IDisposable
 {
     const int Port = 5570;
@@ -15,9 +28,9 @@ public sealed class BridgeClient : IDisposable
     readonly IPEndPoint _bridge = new(IPAddress.Loopback, Port);
     readonly SemaphoreSlim _gate = new(1, 1);
 
-    async Task<string?> RequestAsync(string request, int timeoutMs = 400)
+    async Task<string?> RequestAsync(string request, int timeoutMs = 400, bool wait = false)
     {
-        if (!await _gate.WaitAsync(0)) return null;          // a request is already in flight: skip this tick
+        if (!await _gate.WaitAsync(wait ? 1500 : 0)) return null;   // polls skip a tick while a request is in flight
         try
         {
             while (_udp.Available > 0) _udp.Receive(ref Unsafe.Any);   // drop stale replies
@@ -41,8 +54,17 @@ public sealed class BridgeClient : IDisposable
                   .Select(p => p.Split('=', 2)).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
         int I(string k) => kv.TryGetValue(k, out var v) && int.TryParse(v, out int n) ? n : -1;
         return new(true, I("connected") == 1, kv.GetValueOrDefault("side", "right"), I("battery"), I("state"), I("blackout") == 1,
-                   kv.GetValueOrDefault("version", ""), I("sync") == 1, kv.GetValueOrDefault("base", ""));
+                   kv.GetValueOrDefault("version", ""), I("sync") == 1, kv.GetValueOrDefault("base", ""))
+        {
+            Firmware = kv.GetValueOrDefault("fw", "-") is var fw && fw != "-" ? fw : "",
+            Profiles = I("profiles"), Profile = I("profile"), OnboardFx = I("fx"), Idle = I("idle"), Saving = I("saving"),
+            LowLevel = I("lowlevel"), Indicator = I("indicator"), Onboard = kv.GetValueOrDefault("onboard", "idle"),
+            ShowingOnboard = I("show") == 1
+        };
     }
+
+    /// <summary>Onboard memory: "SYNC", "SWITCH n" or "SHOW 1|0". Returns the bridge's reply, or null.</summary>
+    public Task<string?> OnboardAsync(string command) => RequestAsync("ONBOARD " + command, 800, wait: true);
 
     /// <summary>Current key colours in key-table order (R,G,B per key), or null.</summary>
     public async Task<(string side, byte[] rgb)?> FrameAsync()

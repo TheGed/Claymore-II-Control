@@ -94,9 +94,13 @@ public partial class MainWindow : Window
             if (i * 3 + 2 < rgb.Length) brush.Color = Color.FromRgb(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]);
     }
 
+    BridgeStatus? _last;
+
     async Task RefreshStatus()
     {
         var s = await _bridge.StatusAsync();
+        if (s.Reachable) _last = s;
+        UpdateKeyboardReadback(s);
         if (!s.Reachable)
         {
             StatusText.Text = "Bridge not running";
@@ -136,10 +140,12 @@ public partial class MainWindow : Window
         string c = item.Content as string ?? page;
         PageTitle.Text = c.Contains("  ") ? c.Split("  ", 2)[1].Trim() : c;
         foreach (var (p, el) in new (string, FrameworkElement)[] { ("Home", HomePage), ("Lighting", LightingPage), ("Ripple", RipplePage),
-                 ("Battery", BatteryPage), ("Power", PowerPage), ("Macros", MacrosPage), ("Settings", SettingsPage) })
+                 ("Battery", BatteryPage), ("Power", PowerPage), ("Onboard", OnboardPage), ("Macros", MacrosPage), ("Settings", SettingsPage) })
             el.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         PreviewCard.Visibility = page is "Home" or "Lighting" or "Ripple" or "Macros" ? Visibility.Visible : Visibility.Collapsed;
         if (page == "Macros") RefreshMacroList();
+        if (page != "Onboard" && OnbShow.IsChecked == true) { OnbShow.IsChecked = false; _ = _bridge.OnboardAsync("SHOW 0"); }
+        if (page == "Onboard") _ = RefreshStatus();
         if (page == "Lighting" && SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
         UpdateTimers();
     }
@@ -208,6 +214,8 @@ public partial class MainWindow : Window
             BlackSleep.IsChecked = GetB("power", "black_on_sleep", true);
             BlackShutdown.IsChecked = GetB("power", "black_on_shutdown", true);            SelectTag(KbSleep, Get("power", "keyboard_sleep", "default"));
             SelectTag(KbSaving, Get("power", "power_saving", "default"));
+            SelectTag(IndicatorBox, Get("battery", "indicator", "default"));
+            LoadOnboard();
             MacrosEnabled.IsChecked = GetB("macros", "enabled", true);
             (_app.CloseToTray ? CloseTray : CloseExit).IsChecked = true;
             LoadStartup();
@@ -604,6 +612,17 @@ public partial class MainWindow : Window
             effects.DropDownItems.Add(new WinForms.ToolStripMenuItem(name, null, (_, _) => TrayWrite(("keyboard", "base", "effect"), ("effect", "name", tag)))
                 { Checked = bas == "effect" && eff == tag });
         menu.Items.Add(effects);
+
+        if (_last is { Connected: true, Profiles: > 0 })
+        {
+            var onb = new WinForms.ToolStripMenuItem("Onboard profile");
+            for (int i = 1; i <= Math.Min(OnboardStore.Slots, _last.Profiles); i++)
+            {
+                int n = i;
+                onb.DropDownItems.Add(new WinForms.ToolStripMenuItem("Profile " + n, null, async (_, _) => await OnbSwitch(n)) { Checked = n == _last.Profile });
+            }
+            menu.Items.Add(onb);
+        }
 
         menu.Items.Add(new WinForms.ToolStripMenuItem("Controlled by OpenRGB", null, (_, _) =>
             TrayWrite(("keyboard", "base", bas == "follow" ? "effect" : "follow"))) { Checked = bas == "follow" });

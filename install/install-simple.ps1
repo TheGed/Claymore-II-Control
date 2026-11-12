@@ -24,20 +24,28 @@ if ($Uninstall) {
     'Uninstalled (settings in %LOCALAPPDATA%\ClaymoreControl kept).'; return
 }
 if (-not (Test-Path "$repo\build\ClaymoreBridge.exe")) { throw 'Run .\build.ps1 first.' }
+# keep the start-with-Windows choice made in the app: an existing task's delay, or "Off" (installed before, no task)
+$old = Get-ScheduledTask -TaskName 'Claymore Control' -ErrorAction SilentlyContinue
+$delay = if ($old) { ($old.Triggers | Where-Object { $_.Delay } | Select-Object -First 1).Delay } else { $null }
+$startupOff = (-not $old) -and (Test-Path "$dest\ClaymoreBridge.exe")
 New-Item -ItemType Directory -Force $dest | Out-Null
 Copy-Item "$repo\build\ClaymoreBridge.exe" $dest -Force
 if (Test-Path "$repo\build\app") { Copy-Item "$repo\build\app\*" $dest -Recurse -Force }
 
 Remove-ItemProperty $run -Name 'Claymore II Bridge' -ErrorAction SilentlyContinue
 $me = "$env:USERDOMAIN\$env:USERNAME"
-Register-ScheduledTask -TaskName 'Claymore Control' -Force -Description 'Claymore II keyboard lighting (per-user, starts at sign-in).' `
-    -Principal (New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Limited) `
-    -Trigger (New-ScheduledTaskTrigger -AtLogOn -User $me) `
-    -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew) `
-    -Action (New-ScheduledTaskAction -Execute "$dest\ClaymoreBridge.exe" -WorkingDirectory $dest) | Out-Null
+if (-not $startupOff) {
+    $trigger = New-ScheduledTaskTrigger -AtLogOn -User $me
+    if ($delay) { $trigger.Delay = $delay }
+    Register-ScheduledTask -TaskName 'Claymore Control' -Force -Description 'Claymore II keyboard lighting (per-user, starts at sign-in).' `
+        -Principal (New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Limited) `
+        -Trigger $trigger `
+        -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew) `
+        -Action (New-ScheduledTaskAction -Execute "$dest\ClaymoreBridge.exe" -WorkingDirectory $dest) | Out-Null
+}
 if (Test-Path "$dest\ClaymoreControl.exe") {
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
     $l.TargetPath = "$dest\ClaymoreControl.exe"; $l.WorkingDirectory = $dest; $l.Save()
 }
 Start-Process "$dest\ClaymoreBridge.exe" -WorkingDirectory $dest
-"Installed to $dest. The bridge is running and will start at sign-in. Open 'Claymore Control' from the Start menu."
+"Installed to $dest. The bridge is running$(if ($startupOff) { " (start with Windows stays off)" } else { " and will start at sign-in" }). Open 'Claymore Control' from the Start menu."

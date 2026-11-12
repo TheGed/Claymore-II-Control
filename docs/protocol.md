@@ -1,0 +1,86 @@
+# ROG Claymore II — HID protocol notes
+
+What Claymore Control sends to the keyboard. Learned from public sources and re-implemented:
+
+- SignalRGB's public Claymore II plugin (per-key lighting)
+- OpenRGB's ASUS Aura keyboard driver
+- ASUS's own web configurator code for the ROG Azoth (GearLink), which uses the same command family
+
+Every command below was checked on a real Claymore II (firmware 30.93.04, wired, 0B05:1934).
+
+## Transport
+- HID interface 1, usage page `0xFF00`, 65-byte output reports: `00` (report id) `cmd sub argLo argHi data…`.
+- Replies come back on the same interface and start with the same `cmd sub`. `FF AA` means the command isn't supported.
+- Usage page `0xFFC0` sends events: `03 81 04 00 side` when the numpad moves. The other reports there are key states;
+  they are never logged or stored.
+
+## Lighting (live)
+- Per-key colours: `C0 81 (0x90 − 0x0F·n) 00` + 15 × (key, R, G, B), 8 packets per frame.
+
+## Queries (read only)
+| Send | Reply (byte index includes the report id) |
+|---|---|
+| `12 00` | [5..8] firmware, little-endian (`04 93 30 00` = 30.93.04) · [9] number of onboard profiles (6) · [10] effect of the active profile · [11] active profile (1..6) · [17] numpad side (00 = left) |
+| `12 01` | [6] battery % · [7] sleep code · [8] power saving · [9] charging (1) · [10] low-battery level % |
+| `12 02` | [6] battery indicator: 0 follows the lighting, 1 shows the battery |
+| `12 12` | layout code |
+
+Reading a profile's stored lighting (`25 0E`) is not supported (`FF AA`). Onboard sync is therefore one-way.
+
+## Settings
+| Command | Meaning |
+|---|---|
+| `51 38 00 00 t` | sleep after: 0 = 1 min, 1 = 2, 2 = 3, 3 = 5, 4 = 10 min, FF = never |
+| `51 39 00 00 m` | power saving: 0 off, 1 lights off, 2 dim |
+| `51 0A 00 00 m` | battery indicator: 0 follows the lighting, 1 shows the battery |
+
+## Onboard profiles
+| Command | Meaning |
+|---|---|
+| `51 00 00 00 n` | switch to profile n (1..6; 0 wraps to 6). Ack echoes the new profile. |
+| `51 2C type 00 …` | set the active profile's effect (see below) |
+| `50 55` | save the current settings to the active profile (ack `50 55 00`) |
+
+Effect types: 0 static, 1 breathing, 2 colour cycle, 3 reactive, 4 wave, 5 ripple, 6 starry night, 7 quicksand,
+8 current, 9 rain drop.
+
+**Single-packet effects** (all except wave, ripple and quicksand):
+
+`51 2C type 00  speed bright flags FF FF  R1 G1 B1  R2 G2 B2  bgR bgG bgB`
+
+- `flags` = (two colours ? 0x10 : 0) | (random ? 1 : 0).
+- Brightness is 0..100.
+- Speed is a period: bigger is slower. ASUS's 5 presets (slow → fast):
+
+| Effect | Presets |
+|---|---|
+| breathing | 42 36 30 23 15 |
+| colour cycle | 62 46 31 25 18 |
+| reactive | 22 19 15 11 8 |
+| starry night | 10 12 15 20 25 |
+| current | 12 10 8 6 4 |
+| rain drop | 27 23 20 17 14 |
+| wave | 70 56 21 14 7 |
+| ripple | 120 107 100 90 80 |
+
+**Wave / ripple** on the Claymore II take one packet (the format SignalRGB's plugin uses):
+
+`51 2C type 00  speed bright 00 direction 02 count  count × (location 0..100, R, G, B)`
+
+- Up to 7 stops. For the keyboard's own rainbow, send the 7 rainbow stops from SignalRGB's plugin (in the bridge).
+- Direction: 0 left→right, 2 top→bottom, 4 right→left, 6 bottom→top.
+- ASUS's Azoth uses a 3-packet variant with a background colour; don't use it on the Claymore II.
+
+## Software mode and the battery indicator
+- Per-key colours (`C0 81`) put the keyboard into software mode. A profile switch doesn't end it, but any
+  `51 2C` effect command does. To show the onboard lighting: send an unsaved effect, then `51 00` with the active
+  profile, which reloads its saved effect.
+- The battery indicator is the 4 lights above the numpad. Their LED ids are 0, 8, 16, 24 with the numpad on the left
+  and 152, 160, 168, 176 with it on the right; they're not in the key table.
+  - With `51 0A … 01` the keyboard draws the battery level on them.
+  - With `… 00` they take the per-key colours sent to those ids, so the bridge fills them with the colours of the
+    numpad keys below them (otherwise they stay black).
+
+## Not found / not used
+- Fn+F12 (fast charging / USB passthrough): no command found. ASUS documents it only as a keyboard shortcut.
+- Hardware macro sequences: no HID command found. Hardware key remap (`51 20 src… tgt…`, from the Azoth) is untested.

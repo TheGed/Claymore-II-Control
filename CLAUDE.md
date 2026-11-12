@@ -18,10 +18,13 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 - `bridge/ClaymoreBridge.cs` — keyboard driver (C# 5, .NET Framework 4.8, built with in-box `csc.exe`, x64).
   Runs per-user (sign-in task "Claymore Control"), HID writes to the keyboard, built-in effects, key-press ripples,
   macros/remap (low-level keyboard hook), battery gauge, black on sleep/shutdown, wake recovery with I/O time limits.
-  Ports (127.0.0.1 only): 5568 E1.31 in (OpenRGB sync), 5570 control for the app (`STATUS`, `FRAME`).
+  Ports (127.0.0.1 only): 5568 E1.31 in (OpenRGB sync), 5570 control for the app (`STATUS`, `FRAME`,
+  `ONBOARD SYNC | SWITCH n | SHOW 1|0`). Onboard slots: `Onboard.ini` (written by the app, read by the bridge on Sync).
   Settings: `%LOCALAPPDATA%\ClaymoreControl\ClaymoreBridge.ini` (re-read live). Log next to it.
 - `app/ClaymoreControl/` — WPF .NET 10 app (Fluent theme). Pages: Home (live preview), Lighting ("controlled by"
-  Claymore Control / OpenRGB + Add/Remove keyboard in OpenRGB), Ripples, Battery, Power, Macros, Settings
+  Claymore Control / OpenRGB + Add/Remove keyboard in OpenRGB), Ripples, Battery (+ keyboard battery indicator),
+  Power (shows the keyboard's settings read back), Onboard memory (`MainWindow.Onboard.cs` + OnboardStore: app is the
+  master, 6 slots stored locally, "Sync to keyboard" writes them), Macros, Settings
   (close to tray/exit, start with Windows off/now/delay, numpad side). Services: BridgeClient, OpenRGBClient
   (SDK: E1.31 device + 21x7 matrix via settings channel), IniFile, StartupManager (Task Scheduler COM + tray Run entry),
   KeyboardLayout (ISO/ANSI, labels from the Windows layout), ProfileStore (lighting profiles in `Profiles\*.ini`).
@@ -37,6 +40,9 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 HID interface 1, usage page 0xFF00, 65-byte reports `00 C0 81 (0x90-0x0F*n) 00` + 15 x (key, R, G, B), 8 packets.
 Numpad side: status query `00 12` reply byte 17 (0x00 = left); events `03 81 04 00 side` on usage page 0xFFC0.
 Battery: `00 12 01` reply byte 6 = %. Same direct protocol as OpenRGB's ASUS Aura keyboard driver.
+Onboard profiles, battery indicator, power settings: `docs/protocol.md` (OpenRGB + ASUS GearLink code for the Azoth,
+verified on the keyboard). Research files (outside the repo): `C:\Users\gorke\ClaymoreResearch` (FINDINGS.md, probe).
+Never log key-state reports from the 0xFFC0 interface.
 
 ## Test PC facts (user's machine)
 Gigabyte B650 GAMING X AX V2 (ARGB header 1 = front fan 12 LEDs, header 2 = rear fan 9 LEDs), 2x Kingston Fury DDR5
