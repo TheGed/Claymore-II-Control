@@ -1,0 +1,46 @@
+using System.IO;
+using System.Text.Json;
+
+namespace ClaymoreControl.Services;
+
+/// <summary>App-only preferences (not used by the bridge), stored in %LOCALAPPDATA%\ClaymoreControl\app.json.</summary>
+public sealed class AppSettings
+{
+    public bool CloseToTray { get; set; }
+    public bool AskedCloseBehaviour { get; set; }
+    public bool FirstRunDone { get; set; }
+    /// <summary>Last applied lighting profile (shown in the Lighting page and tray).</summary>
+    public string? ActiveProfile { get; set; }
+    /// <summary>Recently picked colours (hex RRGGBB, newest first).</summary>
+    public List<string> RecentColors { get; set; } = new();
+    /// <summary>Ripple mode to restore when ripples are switched back on from the tray.</summary>
+    public string LastRippleMode { get; set; } = "auto";
+
+    static string FilePath => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaymoreControl", "app.json");
+
+    public static AppSettings Load()
+    {
+        try { return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new(); }
+        catch { return new(); }
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath)!);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(this));
+        }
+        catch { }
+    }
+
+    /// <summary>Same rule as the bridge: %LOCALAPPDATA%\ClaymoreControl (CLAYMORE_DATA overrides).</summary>
+    public static string BridgeIniPath()
+    {
+        string? env = Environment.GetEnvironmentVariable("CLAYMORE_DATA");
+        string dir = !string.IsNullOrEmpty(env) ? env
+            : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaymoreControl");
+        return System.IO.Path.Combine(dir, "ClaymoreBridge.ini");
+    }
+}

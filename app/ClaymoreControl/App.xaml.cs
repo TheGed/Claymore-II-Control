@@ -1,0 +1,30 @@
+using System.Threading;
+using System.Windows;
+
+namespace ClaymoreControl;
+
+public partial class App : Application
+{
+    Mutex? _single;
+    EventWaitHandle? _show;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        // single instance: a second launch just brings the existing window to the front
+        _single = new Mutex(true, "Local\\ClaymoreControlApp", out bool first);
+        _show = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClaymoreControlAppShow");
+        if (!first) { _show.Set(); Shutdown(); return; }
+        var t = new Thread(() =>
+        {
+            while (_show.WaitOne())
+                Dispatcher.BeginInvoke(() => (MainWindow as MainWindow)?.ShowFromTray());
+        }) { IsBackground = true };
+        t.Start();
+        base.OnStartup(e);
+        // "--tray" (sign-in entry): only the tray icon, the window opens when you click it
+        var w = new MainWindow();
+        MainWindow = w;
+        if (!e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase))) w.Show();
+        else Dispatcher.BeginInvoke(new Action(ClaymoreControl.MainWindow.TrimMemory), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+    }
+}
