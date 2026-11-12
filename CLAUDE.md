@@ -1,7 +1,8 @@
 # Claymore Control — project notes for Claude
 
 Lightweight Armoury Crate replacement for the **ASUS ROG Claymore II** (USB 0B05:1934 wired, 0B05:196B dongle).
-Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing notes). User-facing docs: `README.md`.
+Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing notes), then `docs/DEVELOPER-MAP.md`
+(how the code fits together, where new features belong, what is still unverified). User-facing docs: `README.md`.
 
 ## Working rules (from the user)
 - **Release workflow:** when a release/milestone is complete, start a **new chat** for the next version with a full
@@ -13,25 +14,33 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   anywhere, vanilla OpenRGB for sync, light on resources, local/private.
 - Commit only when the user asks. GitHub repo must be **private** when published.
 - Every important setting must be reachable in the app's UI (not only the .ini).
+- Never write a hardware behaviour down as fact unless it was confirmed on the keyboard; mark guesses "unverified"
+  and give the user a way to check them (the user is often away from the desk — queue keyboard tests for later).
+- Opus does the day-to-day work; a stronger model (Fable) reviews now and then. Keep `docs/DEVELOPER-MAP.md` current.
 
 ## Layout
 - `bridge/ClaymoreBridge.cs` — keyboard driver (C# 5, .NET Framework 4.8, built with in-box `csc.exe`, x64).
   Runs per-user (sign-in task "Claymore Control"), HID writes to the keyboard, built-in effects, key-press ripples,
-  macros/remap (low-level keyboard hook), battery gauge, black on sleep/shutdown, wake recovery with I/O time limits.
+  macros/remap (low-level keyboard hook), battery gauge, black on sleep/shutdown, wake recovery with I/O time limits,
+  fixed key colours (`[fixed]`), macro sets (`[macros] set`, files in `Macros`), app rules (`Apps.ini`, foreground-window
+  event hook: a rule lays a lighting profile + macro set over the settings while its program is in front).
   Ports (127.0.0.1 only): 5568 E1.31 in (OpenRGB sync), 5570 control for the app (`STATUS`, `FRAME`,
-  `ONBOARD SYNC | SWITCH n | SHOW 1|0`). Onboard slots: `Onboard.ini` (written by the app, read by the bridge on Sync).
+  `ONBOARD SYNC | SWITCH n | SHOW 1|0`, `IND ROUND n | SHOW ids | OFF` = indicator-light finder). Onboard slots: `Onboard.ini` (written by the app, read by the bridge on Sync).
   Settings: `%LOCALAPPDATA%\ClaymoreControl\ClaymoreBridge.ini` (re-read live). Log next to it.
 - `app/ClaymoreControl/` — WPF .NET 10 app (Fluent theme). Pages: Home (live preview), Lighting ("controlled by"
   Claymore Control / OpenRGB + Add/Remove keyboard in OpenRGB), Ripples, Battery (+ keyboard battery indicator),
   Power (shows the keyboard's settings read back), Onboard memory (`MainWindow.Onboard.cs` + OnboardStore: app is the
-  master, 6 slots stored locally, "Sync to keyboard" writes them), Macros, Settings
+  master, 6 slots stored locally, "Sync to keyboard" writes them), Macros (+ macro sets, fixed colour per key),
+  Apps & games (`MainWindow.Apps.cs` + `Services/RuleStores.cs`; the same file holds fixed-key painting), Settings
   (close to tray/exit, start with Windows off/now/delay, numpad side). Services: BridgeClient, OpenRGBClient
   (SDK: E1.31 device + 21x7 matrix via settings channel), IniFile, StartupManager (Task Scheduler COM + tray Run entry),
   KeyboardLayout (ISO/ANSI, labels from the Windows layout), ProfileStore (lighting profiles in `Profiles\*.ini`).
-  Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog. Tray menu + `--tray` start in MainWindow/App.
+  Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).
 - `install/install-simple.ps1` — per-user install to `%LOCALAPPDATA%\Programs\ClaymoreControl` (no admin).
 - `build.ps1` — builds bridge + app into `build/` (no NuGet downloads; framework-dependent app).
+- `tools/selftest.ps1` (bridge, over the control port) and `tools/uitest.ps1` (app, via UI Automation): run both
+  after every change. They need nobody at the keyboard and restore the settings afterwards.
 - `tools/openrgb-wake-fix.ps1` — optional OpenRGB helper (not part of the app): after wake, rescan OpenRGB + re-apply
   a profile (Gigabyte Fusion 2 chip falls back to rainbow after sleep). `-Install` adds a per-user wake task.
 - `docs/openrgb-kingston-fury-report.md` — bug report for OpenRGB (Kingston Fury DDR5 ~10 fps limit), user posts it.
@@ -40,6 +49,8 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 HID interface 1, usage page 0xFF00, 65-byte reports `00 C0 81 (0x90-0x0F*n) 00` + 15 x (key, R, G, B), 8 packets.
 Numpad side: status query `00 12` reply byte 17 (0x00 = left); events `03 81 04 00 side` on usage page 0xFFC0.
 Battery: `00 12 01` reply byte 6 = %. Same direct protocol as OpenRGB's ASUS Aura keyboard driver.
+Battery indicator = logo + light bars at the top-left of the keyboard; their LED ids are still unverified
+(`[battery] indicator_leds`, found with the app's "Find the indicator lights" test — see `docs/protocol.md`).
 Onboard profiles, battery indicator, power settings: `docs/protocol.md` (OpenRGB + ASUS GearLink code for the Azoth,
 verified on the keyboard). Research files (outside the repo): `C:\Users\gorke\ClaymoreResearch` (FINDINGS.md, probe).
 Never log key-state reports from the 0xFFC0 interface.

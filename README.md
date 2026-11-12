@@ -2,7 +2,7 @@
 
 Standalone settings and lighting for the ASUS ROG Claymore II keyboard. It works on its own, and can optionally sync with OpenRGB.
 
-Version 1.2.
+Version 1.3.
 
 It is keyboard only. It never controls other RGB devices on your PC.
 
@@ -12,22 +12,24 @@ It is keyboard only. It never controls other RGB devices on your PC.
 
 ## Features
 
-- **Built-in effects:** static, breathing, colour cycle, rainbow wave, two-colour wave, and Visor (a beam colour sweeping over a background colour).
+- **Built-in effects:** static, breathing, colour cycle, rainbow wave, two-colour wave, Visor (a beam colour sweeping over a background colour), Gradient (a still blend of two colours, uses no CPU), Aurora (slow soft bands of two colours), Fire (flames rising from the bottom row), and Typing heatmap (keys you use often glow warmer and cool down again; the counts live in memory only while the effect is on and are never saved).
 - **Onboard memory:** the keyboard stores 6 profiles. Edit them in the app with the built-in keyboard effects (static, breathing, colour cycle, reactive, wave, ripple, starry night, current, and rain drop), and set their colours, speed, brightness, and direction. Changes are saved in the app only. **Sync to keyboard** writes them to the keyboard's memory, like Armoury Crate. This is one-way: the keyboard can't report what a profile contains, so changes made elsewhere don't come back to the app. Switch the active onboard profile from the page or the tray menu. You can also choose to show the onboard lighting while the page is open. The onboard lighting is what the keyboard shows when Claymore Control isn't running (before sign-in, in BIOS, or on another PC).
 - **Key-press ripples:** droplet ripples drawn on top of any lighting, from a built-in effect or from OpenRGB sync.
 - **Detachable numpad:** the numpad is detected automatically as left or right, and the app switches live when it is attached or removed.
-- **Battery:** battery percentage and an on-key battery gauge. In `low` mode, Esc pulses red at or below the threshold. In `always` mode, F1-F10 show the level. The **Keyboard's battery indicator** setting shows the battery level, or follows the lighting (as in Armoury Crate).
+- **Battery:** battery percentage and an on-key battery gauge. In `low` mode, Esc pulses red at or below the threshold. In `always` mode, F1-F10 show the level. The **Keyboard's battery indicator** setting shows the battery level, or follows the lighting (as in Armoury Crate). The indicator is the logo and the small light bars at the top-left of the keyboard. With "Follows the lighting" those lights join the effects, ripples and OpenRGB sync like the keys. If they keep one fixed colour, run "Find the indicator lights…" on the Battery page once: a short guided test where you click the colours you see, which teaches the app which lights they are.
 - **Power:** keyboard sleep timeout and power-saving mode. The page shows what the keyboard reports: sleep time, power saving, and the low-battery level.
-- **Software macros and remapping:** remap a key, send a key combo, type text, run a program or URL, send media keys, or disable a key.
+- **Software macros and remapping:** remap a key, send a key combo, type text, run a program or URL, send media keys, or disable a key. Named macro sets let you keep several groups of assignments. See [Macro sets](#macro-sets).
+- **Fixed key colours:** paint chosen keys with their own colour. Effects, OpenRGB sync, ripples and the battery gauge never change them. See [Fixed key colours](#fixed-key-colours).
+- **Apps & games:** rules that switch the lighting profile and/or macro set while a chosen game or program is in front. See [Apps & games](#apps--games).
 - **Black on sleep and shutdown:** the keyboard goes dark when the PC sleeps or shuts down.
-- **WPF app:** live keyboard preview with a Windows 11 Fluent look.
+- **WPF app:** live keyboard preview with a Windows 11 Fluent look. The preview also shows the logo and the battery-indicator light bars.
 - **Lighting profiles:** save, switch, rename, and delete named looks. See [Lighting profiles](#lighting-profiles).
 - **Colour picker:** colour square, hue bar, hex field, presets, and recent colours. The keyboard shows the colour live while you pick. Cancel restores the old colour.
 - **ISO and ANSI layouts:** the preview draws the right Enter and Shift shape, and key labels follow your Windows keyboard language (for example, Turkish Q shows Ğ Ü Ş İ Ö Ç).
 - **First-run setup:** a one-page welcome screen on first start (layout, numpad side, start with Windows, tray icon, starting look). Run it again from **Settings > Run first-time setup**.
 - **Tray quick-switch:** right-click the tray icon to change profile, effect, or onboard profile, switch to OpenRGB, turn ripples on or off, open the window, or exit.
 - **Tray or exit:** close the window to the tray, or exit completely.
-- **Sleep resume:** the keyboard comes back reliably after sleep (the bridge reopens it on resume).
+- **Sleep resume:** the keyboard comes back reliably after sleep. The bridge (ClaymoreBridge.exe, the small background program that drives the keyboard) reopens it on resume. The app window is only needed to change settings.
 - **OpenRGB setup buttons:** Add keyboard to OpenRGB / Remove from OpenRGB buttons in the app add or remove an E1.31 device with a 21 x 7 grid through OpenRGB's local settings channel. No admin rights needed.
 - **Lighting switch:** controlled by Claymore Control (effects / static colour) or OpenRGB. Ripples, macros and battery gauge work in every mode.
 - **Low resource use:** the bridge uses about 30 MB of RAM. The app runs only while open, and uses about 18 MB when it sits in the tray.
@@ -48,15 +50,31 @@ It is keyboard only. It never controls other RGB devices on your PC.
 
 The script uses the in-box `csc.exe` (.NET Framework) for the bridge and the .NET 10 SDK for the app. Output goes to `.\build`.
 
+**For developers:** `tools\selftest.ps1` and `tools\uitest.ps1` test an installed copy (effects, fixed keys, app rules, and the app's pages) and restore your settings afterwards.
+
 ## Install
 
-```powershell
-powershell -ExecutionPolicy Bypass -File install\install-simple.ps1
-```
+Follow these steps once. No administrator rights are needed.
+
+1. Install the free **.NET 10 Desktop Runtime** from https://dotnet.microsoft.com/download/dotnet/10.0, if it is not installed already. To build from source you also need the **.NET 10 SDK**, from the same page.
+2. Open PowerShell in the project folder (the folder that contains `build.ps1`). In File Explorer, hold Shift, right-click the folder, and choose "Open PowerShell window here".
+3. Run the build script:
+
+   ```powershell
+   .\build.ps1
+   ```
+
+4. Run the install command:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File install\install-simple.ps1
+   ```
+
+5. Open **Claymore Control** from the Start menu. A short first-run setup appears.
 
 This is a per-user install. It needs no admin rights, and adds a Start menu shortcut. Files go to `%LOCALAPPDATA%\Programs\ClaymoreControl`.
 
-The bridge starts at sign-in through a per-user Windows sign-in task named **Claymore Control** (no admin needed). It does not use the Run registry key. In the app, **Settings > Start keyboard lighting with Windows** lets you choose:
+The bridge starts at sign-in through a per-user Windows sign-in task named **Claymore Control**. This is a Windows scheduled task that starts it when you sign in and runs only for your account, so no admin rights are needed. It does not use the Run registry key. In the app, **Settings > Start keyboard lighting with Windows** lets you choose:
 
 - **Off:** nothing starts at sign-in.
 - **Right after sign-in.**
@@ -91,6 +109,20 @@ Macros, power, battery, and app settings are not part of a profile.
 
 Profiles are small `.ini` files in `%LOCALAPPDATA%\ClaymoreControl\Profiles`. On first start, these starter profiles are created: Ocean wave, Rainbow, Visor, Warm white, Lights off, and Sync with OpenRGB.
 
+## Fixed key colours
+
+On the Lighting page, switch **Paint keys** on, pick a colour, then click or drag over keys in the preview. Painted keys always keep their colour: effects, OpenRGB sync, ripples and the battery gauge never change them. **Eraser** gives a key back to the normal lighting, and **Clear all** removes every painted key. Fixed keys have a gold border in the preview.
+
+The macro editor on the Macros page has the same option, **Fixed colour for this key**, with a colour button, so a macro key can be marked in one step. It applies right away.
+
+Fixed colours are stored in the settings file as the `[fixed]` section.
+
+## Apps & games
+
+The **Apps & games** page holds rules that switch the lighting profile and/or the macro set by themselves while a chosen game or program is the window in front. When you leave it, the app switches back. Fixed key colours stay the same in every program.
+
+Pick the program from the list of running programs, type its file name (for example `game.exe`), or use **Browse**. Only the listed programs are watched. Windows tells the app when the front window changes, so there is no constant checking, no administrator rights are needed, and nothing is logged. Rules are stored in `Apps.ini` next to the settings file.
+
 ## Settings file reference
 
 `ClaymoreBridge.ini` is created on first run with these sections:
@@ -101,7 +133,8 @@ Profiles are small `.ini` files in `%LOCALAPPDATA%\ClaymoreControl\Profiles`. On
 | | `base_color` | Colour for `static`, as hex RRGGBB |
 | | `numpad` | `auto` (detected from the keyboard), `left`, or `right` |
 | | `layout` | `iso` (default) or `ansi`. Sets the key shapes in the preview, and makes the key next to Enter (scan 0x2B) count as `IsoHash` for ripples and macros |
-| `[effect]` | `name` | `static`, `breathing`, `cycle`, `rainbow`, `wave`, or `visor` |
+| | `follow_idle` | `hold` (keep the last colours when OpenRGB stops sending; dark after a restart, the default) or `effect` (show the built-in effect instead) |
+| `[effect]` | `name` | `static`, `breathing`, `cycle`, `rainbow`, `wave`, `visor`, `gradient`, `aurora`, `fire`, or `heatmap` |
 | | `color1`, `color2` | Effect colours, as hex RRGGBB |
 | | `speed` | 0.1 to 5 |
 | | `brightness` | 0 to 100 |
@@ -120,9 +153,11 @@ Profiles are small `.ini` files in `%LOCALAPPDATA%\ClaymoreControl\Profiles`. On
 | | `power_saving` | `default`, `off`, `leds_off`, or `dim`. |
 | `[battery]` | `gauge` | `off`, `low` (Esc pulses red), or `always` (F1-F10 show the level) |
 | | `low` | Threshold percentage for `low` mode |
-| | `indicator` | Keyboard's battery indicator: `default` (leave alone), `battery` (shows the level), or `lighting` (follows the lighting) |
+| | `indicator` | Keyboard's battery indicator: `default` (leave alone), `battery` (shows the level), or `lighting` (follows the lighting, including the logo and top-left light bars) |
 | `[macros]` | `enabled` | `true` or `false` to turn `[keys]` actions on or off |
+| | `set` | Name of the macro set in use (`Default` by default). Other sets are files in the `Macros` folder next to this file |
 | `[keys]` | `<key> = <action>` | Remap or action for a key (see below) |
+| `[fixed]` | `<key> = <colour>` | Fixed key colour as hex RRGGBB, for example `Esc = 00FF00` (see [Fixed key colours](#fixed-key-colours)) |
 
 ### Key names for `[keys]`
 
@@ -148,9 +183,13 @@ F5 = disabled
 - `media:playpause`, `next`, `prev`, `stop`, `mute`, `volup`, or `voldown` sends a media key.
 - `disabled` turns the key off.
 
+### Macro sets
+
+The Macros page groups key assignments into named **macro sets**. **Default** always exists, and **New...** creates another. The set chosen on the Macros page is the one normally in use. Other sets are stored as files in the `Macros` folder next to the settings file.
+
 ## Optional: using with OpenRGB (sync)
 
-Sync mode lets OpenRGB drive the keyboard's colours. OpenRGB 1.1 has no native Claymore II support, so OpenRGB sends its frames to this app as an E1.31 device on your own PC.
+Sync mode lets OpenRGB drive the keyboard's colours. OpenRGB 1.1 has no native Claymore II support, so OpenRGB sends its frames to this app as an E1.31 (a standard network lighting protocol; here it only runs inside your PC) device on your own PC.
 
 ### 1. Install OpenRGB 1.1
 
@@ -161,7 +200,7 @@ Download OpenRGB 1.1 from [openrgb.org](https://openrgb.org). Either option work
 
 ### 2. Add the E1.31 device
 
-The easiest route is the app's **Add keyboard to OpenRGB** button. It adds the E1.31 device for you, with a 21 x 7 grid, through OpenRGB's local settings channel. OpenRGB must be running with its SDK server, which the official OpenRGB service provides. **Remove from OpenRGB** undoes it.
+The easiest route is the app's **Add keyboard to OpenRGB** button. It adds the E1.31 device for you, with a 21 x 7 grid, through OpenRGB's local settings channel. OpenRGB must be running with its SDK server (OpenRGB's local control port; in OpenRGB: "SDK Server" tab -> Start Server, if it is not already on), which the official OpenRGB service provides. **Remove from OpenRGB** undoes it.
 
 To do it by hand instead, open **Settings > E1.31 Devices** in OpenRGB and add a device with these values:
 
@@ -177,7 +216,9 @@ Optionally, set the zone as a 21 x 7 matrix, row-major.
 
 Pick **Sync with OpenRGB** in the app.
 
-Optionally, place the keyboard in an OpenRGB **Visual Map** layout together with other devices. That lets one effect travel across the keyboard and the rest of your PC.
+Optionally, place the keyboard in an OpenRGB **Visual Map** (an official OpenRGB plugin that lays several devices out on one canvas so an effect can travel across them) layout together with other devices. That lets one effect travel across the keyboard and the rest of your PC.
+
+**When OpenRGB isn't sending:** in the OpenRGB card on the Lighting page, choose what the keyboard shows when OpenRGB stops sending colours. **Keep the last colours** is the default (after a restart the keyboard is dark). **Show the built-in effect** shows your chosen effect instead.
 
 ### Settings > OpenRGB
 

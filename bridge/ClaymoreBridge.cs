@@ -37,7 +37,7 @@ static class ClaymoreBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568, CONTROL_PORT = 5570;
-    const string VERSION = "1.2";
+    const string VERSION = "1.3";
     static volatile byte[] lastFrame;
     static readonly ushort[] PIDS = { 0x1934, 0x196B };
 
@@ -46,10 +46,27 @@ static class ClaymoreBridge
     // Tab Q-P [ ] \, Del End PgDn, Num7 8 9 +, Caps A-L ; ' ISO# Enter, Num4 5 6,
     // LShift ISO< Z-M , . / RShift, Up, Num1 2 3 NumEnter, LCtrl LWin LAlt Space RAlt Fn Menu RCtrl,
     // Left Down Right, Num0 Num.
-    // battery-indicator lights above the numpad (LED ids) and the numpad keys below them (key-table positions)
-    static readonly int[] IND_LEFT = { 0, 8, 16, 24 }, IND_RIGHT = { 152, 160, 168, 176 };
-    static int[] numTop;
-    static int[] NUM_TOP { get { return numTop ?? (numTop = new[] { Array.IndexOf(KEY_NAMES, "NumLock"), Array.IndexOf(KEY_NAMES, "NumDivide"), Array.IndexOf(KEY_NAMES, "NumMultiply"), Array.IndexOf(KEY_NAMES, "NumMinus") }); } }
+    // Battery indicator = the logo and the light bars at the top-left of the main keyboard (not on the numpad).
+    // With the indicator set to "follows the lighting" the bars take per-key colours like any key, but their LED ids
+    // are in no public table (SignalRGB only lists the two logo LEDs, 6 and 14). The bridge renders BARS extra
+    // "virtual keys" after the key table (grid row 0, right of the logo) and sends their colours to:
+    //   - the ids stored by the app's "Find the indicator lights" test ([battery] indicator_leds = a,b,c,d), or
+    //   - until then, the most likely ids: rows 6 and 7 of the LED matrix (id = column * 8 + row) next to the logo.
+    // UNVERIFIED on the keyboard until that test has been run once - see docs/protocol.md.
+    const int BARS = 4, FRAME_SLOTS = 120;
+    static readonly int[] IND_GUESS = { 22, 30, 38, 46, 54, 62, 7, 15, 23, 31, 39, 47 };
+    static int[] posLeftAll, posRightAll;
+    /// <summary>Grid positions of all rendered lights: the key table followed by the indicator bars.</summary>
+    static int[] Positions()
+    {
+        if (posRightAll == null)
+        {
+            var l = new List<int>(POS_LEFT); var r = new List<int>(POS_RIGHT);
+            for (int j = 0; j < BARS; j++) { l.Add(POS_LEFT[0] + 2 + j); l.Add(0); r.Add(POS_RIGHT[0] + 2 + j); r.Add(0); }
+            posLeftAll = l.ToArray(); posRightAll = r.ToArray();
+        }
+        return side == "left" ? posLeftAll : posRightAll;
+    }
     static readonly int[] KEYS_RIGHT = {
         6, 14,
         0, 24, 32, 40, 48, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144,
@@ -291,6 +308,70 @@ static class ClaymoreBridge
 
     static int ParseInt(string s, int def) { int v; return int.TryParse(s.Trim(), out v) ? v : def; }
 
+    /// <summary>"22,30,38" -> LED ids (0..255, at most 12); null for "auto", empty or anything unreadable.</summary>
+    static int[] ParseIds(string s)
+    {
+        var list = new List<int>();
+        foreach (string part in s.Split(','))
+        {
+            int v = ParseInt(part, -1);
+            if (v < 0 || v > 255) return null;
+            if (!list.Contains(v) && list.Count < 12) list.Add(v);
+        }
+        return list.Count > 0 ? list.ToArray() : null;
+    }
+
+    // ---- indicator-light finder (driven by the app) ------------------------------------------
+    // The app lights a few unknown LED ids at a time, each in its own colour, and the user says which colours showed
+    // up on the indicator. IND ROUND n [keep ids] | IND SHOW ids | IND OFF. A test ends by itself after 10 s.
+    static volatile byte[] indTest;                      // id, r, g, b quads sent instead of the indicator colours
+    static DateTime indTestUntil;
+    static readonly byte[][] IND_PALETTE = {
+        new byte[] { 255, 0, 0 }, new byte[] { 0, 255, 0 }, new byte[] { 0, 0, 255 },
+        new byte[] { 255, 255, 0 }, new byte[] { 0, 255, 255 }, new byte[] { 255, 0, 255 } };   // red green blue yellow cyan magenta
+
+    /// <summary>LED ids that are not keys on the current numpad side, most likely first.</summary>
+    static List<int> IndCandidates()
+    {
+        var used = new HashSet<int>(side == "left" ? KEYS_LEFT : KEYS_RIGHT);
+        var list = new List<int>(IND_GUESS);
+        for (int row = 6; row <= 7; row++)
+            for (int col = 0; col < 23; col++) { int id = col * 8 + row; if (!used.Contains(id) && !list.Contains(id)) list.Add(id); }
+        for (int id = 0; id < 192; id++) if (!used.Contains(id) && !list.Contains(id)) list.Add(id);
+        return list;
+    }
+
+    static string IndCommand(string req)
+    {
+        var p = req.Split(' ');
+        if (p.Length >= 2 && p[1] == "OFF") { indTest = null; dirty = true; return "IND ok"; }
+        var cand = IndCandidates();
+        int per = IND_PALETTE.Length, rounds = (cand.Count + per - 1) / per;
+        var quads = new List<byte>();
+        var shown = new List<string>();
+        if (p.Length >= 3 && p[1] == "ROUND")
+        {
+            int n = ParseInt(p[2], -1);
+            if (n < 0 || n >= rounds) return "IND error=bad_round rounds=" + rounds;
+            for (int i = n * per; i < Math.Min(cand.Count, (n + 1) * per); i++)
+            {
+                quads.Add((byte)cand[i]); quads.AddRange(IND_PALETTE[i - n * per]); shown.Add(cand[i].ToString());
+            }
+            int[] keep = p.Length >= 4 ? ParseIds(p[3]) : null;                 // ids found earlier stay white
+            if (keep != null) for (int i = 0; i < keep.Length && i < 6; i++) { quads.Add((byte)keep[i]); quads.Add(255); quads.Add(255); quads.Add(255); }
+        }
+        else if (p.Length >= 3 && p[1] == "SHOW")
+        {
+            int[] ids = ParseIds(p[2]);
+            if (ids == null) return "IND error=bad_ids";
+            for (int i = 0; i < ids.Length; i++) { quads.Add((byte)ids[i]); quads.AddRange(IND_PALETTE[i % per]); shown.Add(ids[i].ToString()); }
+        }
+        else return "IND error=unknown";
+        indTestUntil = DateTime.UtcNow.AddSeconds(10);
+        indTest = quads.ToArray(); dirty = true;
+        return "IND ids=" + string.Join(",", shown.ToArray()) + " rounds=" + rounds;
+    }
+
     // 7 rainbow stops (location, r, g, b), the keyboard's own rainbow as SignalRGB restores it
     static readonly byte[] RAINBOW_STOPS = {
         0x0E, 0xF5, 0x00, 0xFF, 0x1D, 0x00, 0x06, 0xFF, 0x2B, 0x00, 0xFA, 0xFF, 0x39, 0x01, 0xFF, 0x00,
@@ -502,14 +583,27 @@ static class ClaymoreBridge
             data[i * 4] = (byte)keys[i];
             data[i * 4 + 1] = keyRgb[i * 3]; data[i * 4 + 2] = keyRgb[i * 3 + 1]; data[i * 4 + 3] = keyRgb[i * 3 + 2];
         }
-        // the 4 battery-indicator lights above the numpad: when the indicator "follows the lighting" they take the colour
-        // of the numpad key below them (NumLock, /, *, -); otherwise the keyboard draws the battery level itself
-        int[] ind = side == "left" ? IND_LEFT : IND_RIGHT;
-        for (int j = 0; j < 4; j++)
+        // indicator bars (see BARS above): the app's finder test, the stored ids, or the guessed ids. When the
+        // indicator shows the battery the keyboard draws it itself and ignores these.
+        int slot = keys.Length;
+        byte[] test = indTest;
+        if (test != null)
         {
-            int k = keys.Length + j, src = NUM_TOP[j];
-            data[k * 4] = (byte)ind[j];
-            data[k * 4 + 1] = keyRgb[src * 3]; data[k * 4 + 2] = keyRgb[src * 3 + 1]; data[k * 4 + 3] = keyRgb[src * 3 + 2];
+            for (int q = 0; q + 3 < test.Length && slot < FRAME_SLOTS; q += 4, slot++) Array.Copy(test, q, data, slot * 4, 4);
+        }
+        else if (keyRgb.Length >= (keys.Length + BARS) * 3)
+        {
+            int[] ids = cfg.IndicatorLeds;
+            bool guess = ids == null;
+            if (guess) ids = IND_GUESS;
+            for (int j = 0; j < ids.Length && slot < FRAME_SLOTS; j++, slot++)
+            {
+                // stored ids are in left-to-right order; a guessed id takes the bar of its matrix column
+                int bar = guess ? (ids[j] >> 3) - 2 : ids.Length == 1 ? 0 : (int)Math.Round(j * (BARS - 1) / (double)(ids.Length - 1));
+                int src = (keys.Length + Math.Max(0, Math.Min(BARS - 1, bar))) * 3;
+                data[slot * 4] = (byte)ids[j];
+                data[slot * 4 + 1] = keyRgb[src]; data[slot * 4 + 2] = keyRgb[src + 1]; data[slot * 4 + 3] = keyRgb[src + 2];
+            }
         }
         for (int n = 0; n < 8; n++)
         {
@@ -525,7 +619,7 @@ static class ClaymoreBridge
     {
         public string Base = "effect";              // effect | follow | static
         public byte[] BaseColor = { 0x00, 0x40, 0xFF };
-        public string Effect = "wave";              // static | breathing | cycle | rainbow | wave | visor
+        public string Effect = "wave";              // static | breathing | cycle | rainbow | wave | visor | gradient | aurora | fire | heatmap
         public byte[] Color1 = { 0x00, 0x9B, 0xFF }, Color2 = { 0xFF, 0x00, 0x8C };
         public double EffectSpeed = 1.0, Brightness = 1.0;
         public bool Reverse;
@@ -538,6 +632,11 @@ static class ClaymoreBridge
         public int GaugeLow = 20;
         public string KbSleep = "default", PowerSaving = "default";
         public string Indicator = "default";       // battery indicator: default | battery | lighting
+        public int[] IndicatorLeds;                 // LED ids of the indicator bars, left to right (null = guess)
+        public Dictionary<int, byte[]> Fixed = new Dictionary<int, byte[]>();   // key index -> permanent colour ([fixed])
+        public string MacroSet = "Default";         // [macros] set: Default = [keys] here, else Macros\<name>.ini
+        public string FollowIdle = "hold";          // OpenRGB mode while OpenRGB sends nothing: hold | effect
+        public string RuleExe = "";                 // program whose app rule is active right now ("" = none)
         public Dictionary<string, string> Keys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public bool MacrosEnabled = true;
         public double BeamWidth = 0.175;            // visor beam half-width as a fraction of the sweep
@@ -545,7 +644,6 @@ static class ClaymoreBridge
     }
     static volatile Settings cfg = new Settings();
     static string iniPath;
-    static DateTime iniStamp;
 
     const string DEFAULT_INI =
         "; Claymore II bridge settings - saved changes apply within a second.\r\n" +
@@ -555,13 +653,15 @@ static class ClaymoreBridge
         "; base = static  -> one colour (base_color)\r\n" +
         "base = effect\r\n" +
         "base_color = 0040FF\r\n" +
+        "; while OpenRGB controls the keyboard but sends nothing: hold (stay as it is) | effect (show the built-in effect)\r\n" +
+        "follow_idle = hold\r\n" +
         "; numpad side: auto (detected live) | left | right\r\n" +
         "numpad = auto\r\n" +
         "; layout = iso (key next to Enter, short left Shift) | ansi\r\n" +
         "layout = iso\r\n" +
         "\r\n" +
         "[effect]\r\n" +
-        "; name = static | breathing | cycle | rainbow | wave | visor\r\n" +
+        "; name = static | breathing | cycle | rainbow | wave | visor | gradient | aurora | fire | heatmap\r\n" +
         "name = wave\r\n" +
         "color1 = 009BFF\r\n" +
         "color2 = FF008C\r\n" +
@@ -598,9 +698,16 @@ static class ClaymoreBridge
         "low = 20\r\n" +
         "; keyboard's battery indicator: default (leave alone) | battery (shows the level) | lighting (follows the lighting)\r\n" +
         "indicator = default\r\n" +
+        "; LED ids of the indicator lights, left to right: auto, or the ids found by the app's \"Find the indicator lights\" test\r\n" +
+        "indicator_leds = auto\r\n" +
+        "\r\n" +
+        "[fixed]\r\n" +
+        "; <key> = RRGGBB   keys that always keep this colour, whatever the lighting does (paint them in the app)\r\n" +
         "\r\n" +
         "[macros]\r\n" +
         "enabled = true\r\n" +
+        "; set = Default (the [keys] below) or the name of a macro set in Macros\\<name>.ini\r\n" +
+        "set = Default\r\n" +
         "\r\n" +
         "[keys]\r\n" +
         "; <key> = <action>   (software macros; edit with the app)\r\n" +
@@ -618,23 +725,125 @@ static class ClaymoreBridge
         return fallback;
     }
 
+    // ---- app rules: lighting profile + macro set per foreground program -------------------------
+    // Apps.ini (written by the app): one section per program, e.g. [game.exe] with profile = <lighting profile>
+    // and macros = <macro set>; either may be empty (= keep the normal one). While that program is in front, the
+    // profile's lighting keys and the macro set are laid over the normal settings; nothing is written back.
+    class AppRule { public string Profile = "", Macros = ""; }
+    static volatile Dictionary<string, AppRule> rules = new Dictionary<string, AppRule>();
+    static DateTime rulesStamp = DateTime.MinValue;
+    static volatile string pendingExe = "", activeExe = "";      // matched program names only (lower case), "" = no rule
+    static DateTime pendingAt = DateTime.MinValue;
+    static string appliedSig = "", lastMainSet = "Default", loggedRule = "";
+    static bool rulesLoaded;
+    static int frontMiss;
+
+    static DateTime Stamp(string path)
+    {
+        try { return File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue; } catch { return DateTime.MinValue; }
+    }
+
+    static void LoadRules(string path)
+    {
+        DateTime st = Stamp(path);
+        if (rulesLoaded && st == rulesStamp) return;
+        rulesLoaded = true; rulesStamp = st;
+        var d = new Dictionary<string, AppRule>(StringComparer.OrdinalIgnoreCase);
+        if (File.Exists(path))
+        {
+            AppRule cur = null;
+            foreach (string raw in File.ReadAllLines(path))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0 || line[0] == ';') continue;
+                if (line[0] == '[') { string exe = line.Trim('[', ']').Trim().ToLowerInvariant(); cur = null; if (exe.Length > 0) d[exe] = cur = new AppRule(); continue; }
+                int eq = line.IndexOf('='); if (eq < 0 || cur == null) continue;
+                string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
+                if (k == "profile") cur.Profile = v; else if (k == "macros") cur.Macros = v;
+            }
+        }
+        rules = d;
+        // a rule may have been added for the program that is in front right now
+        string front = d.Count > 0 ? ExeOf(GetForegroundWindow()) : "";
+        pendingExe = d.ContainsKey(front) ? front : ""; pendingAt = DateTime.MinValue;
+        Log("App rules: " + d.Count);
+    }
+
+    static bool IsDefaultSet(string name) { return name.Length == 0 || name.Equals("Default", StringComparison.OrdinalIgnoreCase); }
+
     static void LoadSettings()
     {
         try
         {
             if (!File.Exists(iniPath)) File.WriteAllText(iniPath, DEFAULT_INI);
-            var stamp = File.GetLastWriteTimeUtc(iniPath);
-            if (stamp == iniStamp) return;
-            iniStamp = stamp;
-            var s = new Settings();
+            string dir = Path.GetDirectoryName(iniPath);
+            LoadRules(Path.Combine(dir, "Apps.ini"));
+            // Closing a program doesn't always raise a foreground event (nothing may come to the front), so while a
+            // rule is active - and only then - check once a second that its program is still in front.
+            if (activeExe.Length > 0 && pendingExe == activeExe)
+            {
+                string front = ExeOf(GetForegroundWindow());
+                if (front == activeExe) frontMiss = 0;
+                // "" = Windows reports no front window; that also happens for a moment while windows change, so wait for a second look
+                else if (front.Length > 0 || ++frontMiss >= 2) { frontMiss = 0; pendingExe = rules.ContainsKey(front) ? front : ""; pendingAt = DateTime.UtcNow; }
+            }
+            if (pendingExe != activeExe && (DateTime.UtcNow - pendingAt).TotalMilliseconds > 300) activeExe = pendingExe;   // Alt-Tab debounce
+            string exe = activeExe;
+            AppRule rule = null;
+            if (exe.Length > 0) rules.TryGetValue(exe, out rule);
+            string prof = rule != null && rule.Profile.Length > 0 ? Path.Combine(dir, "Profiles", rule.Profile + ".ini") : null;
+            for (int pass = 0; ; pass++)
+            {
+                string set = rule != null && rule.Macros.Length > 0 ? rule.Macros : lastMainSet;
+                string setPath = IsDefaultSet(set) ? null : Path.Combine(dir, "Macros", set + ".ini");
+                string sig = Stamp(iniPath).Ticks + "|" + (rule != null ? exe : "") + "|" + prof + (prof != null ? Stamp(prof).Ticks.ToString() : "") +
+                             "|" + setPath + (setPath != null ? Stamp(setPath).Ticks.ToString() : "");
+                if (pass == 0 && sig == appliedSig) return;
+                var s = new Settings();
+                ParseIni(iniPath, s, 0);
+                if (pass == 0 && !s.MacroSet.Equals(lastMainSet, StringComparison.OrdinalIgnoreCase)) { lastMainSet = s.MacroSet; continue; }   // set changed: redo with the right file
+                if (prof != null) ParseIni(prof, s, 1);
+                if (setPath != null) { s.Keys.Clear(); ParseIni(setPath, s, 2); }
+                s.RuleExe = rule != null ? exe : "";
+                appliedSig = sig;
+                cfg = s;
+                dirty = true;
+                Log("Settings loaded: base=" + s.Base + " ripple=" + s.RippleMode + " speed=" + s.Speed + " width=" + s.Width + " life=" + s.Life);
+                if (s.RuleExe != loggedRule)
+                {
+                    loggedRule = s.RuleExe;
+                    Log(rule == null ? "App rule ended (normal settings)" : "App rule -> " + exe + " (profile " + (rule.Profile.Length > 0 ? rule.Profile : "-") + ", macros " + (rule.Macros.Length > 0 ? rule.Macros : "-") + ")");
+                }
+                return;
+            }
+        }
+        catch (Exception e) { Log("Settings error: " + e.Message); }
+    }
+
+    /// <summary>Reads an .ini into s. mode 0 = everything (the main settings), 1 = lighting keys only (a profile
+    /// laid over the settings by an app rule), 2 = the [keys] section only (a macro set).</summary>
+    static void ParseIni(string path, Settings s, int mode)
+    {
+        if (File.Exists(path))
+        {
             string section = "";
-            foreach (string raw in File.ReadAllLines(iniPath))
+            foreach (string raw in File.ReadAllLines(path))
             {
                 string line = raw.Trim();
                 if (line.Length == 0 || line[0] == ';') continue;
                 if (line[0] == '[') { section = line.Trim('[', ']').Trim().ToLowerInvariant(); continue; }
                 int eq = line.IndexOf('='); if (eq < 0) continue;
                 string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
+                if (mode == 2 && section != "keys") continue;
+                if (mode == 1 && !((section == "effect" && k != "fps") || section == "ripple" || (section == "keyboard" && (k == "base" || k == "base_color")))) continue;
+                if (section == "fixed")
+                {
+                    int fi = Array.FindIndex(KEY_NAMES, n => n.Equals(k, StringComparison.OrdinalIgnoreCase));
+                    byte[] fc = Hex(v, null);
+                    if (fi >= 0 && fc != null) s.Fixed[fi] = fc;
+                    continue;
+                }
+                if (section == "macros" && k == "set") { s.MacroSet = v; continue; }
                 if (section == "keys") { if (v.Length > 0) s.Keys[line.Substring(0, eq).Trim()] = v; continue; }
                 if (section == "battery" && k == "low") { int lo; if (int.TryParse(v, out lo)) s.GaugeLow = Math.Max(1, Math.Min(99, lo)); continue; }
                 if (section == "macros" && k == "enabled") { s.MacrosEnabled = !v.Equals("false", StringComparison.OrdinalIgnoreCase) && v != "0"; continue; }
@@ -681,13 +890,51 @@ static class ClaymoreBridge
                     case "keyboard_sleep": s.KbSleep = v.ToLowerInvariant(); break;
                     case "power_saving": s.PowerSaving = v.ToLowerInvariant(); break;
                     case "indicator": s.Indicator = v.ToLowerInvariant(); break;
+                    case "indicator_leds": s.IndicatorLeds = ParseIds(v); break;
+                    case "follow_idle": s.FollowIdle = v.ToLowerInvariant(); break;
                 }
             }
-            cfg = s;
-            dirty = true;
-            Log("Settings loaded: base=" + s.Base + " ripple=" + s.RippleMode + " speed=" + s.Speed + " width=" + s.Width + " life=" + s.Life);
         }
-        catch (Exception e) { Log("Settings error: " + e.Message); }
+    }
+
+    // ---- foreground program (for app rules) --------------------------------------------------
+    // Windows calls ForegroundChanged when another window comes to the front (an event, no polling). Only the names
+    // of programs that have a rule are kept; nothing else is stored or logged.
+    delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
+    [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint evMin, uint evMax, IntPtr mod, WinEventProc fn, uint pid, uint tid, uint flags);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int flags, System.Text.StringBuilder name, ref int size);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    static WinEventProc winEventDelegate;
+
+    /// <summary>File name (lower case) of the program that owns a window, or "".</summary>
+    static string ExeOf(IntPtr hwnd)
+    {
+        try
+        {
+            uint pid;
+            if (hwnd == IntPtr.Zero || GetWindowThreadProcessId(hwnd, out pid) == 0 || pid == 0) return "";
+            IntPtr h = OpenProcess(0x1000, false, pid);                 // PROCESS_QUERY_LIMITED_INFORMATION: no admin needed
+            if (h == IntPtr.Zero) return "";
+            try
+            {
+                var sb = new System.Text.StringBuilder(520); int size = sb.Capacity;
+                return QueryFullProcessImageName(h, 0, sb, ref size) ? Path.GetFileName(sb.ToString(0, size)).ToLowerInvariant() : "";
+            }
+            finally { CloseHandle(h); }
+        }
+        catch { return ""; }
+    }
+
+    static void ForegroundChanged(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
+    {
+        var r = rules;
+        if (r.Count == 0) { pendingExe = ""; return; }
+        string exe = ExeOf(hwnd);
+        pendingExe = r.ContainsKey(exe) ? exe : "";
+        pendingAt = DateTime.UtcNow;
     }
 
     // ---- ripple renderer --------------------------------------------------------------------
@@ -738,7 +985,7 @@ static class ClaymoreBridge
     static bool Render(out byte[] keyRgb)
     {
         var s = cfg;
-        int[] pos = side == "left" ? POS_LEFT : POS_RIGHT;
+        int[] pos = Positions();                         // keys + indicator bars
         int n = pos.Length / 2;
         keyRgb = new byte[n * 3];
         if (blackout) return false;
@@ -749,7 +996,12 @@ static class ClaymoreBridge
             ripples.RemoveAll(r => (now - r.T).TotalSeconds > s.Life + s.Width / s.Speed);
             live = new List<Ripple>(ripples);
         }
-        byte[] grid = s.Base == "follow" ? lastGrid : null;
+        // OpenRGB mode: use OpenRGB's last frame; optionally fall back to the built-in effect when it has sent nothing for 5 s
+        bool follow = s.Base == "follow";
+        bool idle = follow && s.FollowIdle == "effect" && (now - lastGridTime).TotalSeconds > 5;
+        byte[] grid = follow && !idle ? lastGrid : null;
+        bool effect = s.Base == "effect" || idle;
+        bool heatLeft = false;
         double tsec = (now - startTime).TotalSeconds;
         for (int i = 0; i < n; i++)
         {
@@ -757,7 +1009,7 @@ static class ClaymoreBridge
             byte r, g, b;
             if (grid != null) { int c = (y * GRID_W + x) * 3; r = grid[c]; g = grid[c + 1]; b = grid[c + 2]; }
             else if (s.Base == "static") { r = s.BaseColor[0]; g = s.BaseColor[1]; b = s.BaseColor[2]; }
-            else if (s.Base == "effect") EffectColor(s, x, y, tsec, out r, out g, out b);
+            else if (effect) EffectColor(s, x, y, i, now, tsec, ref heatLeft, out r, out g, out b);
             else { r = g = b = 0; }
             double amt = 0;
             if (s.RippleMode != "off")
@@ -780,7 +1032,10 @@ static class ClaymoreBridge
             keyRgb[i * 3] = r; keyRgb[i * 3 + 1] = g; keyRgb[i * 3 + 2] = b;
         }
         bool pulsing = DrawBatteryGauge(keyRgb, s, now);
-        bool effectAnimates = s.Base == "effect" && s.Effect != "static";
+        // permanent key colours: the last layer, nothing draws over them
+        foreach (var f in s.Fixed)
+            if (f.Key < n) { keyRgb[f.Key * 3] = f.Value[0]; keyRgb[f.Key * 3 + 1] = f.Value[1]; keyRgb[f.Key * 3 + 2] = f.Value[2]; }
+        bool effectAnimates = effect && (s.Effect == "heatmap" ? heatLeft : s.Effect != "static" && s.Effect != "gradient");
         return live.Count > 0 || pulsing || effectAnimates;
     }
 
@@ -802,9 +1057,62 @@ static class ClaymoreBridge
         r = (byte)(a[0] + (c[0] - a[0]) * t); g = (byte)(a[1] + (c[1] - a[1]) * t); b = (byte)(a[2] + (c[2] - a[2]) * t);
     }
 
-    static void EffectColor(Settings s, int x, int y, double t, out byte r, out byte g, out byte b)
+    // typing heatmap: how "warm" each key is (0..1). Kept in memory only while the heatmap effect is on; it fades
+    // by itself and is never saved or logged.
+    static readonly double[] heatVal = new double[160];
+    static readonly DateTime[] heatTime = new DateTime[160];
+    static readonly object heatLock = new object();
+    const double HEAT_FADE = 25;                         // seconds for a key to cool to about a third
+
+    static void AddHeat(int key)
     {
-        EffectColorAt(s, x / (double)(GRID_W - 1), t, out r, out g, out b);
+        if (key < 0 || key >= heatVal.Length) return;
+        lock (heatLock)
+        {
+            DateTime now = DateTime.UtcNow;
+            double v = heatVal[key] * Math.Exp(-(now - heatTime[key]).TotalSeconds / HEAT_FADE);
+            heatVal[key] = Math.Min(1, v + 0.2); heatTime[key] = now;
+        }
+    }
+
+    /// <summary>Colour of one light for the built-in effect. x, y = grid cell, key = index in the light table.</summary>
+    static void EffectColor(Settings s, int x, int y, int key, DateTime now, double t, ref bool heatLeft, out byte r, out byte g, out byte b)
+    {
+        double sp = s.EffectSpeed, fx = x / (double)(GRID_W - 1);
+        switch (s.Effect)
+        {
+            case "gradient":   // colour 1 on the left blending into colour 2 on the right (still)
+                Mix(s.Color1, s.Color2, s.Reverse ? 1 - fx : fx, out r, out g, out b); break;
+            case "aurora":     // slow soft bands of the two colours drifting across the keyboard
+                {
+                    double p = 0.5 + 0.5 * Math.Sin(x * 0.35 + t * sp * 0.6 + Math.Sin(y * 0.8 + t * sp * 0.4) * 1.2);
+                    double q = 0.3 + 0.7 * (0.5 + 0.5 * Math.Sin(x * 0.21 - t * sp * 0.35 + y * 0.55));
+                    Mix(s.Color1, s.Color2, p, out r, out g, out b);
+                    r = (byte)(r * q); g = (byte)(g * q); b = (byte)(b * q);
+                    break;
+                }
+            case "fire":       // flames rising from the bottom row: colour 2 = flame, colour 1 = hot core
+                {
+                    double flame = 0.5 + 0.25 * Math.Sin(x * 1.3 + t * sp * 5.1) + 0.25 * Math.Sin(x * 0.7 - t * sp * 3.7 + 1.9);
+                    double height = 0.3 + 0.65 * flame, up = 1 - y / (double)(GRID_H - 1);          // up: 0 bottom row .. 1 top
+                    double heat = Math.Max(0, Math.Min(1, (height - up) * 2.2 + 0.12 * Math.Sin(x * 2.9 + y * 1.7 + t * sp * 9)));
+                    if (heat < 0.5) Mix(new byte[3], s.Color2, heat * 2, out r, out g, out b);
+                    else Mix(s.Color2, s.Color1, (heat - 0.5) * 2, out r, out g, out b);
+                    break;
+                }
+            case "heatmap":    // keys you use glow from colour 2 (idle) to colour 1 (hot) and cool down again
+                {
+                    double h = 0;
+                    if (key < heatVal.Length)
+                        lock (heatLock) h = heatVal[key] * Math.Exp(-(now - heatTime[key]).TotalSeconds / HEAT_FADE);
+                    if (h > 0.01) heatLeft = true;
+                    Mix(s.Color2, s.Color1, h, out r, out g, out b);
+                    break;
+                }
+            default:
+                EffectColorAt(s, fx, t, out r, out g, out b); return;
+        }
+        r = (byte)(r * s.Brightness); g = (byte)(g * s.Brightness); b = (byte)(b * s.Brightness);
     }
 
     // fx = position 0..1 along the effect direction (keyboard left->right, PC front->back); < 0 = background
@@ -884,7 +1192,7 @@ static class ClaymoreBridge
         while (true)
         {
             DateTime now = DateTime.UtcNow;
-            if ((now - lastIni).TotalSeconds > 1) { LoadSettings(); ApplyPower(); lastIni = now; }
+            if ((now - lastIni).TotalSeconds > 1 || pendingExe != activeExe) { LoadSettings(); ApplyPower(); lastIni = now; }
             if (reopenKeyboard)
             {
                 // after a wake Windows often re-plugs the keyboard a few seconds later: drop the old handle, wait,
@@ -941,8 +1249,11 @@ static class ClaymoreBridge
                                 " sync=" + ((DateTime.UtcNow - lastGridTime).TotalSeconds < 3 ? 1 : 0) + " base=" + cfg.Base +
                                 " fw=" + (firmware.Length > 0 ? firmware : "-") + " profiles=" + profileCount + " profile=" + activeProfile +
                                 " fx=" + onboardFx + " idle=" + kbIdle + " saving=" + kbSaving + " lowlevel=" + kbLowLevel +
-                                " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0);
+                                " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0) +
+                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") +
+                                " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString())));
                     else if (req.StartsWith("ONBOARD")) reply = OnboardCommand(req);
+                    else if (req.StartsWith("IND")) reply = IndCommand(req);
                     else if (req == "FRAME")
                     {
                         var f = lastFrame;
@@ -955,6 +1266,7 @@ static class ClaymoreBridge
             }
             if (sideChanged) { sideChanged = false; dirty = true; }
             if (onboardShow && DateTime.UtcNow > onboardShowUntil) { onboardShow = false; dirty = true; Log("Our lighting resumed"); }
+            if (indTest != null && DateTime.UtcNow > indTestUntil) { indTest = null; dirty = true; }
             if (onboardShow) continue;                       // the keyboard shows its onboard effect
             if (!dirty && !animating && (now - lastSend).TotalSeconds < 1) continue;
             byte[] rgb;
@@ -973,7 +1285,7 @@ static class ClaymoreBridge
     {
         blackout = true; dirty = true;
         lock (rippleLock) ripples.Clear();
-        try { if (ctrl != null) SendKeys(new byte[(KEYS_RIGHT.Length) * 3]); } catch (IOException) { }
+        try { if (ctrl != null) SendKeys(new byte[(KEYS_RIGHT.Length + BARS) * 3]); } catch (IOException) { }
         Log("Keyboard black (" + why + ")");
     }
 
@@ -1115,6 +1427,7 @@ static class ClaymoreBridge
             if (first)
             {
                 AddRipple(scan); dirty = true;
+                if (cfg.Effect == "heatmap") AddHeat(KeyIndex(scan));
             }
             else if (up) held.Remove(scan);
 
@@ -1162,7 +1475,7 @@ static class ClaymoreBridge
         if (!OpenKeyboard()) { Log("TEST: Claymore II not found"); return 1; }
         Thread.Sleep(500);
         Log("TEST: numpad side " + side);
-        int n = KEYS_RIGHT.Length;
+        int n = KEYS_RIGHT.Length + BARS;
         foreach (var c in new[] { new byte[] { 255, 0, 0 }, new byte[] { 0, 255, 0 }, new byte[] { 0, 0, 255 }, new byte[] { 255, 255, 255 } })
         {
             var rgb = new byte[n * 3];
@@ -1204,6 +1517,9 @@ static class ClaymoreBridge
                 hookDelegate = KeyHook;
                 if (SetWindowsHookEx(13, hookDelegate, GetModuleHandle(null), 0) == IntPtr.Zero)
                     Log("Keyboard hook failed (ripples/macros off): " + Marshal.GetLastWin32Error());
+                // foreground-window events for app rules (EVENT_SYSTEM_FOREGROUND, delivered on this thread's message loop)
+                winEventDelegate = ForegroundChanged;
+                if (SetWinEventHook(3, 3, IntPtr.Zero, winEventDelegate, 0, 0, 0) == IntPtr.Zero) Log("Foreground hook failed (app rules off)");
                 var worker = new Thread(() => { try { BridgeLoop(); } catch (Exception e) { Log("Fatal: " + e); Environment.Exit(1); } });
                 worker.IsBackground = true; worker.Start();
                 Log("Started (keyboard, effects, ripples, macros)");

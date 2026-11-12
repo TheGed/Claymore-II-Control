@@ -43,7 +43,7 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
 - **v1.2 = M3** built 2026-11-12: Onboard memory page (6 slots edited in the app, Sync to keyboard, switch active
   profile from the page and the tray, "show onboard lighting" preview), battery indicator mode (Battery page), Power page
   reads the keyboard's sleep / power saving / low-battery level back (commands verified), installer keeps the
-  start-with-Windows choice (delay / off), the 4 battery-indicator lights above the numpad follow the lighting.
+  start-with-Windows choice (delay / off).
   Tested by the user on the keyboard (6 onboard profiles synced, preview, indicator). Protocol notes: `docs/protocol.md`.
 
 ### M3 decisions (2026-11-12)
@@ -57,6 +57,38 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
 - Power page reads sleep / power saving / charging / low-battery level back from the keyboard (commands verified).
 - **Fn+F12 (fast charging / USB passthrough): skipped** — ASUS documents it only as a keyboard shortcut; no command found.
 - Hardware key remap (`51 20`) and hardware macro sequences: not in v1.2 (untested / no command found).
+
+- **v1.3 = M4** built 2026-11-12 (after the review below): fixed key colours (painted on the preview or set from
+  the macro editor), macro sets, the Apps & games page (lighting profile + macro set per foreground program),
+  four new effects (gradient, aurora, fire, typing heatmap), "when OpenRGB isn't sending" option, preview shows the
+  logo and indicator bars. Tested without the user: `tools/selftest.ps1` (bridge) and `tools/uitest.ps1` (app) pass.
+  **Not yet seen by the user on the keyboard:** how the new effects look, painting by mouse, and a real game
+  switching a rule (the PC was locked during the tests, so no program could come to the front; the log shows the
+  rule engaging on the foreground event and ending when the program wasn't in front).
+
+### M4 decisions (2026-11-12 — taken as recommended while the user was away; change them if the user disagrees)
+- **Macros join per-app rules as macro sets**, not as part of a lighting profile: profiles stay lighting-only
+  (M2 decision kept). An app rule = program file name -> lighting profile and/or macro set; either can be "keep normal".
+  Rules overlay the normal settings while the program is in front; nothing is written back, so leaving restores everything.
+- **Fixed key colours are one global set** (`[fixed]`), the same in every profile and program. They are the last
+  layer: they beat effects, OpenRGB, ripples **and the battery gauge** (a fixed Esc hides the low-battery pulse).
+  They can't show while the keyboard plays its own onboard lighting, and blackout (sleep/shutdown) still wins.
+  The macro editor has the same option per key (user request).
+- **Foreground detection:** `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)` in the bridge, 300 ms debounce; plus one
+  check per second *only while a rule is active* (closing a program doesn't always raise an event). Only names of
+  programs that have a rule are kept; only rule switches are logged.
+- **Effects:** gradient, aurora, fire, typing heatmap (heat lives in memory only while that effect is on). No audio
+  visualizer (heavier; not requested).
+- **OpenRGB mode while OpenRGB isn't sending:** new option, default unchanged ("keep the last colours").
+- Dropped from M4: setting the low-battery warning level; keyboard reconnect after sleep without "wake the computer"
+  (stays a future item).
+
+- **v1.3 review (2026-11-12):** a full code review found one real mistake: v1.2 treated the battery
+  indicator as "4 lights above the numpad" with guessed LED ids. The indicator is the logo + light bars at the
+  top-left of the keyboard, and the guessed ids did nothing (the lights stayed on the onboard profile's colour).
+  Now: the bars are rendered like keys (effects, ripples, OpenRGB grid row 0), sent to the likeliest LED ids, and the
+  Battery page has a guided **Find the indicator lights** test that stores the real ids. The user confirmed the indicator
+  now follows the lighting (numpad left, wired). New `docs/DEVELOPER-MAP.md` explains the code and the working rules for whoever continues.
 
 ## Requested goals (added 2026-11-12)
 - **Wake from sleep:** the keyboard must come back reliably after the PC resumes, also when "black on sleep" is
@@ -85,6 +117,11 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
 - Armoury Crate's battery indicator that follows the RGB setup (not the percentage) → M3.
 - Fn+F12 fast-charging / USB-hub mode from the app (the user's F12 key is broken) → M3.
 - Examine the latest firmware / drivers freely to find these commands → M3 research.
+
+## Requested for M4 (added 2026-11-12, during the v1.3 review)
+- **Fixed colour from the macro editor:** when creating or editing a macro for a key, the Macros page must also
+  offer "fixed colour for this key" (enable it and pick the colour there), so a macro key can be marked in one
+  step. It uses the same permanent-key-colour store as painting on the preview.
 
 ## Open questions (decided when the milestone starts)
 - **M1 (decided):** the keyboard joins OpenRGB as a built-in **E1.31 device** (21 x 7 grid, 147 LEDs) that the app

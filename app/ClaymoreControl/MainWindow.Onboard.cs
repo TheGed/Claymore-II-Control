@@ -203,10 +203,35 @@ public partial class MainWindow
     }
 
     /// <summary>Shows what the keyboard reports: battery indicator, power settings, onboard profiles.</summary>
+    // ---- battery indicator lights ------------------------------------------------------------------
+    async void IndicatorSetup_Click(object sender, RoutedEventArgs e)
+    {
+        FlushPending();
+        new IndicatorSetupWindow(_bridge, _ini) { Owner = this }.ShowDialog();
+        _ini.Load();
+        bool was = _loading; _loading = true;
+        SelectTag(IndicatorBox, Get("battery", "indicator", "default"));
+        _loading = was;
+        await Task.Delay(1200);                              // the bridge re-reads its settings within a second
+        await RefreshStatus();
+    }
+
+    async void IndicatorReset_Click(object sender, RoutedEventArgs e)
+    {
+        FlushPending();
+        try { _ini.Load(); _ini.Set("battery", "indicator_leds", "auto"); _ini.Save(); }
+        catch (Exception ex) { StatusText.Text = "Couldn't save settings: " + ex.Message; return; }
+        await Task.Delay(1200);
+        await RefreshStatus();
+    }
+
     void UpdateKeyboardReadback(BridgeStatus s)
     {
         bool ok = s.Reachable && s.Connected;
         IndicatorNow.Text = ok && s.Indicator >= 0 ? "Keyboard now: " + (s.Indicator == 1 ? "shows the battery" : "follows the lighting") : "";
+        bool found = s.IndicatorLeds != "auto";
+        IndicatorReset.IsEnabled = found;
+        IndicatorLedsNow.Text = !s.Reachable ? "" : found ? "Lights found by the test are in use." : "Not tested yet (using a built-in guess).";
         if (ok && s.Idle >= 0)
         {
             string idle = s.Idle switch { 0 => "1 minute", 1 => "2 minutes", 2 => "3 minutes", 3 => "5 minutes", 4 => "10 minutes", 255 => "never", _ => "code " + s.Idle };

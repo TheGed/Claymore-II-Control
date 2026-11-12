@@ -72,6 +72,10 @@ public static class KeyboardLayout
 
     public const double Width = 22.5, Height = 6.5;
 
+    /// <summary>Indicator light bars next to the logo. The bridge renders them right after the key table
+    /// (frame index Names.Length + n); must match BARS in the bridge.</summary>
+    public const int IndicatorBars = 4;
+
     static (string n, double x, double y, double w, double h)[] Build(bool iso)
     {
         var l = new List<(string, double, double, double, double)>();

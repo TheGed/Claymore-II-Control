@@ -78,11 +78,33 @@ public partial class MainWindow : Window
                 Child = new TextBlock { Text = k.Label, FontSize = 10, Foreground = label, Margin = new Thickness(5, 3, 0, 0) }
             };
             b.MouseLeftButtonUp += Key_Click;
-            Canvas.SetLeft(b, k.X * Unit + 2); Canvas.SetTop(b, k.Y * Unit + 2);
+            b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter;
+            Canvas.SetLeft(b, k.X * Unit + 2); Canvas.SetTop(b, k.Y * Unit + 2 + PreviewTop);
             KeyCanvas.Children.Add(b);
             if (k.Index >= 0) _keys.TryAdd(k.Index, (b, brush));
         }
+        // top-left of the main keyboard: the logo (key-table entries 0 and 1) and the battery-indicator bars
+        // (rendered by the bridge right after the key table)
+        double left = (side == "left" ? 4.25 : 0) * Unit + 4;
+        for (int j = 0; j < 2 + KeyboardLayout.IndicatorBars; j++)
+        {
+            bool logo = j < 2;
+            var brush = new SolidColorBrush(Color.FromRgb(40, 40, 46));
+            var b = new Border
+            {
+                Width = logo ? 20 : 30, Height = logo ? 20 : 10, CornerRadius = new CornerRadius(logo ? 10 : 3), Background = brush,
+                BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)),
+                ToolTip = logo ? "Logo" : "Battery indicator (shows these colours when it is set to “follows the lighting”)"
+            };
+            if (logo) { b.Tag = KeyboardLayout.Names[j]; b.Cursor = Cursors.Hand; b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter; }
+            Canvas.SetLeft(b, left + (logo ? j * 24 : 58 + (j - 2) * 34)); Canvas.SetTop(b, logo ? 4 : 9);
+            KeyCanvas.Children.Add(b);
+            _keys[logo ? j : KeyboardLayout.Names.Length + j - 2] = (b, brush);
+        }
+        ResetKeyBorders();
     }
+
+    const double PreviewTop = 30;                 // strip above the keys for the logo and the indicator bars
 
     async Task RefreshFrame()
     {
@@ -118,6 +140,7 @@ public partial class MainWindow : Window
             _ => "Built-in effect"
         };
         if (_page == "Lighting" && SrcFollow.IsChecked == true && !_orgbBusy) _ = RefreshOpenRgbStatus();
+        if (_page == "Apps") ShowAppNow(s);
         BatBig.Text = s.Battery >= 0 ? $"{s.Battery}%" : "—";
         BatBar.Value = Math.Max(0, s.Battery);
         BatState.Text = s.Battery < 0
@@ -128,6 +151,7 @@ public partial class MainWindow : Window
     void Key_Click(object sender, MouseButtonEventArgs e)
     {
         if (sender is not Border { Tag: string name }) return;
+        if (Painting) return;                                   // painting fixed colours (handled on mouse down)
         if (_page != "Macros") { Select("Macros"); }
         if (MacroKey.Items.Contains(name)) MacroKey.SelectedItem = name;
     }
@@ -140,10 +164,12 @@ public partial class MainWindow : Window
         string c = item.Content as string ?? page;
         PageTitle.Text = c.Contains("  ") ? c.Split("  ", 2)[1].Trim() : c;
         foreach (var (p, el) in new (string, FrameworkElement)[] { ("Home", HomePage), ("Lighting", LightingPage), ("Ripple", RipplePage),
-                 ("Battery", BatteryPage), ("Power", PowerPage), ("Onboard", OnboardPage), ("Macros", MacrosPage), ("Settings", SettingsPage) })
+                 ("Battery", BatteryPage), ("Power", PowerPage), ("Onboard", OnboardPage), ("Macros", MacrosPage), ("Apps", AppsPage), ("Settings", SettingsPage) })
             el.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         PreviewCard.Visibility = page is "Home" or "Lighting" or "Ripple" or "Macros" ? Visibility.Visible : Visibility.Collapsed;
         if (page == "Macros") RefreshMacroList();
+        if (page == "Apps") LoadApps();
+        if (page != "Lighting") StopPainting();
         if (page != "Onboard" && OnbShow.IsChecked == true) { OnbShow.IsChecked = false; _ = _bridge.OnboardAsync("SHOW 0"); }
         if (page == "Onboard") _ = RefreshStatus();
         if (page == "Lighting" && SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
@@ -175,7 +201,8 @@ public partial class MainWindow : Window
         try
         {
             _ini.Load();
-            foreach (var ((s, k), v) in _pending) _ini.Set(s, k, v);
+            foreach (var ((s, k), v) in _pending)
+                if (s == "fixed" && v.Length == 0) _ini.Remove(s, k); else _ini.Set(s, k, v);   // empty = key no longer fixed
             _ini.Save();
             _pending.Clear();
         }
@@ -215,6 +242,9 @@ public partial class MainWindow : Window
             BlackShutdown.IsChecked = GetB("power", "black_on_shutdown", true);            SelectTag(KbSleep, Get("power", "keyboard_sleep", "default"));
             SelectTag(KbSaving, Get("power", "power_saving", "default"));
             SelectTag(IndicatorBox, Get("battery", "indicator", "default"));
+            SelectTag(FollowIdleBox, Get("keyboard", "follow_idle", "hold"));
+            LoadFixed();
+            LoadMacroSets();
             LoadOnboard();
             MacrosEnabled.IsChecked = GetB("macros", "enabled", true);
             (_app.CloseToTray ? CloseTray : CloseExit).IsChecked = true;
@@ -246,10 +276,13 @@ public partial class MainWindow : Window
         StaticCard.Visibility = SrcStatic.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         FollowHint.Visibility = SrcFollow.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         string eff = (EffectBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "wave";
-        bool two = eff is "wave" or "visor";
+        bool two = eff is "wave" or "visor" or "gradient" or "aurora" or "fire" or "heatmap";
         bool one = eff is "static" or "breathing" || two;
-        Color1Label.Text = eff == "visor" ? "Beam" : "Colour 1";
-        Color2Label.Text = eff == "visor" ? "Background" : "Colour 2";
+        Color1Label.Text = eff switch { "visor" => "Beam", "fire" => "Hot core", "heatmap" => "Hot keys", "gradient" => "Left", _ => "Colour 1" };
+        Color2Label.Text = eff switch { "visor" => "Background", "fire" => "Flame", "heatmap" => "Idle keys", "gradient" => "Right", _ => "Colour 2" };
+        EffectNote.Text = eff == "heatmap" ? "Keys you use often glow warmer and cool down again. The counts stay in memory only while this effect is on; nothing is saved."
+                        : eff == "gradient" ? "A still blend from one colour to the other; it uses no CPU." : "";
+        EffectNote.Visibility = EffectNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         BeamLabel.Visibility = EffBeam.Visibility = eff == "visor" ? Visibility.Visible : Visibility.Collapsed;
         Color1Label.Visibility = Color1Btn.Visibility = one ? Visibility.Visible : Visibility.Collapsed;
         Color2Label.Visibility = Color2Btn.Visibility = two ? Visibility.Visible : Visibility.Collapsed;
@@ -372,10 +405,8 @@ public partial class MainWindow : Window
 
     void RefreshMacroList()
     {
-        FlushPending();
-        _ini.Load();
         MacroList.Items.Clear();
-        foreach (var (k, v) in _ini.Entries("keys")) MacroList.Items.Add($"{k}  →  {v}");
+        foreach (var (k, v) in KeysIni().Entries("keys")) MacroList.Items.Add($"{k}  →  {v}");
     }
 
     void MacroList_Changed(object sender, SelectionChangedEventArgs e)
@@ -386,14 +417,15 @@ public partial class MainWindow : Window
     void MacroKey_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (MacroKey.SelectedItem is not string key) return;
-        string a = _ini.Get("keys", key) ?? "";
+        string a = KeysIni().Get("keys", key) ?? "";
+        ShowMacroFixed(key);
         int c = a.IndexOf(':');
         string type = a.Equals("disabled", StringComparison.OrdinalIgnoreCase) ? "disabled" : c > 0 ? a[..c].Trim().ToLowerInvariant() : "key";
         SelectTag(MacroType, type);
         MacroValue.Text = c > 0 ? a[(c + 1)..].Trim() : "";
         if (type == "media") SelectTag(MacroMedia, MacroValue.Text);
         // highlight the selected key on the preview
-        foreach (var (_, (b, _)) in _keys) b.BorderBrush = new SolidColorBrush(Color.FromArgb(60, 255, 255, 255));
+        ResetKeyBorders();
         int idx = Array.IndexOf(KeyboardLayout.Names, key);
         if (_keys.TryGetValue(idx, out var kb)) { kb.border.BorderBrush = Brushes.White; kb.border.BorderThickness = new Thickness(2); }
     }
@@ -423,14 +455,14 @@ public partial class MainWindow : Window
             _ => $"{t}:{MacroValue.Text.Trim()}"
         };
         if (t is "key" or "text" or "run" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = "Enter a value"; return; }
-        FlushPending(); _ini.Load(); _ini.Set("keys", key, action); _ini.Save();
+        var ini = KeysIni(); ini.Set("keys", key, action); ini.Save();
         RefreshMacroList();
     }
 
     void MacroRemove_Click(object sender, RoutedEventArgs e)
     {
         if (MacroKey.SelectedItem is not string key) return;
-        FlushPending(); _ini.Load(); _ini.Remove("keys", key); _ini.Save();
+        var ini = KeysIni(); ini.Remove("keys", key); ini.Save();
         RefreshMacroList();
     }
 
@@ -588,7 +620,8 @@ public partial class MainWindow : Window
     }
 
     static readonly (string tag, string name)[] TrayEffects =
-        { ("static", "Static"), ("breathing", "Breathing"), ("cycle", "Colour cycle"), ("rainbow", "Rainbow wave"), ("wave", "Two-colour wave"), ("visor", "Visor") };
+        { ("static", "Static"), ("breathing", "Breathing"), ("cycle", "Colour cycle"), ("rainbow", "Rainbow wave"), ("wave", "Two-colour wave"), ("visor", "Visor"),
+          ("gradient", "Gradient"), ("aurora", "Aurora"), ("fire", "Fire"), ("heatmap", "Typing heatmap") };
 
     /// <summary>Tray quick-switch: profiles, effects, who controls the keyboard, ripples on/off.</summary>
     void BuildTrayMenu(WinForms.ContextMenuStrip menu)

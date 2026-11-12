@@ -80,6 +80,16 @@ public sealed class IniFile
             if (IsKey(_lines[i], key, out _)) _lines.RemoveAt(i);
     }
 
+    /// <summary>Section names in file order.</summary>
+    public List<string> Sections() =>
+        _lines.Select(l => l.Trim()).Where(t => t.StartsWith('[') && t.EndsWith(']')).Select(t => t.Trim('[', ']').Trim()).ToList();
+
+    public void RemoveSection(string section)
+    {
+        var (s, e) = Section(section);
+        if (s >= 0) _lines.RemoveRange(s, e - s);
+    }
+
     public List<KeyValuePair<string, string>> Entries(string section)
     {
         var list = new List<KeyValuePair<string, string>>();

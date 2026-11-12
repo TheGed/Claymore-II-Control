@@ -15,13 +15,15 @@ public sealed class AppSettings
     public List<string> RecentColors { get; set; } = new();
     /// <summary>Ripple mode to restore when ripples are switched back on from the tray.</summary>
     public string LastRippleMode { get; set; } = "auto";
+    /// <summary>Colour last used for painting fixed key colours (hex RRGGBB).</summary>
+    public string PaintColor { get; set; } = "FF0000";
     /// <summary>OpenRGB.exe chosen by the user (null = detect automatically).</summary>
     public string? OpenRgbPath { get; set; }
     /// <summary>OpenRGB profile to start with: null = same as the OpenRGB sign-in task, "" = none.</summary>
     public string? OpenRgbProfile { get; set; }
 
-    static string FilePath => System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaymoreControl", "app.json");
+    // next to the bridge settings, so CLAYMORE_DATA moves both
+    static string FilePath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(BridgeIniPath())!, "app.json");
 
     public static AppSettings Load()
     {

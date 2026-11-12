@@ -18,6 +18,8 @@ public sealed record BridgeStatus(bool Reachable, bool Connected, string Side, i
     public int Indicator { get; init; } = -1;
     public string Onboard { get; init; } = "idle";      // idle | syncing | done:n | error:text
     public bool ShowingOnboard { get; init; }
+    public string IndicatorLeds { get; init; } = "auto"; // "auto" (guessed) or the ids found by the indicator test
+    public string App { get; init; } = "";               // program whose app rule is active right now ("" = none)
 }
 
 /// <summary>Talks to ClaymoreBridge on 127.0.0.1:5570 (STATUS / FRAME / ONBOARD). Never blocks the UI for long.</summary>
@@ -59,14 +61,18 @@ public sealed class BridgeClient : IDisposable
             Firmware = kv.GetValueOrDefault("fw", "-") is var fw && fw != "-" ? fw : "",
             Profiles = I("profiles"), Profile = I("profile"), OnboardFx = I("fx"), Idle = I("idle"), Saving = I("saving"),
             LowLevel = I("lowlevel"), Indicator = I("indicator"), Onboard = kv.GetValueOrDefault("onboard", "idle"),
-            ShowingOnboard = I("show") == 1
+            ShowingOnboard = I("show") == 1, IndicatorLeds = kv.GetValueOrDefault("indleds", "auto"),
+            App = kv.GetValueOrDefault("app", "-") is var app && app != "-" ? app : ""
         };
     }
 
     /// <summary>Onboard memory: "SYNC", "SWITCH n" or "SHOW 1|0". Returns the bridge's reply, or null.</summary>
     public Task<string?> OnboardAsync(string command) => RequestAsync("ONBOARD " + command, 800, wait: true);
 
-    /// <summary>Current key colours in key-table order (R,G,B per key), or null.</summary>
+    /// <summary>Indicator-light finder: "ROUND n [found ids]", "SHOW ids" or "OFF". Returns the bridge's reply, or null.</summary>
+    public Task<string?> IndAsync(string command) => RequestAsync("IND " + command, 800, wait: true);
+
+    /// <summary>Current colours in key-table order (R,G,B per key), followed by the indicator bars; or null.</summary>
     public async Task<(string side, byte[] rgb)?> FrameAsync()
     {
         string? r = await RequestAsync("FRAME");

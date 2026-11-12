@@ -75,11 +75,22 @@ Effect types: 0 static, 1 breathing, 2 colour cycle, 3 reactive, 4 wave, 5 rippl
 - Per-key colours (`C0 81`) put the keyboard into software mode. A profile switch doesn't end it, but any
   `51 2C` effect command does. To show the onboard lighting: send an unsaved effect, then `51 00` with the active
   profile, which reloads its saved effect.
-- The battery indicator is the 4 lights above the numpad. Their LED ids are 0, 8, 16, 24 with the numpad on the left
-  and 152, 160, 168, 176 with it on the right; they're not in the key table.
+- The battery indicator is the logo and the light bars at the **top-left of the main keyboard** (not on the numpad).
   - With `51 0A … 01` the keyboard draws the battery level on them.
-  - With `… 00` they take the per-key colours sent to those ids, so the bridge fills them with the colours of the
-    numpad keys below them (otherwise they stay black).
+  - With `… 00` they follow the lighting. Under an onboard effect the firmware colours them itself. Under per-key
+    colours (software mode) they keep their last colour unless their own LED ids are written.
+  - **Confirmed by the user (2026-11-12, numpad left, wired):** with the v1.3 ids below the indicator follows the
+    lighting. Which of the 12 ids are the real ones, and their left-to-right order, is still unknown; the
+    **Find the indicator lights** test narrows it down.
+  - History: v1.2 assumed 0/8/16/24 (numpad left) and 152/160/168/176 (right); that was
+    a guess and it was wrong: on the test keyboard the lights stayed on the onboard profile's colour.
+  - LED id = matrix column × 8 + row. Keys use rows 0–5; the two logo LEDs are 6 and 14 (row 6, columns 0–1) and
+    don't move with the numpad side. v1.3 therefore sends the bar colours to the likeliest ids — row 6 columns 2–7
+    (22, 30, 38, 46, 54, 62) and row 7 columns 0–5 (7, 15, 23, 31, 39, 47) — until the app's **Find the indicator
+    lights** test (Battery page) has stored the real ones in `[battery] indicator_leds`. Record the result here.
+  - A frame has room for 120 LEDs (8 packets × 15): 108 keys + 12 spare slots, used for the indicator.
+  - If the test finds no id, plan B (untested): tint the indicator by sending an unsaved static `51 2C` colour
+    now and then; this drops software mode for a moment, so check for flicker before using it.
 
 ## Not found / not used
 - Fn+F12 (fast charging / USB passthrough): no command found. ASUS documents it only as a keyboard shortcut.
