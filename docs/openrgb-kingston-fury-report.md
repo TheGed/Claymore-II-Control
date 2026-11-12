@@ -3,7 +3,8 @@
 Post as a **comment** on https://gitlab.com/CalcProgrammer1/OpenRGB/-/issues/4420 (open since 2024, same bug).
 Not a new issue. Related: draft MR !2755 ("Kingston Fury DDR5 direct mode speedup", draft since 2026-01) and
 a DDR4-only patch posted in the thread (github.com/Lokke/OpenRGB commit fbbaf68, ~1-3 fps to ~30 fps on DDR4).
-Checked against the `release_1.1` source on 2026-11-12. Copy everything below the line.
+Checked against the `release_1.1` source on 2026-11-12. **Posted by the user (GitLab @TheGed) on 2026-11-12.**
+Watch the issue for a test build of !2755 or the DDR4 patch; check any build before installing it.
 
 ---
 

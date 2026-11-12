@@ -177,6 +177,14 @@ Pick **Sync with OpenRGB** in the app.
 
 Optionally, place the keyboard in an OpenRGB **Visual Map** layout together with other devices. That lets one effect travel across the keyboard and the rest of your PC.
 
+### Settings > OpenRGB
+
+The **OpenRGB** card in **Settings** controls how the app finds and starts OpenRGB.
+
+- **Program:** the OpenRGB.exe the app uses. It is found automatically, first from your OpenRGB sign-in task, then from the Start menu shortcut, then from the usual install folders. **Browse…** lets you pick OpenRGB.exe yourself, and **Detect** goes back to automatic. If OpenRGB can't be found, **Open OpenRGB** asks where it is.
+- **Start with profile:** the OpenRGB profile loaded when the app starts OpenRGB. **Automatic** uses the same `--profile` as your OpenRGB sign-in task (for example "PC Effects"). You can also pick a profile or "No profile".
+- **Open OpenRGB:** if an OpenRGB window is already running (also hidden in the tray), it is brought to the front instead of starting a second copy. Otherwise OpenRGB starts with the profile above. This matters because starting OpenRGB without your profile shows an empty Effects tab, and closing that window loads OpenRGB's exit profile (for example "Off").
+
 ### Notes
 
 - RAM and some motherboard lighting need low-level access. The official OpenRGB installer handles this with its Windows service, so you don't run anything as administrator yourself; a portable OpenRGB has to be started as administrator for RAM. Either way it's OpenRGB's business, not required by this project.

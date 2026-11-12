@@ -17,9 +17,9 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
 |---|---|---|
 | **M1 — OpenRGB integration** | The keyboard is a **visible device in OpenRGB**; a clear switch **"controlled by the app" / "controlled by OpenRGB"**; one effect can travel **keyboard → PC → keyboard** using OpenRGB's Visual Map. | A fresh OpenRGB install + one button in the app is enough to see the keyboard in OpenRGB and run a cross-device effect. |
 | **M2 — Everyday use** | Lighting profiles, start-with-Windows toggle, tray quick-switch, modern colour picker, ISO/ANSI layout preview, first-run setup. | A new user can install, pick a look, and forget about it. |
-| **M3 — Armoury Crate parity** | Onboard profiles, hardware macros, battery-LED mode, verified sleep / power-saving commands. | The main Armoury Crate features work without Armoury Crate. |
-| **M4 — More lighting** | New effects; paint per-key colours on the preview. | |
-| **M5 — Release** | Private GitHub repo, release builds, README with screenshots, licence. | Someone else can install it from GitHub. |
+| **M3 — Armoury Crate parity (v1.2)** | Protocol research (Armoury Crate packages, latest Claymore II firmware, ASUS drivers — read-only analysis); **onboard memory**: switch onboard profiles, edit them (RGB + macros) and sync with the app; **battery indicator mode** (Armoury Crate's "battery indicator follows the lighting" instead of the percentage gauge); **Fn+F12 mode** (fast charging / USB hub passthrough) switchable in the app (the user's F12 is broken); hardware macros; verified sleep / power-saving commands. | The main Armoury Crate features work without Armoury Crate, including what is stored on the keyboard. |
+| **M4 — Per-key & per-app (v1.3)** | **Permanent key colours**: chosen keys keep a fixed colour that nothing overrides (effects, OpenRGB sync, ripples, battery gauge); **per-game / per-app profiles**: lighting + macro sets that switch automatically with the foreground app; paint per-key colours on the preview; new effects. | A game starts and the keyboard switches by itself; marked keys never change colour. |
+| **M5 — Release (v2.0)** | Release builds, README with screenshots, licence, installer polish (private GitHub repo already exists: `TheGed/ClaymoreControl`). | Someone else can install it from GitHub. |
 
 ## Status
 - **v1.0 = M1** done 2026-11-12.
@@ -34,6 +34,11 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
 - No profile hotkeys in v1.1 (tray + app only). Tray icon is always shown while the app runs.
 - Layout is a setting (`[keyboard] layout = iso|ansi`, default ISO — Windows can't detect the physical layout). On ISO the
   bridge maps scan 0x2B to the `IsoHash` key (next to Enter) for ripples and macros; a macro saved on `Backslash` still works.
+
+- **Fix after v1.1:** "Open OpenRGB" started OpenRGB without the user's profile (empty Effects tab, exit profile "Off"
+  on close) and could start duplicate copies. Now: Settings → OpenRGB card (program path auto-detected from the OpenRGB
+  sign-in task / Start-menu shortcut / usual folders, or Browse; profile = same as the sign-in task by default); an already
+  running OpenRGB window is brought to the front instead.
 
 ## Requested goals (added 2026-11-12)
 - **Wake from sleep:** the keyboard must come back reliably after the PC resumes, also when "black on sleep" is
@@ -55,11 +60,24 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
   otherwise a Visual Map layout can load without the keyboard. On the test PC the OpenRGB sign-in task waits 15 s.
 - Settings sent to OpenRGB must be saved and read back (fixed: a removed-then-added keyboard was only in memory).
 
+## Requested goals (added 2026-11-12, after v1.1) — placed in M3/M4 above
+- Permanent key RGB that nothing overrides → M4.
+- RGB and macro profiles by game/app → M4.
+- Onboard memory: switch + edit (macros and RGB) + sync with the keyboard's memory → M3.
+- Armoury Crate's battery indicator that follows the RGB setup (not the percentage) → M3.
+- Fn+F12 fast-charging / USB-hub mode from the app (the user's F12 key is broken) → M3.
+- Examine the latest firmware / drivers freely to find these commands → M3 research.
+
 ## Open questions (decided when the milestone starts)
 - **M1 (decided):** the keyboard joins OpenRGB as a built-in **E1.31 device** (21 x 7 grid, 147 LEDs) that the app
   sets up through OpenRGB's settings channel — vanilla OpenRGB, no plugin, no admin. Our bridge keeps driving the
   keyboard (numpad side, ripples, macros). Native OpenRGB support and an OpenRGB plugin were considered and not chosen.
-- **M3:** needs protocol research (capturing what Armoury Crate sends to the keyboard).
+- **M3:** needs protocol research (what Armoury Crate sends to the keyboard; onboard memory layout; battery-indicator and
+  Fn+F12 mode commands). Allowed: reading/decompiling Armoury Crate packages, firmware images and drivers, OpenRGB/SignalRGB
+  sources. Not allowed: anything that needs admin rights on the user's PC (e.g. installing a USB capture driver) without asking
+  the user first, and never as part of the app. Firmware is only examined, never flashed, unless the user decides otherwise.
+- **M4:** per-app profiles mean macros become part of a profile set (v1.1 decision kept profiles lighting-only) — decide the
+  model at M4 start. Foreground-app detection must stay light (event hook, no polling-heavy loop) and local.
 
 ## Known limits
 - OpenRGB 1.1's Kingston Fury DDR5 driver caps RAM animation at ~10 fps (fixed 10 ms waits per register write);

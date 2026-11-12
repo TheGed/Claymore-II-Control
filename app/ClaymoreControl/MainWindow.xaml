@@ -299,9 +299,25 @@
                         </Border>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="OpenRGB"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Program" Width="120" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="OrgbPathBox" Width="380" IsReadOnly="True"/>
+                                    <Button Content="Browse…" Click="OrgbBrowse_Click" Margin="8,0,0,0"/>
+                                    <Button Content="Detect" Click="OrgbDetect_Click" Margin="8,0,0,0"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBlock Text="Start with profile" Width="120" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="OrgbProfileBox" Width="380" SelectionChanged="OrgbProfile_Changed"/>
+                                </StackPanel>
+                                <TextBlock x:Name="OrgbHint" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                                <Button Content="Open OpenRGB" Click="OpenOpenRGB_Click" HorizontalAlignment="Left" Margin="0,4,0,0" Style="{DynamicResource AccentButtonStyle}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
                                 <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="More"/>
                                 <WrapPanel>
-                                    <Button Content="Open OpenRGB" Click="OpenOpenRGB_Click" Margin="0,0,8,8"/>
                                     <Button Content="Open settings file" Click="OpenIni_Click" Margin="0,0,8,8"/>
                                     <Button Content="Open log folder" Click="OpenLogs_Click" Margin="0,0,8,8"/>
                                     <Button Content="Run first-time setup" Click="FirstRun_Click" Margin="0,0,8,8"/>

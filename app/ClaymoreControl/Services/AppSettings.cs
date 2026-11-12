@@ -15,6 +15,10 @@ public sealed class AppSettings
     public List<string> RecentColors { get; set; } = new();
     /// <summary>Ripple mode to restore when ripples are switched back on from the tray.</summary>
     public string LastRippleMode { get; set; } = "auto";
+    /// <summary>OpenRGB.exe chosen by the user (null = detect automatically).</summary>
+    public string? OpenRgbPath { get; set; }
+    /// <summary>OpenRGB profile to start with: null = same as the OpenRGB sign-in task, "" = none.</summary>
+    public string? OpenRgbProfile { get; set; }
 
     static string FilePath => System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaymoreControl", "app.json");

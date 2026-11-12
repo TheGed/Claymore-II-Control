@@ -197,6 +197,7 @@ public partial class MainWindow : Window
             SelectTag(NumpadSide, Get("keyboard", "numpad", "auto"));
             SelectTag(LayoutBox, _iso ? "iso" : "ansi");
             TrayAtSignIn.IsChecked = StartupManager.TrayAtSignIn;
+            LoadOpenRgbSettings();
             LoadProfiles();            string rm = Get("ripple", "mode", "auto");
             (rm == "color" ? RipColor : rm == "off" ? RipOff : RipAuto).IsChecked = true;
             RipSpeed.Value = GetD("ripple", "speed", 16); RipWidth.Value = GetD("ripple", "width", 1.6);
@@ -456,22 +457,68 @@ public partial class MainWindow : Window
     void Startup_Changed(object sender, RoutedEventArgs e) => ApplyStartup();
     void StartDelay_Changed(object sender, SelectionChangedEventArgs e) { if (StartDelay?.IsChecked == true) ApplyStartup(); }
 
-    static string? FindOpenRGB()
+    // ---- OpenRGB location / profile ----------------------------------------------------------------
+    void LoadOpenRgbSettings()
     {
-        // standard installer location first, then common portable locations
-        foreach (var p in new[] {
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "OpenRGB", "OpenRGB.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "OpenRGB", "OpenRGB.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "OpenRGB", "OpenRGB.exe") })
-            if (File.Exists(p)) return p;
-        return null;
+        bool was = _loading; _loading = true;
+        try
+        {
+            string? exe = OpenRgbLocator.FindExe(_app);
+            OrgbPathBox.Text = exe ?? "Not found — use Browse…";
+            var (taskExe, taskProfile, taskName) = OpenRgbLocator.FromTask();
+            OrgbProfileBox.Items.Clear();
+            OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = null, Content = taskProfile is null ? "Automatic (none found)" : $"Automatic — same as your sign-in task (“{taskProfile}”)" });
+            OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = "", Content = "No profile" });
+            foreach (var n in OpenRgbLocator.Profiles(exe)) OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = n, Content = n });
+            OrgbProfileBox.SelectedItem = OrgbProfileBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, _app.OpenRgbProfile)) ?? OrgbProfileBox.Items[0];
+            string src = _app.OpenRgbPath is not null && exe == _app.OpenRgbPath ? "chosen by you"
+                       : taskExe is not null && exe == taskExe ? $"from your sign-in task “{taskName}”"
+                       : exe is null ? "" : "found automatically";
+            OrgbHint.Text = exe is null
+                ? "OpenRGB wasn't found. Click Browse… and pick OpenRGB.exe."
+                : $"Program {src}. “Open OpenRGB” brings an OpenRGB window that is already running to the front; otherwise it starts this program with the profile above, so you always get your own setup.";
+        }
+        finally { _loading = was; }
+    }
+
+    string? PickOpenRgb()
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Where is OpenRGB.exe?", Filter = "OpenRGB|OpenRGB.exe|Programs (*.exe)|*.exe",
+            InitialDirectory = Path.GetDirectoryName(OpenRgbLocator.FindExe(_app) ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + "\\")
+        };
+        if (dlg.ShowDialog(this) != true) return null;
+        _app.OpenRgbPath = dlg.FileName; _app.Save();
+        LoadOpenRgbSettings();
+        return dlg.FileName;
+    }
+
+    void OrgbBrowse_Click(object sender, RoutedEventArgs e) => PickOpenRgb();
+
+    void OrgbDetect_Click(object sender, RoutedEventArgs e)
+    {
+        _app.OpenRgbPath = null; _app.OpenRgbProfile = null; _app.Save();
+        LoadOpenRgbSettings();
+    }
+
+    void OrgbProfile_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || OrgbProfileBox.SelectedItem is not ComboBoxItem it) return;
+        _app.OpenRgbProfile = it.Tag as string; _app.Save();
     }
 
     void OpenOpenRGB_Click(object sender, RoutedEventArgs e)
     {
-        var p = FindOpenRGB();
-        if (p is null) { MessageBox.Show(this, "OpenRGB wasn't found in the usual places.", "Claymore Control"); return; }
-        Process.Start(new ProcessStartInfo(p) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(p)! });
+        string? exe = OpenRgbLocator.FindExe(_app);
+        if (exe is null)
+        {
+            if (MessageBox.Show(this, "OpenRGB wasn't found. Show me where OpenRGB.exe is?", "Claymore Control", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+            exe = PickOpenRgb();
+            if (exe is null) return;
+        }
+        if (OpenRgbLocator.Open(exe, OpenRgbLocator.FindProfile(_app)) is { } err)
+            MessageBox.Show(this, "Couldn't start OpenRGB: " + err, "Claymore Control");
     }
 
     void OpenIni_Click(object sender, RoutedEventArgs e) =>
