@@ -2,7 +2,7 @@
 
 Standalone settings and lighting for the ASUS ROG Claymore II keyboard. It works on its own, and can optionally sync with OpenRGB.
 
-Version 1.4.
+Version 1.5.
 
 It is keyboard only. It never controls other RGB devices on your PC.
 

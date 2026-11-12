@@ -106,7 +106,7 @@ public static class SlotStore
 
     /// <summary>Settings that belong to a profile: the lighting keys and the macro set.</summary>
     public static bool IsProfileKey(string section, string key) =>
-        (section == "macros" && key == "set") || (section == "wheel" && key == "mode") || ProfileStore.Keys.Any(k => k.Section == section && k.Key == key);
+        (section == "macros" && key == "set") || (section == "wheel" && key != "hint") || ProfileStore.Keys.Any(k => k.Section == section && k.Key == key);
 
     public static string Name(int n) => new IniFile(FileOf(n)).Get("profile", "name") is { Length: > 0 } s ? s : "Profile " + n;
     public static string Label(int n) => $"{n} · {Name(n)}";

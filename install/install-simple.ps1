@@ -1,17 +1,20 @@
 <#
-  ClaymoreControl — normal install (recommended for most people). No admin rights needed.
-      powershell -ExecutionPolicy Bypass -File install\install-simple.ps1        (after .\build.ps1)
+  ClaymoreControl — per-user install. No admin rights needed.
+  From the release zip:  double-click Install.cmd (or Uninstall.cmd).
+  From the source:       .\build.ps1, then
+      powershell -ExecutionPolicy Bypass -File install\install-simple.ps1
       powershell -ExecutionPolicy Bypass -File install\install-simple.ps1 -Uninstall
   Installs to %LOCALAPPDATA%\Programs\ClaymoreControl, starts ClaymoreBridge.exe right after sign-in (a per-user
-  sign-in task, no admin; change it in the app's Settings) and adds a "Claymore Control" Start menu shortcut. Settings: %LOCALAPPDATA%\ClaymoreControl\ClaymoreBridge.ini
-  Works on its own (built-in effects) or with a normal OpenRGB install (E1.31 device, see README).
+  sign-in task, no admin; change it in the app's Settings), adds a "Claymore Control" Start menu shortcut and an entry
+  in Windows' Installed apps (uninstall from there). Settings: %LOCALAPPDATA%\ClaymoreControl\ClaymoreBridge.ini (kept on uninstall).
+  -OpenApp opens the app when done (used by Install.cmd).
 #>
-param([switch]$Uninstall)
+param([switch]$Uninstall, [switch]$OpenApp)
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path -Parent $PSScriptRoot
 $dest = Join-Path $env:LOCALAPPDATA 'Programs\ClaymoreControl'
 $run  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $lnk  = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Claymore Control.lnk'
+$arp  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ClaymoreControl'
 
 Get-Process ClaymoreBridge, ClaymoreControl -ErrorAction SilentlyContinue | Where-Object SessionId -ne 0 | Stop-Process -Force
 Start-Sleep 1
@@ -20,17 +23,29 @@ if ($Uninstall) {
     Remove-ItemProperty $run -Name 'Claymore Control (tray)' -ErrorAction SilentlyContinue
     Unregister-ScheduledTask -TaskName 'Claymore Control' -Confirm:$false -ErrorAction SilentlyContinue
     Remove-Item $lnk -ErrorAction SilentlyContinue
+    Remove-Item $arp -Recurse -ErrorAction SilentlyContinue
     Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue
-    'Uninstalled (settings in %LOCALAPPDATA%\ClaymoreControl kept).'; return
+    'Uninstalled (settings in %LOCALAPPDATA%\ClaymoreControl kept; delete that folder to remove them too).'; return
 }
-if (-not (Test-Path "$repo\build\ClaymoreBridge.exe")) { throw 'Run .\build.ps1 first.' }
+
+# where the program comes from: the release zip (this script next to ClaymoreBridge.exe) or the source tree's build\
+if (Test-Path "$PSScriptRoot\ClaymoreBridge.exe") { $src = $PSScriptRoot }
+else { $src = Join-Path (Split-Path -Parent $PSScriptRoot) 'build' }
+if (-not (Test-Path "$src\ClaymoreBridge.exe")) { throw 'Run .\build.ps1 first.' }
+
 # keep the start-with-Windows choice made in the app: an existing task's delay, or "Off" (installed before, no task)
 $old = Get-ScheduledTask -TaskName 'Claymore Control' -ErrorAction SilentlyContinue
 $delay = if ($old) { ($old.Triggers | Where-Object { $_.Delay } | Select-Object -First 1).Delay } else { $null }
 $startupOff = (-not $old) -and (Test-Path "$dest\ClaymoreBridge.exe")
+
+# clean copy (only program files live here; settings are in %LOCALAPPDATA%\ClaymoreControl)
+if (Test-Path $dest) { Get-ChildItem $dest -Force | Remove-Item -Recurse -Force }
 New-Item -ItemType Directory -Force $dest | Out-Null
-Copy-Item "$repo\build\ClaymoreBridge.exe" $dest -Force
-if (Test-Path "$repo\build\app") { Copy-Item "$repo\build\app\*" $dest -Recurse -Force }
+Copy-Item "$src\ClaymoreBridge.exe" $dest -Force
+if (Test-Path "$src\app") { Copy-Item "$src\app\*" $dest -Recurse -Force }
+Copy-Item $PSCommandPath "$dest\install-simple.ps1" -Force      # used by the Installed apps "Uninstall" button
+# files from a downloaded zip carry the "from the internet" mark; the user chose to install them, so clear it
+Get-ChildItem $dest -Recurse -File | Unblock-File
 
 Remove-ItemProperty $run -Name 'Claymore II Bridge' -ErrorAction SilentlyContinue
 $me = "$env:USERDOMAIN\$env:USERNAME"
@@ -43,9 +58,23 @@ if (-not $startupOff) {
         -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew) `
         -Action (New-ScheduledTaskAction -Execute "$dest\ClaymoreBridge.exe" -WorkingDirectory $dest) | Out-Null
 }
-if (Test-Path "$dest\ClaymoreControl.exe") {
+$appExe = "$dest\ClaymoreControl.exe"
+if (Test-Path $appExe) {
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-    $l.TargetPath = "$dest\ClaymoreControl.exe"; $l.WorkingDirectory = $dest; $l.Save()
+    $l.TargetPath = $appExe; $l.WorkingDirectory = $dest; $l.Save()
 }
+
+# Windows Settings > Apps > Installed apps (per-user entry, no admin)
+$ver = if (Test-Path $appExe) { (Get-Item $appExe).VersionInfo.ProductVersion -replace '\+.*$', '' } else { '' }
+$kb = [int]((Get-ChildItem $dest -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
+New-Item $arp -Force | Out-Null
+$vals = @{ DisplayName = 'Claymore Control'; DisplayVersion = $ver; Publisher = 'Claymore Control (open source, MIT)'
+           InstallLocation = $dest; DisplayIcon = $(if (Test-Path $appExe) { $appExe } else { "$dest\ClaymoreBridge.exe" })
+           UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$dest\install-simple.ps1`" -Uninstall" }
+foreach ($k in $vals.Keys) { Set-ItemProperty $arp -Name $k -Value $vals[$k] }
+foreach ($k in 'NoModify', 'NoRepair') { Set-ItemProperty $arp -Name $k -Value 1 -Type DWord }
+Set-ItemProperty $arp -Name EstimatedSize -Value $kb -Type DWord
+
 Start-Process "$dest\ClaymoreBridge.exe" -WorkingDirectory $dest
 "Installed to $dest. The bridge is running$(if ($startupOff) { " (start with Windows stays off)" } else { " and will start at sign-in" }). Open 'Claymore Control' from the Start menu."
+if ($OpenApp -and (Test-Path $appExe)) { Start-Process $appExe -WorkingDirectory $dest }

@@ -46,7 +46,7 @@ fps = 30
 
 "@
 try {
-    $st = Ask 'STATUS'; Check 'status / version 1.4' ($st -match 'version=1\.4' -and $st -match 'connected=1') ($st -replace '^STATUS ', '').Substring(0, 60)
+    $st = Ask 'STATUS'; Check 'status / version 1.5' ($st -match 'version=1\.5' -and $st -match 'connected=1') ($st -replace '^STATUS ', '').Substring(0, 60)
     $origProfile = [int](([regex]'profile=(\d+)').Match($st).Groups[1].Value)
 
     # effects

@@ -37,7 +37,7 @@ static class ClaymoreBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568, CONTROL_PORT = 5570;
-    const string VERSION = "1.4";
+    const string VERSION = "1.5";
     static volatile byte[] lastFrame;
     static readonly ushort[] PIDS = { 0x1934, 0x196B };
 
@@ -312,7 +312,8 @@ static class ClaymoreBridge
         string action; int vk;
         if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil || !s.Keys.TryGetValue(name, out action)) return;
         string a = action.Trim();
-        if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk)) SendVk(vk, !down);
+        if (a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase)) WheelAction(a.Substring(6), down);
+        else if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk)) SendVk(vk, !down);
         else if (down) ThreadPool.QueueUserWorkItem(_ => RunAction(a));
     }
 
@@ -344,17 +345,87 @@ static class ClaymoreBridge
         }
     }
 
+    /// <summary>The proper spelling of a key name from the settings (M1-M4 or a key of the key table), or null.</summary>
+    static string KeyNameOf(string v)
+    {
+        foreach (string n in SPECIAL_NAMES) if (string.Equals(n, v, StringComparison.OrdinalIgnoreCase)) return n;
+        foreach (string n in KEY_NAMES) if (string.Equals(n, v, StringComparison.OrdinalIgnoreCase)) return n;
+        return null;
+    }
+
+    static bool IsWheelMode(string v)
+    {
+        return v == "volume" || v == "scroll" || v == "hscroll" || v == "zoom" || v == "brightness" || v == "macros";
+    }
+
+    // "wheel:cycle" (M3 by default) picks another mode for now; it lasts until the profile or the program in front
+    // changes (nothing is written to the settings). "wheel:hold" (M4 by default) gives the wheel its hold mode while held.
+    static volatile string wheelPicked;                 // mode picked with wheel:cycle, or null = the profile's mode
+    static string wheelPickedFor = "";                  // profile + program it was picked for
+    static volatile bool wheelHeld;
+
+    static string WheelModeNow()
+    {
+        var s = cfg;
+        if (wheelHeld) return s.WheelHold;
+        string picked = wheelPicked;
+        return picked != null && wheelPickedFor == s.Slot + "|" + s.RuleExe ? picked : s.WheelMode;
+    }
+
     static bool WheelTakesOver()
     {
         var s = cfg;
-        return s.WheelMode != "volume" && s.MacrosEnabled && DateTime.UtcNow >= macrosPausedUntil && DateTime.UtcNow >= learnUntil;
+        return WheelModeNow() != "volume" && s.MacrosEnabled && DateTime.UtcNow >= macrosPausedUntil && DateTime.UtcNow >= learnUntil;
+    }
+
+    static readonly string[] WHEEL_TEXT = { "volume", "Volume", "scroll", "Scroll", "hscroll", "Sideways scroll", "zoom", "Zoom",
+                                            "brightness", "Screen brightness", "macros", "Shortcuts" };
+    static string WheelText(string mode)
+    {
+        for (int i = 0; i < WHEEL_TEXT.Length; i += 2) if (WHEEL_TEXT[i] == mode) return WHEEL_TEXT[i + 1];
+        return mode;
+    }
+
+    /// <summary>A "wheel:..." macro: cycle | hold (down/up) | one of the modes (pick it directly).</summary>
+    static void WheelAction(string arg, bool down)
+    {
+        var s = cfg;
+        arg = arg.Trim().ToLowerInvariant();
+        if (arg == "hold")
+        {
+            if (wheelHeld == down) return;
+            wheelHeld = down;
+            if (s.WheelHint) ShowHint(down ? "Wheel: " + WheelText(s.WheelHold) + " (held)" : "Wheel: " + WheelText(WheelModeNow()));
+            return;
+        }
+        if (!down) return;
+        string next;
+        if (arg == "cycle" || arg == "next")
+        {
+            string cur = WheelModeNow();
+            int i = Array.IndexOf(s.WheelCycle, cur);
+            next = s.WheelCycle[(i + 1) % s.WheelCycle.Length];
+        }
+        else if (IsWheelMode(arg)) next = arg;
+        else return;
+        wheelPickedFor = s.Slot + "|" + s.RuleExe;
+        wheelPicked = next;
+        Log("Wheel mode -> " + next);
+        if (s.WheelHint) ShowHint("Wheel: " + WheelText(next));
+    }
+
+    /// <summary>A wheel action from a key whose release isn't seen: "hold" switches on and off with each press.</summary>
+    static void WheelPress(string arg)
+    {
+        WheelAction(arg, arg.Trim().ToLowerInvariant() != "hold" || !wheelHeld);
     }
 
     static void WheelTurn(bool up)
     {
         if (!WheelTakesOver()) return;
-        string mode = cfg.WheelMode;
+        string mode = WheelModeNow();
         if (mode == "scroll") MouseWheel(up ? 120 : -120, false);
+        else if (mode == "hscroll") MouseWheel(up ? -120 : 120, false, true);    // up = left, like Shift + mouse wheel
         else if (mode == "zoom") MouseWheel(up ? 120 : -120, true);
         else if (mode == "brightness") Brightness(up ? 10 : -10);
         else if (mode == "macros")
@@ -368,11 +439,52 @@ static class ClaymoreBridge
     struct MOUSE_INPUT { public uint type, pad0; public int dx, dy; public uint mouseData, dwFlags, time; public IntPtr extra; }
     [DllImport("user32.dll", EntryPoint = "SendInput")] static extern uint SendMouse(uint n, MOUSE_INPUT[] inputs, int size);
 
-    static void MouseWheel(int delta, bool ctrl)
+    static void MouseWheel(int delta, bool ctrl, bool sideways = false)
     {
         if (ctrl) SendVk(0x11, false);
-        SendMouse(1, new[] { new MOUSE_INPUT { type = 0, mouseData = unchecked((uint)delta), dwFlags = 0x0800, extra = (IntPtr)INJECT_MARK } }, Marshal.SizeOf(typeof(MOUSE_INPUT)));
+        // 0x0800 = MOUSEEVENTF_WHEEL, 0x1000 = MOUSEEVENTF_HWHEEL (positive = right)
+        SendMouse(1, new[] { new MOUSE_INPUT { type = 0, mouseData = unchecked((uint)delta), dwFlags = sideways ? 0x1000u : 0x0800u, extra = (IntPtr)INJECT_MARK } }, Marshal.SizeOf(typeof(MOUSE_INPUT)));
         if (ctrl) SendVk(0x11, true);
+    }
+
+    // ---- small on-screen note near the mouse (wheel mode changes) ----------------------------------------
+    static PowerWindow uiWindow;                        // the bridge's hidden window: its thread shows the note
+
+    static void ShowHint(string text)
+    {
+        var w = uiWindow;
+        if (w == null || !w.IsHandleCreated) return;
+        try { w.BeginInvoke(new Action(() => HintForm.Show(text))); } catch (InvalidOperationException) { }
+    }
+
+    class HintForm : Form
+    {
+        static HintForm one;
+        readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 1300 };
+        readonly Label label = new Label { AutoSize = true, ForeColor = System.Drawing.Color.White, Padding = new Padding(10, 6, 10, 6),
+                                           Font = new System.Drawing.Font("Segoe UI", 10f) };
+        HintForm()
+        {
+            FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
+            BackColor = System.Drawing.Color.FromArgb(32, 32, 32); AutoSize = true; AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            Controls.Add(label);
+            timer.Tick += (a, b) => { timer.Stop(); Hide(); };
+        }
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams
+        {
+            // tool window, never takes focus, clicks go through
+            get { var p = base.CreateParams; p.ExStyle |= 0x80 | 0x08000000 | 0x20 | 0x08; return p; }
+        }
+        public static void Show(string text)
+        {
+            if (one == null || one.IsDisposed) one = new HintForm();
+            one.label.Text = text;
+            var c = Cursor.Position;
+            one.Location = new System.Drawing.Point(c.X + 18, c.Y + 18);
+            if (!one.Visible) one.Show();
+            one.timer.Stop(); one.timer.Start();
+        }
     }
 
     // brightness over DDC/CI (dxva2, no admin) on the monitor under the mouse; steps are added up and sent by one
@@ -433,6 +545,7 @@ static class ClaymoreBridge
         string action;
         if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil || DateTime.UtcNow < learnUntil || !s.Keys.TryGetValue(name, out action)) return false;
         string a = action.Trim();
+        if (a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase)) { WheelPress(a.Substring(6)); return true; }   // no release seen here: hold toggles
         ThreadPool.QueueUserWorkItem(_ => RunAction(a));
         return true;
     }
@@ -912,7 +1025,11 @@ static class ClaymoreBridge
         public string RuleExe = "";                 // program whose app rule is active right now ("" = none)
         public Dictionary<string, string> Keys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public bool MacrosEnabled = true;
-        public string WheelMode = "volume";         // [wheel] mode: volume | scroll | zoom | brightness | macros (per profile)
+        public string WheelMode = "volume";         // [wheel] mode: volume | scroll | hscroll | zoom | brightness | macros (per profile)
+        public string[] WheelCycle = { "volume", "scroll", "zoom" };   // [wheel] cycle: modes "wheel:cycle" (M3) steps through
+        public string WheelHold = "hscroll";        // [wheel] hold: the mode while "wheel:hold" (M4) is held
+        public bool WheelHint = true;               // [wheel] hint: small on-screen note when the mode changes
+        public string WheelCycleKey = "M3", WheelHoldKey = "M4";   // [wheel] cycle_key / hold_key: key name or "none"
         public double BeamWidth = 0.175;            // visor beam half-width as a fraction of the sweep
         public bool Iso = true;                     // ISO layout: scan 0x2B is the key next to Enter (IsoHash)
         public int IniSlot = 1;                     // [profiles] active: profile in use when the keyboard can't tell us
@@ -924,6 +1041,9 @@ static class ClaymoreBridge
 
         public void BuildSpecial()
         {
+            // the profile's next-mode / hold keys (M3 / M4 unless changed) get their job while they have no macro of their own
+            if (WheelCycleKey != "none" && !Keys.ContainsKey(WheelCycleKey)) Keys[WheelCycleKey] = "wheel:cycle";
+            if (WheelHoldKey != "none" && WheelHoldKey != WheelCycleKey && !Keys.ContainsKey(WheelHoldKey)) Keys[WheelHoldKey] = "wheel:hold";
             for (int i = 0; i < SPECIAL_NAMES.Length; i++)
             {
                 string c = (SpecialCodes[i] ?? "").Trim().ToLowerInvariant();
@@ -992,10 +1112,16 @@ static class ClaymoreBridge
         "layout = iso\r\n" +
         "\r\n" +
         "[wheel]\r\n" +
-        "; numpad wheel: volume (the keyboard's own volume control) | scroll (mouse wheel) | zoom (Ctrl + mouse wheel) |\r\n" +
-        "; brightness (monitor under the mouse, DDC/CI) | macros (the WheelUp / WheelDown entries in [keys]).\r\n" +
-        "; Each profile can set its own mode in Slots\\<n>.ini; this one is the fallback.\r\n" +
+        "; numpad wheel: volume (the keyboard's own volume control) | scroll (mouse wheel) | hscroll (sideways scroll) |\r\n" +
+        "; zoom (Ctrl + mouse wheel) | brightness (monitor under the mouse, DDC/CI) | macros (WheelUp / WheelDown in [keys]).\r\n" +
+        "; cycle = the modes a \"wheel:cycle\" key steps through (M3 by default); hold = the mode while a \"wheel:hold\" key\r\n" +
+        "; is held (M4 by default). Each profile can set its own mode / cycle / hold in Slots\\<n>.ini; these are the fallback.\r\n" +
+        "; cycle_key / hold_key = the keys with those jobs (M3 / M4; any key name, or none). A key's own macro wins.\r\n" +
+        "; hint = 1 shows a small note near the mouse when the mode changes.\r\n" +
         "mode = volume\r\n" +
+        "cycle = volume,scroll,zoom\r\n" +
+        "hold = hscroll\r\n" +
+        "hint = 1\r\n" +
         "\r\n" +
         "[effect]\r\n" +
         "; name = static | breathing | cycle | rainbow | wave | visor | gradient | aurora | fire | heatmap\r\n" +
@@ -1204,7 +1330,22 @@ static class ClaymoreBridge
                 if (mode == 3 && !lighting && !(section == "macros" && k == "set") && section != "wheel") continue;
                 if (section == "wheel")
                 {
-                    if (k == "mode" && (v == "volume" || v == "scroll" || v == "zoom" || v == "brightness" || v == "macros")) s.WheelMode = v;
+                    v = v.ToLowerInvariant();
+                    if (k == "mode" && IsWheelMode(v)) s.WheelMode = v;
+                    else if (k == "hold" && IsWheelMode(v)) s.WheelHold = v;
+                    else if (k == "hint") s.WheelHint = v != "0" && v != "false" && v != "off";
+                    else if (k == "cycle_key" || k == "hold_key")
+                    {
+                        string key = v == "none" || v.Length == 0 ? "none" : KeyNameOf(v);
+                        if (key == null) continue;
+                        if (k == "cycle_key") s.WheelCycleKey = key; else s.WheelHoldKey = key;
+                    }
+                    else if (k == "cycle")
+                    {
+                        var list = new List<string>();
+                        foreach (string m in v.Split(',')) { string t = m.Trim(); if (IsWheelMode(t) && !list.Contains(t)) list.Add(t); }
+                        if (list.Count > 0) s.WheelCycle = list.ToArray();
+                    }
                     continue;
                 }
                 if (section == "profiles")
@@ -1805,6 +1946,7 @@ static class ClaymoreBridge
                     list.Add(new INPUT { type = 1, wScan = ch, dwFlags = 0x4 | 0x2 });
                 }
             }
+            else if (kind == "wheel") { WheelPress(arg); return; }
             else if (kind == "run" && arg.Length > 0)
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(arg) { UseShellExecute = true });
@@ -1869,6 +2011,11 @@ static class ClaymoreBridge
             {
                 string a = action.Trim();
                 if (a.Equals("disabled", StringComparison.OrdinalIgnoreCase)) return (IntPtr)1;
+                if (a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (first || up) WheelAction(a.Substring(6), !up);     // hold: while the key is down
+                    return (IntPtr)1;
+                }
                 int vk;
                 if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk))
                 {
@@ -1952,7 +2099,8 @@ static class ClaymoreBridge
                 var worker = new Thread(() => { try { BridgeLoop(); } catch (Exception e) { Log("Fatal: " + e); Environment.Exit(1); } });
                 worker.IsBackground = true; worker.Start();
                 Log("Started (keyboard, effects, ripples, macros)");
-                Application.Run(new PowerWindow());
+                uiWindow = new PowerWindow();
+                Application.Run(uiWindow);
                 return 0;
             }
             catch (Exception e) { Log("Fatal: " + e); return 1; }

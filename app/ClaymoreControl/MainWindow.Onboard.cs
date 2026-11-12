@@ -26,6 +26,9 @@ public partial class MainWindow
                 OnbSlot.SelectedIndex = 0;
             }
             foreach (ComboBoxItem it in OnbSlot.Items) it.Content = SlotStore.Label((int)it.Tag);   // names can change
+            // the Stored-on-keyboard tab edits the profile picked at the top of the Profiles page
+            OnbSlotRow.Visibility = Visibility.Collapsed;
+            if (_slot >= 1 && _slot <= OnbSlot.Items.Count) OnbSlot.SelectedIndex = _slot - 1;
             ShowSlot();
         }
         finally { _onbLoading = false; }
@@ -240,7 +243,7 @@ public partial class MainWindow
         }
         else KbPowerNow.Text = ok ? "Waiting for the keyboard to report its settings…" : "";
 
-        if (OnboardPage.Visibility != Visibility.Visible) return;
+        if (HomePage.Visibility != Visibility.Visible) return;      // "Profiles on the keyboard" card lives on Home
         if (!ok || s.Profiles <= 0)
         {
             OnbInfo.Text = !s.Reachable ? "The bridge isn't running." : !s.Connected ? "Keyboard not found." : "Waiting for the keyboard…";

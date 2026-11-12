@@ -28,7 +28,7 @@ public static class KeyNames
             l.Add((n, v, "Editing and navigation"));
         foreach (var (n, v) in new[] { ("Minus", 0xBD), ("Equals", 0xBB), ("Comma", 0xBC), ("Period", 0xBE), ("Slash", 0xBF), ("Semicolon", 0xBA),
                      ("Quote", 0xDE), ("LeftBracket", 0xDB), ("RightBracket", 0xDD), ("Backslash", 0xDC), ("Backtick", 0xC0) })
-            l.Add((n, v, "Punctuation (US names)"));
+            l.Add((n, v, "Punctuation"));        // US names; the picker adds what each types on this PC's layout
         for (int i = 0; i <= 9; i++) l.Add(("Num" + i, 0x60 + i, "Numpad"));
         foreach (var (n, v) in new[] { ("NumMultiply", 0x6A), ("NumPlus", 0x6B), ("NumMinus", 0x6D), ("NumDecimal", 0x6E), ("NumDivide", 0x6F) })
             l.Add((n, v, "Numpad"));

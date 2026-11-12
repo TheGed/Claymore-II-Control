@@ -46,6 +46,69 @@ public static class KeyboardLayout
     };
 
     [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint thread);
+    [DllImport("user32.dll")] static extern int GetKeyboardLayoutList(int n, [Out] IntPtr[]? list);
+
+    /// <summary>Keyboard language used for key labels ([keyboard] labels); IntPtr.Zero = the current Windows one.</summary>
+    public static IntPtr LabelLayout { get; private set; }
+    static IntPtr Hkl => LabelLayout != IntPtr.Zero ? LabelLayout : GetKeyboardLayout(0);
+
+    /// <summary>Picks the label language from the setting (hex HKL, or "auto"); only languages installed on this PC.</summary>
+    public static void SetLabels(string? setting)
+    {
+        LabelLayout = IntPtr.Zero;
+        if (setting is null || !long.TryParse(setting, System.Globalization.NumberStyles.HexNumber, null, out long v)) return;
+        var h = (IntPtr)v;
+        if (Installed().Any(l => l.Hkl == h)) LabelLayout = h;
+    }
+
+    /// <summary>The keyboard languages installed in Windows, with a readable name (e.g. "Turkish Q", "German").</summary>
+    public static IReadOnlyList<(IntPtr Hkl, string Name)> Installed()
+    {
+        var list = new List<(IntPtr, string)>();
+        try
+        {
+            int n = GetKeyboardLayoutList(0, null);
+            var arr = new IntPtr[Math.Max(n, 0)];
+            if (n > 0) GetKeyboardLayoutList(n, arr);
+            foreach (var h in arr) list.Add((h, LayoutName(h)));
+        }
+        catch { }
+        return list;
+    }
+
+    static string LayoutName(IntPtr hkl)
+    {
+        long v = hkl.ToInt64();
+        int lang = (int)(v & 0xFFFF), dev = (int)((v >> 16) & 0xFFFF);
+        string? text = null;
+        try
+        {
+            // layout name from the registry (readable without admin): the device id is either a layout id (0xFxxx)
+            // or the layout's own KLID
+            using var root = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Keyboard Layouts");
+            if (root is not null)
+            {
+                if ((dev & 0xF000) == 0xF000)
+                {
+                    string id = (dev & 0x0FFF).ToString("X4");
+                    foreach (var k in root.GetSubKeyNames())
+                    {
+                        using var sk = root.OpenSubKey(k);
+                        if (string.Equals(sk?.GetValue("Layout Id") as string, id, StringComparison.OrdinalIgnoreCase)) { text = sk!.GetValue("Layout Text") as string; break; }
+                    }
+                }
+                else
+                {
+                    using var sk = root.OpenSubKey(dev.ToString("X8"));
+                    text = sk?.GetValue("Layout Text") as string;
+                }
+            }
+        }
+        catch { }
+        string culture;
+        try { culture = System.Globalization.CultureInfo.GetCultureInfo(lang).DisplayName; } catch { culture = lang.ToString("X4"); }
+        return text is { Length: > 0 } && !culture.StartsWith(text, StringComparison.OrdinalIgnoreCase) ? $"{text}  ({culture})" : culture;
+    }
     [DllImport("user32.dll")] static extern uint MapVirtualKeyEx(uint code, uint mapType, IntPtr hkl);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     static extern int ToUnicodeEx(uint vk, uint scan, byte[] state, StringBuilder buf, int size, uint flags, IntPtr hkl);
@@ -56,7 +119,7 @@ public static class KeyboardLayout
         if (!Scan.TryGetValue(name, out uint sc)) return null;
         try
         {
-            IntPtr hkl = GetKeyboardLayout(0);
+            IntPtr hkl = Hkl;
             uint vk = MapVirtualKeyEx(sc, 3 /* MAPVK_VSC_TO_VK_EX */, hkl);
             if (vk == 0) return null;
             var sb = new StringBuilder(8);
@@ -127,8 +190,32 @@ public static class KeyboardLayout
     public static IEnumerable<string> NamesFor(bool iso) =>
         Names.Where(n => iso ? n != "Backslash" : n is not ("IsoHash" or "IsoBackslash"));
 
-    /// <summary>Display name for a key in lists, e.g. "IsoHash (#)" with the local character.</summary>
+    /// <summary>Short label for a key (the key cap): the local character, or a fixed label, or the name.</summary>
     public static string Label(string name) => LocalLabel(name) ?? Labels.GetValueOrDefault(name, name);
+
+    /// <summary>Name for lists such as the macro key picker: what the key cap shows on the current Windows layout,
+    /// with the internal name when it differs, e.g. "Ş   (Semicolon)", "Ü   (LeftBracket)", "Q".</summary>
+    public static string DisplayName(string name)
+    {
+        var special = SpecialKeys.FirstOrDefault(k => k.Name == name).Label;
+        if (special is not null) return special;
+        string? local = LocalLabel(name);
+        if (local is null) return name;
+        return string.Equals(local, name, StringComparison.OrdinalIgnoreCase) ? name : $"{local}   ({name})";
+    }
+
+    /// <summary>The character a virtual-key code types on the current Windows layout (e.g. VK_OEM_1 → "Ş" on Turkish Q),
+    /// or null. Used to show what the "US names" of punctuation keys mean on this PC.</summary>
+    public static string? VkLabel(int vk)
+    {
+        try
+        {
+            uint ch = MapVirtualKeyEx((uint)vk, 2 /* MAPVK_VK_TO_CHAR */, Hkl) & 0xFFFF;
+            if (ch == 0 || char.IsControl((char)ch) || char.IsWhiteSpace((char)ch)) return null;
+            return ((char)ch).ToString().ToUpper(System.Globalization.CultureInfo.CurrentCulture);
+        }
+        catch { return null; }
+    }
 
     /// <summary>Key rectangles for the given numpad side ("left" or "right") and layout. A key can have
     /// more than one rectangle (the ISO Enter).</summary>

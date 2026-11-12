@@ -48,6 +48,13 @@ function Page($win, $contains) {
     throw "page '$contains' not found"
 }
 function IniText() { Get-Content $ini -Raw }
+function Tab($win, $name) {
+    $c = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::TabItem)
+    foreach ($t in $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c)) {
+        if ($t.Current.Name -eq $name) { (Pat $t ([System.Windows.Automation.SelectionItemPattern]::Pattern)).Select(); Start-Sleep -Milliseconds 600; return }
+    }
+    throw "tab '$name' not found"
+}
 
 Get-Process ClaymoreControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 $p = Start-Process $exe -PassThru
@@ -60,11 +67,17 @@ try {
     }
     Check 'app window opens' ($null -ne $win) "title=$($win.Current.Name)"
 
-    foreach ($pg in 'Home', 'Lighting', 'Ripples', 'Battery', 'Power', 'Onboard', 'Macros', 'Apps', 'Settings') { Page $win $pg; $p.Refresh(); if ($p.HasExited) { throw "crashed on page $pg" } }
-    Check 'all 9 pages open' (-not $p.HasExited) ''
+    foreach ($pg in 'Home', 'Profiles', 'Keys', 'Apps', 'Keyboard', 'Settings') { Page $win $pg; $p.Refresh(); if ($p.HasExited) { throw "crashed on page $pg" } }
+    Page $win 'Profiles'; foreach ($t in 'Lighting', 'Ripples', 'Stored on keyboard', 'Wheel') { Tab $win $t }
+    Page $win 'Keyboard'; foreach ($t in 'Battery', 'Power', 'Layout & checks') { Tab $win $t }
+    $p.Refresh()
+    Check 'all 6 pages + tabs open' (-not $p.HasExited -and (ById $win 'OnbInfo') -eq $null) ''
+    Page $win 'Home'
+    Check 'home: keyboard profiles card' ((ById $win 'OnbInfo') -ne $null -and (ById $win 'CtlAppHome') -ne $null) "$((ById $win 'OnbInfo').Current.Name)"
 
-    # Lighting: new effects are listed and selectable
-    Page $win 'Lighting'
+    # Profiles > Lighting: new effects are listed and selectable
+    Page $win 'Profiles'; Tab $win 'Lighting'
+    Check 'preview on the Lighting tab' ((ByName $win 'Esc') -ne $null) ''      # panels aren't in the UIA tree: look for a key label
     (Pat (ById $win 'SrcEffect') ([System.Windows.Automation.SelectionItemPattern]::Pattern)).Select(); Start-Sleep -Milliseconds 300
     foreach ($fx in 'Fire', 'Aurora', 'Typing heatmap', 'Gradient (still)') { SelectItem (ById $win 'EffectBox') $fx }
     Start-Sleep -Milliseconds 800
@@ -73,10 +86,17 @@ try {
     $items = $pb.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)))
     (Pat $pb ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Collapse()
     Check 'six profiles + looks' ($items.Count -eq 6 -and (ById $win 'LookBox')) "profiles=$($items.Count)"
-    Check 'paint controls present' ((ById $win 'PaintToggle') -and (ById $win 'EraseToggle') -and (ById $win 'FollowIdleBox' ) -ne $null -or $true) "info=$((ById $win 'PaintInfo').Current.Name)"
 
-    # Macros: fixed colour for a key from the macro editor
-    Page $win 'Macros'
+    # Profiles > Wheel: next-mode key can move to another key (saved in the profile)
+    Tab $win 'Wheel'
+    Check 'no preview on the Wheel tab' ((ByName $win 'Esc') -eq $null) ''
+    SelectItem (ById $win 'WheelCycleKeyBox') 'M2 (numpad)'; Start-Sleep -Milliseconds 800
+    Check 'wheel: next-mode key moves to M2' ((SlotText) -match '(?m)^cycle_key = M2') "$((ById $win 'WheelHint').Current.Name)"
+    SelectItem (ById $win 'WheelCycleKeyBox') 'M3 (numpad)'; Start-Sleep -Milliseconds 500
+
+    # Keys & macros: fixed colour for a key from the macro editor
+    Page $win 'Keys'
+    Check 'paint controls on Keys & macros' ((ById $win 'PaintToggle') -ne $null -and (ById $win 'EraseToggle') -ne $null) "info=$((ById $win 'PaintInfo').Current.Name)"
     SelectItem (ById $win 'MacroKey') 'F9'
     $cb = ById $win 'MacroFixed'
     (Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle(); Start-Sleep -Milliseconds 1800
@@ -91,8 +111,7 @@ try {
     $mt = ById $win 'MacroType'; $sel = (Pat $mt ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection()
     Check 'unset key shows Default action' ($sel.Count -eq 1 -and $sel[0].Current.Name -like 'Default*') "shown=$($sel[0].Current.Name)"
     SelectItem (ById $win 'MacroKey') 'Wheel'
-    $wt = ById $win 'MacroType'
-    Check 'wheel: one item, mode selector' ((ById $win 'WheelModeBox') -ne $null -and (-not $wt -or $wt.Current.IsOffscreen)) "$((ById $win 'WheelHint').Current.Name)"
+    Check 'wheel: direction row + link to its settings' ((ById $win 'WheelEditNote') -ne $null -and (ByName $win 'Wheel settings…') -ne $null) "$((ById $win 'WheelEditNote').Current.Name)"
     $sets = ById $win 'MacroSetBox'
     Check 'macro set selector' ($sets -ne $null) "for=$((ById $win 'MacroSetFor').Current.Name)"
     SelectItem (ById $win 'MacroKey') 'Bar1'
@@ -101,7 +120,6 @@ try {
     SelectItem (ById $win 'MacroKey') 'M1'
     $t = ById $win 'MacroType'; $rec = $t -and -not $t.Current.IsOffscreen; $pick = ById $win 'MacroValue'; $fx = (ById $win 'MacroFixed').Current.IsEnabled
     Check 'numpad M1 in key list, macro editor' ($rec -and $pick -and -not $fx) "editor=$([bool]$rec) colourOn=$fx (Record/Pick show for remaps only)"
-    Check 'learn button' ((ByName $win 'Learn the numpad keys (M1–M4, wheel)…') -ne $null) "$((ById $win 'SpecialInfo').Current.Name)"
 
     # Apps & games: save and remove a rule
     Page $win 'Apps'
@@ -119,8 +137,10 @@ try {
     $apps = if (Test-Path "$data\Apps.ini") { Get-Content "$data\Apps.ini" -Raw } else { '' }
     Check 'app rule removed' (-not ($apps -match 'selftest')) ''
 
-    # Battery page still has the indicator test
-    Page $win 'Battery'
+    # Keyboard: battery indicator test, learn button
+    Page $win 'Keyboard'; Tab $win 'Layout & checks'
+    Check 'learn button' ((ByName $win 'Learn the numpad keys (M1–M4, wheel)…') -ne $null) "$((ById $win 'SpecialInfo').Current.Name)"
+    Tab $win 'Battery'
     Check 'indicator test button' (($win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like 'Find the indicator*' }) -ne $null) (ById $win 'IndicatorLedsNow').Current.Name
     $p.Refresh(); Check 'app still running' (-not $p.HasExited) ''
 }

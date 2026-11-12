@@ -15,7 +15,7 @@ public partial class MainWindow
     readonly Dictionary<string, string> _fixed = new(StringComparer.OrdinalIgnoreCase);
     static readonly Brush FixedBorder = new SolidColorBrush(Color.FromRgb(255, 200, 60));
 
-    bool Painting => _page == "Lighting" && (PaintToggle.IsChecked == true || EraseToggle.IsChecked == true);
+    bool Painting => _page == "Macros" && (PaintToggle.IsChecked == true || EraseToggle.IsChecked == true);
 
     void LoadFixed()
     {
