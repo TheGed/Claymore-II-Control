@@ -37,7 +37,7 @@ static class ClaymoreBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568, CONTROL_PORT = 5570;
-    const string VERSION = "1.3";
+    const string VERSION = "1.4";
     static volatile byte[] lastFrame;
     static readonly ushort[] PIDS = { 0x1934, 0x196B };
 
@@ -219,8 +219,254 @@ static class ClaymoreBridge
             }
             if (n > 2 && buf[1] == 0x12) lastReply = DateTime.UtcNow;      // the keyboard answered a status query
             else if (n > 4 && buf[0] == 0x03 && buf[1] == 0x81 && buf[2] == 0x04 && buf[3] == 0x00) SetSide(buf[4], "event");
-            // other reports on the event interface (key states) are ignored and never logged
+            else SpecialReport(buf, n);
+            // other reports on the event interface (key states) are only compared with the learned numpad-key codes,
+            // or kept in memory while the learn window is open; they are never logged or saved
         }
+    }
+
+    // ---- numpad extra keys: learning and matching ----------------------------------------------
+    static DateTime learnUntil = DateTime.MinValue, macrosPausedUntil = DateTime.MinValue;
+    static long lastNormalKey;
+    static readonly Dictionary<string, bool> specialDown = new Dictionary<string, bool>();   // numpad keys held now (reader thread)                           // ticks of the last ordinary key event (from the key hook)
+    static readonly List<string> learned = new List<string>();
+    static int learnCount;
+
+    static void LearnAdd(string code, bool fromHid)
+    {
+        // an ordinary key also makes the keyboard send reports: skip anything that comes with one, so only the
+        // keys without a normal key code (M1-M4, the wheel) are kept
+        if (fromHid && (DateTime.UtcNow.Ticks - lastNormalKey) < TimeSpan.TicksPerMillisecond * 150) return;
+        lock (learned)
+        {
+            if (learned.Count > 0 && learned[learned.Count - 1] == code) return;
+            learned.Add(code); learnCount++;
+            if (learned.Count > 10) learned.RemoveAt(0);
+        }
+    }
+
+    static void SpecialReport(byte[] buf, int n)
+    {
+        if (n < 2) return;
+        if (buf[0] == 0x00 && (buf[1] == 0x12 || buf[1] == 0x51 || buf[1] == 0x50 || buf[1] == 0xC0)) return;   // answers to our own commands
+        // key-state bitmap: a learned key is pressed when its bit turns on and released when it turns off (also while
+        // other keys are held). Releases arrive as reports with that bit clear, so this runs before the empty check.
+        var s = cfg;
+        FnNumbers(buf, n);
+        if (DateTime.UtcNow >= learnUntil)
+            foreach (var sb in s.SpecialBits)
+            {
+                if (buf[0] != sb.Report || sb.Index >= n) continue;
+                bool on = (buf[sb.Index] & sb.Mask) != 0, was;
+                specialDown.TryGetValue(sb.Name, out was);            // kept outside the settings, which are rebuilt on change
+                if (on == was) continue;
+                specialDown[sb.Name] = on;
+                SpecialKey(sb.Name, on);
+            }
+        int last = n - 1;
+        while (last > 0 && buf[last] == 0) last--;
+        if (last < 1) return;                                // nothing after the report id: a release
+        string hex = BitConverter.ToString(buf, 0, last + 1).Replace("-", "");
+        if (DateTime.UtcNow < learnUntil) { LearnAdd("hid:" + hex, true); return; }
+        string name;
+        if (s.SpecialHid.TryGetValue(hex, out name)) RunSpecial(name);
+    }
+
+    // Fn + 1..6 pick the keyboard's profiles 1..6. Verified on the user's keyboard (wired): in the key-state report 03,
+    // Fn = byte 1 / 0x80 and the numbers are byte 5..10 / 0x04, 0x08, 0x10, 0x20, 0x40, 0x80. While Claymore Control
+    // draws the lighting the keyboard ignores Fn + number (it reports no profile change), so in app control the bridge
+    // switches the profile itself; in onboard-memory mode the keyboard does it on its own.
+    static readonly int[] FN_INDEX = { 5, 6, 7, 8, 9, 10 };
+    static readonly byte[] FN_MASK = { 0x04, 0x08, 0x10, 0x20, 0x40, 0x80 };
+    static readonly bool[] fnDown = new bool[6];
+    static readonly int[] fnCount = new int[6];
+
+    static void FnNumbers(byte[] buf, int n)
+    {
+        if (buf[0] != 0x03 || n <= 10) return;
+        bool fn = (buf[1] & 0x80) != 0;
+        for (int i = 0; i < 6; i++)
+        {
+            bool on = fn && (buf[FN_INDEX[i]] & FN_MASK[i]) != 0;
+            if (on && !fnDown[i])
+            {
+                Interlocked.Increment(ref fnCount[i]);
+                int slot = i + 1;
+                if (!onboardMode && onboardState != "syncing" && slot <= Math.Max(1, profileCount))
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        try { HidWrite(new byte[] { 0x00, 0x51, 0x00, 0x00, 0x00, (byte)slot }); HidWrite(new byte[] { 0x00, 0x12 }); Log("Fn + " + slot + ": profile -> " + slot); }
+                        catch (IOException e) { Log("Profile switch failed: " + e.Message); }
+                    });
+            }
+            fnDown[i] = on;
+        }
+    }
+
+    /// <summary>Press / release of a numpad key: a single-key remap is held like a real key, anything else runs on press.</summary>
+    static void SpecialKey(string name, bool down)
+    {
+        if (down && !name.StartsWith("Wheel")) CountSpecial(name);
+        if (name == "WheelUp" || name == "WheelDown") return;      // steps come from the consumer interface (ConsumerReader)
+        var s = cfg;
+        string action; int vk;
+        if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil || !s.Keys.TryGetValue(name, out action)) return;
+        string a = action.Trim();
+        if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk)) SendVk(vk, !down);
+        else if (down) ThreadPool.QueueUserWorkItem(_ => RunAction(a));
+    }
+
+    // ---- the numpad wheel ---------------------------------------------------------------------------
+    // The keyboard turns its wheel into volume up/down itself (consumer keys) AND reports it on 0xFFC0. In every mode
+    // except "volume" the key hook holds back volume keys and lets them through again only if no wheel step was seen
+    // around them (so volume keys of other devices keep working, ~150 ms later).
+    static long lastWheelTicks;
+    static int consumerPrev;
+    const int INJECT_MARK = 0x434C4D43;                // dwExtraInfo of keys / wheel turns the bridge sends itself
+
+    // Verified 2026-11-13 (wired): every wheel step = consumer report 01 00 04 00 (up) / 01 00 02 00 (down), then
+    // 01 00 00 00, and Windows injects VK_VOLUME_UP / DOWN for it. The 0xFFC0 bits only change now and then.
+    static void ConsumerReader(object o)
+    {
+        var t = (Tuple<SafeFileHandle, int>)o;
+        var buf = new byte[Math.Max(4, t.Item2)];
+        int n;
+        while (ctrl != null && ReadFile(t.Item1, buf, buf.Length, out n, IntPtr.Zero))
+        {
+            if (n < 3 || buf[0] != 0x01) continue;
+            int bits = buf[2], fresh = bits & ~consumerPrev;
+            consumerPrev = bits;
+            if ((fresh & 0x06) == 0) continue;
+            Interlocked.Exchange(ref lastWheelTicks, DateTime.UtcNow.Ticks);
+            bool up = (fresh & 0x04) != 0;
+            CountSpecial(up ? "WheelUp" : "WheelDown");
+            WheelTurn(up);
+        }
+    }
+
+    static bool WheelTakesOver()
+    {
+        var s = cfg;
+        return s.WheelMode != "volume" && s.MacrosEnabled && DateTime.UtcNow >= macrosPausedUntil && DateTime.UtcNow >= learnUntil;
+    }
+
+    static void WheelTurn(bool up)
+    {
+        if (!WheelTakesOver()) return;
+        string mode = cfg.WheelMode;
+        if (mode == "scroll") MouseWheel(up ? 120 : -120, false);
+        else if (mode == "zoom") MouseWheel(up ? 120 : -120, true);
+        else if (mode == "brightness") Brightness(up ? 10 : -10);
+        else if (mode == "macros")
+        {
+            string action;
+            if (cfg.Keys.TryGetValue(up ? "WheelUp" : "WheelDown", out action)) { string a = action.Trim(); ThreadPool.QueueUserWorkItem(_ => RunAction(a)); }
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct MOUSE_INPUT { public uint type, pad0; public int dx, dy; public uint mouseData, dwFlags, time; public IntPtr extra; }
+    [DllImport("user32.dll", EntryPoint = "SendInput")] static extern uint SendMouse(uint n, MOUSE_INPUT[] inputs, int size);
+
+    static void MouseWheel(int delta, bool ctrl)
+    {
+        if (ctrl) SendVk(0x11, false);
+        SendMouse(1, new[] { new MOUSE_INPUT { type = 0, mouseData = unchecked((uint)delta), dwFlags = 0x0800, extra = (IntPtr)INJECT_MARK } }, Marshal.SizeOf(typeof(MOUSE_INPUT)));
+        if (ctrl) SendVk(0x11, true);
+    }
+
+    // brightness over DDC/CI (dxva2, no admin) on the monitor under the mouse; steps are added up and sent by one
+    // worker because a DDC call takes ~50 ms. UNVERIFIED on a real monitor (the test PC's monitor wasn't tried).
+    [StructLayout(LayoutKind.Sequential)] struct POINT { public int x, y; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct PHYSICAL_MONITOR { public IntPtr h; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string desc; }
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(POINT p, uint flags);
+    [DllImport("dxva2.dll")] static extern bool GetNumberOfPhysicalMonitorsFromHMONITOR(IntPtr mon, out uint n);
+    [DllImport("dxva2.dll")] static extern bool GetPhysicalMonitorsFromHMONITOR(IntPtr mon, uint n, [Out] PHYSICAL_MONITOR[] arr);
+    [DllImport("dxva2.dll")] static extern bool DestroyPhysicalMonitors(uint n, PHYSICAL_MONITOR[] arr);
+    [DllImport("dxva2.dll")] static extern bool GetMonitorBrightness(IntPtr h, out uint min, out uint cur, out uint max);
+    [DllImport("dxva2.dll")] static extern bool SetMonitorBrightness(IntPtr h, uint value);
+    static int brightnessPending, brightnessBusy;
+
+    static void Brightness(int step)
+    {
+        Interlocked.Add(ref brightnessPending, step);
+        if (Interlocked.Exchange(ref brightnessBusy, 1) == 1) return;          // the worker picks the steps up
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                int d;
+                while ((d = Interlocked.Exchange(ref brightnessPending, 0)) != 0)
+                {
+                    POINT p; GetCursorPos(out p);
+                    IntPtr mon = MonitorFromPoint(p, 2);
+                    uint n;
+                    if (!GetNumberOfPhysicalMonitorsFromHMONITOR(mon, out n) || n == 0) { Log("Brightness: monitor not reachable over DDC/CI"); break; }
+                    var arr = new PHYSICAL_MONITOR[n];
+                    if (!GetPhysicalMonitorsFromHMONITOR(mon, n, arr)) break;
+                    try
+                    {
+                        foreach (var m in arr)
+                        {
+                            uint min, cur, max;
+                            if (!GetMonitorBrightness(m.h, out min, out cur, out max)) { Log("Brightness: the monitor doesn't answer (DDC/CI off?)"); continue; }
+                            int range = (int)(max - min);
+                            int v = (int)cur + d * Math.Max(1, range) / 100;
+                            SetMonitorBrightness(m.h, (uint)Math.Max((int)min, Math.Min((int)max, v)));
+                        }
+                    }
+                    finally { DestroyPhysicalMonitors(n, arr); }
+                }
+            }
+            catch (Exception e) { Log("Brightness failed: " + e.Message); }
+            finally { Interlocked.Exchange(ref brightnessBusy, 0); }
+        });
+    }
+
+    /// <summary>Runs the macro of M1-M4 / a wheel action; false when it has none (or macros are off/paused).</summary>
+    static bool RunSpecial(string name)
+    {
+        CountSpecial(name);
+        var s = cfg;
+        string action;
+        if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil || DateTime.UtcNow < learnUntil || !s.Keys.TryGetValue(name, out action)) return false;
+        string a = action.Trim();
+        ThreadPool.QueueUserWorkItem(_ => RunAction(a));
+        return true;
+    }
+
+    // presses of M1-M4 / the wheel since the bridge started: only these keys, only a number, for the app's keyboard check
+    static readonly int[] specialCount = new int[8];
+    static void CountSpecial(string name)
+    {
+        int i = Array.IndexOf(SPECIAL_NAMES, name);
+        if (i >= 0) Interlocked.Increment(ref specialCount[i]);
+    }
+
+    static string KeysReply()
+    {
+        var parts = new List<string>();
+        for (int i = 0; i < SPECIAL_NAMES.Length; i++) parts.Add(SPECIAL_NAMES[i] + ":" + specialCount[i]);
+        var fn = new List<string>();
+        for (int i = 0; i < 6; i++) fn.Add(fnCount[i].ToString());
+        return "KEYS profile=" + activeProfile + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") +
+               " counts=" + string.Join(",", parts.ToArray()) + " fn=" + string.Join(",", fn.ToArray()) + " wheel=" + cfg.WheelMode;
+    }
+
+    static string LearnCommand(string req)
+    {
+        // LEARN ON (60 s, renewed by GET) | LEARN GET | LEARN OFF. Macros are paused meanwhile.
+        if (req == "LEARN ON") { lock (learned) { learned.Clear(); learnCount = 0; } learnUntil = DateTime.UtcNow.AddSeconds(60); return "LEARN ok"; }
+        if (req == "LEARN OFF") { learnUntil = DateTime.MinValue; lock (learned) learned.Clear(); return "LEARN ok"; }
+        if (req == "LEARN GET")
+        {
+            if (learnUntil == DateTime.MinValue) return "LEARN off";
+            learnUntil = DateTime.UtcNow.AddSeconds(60);
+            lock (learned) return "LEARN n=" + learnCount + " profile=" + activeProfile + " ev=" + string.Join(",", learned.ToArray());
+        }
+        return "LEARN error=unknown";
     }
 
     static void QueryBattery()
@@ -479,15 +725,7 @@ static class ClaymoreBridge
                 // per-key colours keep the keyboard in software mode, and a profile switch alone doesn't end it. Any
                 // effect command does (SignalRGB hands the keyboard back the same way); it is not saved, and re-selecting
                 // the active profile then reloads the profile's saved effect.
-                if (on && activeProfile >= 1)
-                    try
-                    {
-                        Thread.Sleep(100);
-                        HidWrite(new byte[] { 0x00, 0x51, 0x2C, 0x00, 0x00, 0xFF, 0x00, 0x00, 0xFF, 0xFF });
-                        Thread.Sleep(100);
-                        HidWrite(new byte[] { 0x00, 0x51, 0x00, 0x00, 0x00, (byte)activeProfile });
-                    }
-                    catch (IOException) { }
+                if (on) HandBack();
                 Log(on ? "Showing the onboard lighting (our lighting paused)" : "Our lighting resumed");
             }
             return "ONBOARD ok";
@@ -495,16 +733,47 @@ static class ClaymoreBridge
         return "ONBOARD error=unknown";
     }
 
+    /// <summary>Gives the lighting back to the keyboard's onboard memory. Per-key colours keep the keyboard in software
+    /// mode, and a profile switch alone doesn't end it. Any effect command does (SignalRGB hands the keyboard back the
+    /// same way); it is not saved, and re-selecting the active profile then reloads the profile's saved effect.</summary>
+    static bool HandBack()
+    {
+        if (activeProfile < 1) return false;
+        try
+        {
+            Thread.Sleep(100);
+            HidWrite(new byte[] { 0x00, 0x51, 0x2C, 0x00, 0x00, 0xFF, 0x00, 0x00, 0xFF, 0xFF });
+            Thread.Sleep(100);
+            HidWrite(new byte[] { 0x00, 0x51, 0x00, 0x00, 0x00, (byte)activeProfile });
+            return true;
+        }
+        catch (IOException) { return false; }
+    }
+
+    // Onboard-memory mode ([keyboard] control = onboard): Claymore Control sends no lighting at all; the keyboard shows
+    // its stored profiles and switches them itself with Fn + 1..6. Macros and remaps keep working (they aren't lighting).
+    static volatile bool onboardMode, handBackPending;
+
     static bool OpenKeyboard()
     {
         var listen = new List<Tuple<SafeFileHandle, int>>();
+        var consumer = new List<Tuple<SafeFileHandle, int>>();
         foreach (string path in HidPaths())
         {
             string p = path.ToLowerInvariant();
             if (!p.Contains("vid_0b05") || !Array.Exists(PIDS, pid => p.Contains("pid_" + pid.ToString("x4")))) continue;
             HIDP_CAPS caps;
             var h = OpenHid(path, out caps);
-            if (h == null) continue;
+            if (h == null)
+            {
+                // the consumer-control collection (volume keys = the numpad wheel) only opens for reading
+                var ch = CreateFile(path, 0x80000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+                IntPtr cpp; var cc = new HIDP_CAPS();
+                if (!ch.IsInvalid && HidD_GetPreparsedData(ch, out cpp)) { HidP_GetCaps(cpp, ref cc); HidD_FreePreparsedData(cpp); }
+                if (!ch.IsInvalid && cc.UsagePage == 0x0C && cc.InputReportByteLength > 0) consumer.Add(Tuple.Create(ch, (int)cc.InputReportByteLength));
+                else ch.Dispose();
+                continue;
+            }
             if (caps.UsagePage == 0xFF00 && caps.Usage == 1 && caps.OutputReportByteLength >= 65 && ctrl == null)
             {
                 ctrl = h; reportLen = caps.OutputReportByteLength;
@@ -513,10 +782,13 @@ static class ClaymoreBridge
                 if (rh != null) listen.Add(Tuple.Create(rh, (int)caps.InputReportByteLength));
             }
             else if (caps.UsagePage == 0xFFC0 && caps.InputReportByteLength > 0) listen.Add(Tuple.Create(h, (int)caps.InputReportByteLength));
+            else if (caps.UsagePage == 0x0C && caps.InputReportByteLength > 0) consumer.Add(Tuple.Create(h, (int)caps.InputReportByteLength));
             else h.Dispose();
         }
-        if (ctrl == null) { foreach (var l in listen) l.Item1.Dispose(); return false; }
+        if (ctrl == null) { foreach (var l in listen) l.Item1.Dispose(); foreach (var l in consumer) l.Item1.Dispose(); return false; }
         foreach (var l in listen) { readers.Add(l.Item1); var th = new Thread(Reader); th.IsBackground = true; th.Start(l); }
+        foreach (var l in consumer) { readers.Add(l.Item1); var th = new Thread(ConsumerReader); th.IsBackground = true; th.Start(l); }
+        if (consumer.Count == 0) Log("Wheel: the keyboard's volume-key interface couldn't be opened");
         QuerySide();
         return true;
     }
@@ -635,12 +907,68 @@ static class ClaymoreBridge
         public int[] IndicatorLeds;                 // LED ids of the indicator bars, left to right (null = guess)
         public Dictionary<int, byte[]> Fixed = new Dictionary<int, byte[]>();   // key index -> permanent colour ([fixed])
         public string MacroSet = "Default";         // [macros] set: Default = [keys] here, else Macros\<name>.ini
+        public string Control = "app";              // app (Claymore Control draws the lighting) | onboard (onboard memory only)
         public string FollowIdle = "hold";          // OpenRGB mode while OpenRGB sends nothing: hold | effect
         public string RuleExe = "";                 // program whose app rule is active right now ("" = none)
         public Dictionary<string, string> Keys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public bool MacrosEnabled = true;
+        public string WheelMode = "volume";         // [wheel] mode: volume | scroll | zoom | brightness | macros (per profile)
         public double BeamWidth = 0.175;            // visor beam half-width as a fraction of the sweep
         public bool Iso = true;                     // ISO layout: scan 0x2B is the key next to Enter (IsoHash)
+        public int IniSlot = 1;                     // [profiles] active: profile in use when the keyboard can't tell us
+        public int Slot;                            // profile whose lighting + macro set are in use now (0 = no profile files)
+        public string[] SpecialCodes = (string[])SPECIAL_DEFAULTS.Clone();   // per SPECIAL_NAMES: hid:<hex> | vk:<hex> | ""
+        public Dictionary<string, string> SpecialHid = new Dictionary<string, string>();   // whole report hex -> name
+        public List<SpecialBit> SpecialBits = new List<SpecialBit>();                       // one bit in a key-state report
+        public Dictionary<int, string> SpecialVk = new Dictionary<int, string>();          // virtual key -> name
+
+        public void BuildSpecial()
+        {
+            for (int i = 0; i < SPECIAL_NAMES.Length; i++)
+            {
+                string c = (SpecialCodes[i] ?? "").Trim().ToLowerInvariant();
+                if (c.StartsWith("hid:") && c.Length > 4)
+                {
+                    string hex = c.Substring(4).ToUpperInvariant();
+                    var bit = SpecialBit.From(hex, SPECIAL_NAMES[i]);
+                    if (bit != null) SpecialBits.Add(bit); else SpecialHid[hex] = SPECIAL_NAMES[i];
+                }
+                else if (c.StartsWith("vk:")) { int vk; if (int.TryParse(c.Substring(3), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out vk) && vk > 0) SpecialVk[vk] = SPECIAL_NAMES[i]; }
+            }
+        }
+    }
+
+    // ---- numpad extra keys: M1-M4 and the wheel ----------------------------------------------
+    // They have no light. What they send is UNVERIFIED: the app's "Learn the numpad keys" window records it once
+    // (LEARN ON/GET/OFF below) and stores it in [special]. Codes confirmed on a real keyboard go into SPECIAL_DEFAULTS
+    // so other users need no setup. Matching reports are never logged.
+    // Verified on the user's keyboard (wired, firmware as of 2026-11): report 03 on usage page 0xFFC0 is a bitmap of the
+    // pressed keys, and each of these sets one bit (byte index, mask): M1 19/08, M2 19/10, M3 18/04, M4 8/08,
+    // wheel up 7/04, wheel down 6/02. The wheel has no press. 2.4 GHz dongle: UNVERIFIED (same codes expected).
+    static readonly string[] SPECIAL_NAMES = { "M1", "M2", "M3", "M4", "WheelUp", "WheelDown" };
+    static readonly string[] SPECIAL_DEFAULTS = {
+        "hid:0300000000000000000000000000000000000008", "hid:0300000000000000000000000000000000000010",
+        "hid:03000000000000000000000000000000000004", "hid:030000000000000008", "hid:0300000000000004", "hid:03000000000002" };
+
+    /// <summary>A numpad key that shows up as one bit in a key-state report: report id, byte index, bit mask.</summary>
+    class SpecialBit
+    {
+        public byte Report, Mask; public int Index; public string Name;
+        /// <summary>From a learned report ("03 00 .. 08"): only when exactly one bit is set after the report id.</summary>
+        public static SpecialBit From(string hex, string name)
+        {
+            if (hex.Length < 4 || hex.Length % 2 != 0) return null;
+            var b = new byte[hex.Length / 2];
+            for (int i = 0; i < b.Length; i++) if (!byte.TryParse(hex.Substring(i * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out b[i])) return null;
+            SpecialBit r = null;
+            for (int i = 1; i < b.Length; i++)
+            {
+                if (b[i] == 0) continue;
+                if (r != null || (b[i] & (b[i] - 1)) != 0) return null;          // more than one bit: match the whole report instead
+                r = new SpecialBit { Report = b[0], Index = i, Mask = b[i], Name = name };
+            }
+            return r;
+        }
     }
     static volatile Settings cfg = new Settings();
     static string iniPath;
@@ -648,6 +976,9 @@ static class ClaymoreBridge
     const string DEFAULT_INI =
         "; Claymore II bridge settings - saved changes apply within a second.\r\n" +
         "[keyboard]\r\n" +
+        "; control = app (Claymore Control draws the lighting, Fn + 1..6 switch its profiles) | onboard (the keyboard shows\r\n" +
+        "; its stored profiles only and switches them itself; macros keep working)\r\n" +
+        "control = app\r\n" +
         "; base = effect  -> standalone: built-in effect below (no OpenRGB needed)\r\n" +
         "; base = follow  -> sync: use the colours OpenRGB sends to the keyboard (E1.31 device)\r\n" +
         "; base = static  -> one colour (base_color)\r\n" +
@@ -659,6 +990,12 @@ static class ClaymoreBridge
         "numpad = auto\r\n" +
         "; layout = iso (key next to Enter, short left Shift) | ansi\r\n" +
         "layout = iso\r\n" +
+        "\r\n" +
+        "[wheel]\r\n" +
+        "; numpad wheel: volume (the keyboard's own volume control) | scroll (mouse wheel) | zoom (Ctrl + mouse wheel) |\r\n" +
+        "; brightness (monitor under the mouse, DDC/CI) | macros (the WheelUp / WheelDown entries in [keys]).\r\n" +
+        "; Each profile can set its own mode in Slots\\<n>.ini; this one is the fallback.\r\n" +
+        "mode = volume\r\n" +
         "\r\n" +
         "[effect]\r\n" +
         "; name = static | breathing | cycle | rainbow | wave | visor | gradient | aurora | fire | heatmap\r\n" +
@@ -706,8 +1043,17 @@ static class ClaymoreBridge
         "\r\n" +
         "[macros]\r\n" +
         "enabled = true\r\n" +
-        "; set = Default (the [keys] below) or the name of a macro set in Macros\\<name>.ini\r\n" +
+        "; set = Default (the [keys] below) or the name of a macro set in Macros\\<name>.ini (each profile in Slots\\<n>.ini has its own)\r\n" +
         "set = Default\r\n" +
+        "\r\n" +
+        "[profiles]\r\n" +
+        "; profile 1-6 in use while the keyboard can't report its active profile. A profile = Slots\\<n>.ini (lighting +\r\n" +
+        "; macro set) + slot<n> in Onboard.ini (lighting stored on the keyboard). Edit them in the app.\r\n" +
+        "active = 1\r\n" +
+        "\r\n" +
+        "[special]\r\n" +
+        "; codes of the numpad's M1-M4 keys and wheel (WheelUp, WheelDown). Built in; only needed if a keyboard sends\r\n" +
+        "; something else (the app's \"Learn the numpad keys\" window fills it in): hid:<report hex> or vk:<virtual key hex>\r\n" +
         "\r\n" +
         "[keys]\r\n" +
         "; <key> = <action>   (software macros; edit with the app)\r\n" +
@@ -729,12 +1075,16 @@ static class ClaymoreBridge
     // Apps.ini (written by the app): one section per program, e.g. [game.exe] with profile = <lighting profile>
     // and macros = <macro set>; either may be empty (= keep the normal one). While that program is in front, the
     // profile's lighting keys and the macro set are laid over the normal settings; nothing is written back.
-    class AppRule { public string Profile = "", Macros = ""; }
+    // v1.4: a rule names a profile (slot = 1..6: its lighting + macro set). Rules from v1.3 (profile = look name,
+    // macros = set name) still work.
+    class AppRule { public string Profile = "", Macros = ""; public int Slot; }
     static volatile Dictionary<string, AppRule> rules = new Dictionary<string, AppRule>();
     static DateTime rulesStamp = DateTime.MinValue;
     static volatile string pendingExe = "", activeExe = "";      // matched program names only (lower case), "" = no rule
     static DateTime pendingAt = DateTime.MinValue;
-    static string appliedSig = "", lastMainSet = "Default", loggedRule = "";
+    static string appliedSig = "", lastSetPath = null, loggedRule = "";
+    static int lastIniSlot = 1;
+    static volatile int loadedKbSlot = -1;                      // keyboard profile the settings were last built for
     static bool rulesLoaded;
     static int frontMiss;
 
@@ -760,6 +1110,7 @@ static class ClaymoreBridge
                 int eq = line.IndexOf('='); if (eq < 0 || cur == null) continue;
                 string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
                 if (k == "profile") cur.Profile = v; else if (k == "macros") cur.Macros = v;
+                else if (k == "slot") { int sl = ParseInt(v, 0); cur.Slot = sl >= 1 && sl <= 6 ? sl : 0; }
             }
         }
         rules = d;
@@ -791,28 +1142,41 @@ static class ClaymoreBridge
             string exe = activeExe;
             AppRule rule = null;
             if (exe.Length > 0) rules.TryGetValue(exe, out rule);
-            string prof = rule != null && rule.Profile.Length > 0 ? Path.Combine(dir, "Profiles", rule.Profile + ".ini") : null;
+            // profiles: the keyboard's active profile decides (also when it was switched with the keyboard's own key);
+            // [profiles] active is used while the keyboard can't tell. A rule for the program in front wins.
+            int kb = activeProfile;
+            loadedKbSlot = kb;
+            string legacyProf = rule != null && rule.Slot == 0 && rule.Profile.Length > 0 ? Path.Combine(dir, "Profiles", rule.Profile + ".ini") : null;
             for (int pass = 0; ; pass++)
             {
-                string set = rule != null && rule.Macros.Length > 0 ? rule.Macros : lastMainSet;
-                string setPath = IsDefaultSet(set) ? null : Path.Combine(dir, "Macros", set + ".ini");
-                string sig = Stamp(iniPath).Ticks + "|" + (rule != null ? exe : "") + "|" + prof + (prof != null ? Stamp(prof).Ticks.ToString() : "") +
-                             "|" + setPath + (setPath != null ? Stamp(setPath).Ticks.ToString() : "");
+                int slot = rule != null && rule.Slot > 0 ? rule.Slot : ctrl != null && kb >= 1 && kb <= 6 ? kb : lastIniSlot;
+                string slotPath = Path.Combine(dir, "Slots", slot + ".ini");
+                if (!File.Exists(slotPath)) slotPath = null;                 // no profile files yet (before v1.4): main settings only
+                string sig = Stamp(iniPath).Ticks + "|" + (rule != null ? exe : "") + "|" + slot + "|" + slotPath + (slotPath != null ? Stamp(slotPath).Ticks.ToString() : "") +
+                             "|" + legacyProf + (legacyProf != null ? Stamp(legacyProf).Ticks.ToString() : "") +
+                             "|" + lastSetPath + (lastSetPath != null ? Stamp(lastSetPath).Ticks.ToString() : "");
                 if (pass == 0 && sig == appliedSig) return;
                 var s = new Settings();
                 ParseIni(iniPath, s, 0);
-                if (pass == 0 && !s.MacroSet.Equals(lastMainSet, StringComparison.OrdinalIgnoreCase)) { lastMainSet = s.MacroSet; continue; }   // set changed: redo with the right file
-                if (prof != null) ParseIni(prof, s, 1);
+                if (s.IniSlot != lastIniSlot) { lastIniSlot = s.IniSlot; if (pass < 3) continue; }
+                if (slotPath != null) ParseIni(slotPath, s, 3);
+                if (legacyProf != null) ParseIni(legacyProf, s, 1);
+                if (rule != null && rule.Slot == 0 && rule.Macros.Length > 0) s.MacroSet = rule.Macros;
+                string setPath = IsDefaultSet(s.MacroSet) ? null : Path.Combine(dir, "Macros", s.MacroSet + ".ini");
+                if (setPath != lastSetPath) { lastSetPath = setPath; if (pass < 3) continue; }   // the set changed: redo with its file in the signature
                 if (setPath != null) { s.Keys.Clear(); ParseIni(setPath, s, 2); }
                 s.RuleExe = rule != null ? exe : "";
+                s.Slot = slotPath != null ? slot : 0;
+                s.BuildSpecial();
                 appliedSig = sig;
                 cfg = s;
                 dirty = true;
-                Log("Settings loaded: base=" + s.Base + " ripple=" + s.RippleMode + " speed=" + s.Speed + " width=" + s.Width + " life=" + s.Life);
+                Log("Settings loaded: profile=" + s.Slot + " base=" + s.Base + " effect=" + s.Effect + " macros=" + s.MacroSet);
                 if (s.RuleExe != loggedRule)
                 {
                     loggedRule = s.RuleExe;
-                    Log(rule == null ? "App rule ended (normal settings)" : "App rule -> " + exe + " (profile " + (rule.Profile.Length > 0 ? rule.Profile : "-") + ", macros " + (rule.Macros.Length > 0 ? rule.Macros : "-") + ")");
+                    Log(rule == null ? "App rule ended (normal settings)" : "App rule -> " + exe + (rule.Slot > 0 ? " (profile " + rule.Slot + ")" :
+                        " (look " + (rule.Profile.Length > 0 ? rule.Profile : "-") + ", macros " + (rule.Macros.Length > 0 ? rule.Macros : "-") + ")"));
                 }
                 return;
             }
@@ -835,10 +1199,30 @@ static class ClaymoreBridge
                 int eq = line.IndexOf('='); if (eq < 0) continue;
                 string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
                 if (mode == 2 && section != "keys") continue;
-                if (mode == 1 && !((section == "effect" && k != "fps") || section == "ripple" || (section == "keyboard" && (k == "base" || k == "base_color")))) continue;
+                bool lighting = (section == "effect" && k != "fps") || section == "ripple" || (section == "keyboard" && (k == "base" || k == "base_color"));
+                if (mode == 1 && !lighting) continue;
+                if (mode == 3 && !lighting && !(section == "macros" && k == "set") && section != "wheel") continue;
+                if (section == "wheel")
+                {
+                    if (k == "mode" && (v == "volume" || v == "scroll" || v == "zoom" || v == "brightness" || v == "macros")) s.WheelMode = v;
+                    continue;
+                }
+                if (section == "profiles")
+                {
+                    if (k == "active") { int a = ParseInt(v, 1); s.IniSlot = a >= 1 && a <= 6 ? a : 1; }
+                    continue;
+                }
+                if (section == "special")
+                {
+                    int si = Array.FindIndex(SPECIAL_NAMES, n => n.Equals(k, StringComparison.OrdinalIgnoreCase));
+                    if (si >= 0 && v.Length > 0) s.SpecialCodes[si] = v;
+                    continue;
+                }
                 if (section == "fixed")
                 {
                     int fi = Array.FindIndex(KEY_NAMES, n => n.Equals(k, StringComparison.OrdinalIgnoreCase));
+                    // Bar1..Bar4 = the battery-indicator bars (rendered right after the key table)
+                    if (fi < 0 && k.StartsWith("bar") && k.Length == 4 && k[3] >= '1' && k[3] < '1' + BARS) fi = KEY_NAMES.Length + (k[3] - '1');
                     byte[] fc = Hex(v, null);
                     if (fi >= 0 && fc != null) s.Fixed[fi] = fc;
                     continue;
@@ -892,6 +1276,7 @@ static class ClaymoreBridge
                     case "indicator": s.Indicator = v.ToLowerInvariant(); break;
                     case "indicator_leds": s.IndicatorLeds = ParseIds(v); break;
                     case "follow_idle": s.FollowIdle = v.ToLowerInvariant(); break;
+                    case "control": s.Control = v.Equals("onboard", StringComparison.OrdinalIgnoreCase) ? "onboard" : "app"; break;
                 }
             }
         }
@@ -1192,7 +1577,8 @@ static class ClaymoreBridge
         while (true)
         {
             DateTime now = DateTime.UtcNow;
-            if ((now - lastIni).TotalSeconds > 1 || pendingExe != activeExe) { LoadSettings(); ApplyPower(); lastIni = now; }
+            // also re-read at once when the keyboard reports another active profile (switched with its own key)
+            if ((now - lastIni).TotalSeconds > 1 || pendingExe != activeExe || activeProfile != loadedKbSlot) { LoadSettings(); ApplyPower(); lastIni = now; }
             if (reopenKeyboard)
             {
                 // after a wake Windows often re-plugs the keyboard a few seconds later: drop the old handle, wait,
@@ -1205,6 +1591,7 @@ static class ClaymoreBridge
                 try { if (!TimedIo(() => opened = OpenKeyboard(), 3000, "open")) opened = false; } catch (IOException) { opened = false; }
                 if (!opened) { Thread.Sleep(2000); continue; }
                 dirty = true; appliedPower = ""; lastQuery = DateTime.MinValue; openedAt = DateTime.UtcNow; answerLogged = false;
+                if (onboardMode) handBackPending = true;     // after a reconnect / wake: make sure the keyboard shows its own lighting
             }
             if (DateTime.UtcNow < watchdogUntil)
             {
@@ -1217,7 +1604,9 @@ static class ClaymoreBridge
                 }
                 else if (lastReply < openedAt && (now - lastQuery).TotalSeconds > 1) { QuerySide(); lastQuery = now; }
             }
-            if ((now - lastQuery).TotalSeconds > 10) { QuerySide(); lastQuery = now; }
+            // status query (numpad side, active profile): every 3 s, so switching the profile on the keyboard is picked up
+            // quickly (UNVERIFIED whether the keyboard also sends an event for that; the learn window shows it)
+            if ((now - lastQuery).TotalSeconds > 3) { QuerySide(); lastQuery = now; }
             if ((now - lastBattery).TotalSeconds > 30) { QueryBattery(); lastBattery = now; }
 
             var list = new List<Socket> { e131, control };
@@ -1250,8 +1639,16 @@ static class ClaymoreBridge
                                 " fw=" + (firmware.Length > 0 ? firmware : "-") + " profiles=" + profileCount + " profile=" + activeProfile +
                                 " fx=" + onboardFx + " idle=" + kbIdle + " saving=" + kbSaving + " lowlevel=" + kbLowLevel +
                                 " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0) +
-                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") +
+                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") +
                                 " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString())));
+                    else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
+                    else if (req == "KEYS") { QuerySide(); reply = KeysReply(); }      // also asks the keyboard for its profile again
+                    else if (req == "PAUSE 1" || req == "PAUSE 0")
+                    {
+                        // the app records a key press for a macro: let keys through untouched for up to 30 s
+                        macrosPausedUntil = req == "PAUSE 1" ? DateTime.UtcNow.AddSeconds(30) : DateTime.MinValue;
+                        reply = "PAUSE ok";
+                    }
                     else if (req.StartsWith("ONBOARD")) reply = OnboardCommand(req);
                     else if (req.StartsWith("IND")) reply = IndCommand(req);
                     else if (req == "FRAME")
@@ -1267,7 +1664,14 @@ static class ClaymoreBridge
             if (sideChanged) { sideChanged = false; dirty = true; }
             if (onboardShow && DateTime.UtcNow > onboardShowUntil) { onboardShow = false; dirty = true; Log("Our lighting resumed"); }
             if (indTest != null && DateTime.UtcNow > indTestUntil) { indTest = null; dirty = true; }
-            if (onboardShow) continue;                       // the keyboard shows its onboard effect
+            bool wantOnboard = cfg.Control == "onboard";
+            if (wantOnboard != onboardMode)
+            {
+                onboardMode = wantOnboard; dirty = true; handBackPending = wantOnboard;
+                Log(wantOnboard ? "Onboard-memory mode: the keyboard shows its own profiles" : "App control: Claymore Control draws the lighting");
+            }
+            if (handBackPending && activeProfile >= 1 && !blackout) handBackPending = !HandBack();
+            if (onboardShow || onboardMode) continue;        // the keyboard shows its onboard effect
             if (!dirty && !animating && (now - lastSend).TotalSeconds < 1) continue;
             byte[] rgb;
             animating = Render(out rgb);
@@ -1372,7 +1776,7 @@ static class ClaymoreBridge
 
     static INPUT KeyInput(int vk, bool up)
     {
-        var i = new INPUT { type = 1, wVk = (ushort)(vk & 0xFF) };
+        var i = new INPUT { type = 1, wVk = (ushort)(vk & 0xFF), extra = (IntPtr)INJECT_MARK };
         i.dwFlags = (uint)((up ? 0x2 : 0) | ((vk & 0x1000) != 0 ? 0x1 : 0));
         return i;
     }
@@ -1416,8 +1820,20 @@ static class ClaymoreBridge
         if (code >= 0)
         {
             var k = (KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT));
-            if ((k.flags & 0x10) != 0) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);   // our own injected keys
             int msg = wParam.ToInt32();
+            // the numpad wheel's volume keys (Windows injects them): held back while the wheel has another job; one
+            // that wasn't the wheel (no wheel step within 150 ms) is sent on again
+            if ((k.vkCode == 0xAF || k.vkCode == 0xAE) && k.extra != (IntPtr)INJECT_MARK && WheelTakesOver())
+            {
+                int vkv = (int)k.vkCode | 0x1000; long t = DateTime.UtcNow.Ticks; bool isUp = msg == 0x101 || msg == 0x105;
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    Thread.Sleep(80);
+                    if (Math.Abs(Interlocked.Read(ref lastWheelTicks) - t) > TimeSpan.TicksPerMillisecond * 150) SendVk(vkv, isUp);
+                });
+                return (IntPtr)1;
+            }
+            if ((k.flags & 0x10) != 0) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);   // injected keys (ours too)
             int scan = (int)k.scanCode | ((k.flags & 1) != 0 ? 0x100 : 0);
             if (k.vkCode == 0x13) scan = 0x45;            // Pause
             else if (k.vkCode == 0x90) scan = 0x145;      // NumLock
@@ -1434,8 +1850,21 @@ static class ClaymoreBridge
             // macros / remap
             var s = cfg;
             int idx = KeyIndex(scan);
+            if (idx >= 0) lastNormalKey = DateTime.UtcNow.Ticks;
+            else
+            {
+                // a key that isn't on the key table (media / volume keys, maybe the numpad's wheel or M keys)
+                string sname;
+                if (DateTime.UtcNow < learnUntil) { if (first) LearnAdd("vk:" + k.vkCode.ToString("X2"), false); }
+                else if (s.SpecialVk.TryGetValue((int)k.vkCode, out sname) && s.Keys.ContainsKey(sname))
+                {
+                    if (first && !RunSpecial(sname)) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+                    if (s.MacrosEnabled && DateTime.UtcNow >= macrosPausedUntil) return (IntPtr)1;
+                }
+            }
             string action = null;
-            if (s.MacrosEnabled && idx >= 0 && (s.Keys.TryGetValue(KEY_NAMES[idx], out action)
+            bool paused = DateTime.UtcNow < macrosPausedUntil || DateTime.UtcNow < learnUntil;
+            if (s.MacrosEnabled && !paused && idx >= 0 && (s.Keys.TryGetValue(KEY_NAMES[idx], out action)
                 || (idx == ISO_HASH && s.Keys.TryGetValue(KEY_NAMES[ANSI_BACKSLASH], out action))))
             {
                 string a = action.Trim();

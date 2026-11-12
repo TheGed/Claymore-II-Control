@@ -35,37 +35,56 @@
                     <TextBlock x:Name="PageTitle" Style="{StaticResource PageTitle}" Text="Home"/>
                     <Border x:Name="PreviewCard" Style="{StaticResource Card}">
                         <Viewbox Stretch="Uniform" MaxHeight="300">
-                            <Canvas x:Name="KeyCanvas" Width="900" Height="290"/>
+                            <Canvas x:Name="KeyCanvas" Width="900" Height="300"/>
                         </Viewbox>
                     </Border>
 
                     <!-- HOME -->
                     <StackPanel x:Name="HomePage">
                         <Border Style="{StaticResource Card}">
-                            <UniformGrid Columns="4">
+                            <UniformGrid Columns="5">
+                                <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Profile"/><TextBlock x:Name="HomeProfile" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/></StackPanel>
                                 <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Keyboard"/><TextBlock x:Name="HomeConn" FontSize="18" Text="—"/></StackPanel>
                                 <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Numpad"/><TextBlock x:Name="HomeSide" FontSize="18" Text="—"/></StackPanel>
                                 <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Battery"/><TextBlock x:Name="HomeBattery" FontSize="18" Text="—"/></StackPanel>
                                 <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Lighting"/><TextBlock x:Name="HomeMode" FontSize="18" Text="—"/></StackPanel>
                             </UniformGrid>
                         </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Who runs the keyboard"/>
+                                <RadioButton x:Name="CtlAppHome" GroupName="ctlHome" Content="Claymore Control — effects, ripples, OpenRGB sync, fixed keys; Fn + 1…6 switch the app's profiles" Checked="Control_Changed"/>
+                                <RadioButton x:Name="CtlOnboardHome" GroupName="ctlHome" Content="Onboard memory — only the lighting stored on the keyboard; Fn + 1…6 switch the keyboard's stored profiles" Checked="Control_Changed" Margin="0,6,0,0"/>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap" Text="Like the onboard-memory switch of gaming mice. Macros and remaps keep working in both modes. The stored lighting is edited on the Onboard memory page."/>
+                            </StackPanel>
+                        </Border>
                         <TextBlock Style="{StaticResource Hint}" Text="The preview shows what the keyboard displays right now. It only refreshes while this window is open, so closing the app costs nothing."/>
                     </StackPanel>
 
                     <!-- LIGHTING -->
                     <StackPanel x:Name="LightingPage" Visibility="Collapsed">
+                        <Border x:Name="LightingModeNote" Style="{StaticResource Card}" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="480" Text="Onboard memory mode is on: the keyboard shows its stored lighting, so the settings on this page aren't shown right now."/>
+                                <Button Content="Switch to Claymore Control" Click="UseAppControl_Click" Margin="12,0,0,0"/>
+                            </StackPanel>
+                        </Border>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Profile"/>
                                 <WrapPanel>
                                     <ComboBox x:Name="ProfileBox" Width="240" Margin="0,0,8,8" SelectionChanged="Profile_Changed"/>
-                                    <Button Content="Save as new…" Click="ProfileSaveNew_Click" Margin="0,0,8,8"/>
-                                    <Button x:Name="ProfileUpdate" Content="Save changes" Click="ProfileUpdate_Click" Margin="0,0,8,8"/>
                                     <Button x:Name="ProfileRename" Content="Rename…" Click="ProfileRename_Click" Margin="0,0,8,8"/>
-                                    <Button x:Name="ProfileDelete" Content="Delete" Click="ProfileDelete_Click" Margin="0,0,8,8"/>
                                 </WrapPanel>
-                                <TextBlock x:Name="ProfileHint" Style="{StaticResource Hint}"
-                                           Text="A profile is a saved look: who controls the keyboard, the effect and its colours, the static colour and the ripples. Picking one applies it right away; you can also switch from the tray icon."/>
+                                <TextBlock x:Name="ProfileHint" Style="{StaticResource Hint}" TextWrapping="Wrap"
+                                           Text="Profiles 1–6 are the keyboard's own profiles. Each one has the lighting on this page (with the ripples) and a macro set (Macros page). Switching here also switches the keyboard; switching with the keyboard's profile key switches here. What the keyboard shows without the app is set on the Onboard memory page."/>
+                                <TextBlock Style="{StaticResource SectionTitle}" Margin="0,12,0,8" Text="Looks"/>
+                                <WrapPanel>
+                                    <ComboBox x:Name="LookBox" Width="240" Margin="0,0,8,8" SelectionChanged="Look_Changed" ToolTip="Load a saved look into this profile"/>
+                                    <Button Content="Save as look…" Click="LookSave_Click" Margin="0,0,8,8"/>
+                                    <Button x:Name="LookDelete" Content="Delete look" Click="LookDelete_Click" Margin="0,0,8,8"/>
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="A look is a saved lighting style (effect, colours, ripples). Loading one changes the lighting of the profile above; you can also load looks from the tray icon."/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">
@@ -258,11 +277,22 @@
                     <StackPanel x:Name="OnboardPage" Visibility="Collapsed">
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Who runs the keyboard"/>
+                                <RadioButton x:Name="CtlAppOnb" GroupName="ctlOnb" Content="Claymore Control — effects, ripples, OpenRGB sync, fixed keys; Fn + 1…6 switch the app's profiles" Checked="Control_Changed"/>
+                                <RadioButton x:Name="CtlOnboardOnb" GroupName="ctlOnb" Content="Onboard memory — only the lighting stored on the keyboard; Fn + 1…6 switch the keyboard's stored profiles" Checked="Control_Changed" Margin="0,6,0,0"/>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap" Text="Like the onboard-memory switch of gaming mice. Macros and remaps keep working in both modes. The stored lighting is edited on the Onboard memory page."/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
                                 <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="On the keyboard"/>
                                 <TextBlock x:Name="OnbInfo" Text="—"/>
                                 <TextBlock Text="Active profile" Margin="0,10,0,4"/>
                                 <WrapPanel x:Name="OnbSwitchPanel"/>
-                                <CheckBox x:Name="OnbShow" Content="Show the onboard lighting on the keyboard while this page is open" Margin="0,10,0,0" Click="OnbShow_Click"/>
+                                <Button Content="Keyboard check…" Click="KeyboardCheck_Click" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                        ToolTip="See live which profile the keyboard reports while you press Fn + 1…6"/>
+
                                 <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
                                            Text="Claymore Control's lighting normally covers the onboard lighting. The keyboard shows its onboard profile when Claymore Control isn't running — before you sign in, in the BIOS, or on another PC."/>
                             </StackPanel>
@@ -270,11 +300,11 @@
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Edit the profiles"/>
-                                <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Changes are saved in the app only. Press Sync to keyboard to write them to the keyboard's memory."/>
+                                <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="This is what each profile shows when Claymore Control isn't running (the keyboard can only store its own effects). The lighting in the app is set on the Lighting page. Changes are saved in the app only; press Sync to keyboard to write them to the keyboard's memory."/>
                                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                     <TextBlock Text="Profile" Width="110" VerticalAlignment="Center"/>
                                     <ComboBox x:Name="OnbSlot" Width="160" SelectionChanged="OnbSlot_Changed"/>
-                                    <Button Content="Copy my current look" Click="OnbCopyLook_Click" Margin="12,0,0,0"/>
+                                    <Button Content="Closest match to its app lighting" Click="OnbCopyLook_Click" Margin="12,0,0,0" ToolTip="Fills in the built-in keyboard effect that comes closest to this profile's lighting in the app (Lighting page)"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                     <TextBlock Text="Effect" Width="110" VerticalAlignment="Center"/>
@@ -329,7 +359,14 @@
                     <!-- MACROS -->
                     <StackPanel x:Name="MacrosPage" Visibility="Collapsed">
                         <TextBlock Style="{StaticResource Hint}" Text="Click a key on the preview (or use the list), choose what it should do, then Save. Works in every app except ones running as administrator."/>
-                        <CheckBox x:Name="MacrosEnabled" Content="Macros and remaps enabled" Click="MacrosEnabled_Click" Margin="0,4,0,12"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,12">
+                            <CheckBox x:Name="MacrosEnabled" Content="Macros and remaps enabled" Click="MacrosEnabled_Click" VerticalAlignment="Center"/>
+                            <Button Content="Learn the numpad keys (M1–M4, wheel)…" Click="LearnKeys_Click" Margin="24,0,0,0"
+                                    ToolTip="Press each of the numpad's programmable keys and the wheel once so Claymore Control can recognise them. Needed only once."/>
+                            <Button Content="Keyboard check…" Click="KeyboardCheck_Click" Margin="8,0,0,0"
+                                    ToolTip="See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised"/>
+                            <TextBlock x:Name="SpecialInfo" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        </StackPanel>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
@@ -338,26 +375,50 @@
                                     <Button Content="New…" Click="MacroSetNew_Click" Margin="8,0,0,0"/>
                                     <Button x:Name="MacroSetDelete" Content="Delete" Click="MacroSetDelete_Click" Margin="8,0,0,0"/>
                                 </StackPanel>
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="A macro set is a group of key assignments. The set chosen here is the one normally in use. A rule on the Apps &amp; games page can switch to another set while a game or program is in front."/>
+                                <TextBlock x:Name="MacroSetFor" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap" Text="A macro set is a group of key assignments. Each profile uses one set (several profiles can share a set); switch profiles on the Lighting page, from the tray or with the keyboard's profile key. Macros run in the app's background part, so they work while Claymore Control runs."/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
                                 <TextBlock Text="Key" Width="90" VerticalAlignment="Center"/>
                                 <ComboBox x:Name="MacroKey" Grid.Column="1" Width="200" HorizontalAlignment="Left" SelectionChanged="MacroKey_Changed"/>
-                                <TextBlock Grid.Row="1" Text="Action" VerticalAlignment="Center" Margin="0,8,0,0"/>
-                                <ComboBox x:Name="MacroType" Grid.Row="1" Grid.Column="1" Width="200" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="MacroType_Changed">
+                                <TextBlock x:Name="MacroLightNote" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,8,0,0" MaxWidth="560" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="WheelLabel" Grid.Row="2" Text="The wheel" VerticalAlignment="Top" Margin="0,14,0,0" Visibility="Collapsed"/>
+                                <StackPanel x:Name="WheelPanel" Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" Visibility="Collapsed">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ComboBox x:Name="WheelModeBox" Width="300" SelectionChanged="WheelMode_Changed">
+                                            <ComboBoxItem Tag="volume">Volume (the keyboard's own)</ComboBoxItem>
+                                            <ComboBoxItem Tag="scroll">Scroll, like a mouse wheel</ComboBoxItem>
+                                            <ComboBoxItem Tag="zoom">Zoom (Ctrl + mouse wheel)</ComboBoxItem>
+                                            <ComboBoxItem Tag="brightness">Screen brightness (monitor under the mouse)</ComboBoxItem>
+                                            <ComboBoxItem Tag="macros">Own macros</ComboBoxItem>
+                                        </ComboBox>
+                                        <ComboBox x:Name="WheelDirBox" Width="150" Margin="8,0,0,0" SelectionChanged="WheelDir_Changed" SelectedIndex="0">
+                                            <ComboBoxItem Tag="WheelUp">Turning up</ComboBoxItem>
+                                            <ComboBoxItem Tag="WheelDown">Turning down</ComboBoxItem>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <TextBlock x:Name="WheelHint" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"/>
+                                </StackPanel>
+                                <TextBlock x:Name="MacroActionLabel" Grid.Row="3" Text="Action" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                                <ComboBox x:Name="MacroType" Grid.Row="3" Grid.Column="1" Width="200" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="MacroType_Changed">
+                                    <ComboBoxItem Tag="default">Default (does what it normally does)</ComboBoxItem>
                                     <ComboBoxItem Tag="key">Remap to key / combo</ComboBoxItem>
                                     <ComboBoxItem Tag="text">Type text</ComboBoxItem>
                                     <ComboBoxItem Tag="run">Run program / open file or URL</ComboBoxItem>
                                     <ComboBoxItem Tag="media">Media key</ComboBoxItem>
                                     <ComboBoxItem Tag="disabled">Disable key</ComboBoxItem>
                                 </ComboBox>
-                                <TextBlock Grid.Row="2" Text="Value" VerticalAlignment="Center" Margin="0,8,0,0"/>
-                                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
-                                    <TextBox x:Name="MacroValue" Width="320"/>
+                                <TextBlock x:Name="MacroValueLabel" Grid.Row="4" Text="Value" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                                <StackPanel x:Name="MacroValueRow" Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBox x:Name="MacroValue" Width="260"/>
+                                    <Button x:Name="MacroRecord" Content="Record" Margin="8,0,0,0" Click="MacroRecord_Click"
+                                            ToolTip="Click, then press the key or combination (for example Ctrl+Shift+F5). Esc cancels."/>
+                                    <ComboBox x:Name="MacroPick" Width="170" Margin="8,0,0,0" SelectionChanged="MacroPick_Changed"
+                                              ToolTip="Pick a key from the list — also keys that are hard to press, such as F13–F24 or media keys. After Ctrl / Shift / Alt / Win the next key is added to the combination."/>
                                     <ComboBox x:Name="MacroMedia" Width="200" Visibility="Collapsed">
                                         <ComboBoxItem Tag="playpause">Play / pause</ComboBoxItem>
                                         <ComboBoxItem Tag="next">Next track</ComboBoxItem>
@@ -369,13 +430,13 @@
                                     </ComboBox>
                                     <TextBlock x:Name="MacroValueHint" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                                 </StackPanel>
-                                <TextBlock Grid.Row="3" Text="Key colour" VerticalAlignment="Center" Margin="0,8,0,0"/>
-                                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBlock x:Name="MacroColourLabel" Grid.Row="5" Text="Key colour" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                                <StackPanel x:Name="MacroColourRow" Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
                                     <CheckBox x:Name="MacroFixed" Content="Fixed colour for this key" Checked="MacroFixed_Click" Unchecked="MacroFixed_Click" VerticalAlignment="Center"/>
                                     <Button x:Name="MacroFixedBtn" Width="64" Height="28" Margin="12,0,0,0" Click="MacroFixedColor_Click" ToolTip="Pick the colour"/>
                                     <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0" Text="applies right away, in every macro set — the key keeps this colour whatever the lighting does"/>
                                 </StackPanel>
-                                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0">
+                                <StackPanel x:Name="MacroButtons" Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0">
                                     <Button Content="Save" Width="90" Click="MacroSave_Click" Style="{DynamicResource AccentButtonStyle}"/>
                                     <Button Content="Remove" Width="90" Margin="8,0,0,0" Click="MacroRemove_Click"/>
                                 </StackPanel>
@@ -387,7 +448,7 @@
 
                     <!-- APPS & GAMES -->
                     <StackPanel x:Name="AppsPage" Visibility="Collapsed">
-                        <TextBlock Style="{StaticResource Hint}" Text="Switch the lighting and the macros by themselves while a game or program is in front. When you leave it, everything goes back to normal. Only the programs listed here are watched; nothing is logged."/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Use another profile (its lighting and macros) by itself while a game or program is in front. When you leave it, everything goes back to normal. Only the programs listed here are watched; nothing is logged."/>
                         <Border Style="{StaticResource Card}" Margin="0,8,0,12">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -397,10 +458,9 @@
                                     <ComboBox x:Name="AppExe" Width="280" IsEditable="True" DropDownOpened="AppExe_DropDownOpened" ToolTip="Open the list to pick a running program, or type its file name (for example game.exe)"/>
                                     <Button Content="Browse…" Click="AppBrowse_Click" Margin="8,0,0,0"/>
                                 </StackPanel>
-                                <TextBlock Grid.Row="1" Text="Lighting profile" VerticalAlignment="Center" Margin="0,8,0,0"/>
-                                <ComboBox x:Name="AppProfile" Grid.Row="1" Grid.Column="1" Width="280" HorizontalAlignment="Left" Margin="0,8,0,0"/>
-                                <TextBlock Grid.Row="2" Text="Macro set" VerticalAlignment="Center" Margin="0,8,0,0"/>
-                                <ComboBox x:Name="AppMacros" Grid.Row="2" Grid.Column="1" Width="280" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                <TextBlock Grid.Row="1" Text="Profile" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                                <ComboBox x:Name="AppProfile" Grid.Row="1" Grid.Column="1" Width="280" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                          ToolTip="While the program is in front, this profile's lighting and macro set are used. The keyboard's own active profile doesn't change."/>
                                 <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0">
                                     <Button Content="Save rule" Width="100" Click="AppSave_Click" Style="{DynamicResource AccentButtonStyle}"/>
                                     <Button Content="Remove" Width="90" Margin="8,0,0,0" Click="AppRemove_Click"/>
@@ -411,7 +471,7 @@
                         <TextBlock Style="{StaticResource SectionTitle}" Text="Rules"/>
                         <ListBox x:Name="AppList" MinHeight="80" SelectionChanged="AppList_Changed"/>
                         <TextBlock x:Name="AppNow" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
-                        <TextBlock Style="{StaticResource Hint}" Text="Lighting profiles are made on the Lighting page, macro sets on the Macros page. Fixed key colours stay the same in every program."/>
+                        <TextBlock Style="{StaticResource Hint}" Text="A profile's lighting is set on the Lighting page, its macro set on the Macros page. Fixed key colours stay the same in every program."/>
                     </StackPanel>
 
                     <!-- SETTINGS -->

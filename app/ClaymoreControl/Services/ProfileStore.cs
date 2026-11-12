@@ -90,3 +90,58 @@ public static class ProfileStore
         p.Save();
     }
 }
+
+/// <summary>
+/// v1.4 profiles: the keyboard's 6 onboard profiles, each a full profile. Slots\&lt;n&gt;.ini holds its name, the app
+/// lighting (the same keys as a look) and its macro set; slot&lt;n&gt; in Onboard.ini holds what the keyboard stores
+/// itself. The bridge uses the keyboard's active profile (also when switched with the keyboard's own key);
+/// [profiles] active in the main settings is the fallback while the keyboard can't report it.
+/// The app edits the active profile's file directly (see MainWindow.Get/Set).
+/// </summary>
+public static class SlotStore
+{
+    public const int Count = 6;
+    public static string Dir => Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "Slots");
+    public static string FileOf(int n) => Path.Combine(Dir, n + ".ini");
+
+    /// <summary>Settings that belong to a profile: the lighting keys and the macro set.</summary>
+    public static bool IsProfileKey(string section, string key) =>
+        (section == "macros" && key == "set") || (section == "wheel" && key == "mode") || ProfileStore.Keys.Any(k => k.Section == section && k.Key == key);
+
+    public static string Name(int n) => new IniFile(FileOf(n)).Get("profile", "name") is { Length: > 0 } s ? s : "Profile " + n;
+    public static string Label(int n) => $"{n} · {Name(n)}";
+
+    public static void SetName(int n, string name)
+    {
+        var f = new IniFile(FileOf(n)); f.Set("profile", "name", name.Trim()); f.Save();
+    }
+
+    public static string MacroSet(int n) => new IniFile(FileOf(n)).Get("macros", "set") ?? MacroSetStore.Default;
+
+    /// <summary>The profile the main settings name as active (1..6).</summary>
+    public static int ActiveFromIni(IniFile main) => int.TryParse(main.Get("profiles", "active"), out int a) && a is >= 1 and <= Count ? a : 1;
+
+    /// <summary>First start of v1.4: every profile starts with the current lighting and macro set, so nothing changes
+    /// until the user edits one. Existing profile files are never touched.</summary>
+    public static void EnsureCreated(IniFile main)
+    {
+        Directory.CreateDirectory(Dir);
+        main.Load();
+        for (int n = 1; n <= Count; n++)
+        {
+            if (File.Exists(FileOf(n))) continue;
+            var p = new IniFile(FileOf(n));
+            p.Set("profile", "name", "Profile " + n);
+            foreach (var (s, k, d) in ProfileStore.Keys) p.Set(s, k, main.Get(s, k) ?? d);
+            p.Set("macros", "set", main.Get("macros", "set") ?? MacroSetStore.Default);
+            p.Save();
+        }
+    }
+
+    /// <summary>Profiles that use a macro set go back to Default when the set is deleted.</summary>
+    public static void ForgetMacroSet(string set)
+    {
+        for (int n = 1; n <= Count; n++)
+            if (MacroSet(n).Equals(set, StringComparison.OrdinalIgnoreCase)) { var p = new IniFile(FileOf(n)); p.Set("macros", "set", MacroSetStore.Default); p.Save(); }
+    }
+}

@@ -39,9 +39,9 @@ public static class MacroSetStore
     public static void Delete(string name) { try { File.Delete(FileOf(name)); } catch { } }
 }
 
-/// <summary>One app rule: while <see cref="Exe"/> is the program in front, use this lighting profile and macro set
-/// ("" = keep the normal one).</summary>
-public sealed record AppRule(string Exe, string Profile, string Macros);
+/// <summary>One app rule: while <see cref="Exe"/> is the program in front, use profile <see cref="Slot"/> (1..6: its
+/// lighting and macro set). Rules from v1.3 have Slot 0 and a look name / macro set instead; they keep working.</summary>
+public sealed record AppRule(string Exe, int Slot, string Profile = "", string Macros = "");
 
 /// <summary>App rules, stored in Apps.ini next to the bridge settings: one section per program file name.</summary>
 public static class AppRuleStore
@@ -51,15 +51,17 @@ public static class AppRuleStore
     public static List<AppRule> List()
     {
         var ini = new IniFile(FilePath);
-        return ini.Sections().Select(s => new AppRule(s, ini.Get(s, "profile") ?? "", ini.Get(s, "macros") ?? ""))
+        return ini.Sections().Select(s => new AppRule(s, int.TryParse(ini.Get(s, "slot"), out int n) && n is >= 1 and <= SlotStore.Count ? n : 0,
+                                 ini.Get(s, "profile") ?? "", ini.Get(s, "macros") ?? ""))
                   .OrderBy(r => r.Exe, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     public static void Save(AppRule rule)
     {
         var ini = new IniFile(FilePath);
-        ini.Set(rule.Exe, "profile", rule.Profile);
-        ini.Set(rule.Exe, "macros", rule.Macros);
+        ini.Set(rule.Exe, "slot", rule.Slot.ToString());
+        ini.Set(rule.Exe, "profile", rule.Slot > 0 ? "" : rule.Profile);
+        ini.Set(rule.Exe, "macros", rule.Slot > 0 ? "" : rule.Macros);
         ini.Save();
     }
 

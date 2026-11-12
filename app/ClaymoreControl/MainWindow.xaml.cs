@@ -31,9 +31,15 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         try { ProfileStore.EnsureStarters(); } catch { }
+        try { SlotStore.EnsureCreated(_ini); } catch { }
+        _slot = SlotStore.ActiveFromIni(_ini);
+        _slotIni = new IniFile(SlotStore.FileOf(_slot));
         _iso = !string.Equals(_ini.Get("keyboard", "layout"), "ansi", StringComparison.OrdinalIgnoreCase);
         BuildKeys("right");
         FillMacroKeys();
+        FillMacroPick();
+        PreviewKeyDown += Window_PreviewKeyDown;
+        PreviewKeyUp += Window_PreviewKeyUp;
         LoadValues();
         _frameTimer.Tick += async (_, _) => await RefreshFrame();
         _statusTimer.Tick += async (_, _) => await RefreshStatus();
@@ -84,27 +90,63 @@ public partial class MainWindow : Window
             if (k.Index >= 0) _keys.TryAdd(k.Index, (b, brush));
         }
         // top-left of the main keyboard: the logo (key-table entries 0 and 1) and the battery-indicator bars
-        // (rendered by the bridge right after the key table)
+        // (rendered by the bridge right after the key table). The bars are slanted stripes stacked on top of each
+        // other like on the keyboard: Bar1 at the bottom, Bar4 at the top, each one a little further right.
         double left = (side == "left" ? 4.25 : 0) * Unit + 4;
         for (int j = 0; j < 2 + KeyboardLayout.IndicatorBars; j++)
         {
             bool logo = j < 2;
+            int bar = j - 1;                                              // 1..4 for the bars
             var brush = new SolidColorBrush(Color.FromRgb(40, 40, 46));
             var b = new Border
             {
-                Width = logo ? 20 : 30, Height = logo ? 20 : 10, CornerRadius = new CornerRadius(logo ? 10 : 3), Background = brush,
+                Width = logo ? 20 : 46, Height = logo ? 20 : 8, CornerRadius = new CornerRadius(logo ? 10 : 1), Background = brush,
                 BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)),
-                ToolTip = logo ? "Logo" : "Battery indicator (shows these colours when it is set to “follows the lighting”)"
+                ToolTip = logo ? "Logo — click to set its colour" : $"Battery indicator light {bar} — click to set its colour (shows the lighting when the indicator is set to “follows the lighting”)",
+                RenderTransform = logo ? null : new SkewTransform(-35, 0)
             };
-            if (logo) { b.Tag = KeyboardLayout.Names[j]; b.Cursor = Cursors.Hand; b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter; }
-            Canvas.SetLeft(b, left + (logo ? j * 24 : 58 + (j - 2) * 34)); Canvas.SetTop(b, logo ? 4 : 9);
+            // logo and indicator bars can be painted with a fixed colour like keys; a click opens their colour editor
+            b.Tag = logo ? KeyboardLayout.Names[j] : "Bar" + bar;
+            b.Cursor = Cursors.Hand; b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter; b.MouseLeftButtonUp += Key_Click;
+            Canvas.SetLeft(b, left + (logo ? j * 24 : 66 + (bar - 1) * 7)); Canvas.SetTop(b, logo ? 10 : 39 - bar * 9);
             KeyCanvas.Children.Add(b);
             _keys[logo ? j : KeyboardLayout.Names.Length + j - 2] = (b, brush);
         }
+        BuildSpecialKeys(side);
         ResetKeyBorders();
+        UpdateKeyTips();
     }
 
-    const double PreviewTop = 30;                 // strip above the keys for the logo and the indicator bars
+    const double PreviewTop = 40;                 // strip above the keys for the logo and the indicator bars
+
+    readonly Dictionary<string, Border> _specialTiles = new();
+
+    /// <summary>The numpad's wheel and M1–M4 above the numpad (as on the keyboard). They have no light; a click
+    /// opens their macro in the macro editor.</summary>
+    void BuildSpecialKeys(string side)
+    {
+        _specialTiles.Clear();
+        double x0 = (side == "left" ? 0 : 18.5) * Unit;
+        var fill = new SolidColorBrush(Color.FromRgb(24, 24, 28));
+        var label = (Brush)new BrushConverter().ConvertFrom("#99FFFFFF")!;
+        Border Tile(string name, string text, string tip, double x, double y, double w, double h, double r)
+        {
+            var b = new Border
+            {
+                Width = w, Height = h, CornerRadius = new CornerRadius(r), Background = fill, Cursor = Cursors.Hand, Tag = name,
+                BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)), ToolTip = tip,
+                Child = new TextBlock { Text = text, FontSize = 10, Foreground = label, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+            };
+            b.MouseLeftButtonUp += Key_Click;
+            Canvas.SetLeft(b, x); Canvas.SetTop(b, y);
+            KeyCanvas.Children.Add(b);
+            _specialTiles[name] = b;
+            return b;
+        }
+        Tile("Wheel", "wheel", "Wheel — click to choose what it does", x0 + 6, 4, 4 * Unit - 12, 26, 12);
+        for (int i = 0; i < 4; i++)
+            Tile("M" + (i + 1), "M" + (i + 1), $"M{i + 1} — click to set its macro (no light)", x0 + i * Unit + 2, 38, Unit - 4, 54, 4);
+    }
 
     async Task RefreshFrame()
     {
@@ -133,7 +175,15 @@ public partial class MainWindow : Window
         HomeConn.Text = s.Connected ? "Connected" : "Not found";
         HomeSide.Text = s.Side == "left" ? "Left" : "Right";
         HomeBattery.Text = s.Battery >= 0 ? $"{s.Battery}%" : "Not reported";
-        HomeMode.Text = (_ini.Get("keyboard", "base") ?? "effect") switch
+        // the keyboard's profile was switched (with its own key, or elsewhere): follow it
+        if (s.Connected && s.Profile is >= 1 and <= SlotStore.Count && s.Profile != _slot && s.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil)
+        {
+            UseSlot(s.Profile);
+            try { _ini.Load(); _ini.Set("profiles", "active", _slot.ToString(CultureInfo.InvariantCulture)); _ini.Save(); } catch { }
+            if (IsVisible) LoadValues();
+        }
+        HomeProfile.Text = SlotStore.Label(_slot) + (s.App.Length > 0 && s.Slot is >= 1 && s.Slot != _slot ? $" (now {s.Slot}: rule for {s.App})" : "");
+        HomeMode.Text = s.Control == "onboard" ? "Onboard memory" : (_slotIni.Get("keyboard", "base") ?? "effect") switch
         {
             "follow" => s.Sync ? "OpenRGB (synced)" : "OpenRGB (waiting)",
             "static" => "Static colour",
@@ -151,9 +201,10 @@ public partial class MainWindow : Window
     void Key_Click(object sender, MouseButtonEventArgs e)
     {
         if (sender is not Border { Tag: string name }) return;
-        if (Painting) return;                                   // painting fixed colours (handled on mouse down)
+        if (Painting && !_specialTiles.ContainsKey(name)) return;   // painting fixed colours (handled on mouse down)
+        if (Painting) StopPainting();
         if (_page != "Macros") { Select("Macros"); }
-        if (MacroKey.Items.Contains(name)) MacroKey.SelectedItem = name;
+        if (MacroKey.Items.Contains(name)) { MacroKey.SelectedItem = name; ShowMacro(); }
     }
 
     // ---- navigation ----------------------------------------------------------------------------
@@ -170,7 +221,6 @@ public partial class MainWindow : Window
         if (page == "Macros") RefreshMacroList();
         if (page == "Apps") LoadApps();
         if (page != "Lighting") StopPainting();
-        if (page != "Onboard" && OnbShow.IsChecked == true) { OnbShow.IsChecked = false; _ = _bridge.OnboardAsync("SHOW 0"); }
         if (page == "Onboard") _ = RefreshStatus();
         if (page == "Lighting" && SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
         UpdateTimers();
@@ -182,10 +232,43 @@ public partial class MainWindow : Window
     }
 
     // ---- settings <-> ini ----------------------------------------------------------------------
-    string Get(string section, string key, string def) => _ini.Get(section, key) ?? def;
+    // Profile settings (lighting + macro set) live in the active profile's file (Slots\<n>.ini), everything else in
+    // the main settings. Get / Set / FlushPending send each key to the right file.
+    int _slot = 1;
+    IniFile _slotIni = new(SlotStore.FileOf(1));
+
+    string? Raw(string section, string key) => SlotStore.IsProfileKey(section, key) ? _slotIni.Get(section, key) : _ini.Get(section, key);
+    string Get(string section, string key, string def) => Raw(section, key) ?? def;
     double GetD(string section, string key, double def) =>
-        double.TryParse(_ini.Get(section, key), NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : def;
-    bool GetB(string section, string key, bool def) => _ini.Get(section, key) is { } v ? v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1" : def;
+        double.TryParse(Raw(section, key), NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : def;
+    bool GetB(string section, string key, bool def) => Raw(section, key) is { } v ? v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1" : def;
+
+    /// <summary>Makes profile n the one being shown and edited (pending edits are saved to the old one first).</summary>
+    void UseSlot(int n)
+    {
+        FlushPending();
+        _slot = Math.Clamp(n, 1, SlotStore.Count);
+        _slotIni = new IniFile(SlotStore.FileOf(_slot));
+    }
+
+    /// <summary>Switches to profile n: the keyboard's active profile, the lighting and the macros all follow.</summary>
+    DateTime _switchingUntil;                      // the keyboard needs a moment to report a profile switch
+
+    async Task SelectProfile(int n)
+    {
+        _switchingUntil = DateTime.UtcNow.AddSeconds(2);
+        UseSlot(n);
+        try { _ini.Load(); _ini.Set("profiles", "active", _slot.ToString(CultureInfo.InvariantCulture)); _ini.Save(); }
+        catch (Exception ex) { StatusText.Text = "Couldn't save settings: " + ex.Message; }
+        if (_last is { Connected: true } && _last.Profile != _slot)
+        {
+            string? r = await _bridge.OnboardAsync("SWITCH " + _slot);
+            if (r is null || !r.Contains("ok")) StatusText.Text = "Couldn't switch the keyboard's profile (the app's lighting switched anyway)";
+        }
+        if (IsVisible) LoadValues();
+        await Task.Delay(300);
+        await RefreshStatus();
+    }
 
     void Set(string section, string key, string value)
     {
@@ -200,10 +283,16 @@ public partial class MainWindow : Window
         if (_pending.Count == 0) return;
         try
         {
-            _ini.Load();
+            _ini.Load(); _slotIni.Load();
+            bool main = false, prof = false;
             foreach (var ((s, k), v) in _pending)
+            {
+                if (SlotStore.IsProfileKey(s, k)) { _slotIni.Set(s, k, v); prof = true; continue; }
                 if (s == "fixed" && v.Length == 0) _ini.Remove(s, k); else _ini.Set(s, k, v);   // empty = key no longer fixed
-            _ini.Save();
+                main = true;
+            }
+            if (main) _ini.Save();
+            if (prof) _slotIni.Save();
             _pending.Clear();
         }
         catch (Exception ex) { StatusText.Text = "Couldn't save settings: " + ex.Message; }
@@ -214,7 +303,7 @@ public partial class MainWindow : Window
         _loading = true;
         try
         {
-            _ini.Load();
+            _ini.Load(); _slotIni.Load();
             string src = Get("keyboard", "base", "effect");
             (src == "follow" ? SrcFollow : src == "static" ? SrcStatic : SrcEffect).IsChecked = true;
             SelectTag(EffectBox, Get("effect", "name", "wave"));
@@ -243,10 +332,15 @@ public partial class MainWindow : Window
             SelectTag(KbSaving, Get("power", "power_saving", "default"));
             SelectTag(IndicatorBox, Get("battery", "indicator", "default"));
             SelectTag(FollowIdleBox, Get("keyboard", "follow_idle", "hold"));
+            SelectTag(WheelModeBox, Get("wheel", "mode", "volume"));
+            ShowWheelHint();
+            ShowControl(Get("keyboard", "control", "app") == "onboard");
             LoadFixed();
             LoadMacroSets();
             LoadOnboard();
             MacrosEnabled.IsChecked = GetB("macros", "enabled", true);
+            int learned = KeyboardLayout.SpecialKeys.Count(k => (_ini.Get("special", k.Name) ?? "").Length > 0);
+            SpecialInfo.Text = learned > 0 ? $"using learned codes for {learned} key(s)" : "built in — learning is only needed if the keys don't respond";
             (_app.CloseToTray ? CloseTray : CloseExit).IsChecked = true;
             LoadStartup();
             UpdateLightingCards();
@@ -287,6 +381,32 @@ public partial class MainWindow : Window
         Color1Label.Visibility = Color1Btn.Visibility = one ? Visibility.Visible : Visibility.Collapsed;
         Color2Label.Visibility = Color2Btn.Visibility = two ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    // ---- who runs the keyboard: Claymore Control or the onboard memory ([keyboard] control) ------------------
+    void ShowControl(bool onboard)
+    {
+        bool was = _loading; _loading = true;
+        (onboard ? CtlOnboardHome : CtlAppHome).IsChecked = true;
+        (onboard ? CtlOnboardOnb : CtlAppOnb).IsChecked = true;
+        LightingModeNote.Visibility = onboard ? Visibility.Visible : Visibility.Collapsed;
+        _loading = was;
+    }
+
+    void SetControl(bool onboard)
+    {
+        Set("keyboard", "control", onboard ? "onboard" : "app");
+        FlushPending();
+        ShowControl(onboard);
+        _ = RefreshStatus();
+    }
+
+    void Control_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        SetControl(sender == CtlOnboardHome || sender == CtlOnboardOnb);
+    }
+
+    void UseAppControl_Click(object sender, RoutedEventArgs e) => SetControl(false);
 
     void Source_Changed(object sender, RoutedEventArgs e)
     {
@@ -407,47 +527,220 @@ public partial class MainWindow : Window
     {
         MacroList.Items.Clear();
         foreach (var (k, v) in KeysIni().Entries("keys")) MacroList.Items.Add($"{k}  →  {v}");
+        UpdateKeyTips();
     }
 
     void MacroList_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (MacroList.SelectedItem is string s) MacroKey.SelectedItem = s.Split("  →  ")[0];
+        if (MacroList.SelectedItem is not string s) return;
+        string k = s.Split("  →  ")[0];
+        if (k is "WheelUp" or "WheelDown") { SelectTag(WheelDirBox, k); MacroKey.SelectedItem = "Wheel"; ShowMacro(); }
+        else MacroKey.SelectedItem = k;
     }
 
-    void MacroKey_Changed(object sender, SelectionChangedEventArgs e)
+    void MacroKey_Changed(object sender, SelectionChangedEventArgs e) => ShowMacro();
+
+    /// <summary>The [keys] entry being edited: the selected key, or for "Wheel" the chosen direction.</summary>
+    string? EditKey => MacroKey.SelectedItem is "Wheel" ? (WheelDirBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "WheelUp" : MacroKey.SelectedItem as string;
+
+    void WheelDir_Changed(object sender, SelectionChangedEventArgs e) { if (MacroKey is not null && MacroKey.SelectedItem is "Wheel") ShowMacro(); }
+
+    void ShowMacro()
     {
-        if (MacroKey.SelectedItem is not string key) return;
+        StopRecording();
+        if (MacroKey.SelectedItem is not string sel || EditKey is not string key) return;
         string a = KeysIni().Get("keys", key) ?? "";
         ShowMacroFixed(key);
+        // the logo and the indicator bars are lights without a key: only their colour can be set; the wheel has
+        // a mode, and macros only in "Own macros" mode
+        bool lightOnly = KeyboardLayout.LightOnly.Contains(sel), wheel = sel == "Wheel";
+        bool macroRows = !lightOnly && (!wheel || WheelMode == "macros");
+        var mv = macroRows ? Visibility.Visible : Visibility.Collapsed;
+        MacroActionLabel.Visibility = MacroType.Visibility = MacroValueLabel.Visibility = MacroValueRow.Visibility = MacroButtons.Visibility = mv;
+        WheelLabel.Visibility = WheelPanel.Visibility = wheel ? Visibility.Visible : Visibility.Collapsed;
+        WheelDirBox.Visibility = WheelMode == "macros" ? Visibility.Visible : Visibility.Collapsed;
+        MacroColourLabel.Visibility = MacroColourRow.Visibility = wheel || KeyboardLayout.SpecialKeys.Any(k => k.Name == sel) ? Visibility.Collapsed : Visibility.Visible;
+        MacroLightNote.Visibility = lightOnly ? Visibility.Visible : Visibility.Collapsed;
+        MacroLightNote.Text = LightNoteText;
+        MacroColourLabel.Text = lightOnly ? "Colour" : "Key colour";
+        MacroFixed.Content = lightOnly ? "Fixed colour for this light" : "Fixed colour for this key";
         int c = a.IndexOf(':');
-        string type = a.Equals("disabled", StringComparison.OrdinalIgnoreCase) ? "disabled" : c > 0 ? a[..c].Trim().ToLowerInvariant() : "key";
+        string type = a.Length == 0 ? "default" : a.Equals("disabled", StringComparison.OrdinalIgnoreCase) ? "disabled" : c > 0 ? a[..c].Trim().ToLowerInvariant() : "key";
         SelectTag(MacroType, type);
         MacroValue.Text = c > 0 ? a[(c + 1)..].Trim() : "";
         if (type == "media") SelectTag(MacroMedia, MacroValue.Text);
         // highlight the selected key on the preview
         ResetKeyBorders();
-        int idx = Array.IndexOf(KeyboardLayout.Names, key);
+        int idx = KeyboardLayout.LightIndex(sel);
         if (_keys.TryGetValue(idx, out var kb)) { kb.border.BorderBrush = Brushes.White; kb.border.BorderThickness = new Thickness(2); }
+        if (_specialTiles.TryGetValue(sel, out var st)) { st.BorderBrush = Brushes.White; st.BorderThickness = new Thickness(2); }
     }
+
+    const string LightNoteText = "This is a light without a key, so it has no macro. Give it a fixed colour below, or leave it off so it follows the lighting (the battery bars do that when the battery indicator is set to “follows the lighting”).";
 
     void MacroType_Changed(object sender, SelectionChangedEventArgs e)
     {
         string t = (MacroType.SelectedItem as ComboBoxItem)?.Tag as string ?? "key";
-        MacroValue.Visibility = t is "media" or "disabled" ? Visibility.Collapsed : Visibility.Visible;
+        MacroValue.Visibility = t is "media" or "disabled" or "default" ? Visibility.Collapsed : Visibility.Visible;
+        MacroRecord.Visibility = MacroPick.Visibility = t == "key" ? Visibility.Visible : Visibility.Collapsed;
+        if (t != "key") StopRecording();
         MacroMedia.Visibility = t == "media" ? Visibility.Visible : Visibility.Collapsed;
         MacroValueHint.Text = t switch
         {
-            "key" => "e.g. Ctrl+Shift+Esc, Enter, F13, Win+D",
+            "key" => "",
             "text" => "typed exactly as written",
             "run" => @"e.g. notepad.exe, C:\Games\game.exe, https://…",
+            "default" => "no macro: the key works normally (Save removes a macro)",
             _ => ""
         };
     }
 
+    // ---- numpad wheel mode ([wheel] mode, per profile) -------------------------------------------------
+    string WheelMode => (WheelModeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "volume";
+
+    void WheelMode_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        ShowWheelHint();
+        if (MacroKey is not null && MacroKey.SelectedItem is "Wheel") ShowMacro();
+        if (_loading || WheelModeBox.SelectedItem is null) return;
+        Set("wheel", "mode", WheelMode);
+        FlushPending();
+        UpdateKeyTips();
+    }
+
+    void ShowWheelHint()
+    {
+        if (WheelHint is null) return;
+        WheelHint.Text = $"Saved in {SlotStore.Label(_slot)}. " + WheelMode switch
+        {
+            "volume" => "The keyboard changes the Windows volume itself.",
+            "scroll" => "Turning the wheel scrolls the window under the mouse; the keyboard's own volume change is switched off.",
+            "zoom" => "Turning the wheel zooms in and out (Ctrl + mouse wheel) in browsers and most apps; the keyboard's volume change is switched off.",
+            "brightness" => "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.",
+            _ => "Pick a direction, then give it an action below and Save; the keyboard's volume change is switched off."
+        } + " Needs \u201cMacros and remaps enabled\u201d.";
+    }
+
+    // ---- preview tooltips: what each key does -----------------------------------------------------------
+    void UpdateKeyTips()
+    {
+        if (MacroKey is null) return;
+        IniFile keys; try { keys = KeysIni(); } catch { return; }
+        string Tip(string name)
+        {
+            string label = KeyboardLayout.SpecialKeys.FirstOrDefault(k => k.Name == name).Label ?? KeyboardLayout.Label(name);
+            if (name == "Wheel")
+            {
+                string mode = (WheelModeBox.SelectedItem as ComboBoxItem)?.Content as string ?? "Volume";
+                if (WheelMode != "macros") return $"Numpad wheel\n{mode}\nClick to change";
+                return $"Numpad wheel — own macros\nUp: {keys.Get("keys", "WheelUp") ?? "—"}\nDown: {keys.Get("keys", "WheelDown") ?? "—"}\nClick to edit";
+            }
+            string a = keys.Get("keys", name) ?? "";
+            string fix = _fixed.TryGetValue(name, out var hex) ? $"\nFixed colour #{hex}" : "";
+            return $"{label}\n" + (a.Length > 0 ? "Macro: " + a : "Default") + fix + "\nClick to edit";
+        }
+        foreach (var (_, (b, _)) in _keys) if (b.Tag is string n && !KeyboardLayout.LightOnly.Contains(n)) b.ToolTip = Tip(n);
+        foreach (var (n, b) in _specialTiles) b.ToolTip = Tip(n);
+    }
+
+    void KeyboardCheck_Click(object sender, RoutedEventArgs e)
+    {
+        FlushPending();
+        new KeyboardCheckWindow(_bridge, k => KeysIni().Get("keys", k)) { Owner = this }.ShowDialog();
+        _ = RefreshStatus();
+    }
+
+    void LearnKeys_Click(object sender, RoutedEventArgs e)
+    {
+        FlushPending();
+        if (new LearnKeysWindow(_bridge, _ini) { Owner = this }.ShowDialog() == true) LoadValues();
+    }
+
+    // ---- recording a key / combination for "Remap to key / combo" -------------------------------------
+    bool _recording;
+    readonly List<string> _recMods = new();
+
+    void FillMacroPick()
+    {
+        MacroPick.Items.Clear();
+        MacroPick.Items.Add(new ComboBoxItem { Content = "Pick a key…", IsEnabled = false });
+        string group = "";
+        foreach (var (name, _, g) in KeyNames.All)
+        {
+            if (g != group) { group = g; MacroPick.Items.Add(new ComboBoxItem { Content = "— " + g + " —", IsEnabled = false }); }
+            MacroPick.Items.Add(new ComboBoxItem { Content = name, Tag = name });
+        }
+        MacroPick.SelectedIndex = 0;
+    }
+
+    void MacroPick_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (MacroPick.SelectedItem is not ComboBoxItem { Tag: string name }) return;
+        // after a modifier the picked key joins the combination; otherwise it replaces the value
+        var parts = MacroValue.Text.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        bool join = parts.Count > 0 && parts.All(p => KeyNames.ComboModifier(p) is not null) && !parts.Contains(name);
+        MacroValue.Text = join ? string.Join("+", parts.Append(name)) : name;
+        MacroPick.SelectedIndex = 0;
+    }
+
+    async void MacroRecord_Click(object sender, RoutedEventArgs e)
+    {
+        if (_recording) { StopRecording(); return; }
+        _recording = true; _recMods.Clear();
+        MacroRecord.Content = "Press keys… (Esc cancels)";
+        MacroValue.Text = "";
+        // the bridge would otherwise run an existing macro instead of letting the key through
+        await _bridge.CommandAsync("PAUSE 1");
+        Keyboard.Focus(MacroRecord);
+    }
+
+    void StopRecording()
+    {
+        if (!_recording) return;
+        _recording = false;
+        MacroRecord.Content = "Record";
+        _ = _bridge.CommandAsync("PAUSE 0");
+    }
+
+    static int VkOf(KeyEventArgs e) => KeyInterop.VirtualKeyFromKey(e.Key == Key.System ? e.SystemKey : e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key);
+
+    void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (!_recording) return;
+        e.Handled = true;
+        if (e.Key == Key.Escape && _recMods.Count == 0) { StopRecording(); return; }
+        if (KeyNames.FromVk(VkOf(e)) is not { } name) return;
+        if (KeyNames.ComboModifier(name) is { } mod)
+        {
+            if (!_recMods.Contains(mod)) _recMods.Add(mod);
+            MacroValue.Text = string.Join("+", _recMods) + "+…";
+            _lastModName = name;
+            return;
+        }
+        MacroValue.Text = string.Join("+", _recMods.Append(name));
+        StopRecording();
+    }
+
+    string _lastModName = "";
+
+    void Window_PreviewKeyUp(object sender, KeyEventArgs e)
+    {
+        if (!_recording) return;
+        e.Handled = true;
+        // a modifier pressed and released on its own (e.g. CapsLock → Ctrl) is the whole recording
+        if (_recMods.Count > 0 && KeyNames.FromVk(VkOf(e)) is { } name && KeyNames.ComboModifier(name) is not null)
+        {
+            MacroValue.Text = _recMods.Count == 1 ? _lastModName : string.Join("+", _recMods);
+            StopRecording();
+        }
+    }
+
     void MacroSave_Click(object sender, RoutedEventArgs e)
     {
-        if (MacroKey.SelectedItem is not string key) { StatusText.Text = "Pick a key first"; return; }
+        StopRecording();
+        if (EditKey is not string key) { StatusText.Text = "Pick a key first"; return; }
         string t = (MacroType.SelectedItem as ComboBoxItem)?.Tag as string ?? "key";
+        if (t == "default") { MacroRemove_Click(sender, e); return; }
         string action = t switch
         {
             "disabled" => "disabled",
@@ -461,7 +754,7 @@ public partial class MainWindow : Window
 
     void MacroRemove_Click(object sender, RoutedEventArgs e)
     {
-        if (MacroKey.SelectedItem is not string key) return;
+        if (EditKey is not string key) return;
         var ini = KeysIni(); ini.Remove("keys", key); ini.Save();
         RefreshMacroList();
     }
@@ -627,7 +920,7 @@ public partial class MainWindow : Window
     void BuildTrayMenu(WinForms.ContextMenuStrip menu)
     {
         FlushPending();
-        _ini.Load();
+        _ini.Load(); _slotIni.Load();
         string bas = Get("keyboard", "base", "effect"), eff = Get("effect", "name", "wave"), rip = Get("ripple", "mode", "auto");
         menu.Items.Clear();
         var open = new WinForms.ToolStripMenuItem("Open Claymore Control", null, (_, _) => ShowFromTray()) { Font = new System.Drawing.Font(menu.Font, System.Drawing.FontStyle.Bold) };
@@ -635,10 +928,18 @@ public partial class MainWindow : Window
         menu.Items.Add(new WinForms.ToolStripSeparator());
 
         var prof = new WinForms.ToolStripMenuItem("Profile");
-        foreach (var n in ProfileStore.List())
-            prof.DropDownItems.Add(new WinForms.ToolStripMenuItem(n, null, (_, _) => ApplyProfile(n)) { Checked = n == _app.ActiveProfile });
-        if (prof.DropDownItems.Count == 0) prof.DropDownItems.Add(new WinForms.ToolStripMenuItem("(no profiles yet)") { Enabled = false });
+        for (int i = 1; i <= SlotStore.Count; i++)
+        {
+            int n = i;
+            prof.DropDownItems.Add(new WinForms.ToolStripMenuItem(SlotStore.Label(n), null, async (_, _) => await SelectProfile(n)) { Checked = n == _slot });
+        }
         menu.Items.Add(prof);
+
+        var looks = new WinForms.ToolStripMenuItem("Load a look");
+        foreach (var n in ProfileStore.List())
+            looks.DropDownItems.Add(new WinForms.ToolStripMenuItem(n, null, (_, _) => ApplyLook(n)));
+        if (looks.DropDownItems.Count == 0) looks.DropDownItems.Add(new WinForms.ToolStripMenuItem("(no looks yet)") { Enabled = false });
+        menu.Items.Add(looks);
 
         var effects = new WinForms.ToolStripMenuItem("Effect");
         foreach (var (tag, name) in TrayEffects)
@@ -646,17 +947,8 @@ public partial class MainWindow : Window
                 { Checked = bas == "effect" && eff == tag });
         menu.Items.Add(effects);
 
-        if (_last is { Connected: true, Profiles: > 0 })
-        {
-            var onb = new WinForms.ToolStripMenuItem("Onboard profile");
-            for (int i = 1; i <= Math.Min(OnboardStore.Slots, _last.Profiles); i++)
-            {
-                int n = i;
-                onb.DropDownItems.Add(new WinForms.ToolStripMenuItem("Profile " + n, null, async (_, _) => await OnbSwitch(n)) { Checked = n == _last.Profile });
-            }
-            menu.Items.Add(onb);
-        }
-
+        bool onb = Get("keyboard", "control", "app") == "onboard";
+        menu.Items.Add(new WinForms.ToolStripMenuItem("Onboard memory mode", null, (_, _) => SetControl(!onb)) { Checked = onb });
         menu.Items.Add(new WinForms.ToolStripMenuItem("Controlled by OpenRGB", null, (_, _) =>
             TrayWrite(("keyboard", "base", bas == "follow" ? "effect" : "follow"))) { Checked = bas == "follow" });
         menu.Items.Add(new WinForms.ToolStripMenuItem("Ripples", null, (_, _) =>
@@ -677,77 +969,78 @@ public partial class MainWindow : Window
     void TrayWrite(params (string s, string k, string v)[] values)
     {
         FlushPending();
-        _ini.Load();
-        foreach (var (s, k, v) in values) _ini.Set(s, k, v);
-        try { _ini.Save(); } catch (Exception ex) { StatusText.Text = "Couldn't save settings: " + ex.Message; }
+        foreach (var (s, k, v) in values) _pending[(s, k)] = v;     // FlushPending sends each key to the right file
+        FlushPending();
         if (IsVisible) LoadValues();
     }
 
-    // ---- profiles --------------------------------------------------------------------------------
+    // ---- profiles (6, = the keyboard's onboard profiles) and looks (saved lighting styles) -------------------
     void LoadProfiles()
     {
         bool was = _loading; _loading = true;
         ProfileBox.Items.Clear();
-        foreach (var n in ProfileStore.List()) ProfileBox.Items.Add(n);
-        ProfileBox.SelectedItem = _app.ActiveProfile is { } a && ProfileBox.Items.Contains(a) ? a : null;
+        for (int n = 1; n <= SlotStore.Count; n++) ProfileBox.Items.Add(new ComboBoxItem { Content = SlotStore.Label(n), Tag = n });
+        ProfileBox.SelectedIndex = _slot - 1;
+        LookBox.Items.Clear();
+        LookBox.Items.Add(new ComboBoxItem { Content = "Load a look…", IsEnabled = false });
+        foreach (var n in ProfileStore.List()) LookBox.Items.Add(new ComboBoxItem { Content = n, Tag = n });
+        LookBox.SelectedIndex = 0;
+        LookDelete.IsEnabled = false;
         _loading = was;
-        bool sel = ProfileBox.SelectedItem is not null;
-        ProfileUpdate.IsEnabled = ProfileRename.IsEnabled = ProfileDelete.IsEnabled = sel;
     }
 
-    void ApplyProfile(string name)
+    async void Profile_Changed(object sender, SelectionChangedEventArgs e)
     {
-        FlushPending();
-        try { if (!ProfileStore.Apply(name, _ini)) { StatusText.Text = $"Profile “{name}” wasn't found"; return; } }
-        catch (Exception ex) { StatusText.Text = "Couldn't apply the profile: " + ex.Message; return; }
-        _app.ActiveProfile = name; _app.Save();
-        if (IsVisible) LoadValues();
-        if (_page == "Lighting" && SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
-    }
-
-    void Profile_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (_loading || ProfileBox.SelectedItem is not string name) return;
-        ApplyProfile(name);
-    }
-
-    string? AskName(string title, string initial, string? except = null)
-    {
-        var d = new InputDialog(title, "Profile name", initial, n =>
-            ProfileStore.Validate(n) ?? (!string.Equals(n, except, StringComparison.OrdinalIgnoreCase) && ProfileStore.Exists(n) ? "A profile with that name already exists." : null))
-            { Owner = this };
-        return d.ShowDialog() == true ? d.Value : null;
-    }
-
-    void ProfileSaveNew_Click(object sender, RoutedEventArgs e)
-    {
-        if (AskName("Save profile", "My look") is not { } name) return;
-        FlushPending();
-        try { ProfileStore.Save(name, _ini); } catch (Exception ex) { StatusText.Text = "Couldn't save the profile: " + ex.Message; return; }
-        _app.ActiveProfile = name; _app.Save();
-        LoadProfiles();
-    }
-
-    void ProfileUpdate_Click(object sender, RoutedEventArgs e)
-    {
-        if (ProfileBox.SelectedItem is not string name) return;
-        FlushPending();
-        try { ProfileStore.Save(name, _ini); StatusText.Text = $"Saved “{name}”"; }
-        catch (Exception ex) { StatusText.Text = "Couldn't save the profile: " + ex.Message; }
+        if (_loading || ProfileBox.SelectedItem is not ComboBoxItem { Tag: int n } || n == _slot) return;
+        await SelectProfile(n);
     }
 
     void ProfileRename_Click(object sender, RoutedEventArgs e)
     {
-        if (ProfileBox.SelectedItem is not string name || AskName("Rename profile", name, except: name) is not { } to || to == name) return;
-        try { ProfileStore.Rename(name, to); } catch (Exception ex) { StatusText.Text = "Couldn't rename: " + ex.Message; return; }
-        if (_app.ActiveProfile == name) { _app.ActiveProfile = to; _app.Save(); }
+        var d = new InputDialog("Rename profile " + _slot, "Profile name", SlotStore.Name(_slot), ProfileStore.Validate) { Owner = this };
+        if (d.ShowDialog() != true) return;
+        try { SlotStore.SetName(_slot, d.Value); } catch (Exception ex) { StatusText.Text = "Couldn't rename: " + ex.Message; return; }
         LoadProfiles();
+        LoadOnboard();
     }
 
-    void ProfileDelete_Click(object sender, RoutedEventArgs e)
+    /// <summary>Loads a saved look into the profile in use (the bridge picks it up within a second).</summary>
+    void ApplyLook(string name)
     {
-        if (ProfileBox.SelectedItem is not string name) return;
-        if (MessageBox.Show(this, $"Delete the profile “{name}”? Your current lighting stays as it is.", "Claymore Control",
+        FlushPending();
+        try { if (!ProfileStore.Apply(name, _slotIni)) { StatusText.Text = $"Look “{name}” wasn't found"; return; } }
+        catch (Exception ex) { StatusText.Text = "Couldn't load the look: " + ex.Message; return; }
+        _app.ActiveProfile = name; _app.Save();
+        if (IsVisible) LoadValues();
+        if (_page == "Lighting" && SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
+        StatusText.Text = $"Loaded “{name}” into {SlotStore.Label(_slot)}";
+    }
+
+    void Look_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || LookBox.SelectedItem is not ComboBoxItem { Tag: string name }) return;
+        ApplyLook(name);
+        bool was = _loading; _loading = true;
+        LookBox.SelectedItem = LookBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => i.Tag as string == name);
+        _loading = was;
+        LookDelete.IsEnabled = true;
+    }
+
+    void LookSave_Click(object sender, RoutedEventArgs e)
+    {
+        var d = new InputDialog("Save as look", "Look name", "My look", n =>
+            ProfileStore.Validate(n) ?? (ProfileStore.Exists(n.Trim()) ? "A look with that name already exists." : null)) { Owner = this };
+        if (d.ShowDialog() != true) return;
+        FlushPending();
+        try { ProfileStore.Save(d.Value, _slotIni); } catch (Exception ex) { StatusText.Text = "Couldn't save the look: " + ex.Message; return; }
+        LoadProfiles();
+        StatusText.Text = $"Saved the look “{d.Value}”";
+    }
+
+    void LookDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (LookBox.SelectedItem is not ComboBoxItem { Tag: string name }) return;
+        if (MessageBox.Show(this, $"Delete the look “{name}”? Profiles that use it keep their lighting.", "Claymore Control",
                 MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
         ProfileStore.Delete(name);
         if (_app.ActiveProfile == name) { _app.ActiveProfile = null; _app.Save(); }
@@ -760,6 +1053,9 @@ public partial class MainWindow : Window
         var sel = MacroKey.SelectedItem;
         MacroKey.Items.Clear();
         foreach (var n in KeyboardLayout.NamesFor(_iso).Where(n => n is not ("LogoLeft" or "LogoRight" or "Fn"))) MacroKey.Items.Add(n);
+        foreach (var (n, _) in KeyboardLayout.SpecialKeys.Where(k => !k.Name.StartsWith("Wheel"))) MacroKey.Items.Add(n);   // numpad M1-M4 (no light)
+        MacroKey.Items.Add("Wheel");                                                     // the numpad wheel: mode + its two directions
+        foreach (var n in KeyboardLayout.LightOnly) MacroKey.Items.Add(n);               // logo + indicator bars (colour only)
         if (sel is not null && MacroKey.Items.Contains(sel)) MacroKey.SelectedItem = sel;
     }
 

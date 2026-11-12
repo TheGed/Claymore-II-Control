@@ -19,7 +19,7 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
 | **M2 — Everyday use** | Lighting profiles, start-with-Windows toggle, tray quick-switch, modern colour picker, ISO/ANSI layout preview, first-run setup. | A new user can install, pick a look, and forget about it. |
 | **M3 — Armoury Crate parity (v1.2)** | Protocol research (Armoury Crate packages, latest Claymore II firmware, ASUS drivers — read-only analysis); **onboard memory**: switch onboard profiles, edit them (RGB + macros) and sync with the app; **battery indicator mode** (Armoury Crate's "battery indicator follows the lighting" instead of the percentage gauge); **Fn+F12 mode** (fast charging / USB hub passthrough) switchable in the app (the user's F12 is broken); hardware macros; verified sleep / power-saving commands. | The main Armoury Crate features work without Armoury Crate, including what is stored on the keyboard. |
 | **M4 — Per-key & per-app (v1.3)** | **Permanent key colours**: chosen keys keep a fixed colour that nothing overrides (effects, OpenRGB sync, ripples, battery gauge); **per-game / per-app profiles**: lighting + macro sets that switch automatically with the foreground app; paint per-key colours on the preview; new effects. | A game starts and the keyboard switches by itself; marked keys never change colour. |
-| **M5 — Release (v2.0)** | Release builds, README with screenshots, licence, installer polish (private GitHub repo already exists: `TheGed/ClaymoreControl`). | Someone else can install it from GitHub. |
+| **M5 — Release (v1.5)** | Release builds, README with screenshots, licence, installer polish (private GitHub repo already exists: `TheGed/ClaymoreControl`). | Someone else can install it from GitHub. |
 
 ## Status
 - **v1.0 = M1** done 2026-11-12.
@@ -89,6 +89,49 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
   Now: the bars are rendered like keys (effects, ripples, OpenRGB grid row 0), sent to the likeliest LED ids, and the
   Battery page has a guided **Find the indicator lights** test that stores the real ids. The user confirmed the indicator
   now follows the lighting (numpad left, wired). New `docs/DEVELOPER-MAP.md` explains the code and the working rules for whoever continues.
+
+- **v1.4 "Profiles, numpad & wheel" (2026-11-12/13, asked by the user before M5):** built and tested without the user
+  (`selftest` 17/17, `uitest` 15/15):
+  - **Profiles = the 6 onboard profiles.** Each has a name, the app lighting (Lighting page), a macro set and the
+    lighting stored on the keyboard (Onboard page). The keyboard's active profile decides (app, tray and the
+    keyboard's own key switch all of it); `[profiles] active` is the fallback. The old lighting profiles are now
+    **looks** (load into a profile / save as look). App rules pick a profile.
+  - **Numpad M1–M4 + wheel (up/down, no press):** learned once on the user's keyboard (one bit each in the numpad's
+    key-state report) and built in, so other users need no setup; macros like any key. The "Learn the numpad keys"
+    window stays for keyboards that send something else. Fn + 1…6 switch profiles 1–6 on the keyboard.
+  - **Who runs the keyboard (like the onboard-memory switch of gaming mice):** `[keyboard] control = app | onboard`,
+    switchable on Home, the Onboard page and the tray. *App*: Claymore Control draws the lighting and switches the
+    app's profile when it sees Fn + number (the keyboard ignores Fn + number in software mode). *Onboard*: the bridge
+    stops drawing and hands the lighting back to the keyboard's stored profiles; Fn + number is the keyboard's own.
+    Macros keep working in both modes (my choice — ask the user if that should change).
+  - **Preview (2026-11-13):** M1–M4 and the wheel drawn above the numpad (no light, click = their macro); the
+    four battery bars drawn as stacked slanted stripes like on the keyboard (Bar1 bottom … Bar4 top); clicking the
+    logo or a bar opens the macro editor in a colour-only form (no macro rows) for that light.
+  - **Fn+F12 (user's F12 is broken):** looked again — the keyboard answers "not supported" to ASUS's key-binding
+    read, so no software way found. Tests 1–5 of the v1.4 check passed on the keyboard (user, 2026-11-13); dongle
+    skipped for now.
+  - **Numpad wheel modes (2026-11-13, user):** per profile `[wheel] mode` = volume (keyboard's own, default) |
+    scroll | zoom | brightness (monitor under the mouse, DDC/CI — untested, the test PC can't check it) | macros
+    (WheelUp/WheelDown). In every mode but volume the bridge holds back the keyboard's volume keys (they used to run
+    together with the wheel macros) and lets volume keys through again when no wheel step was seen around them.
+    Steps are read from the keyboard's consumer-control interface (every step; verified with the user: scroll and
+    zoom work "flawlessly", volume stays put). Wheel = one item on the preview and in the macro editor.
+  - **Macro editor:** a key without a setting shows "Default"; hovering a key on the preview shows its macro.
+  - **Keyboard check** window (Macros + Onboard pages): Fn + 1…6 tiles, the profile the keyboard reports, M1–M4 /
+    wheel tiles with their macro, optional raw codes; "Save the list" writes `keyboard-check.txt` only on request.
+  - **Macro editor:** Record a key / combo (macros paused meanwhile, bridge `PAUSE`) + a list of every key name.
+  - **Paint the logo and the battery-indicator bars** (`[fixed] Bar1..Bar4`).
+
+### v1.4 profile decisions (2026-11-12, user)
+- Versions (2026-11-13, user): this batch of pre-release fixes is **v1.4**; M5 "Release" becomes **v1.5**, later
+  versions follow as 1.6, 1.7, ….
+- One profile = both: the keyboard's 6 onboard slots are the profiles (lighting in the app + stored lighting + macro set).
+- Macros run in the app only ("synced to the board" = the keyboard's active slot picks the macro set); storing macro
+  sequences on the keyboard is not pursued.
+- Learning the numpad keys may read the keyboard's event reports while the learn window is open (in memory only,
+  never logged) — the one exception to "never read key-state reports".
+- App rules pick just a profile (no separate macro-set override).
+- Learned numpad-key codes become built-in defaults once confirmed, so other users need no setup.
 
 ## Requested goals (added 2026-11-12)
 - **Wake from sleep:** the keyboard must come back reliably after the PC resumes, also when "black on sleep" is

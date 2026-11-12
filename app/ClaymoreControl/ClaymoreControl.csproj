@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ClaymoreControl</AssemblyName>
     <RootNamespace>ClaymoreControl</RootNamespace>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <Product>Claymore Control</Product>
     <Description>Lightweight control app for the ASUS ROG Claymore II (works with OpenRGB)</Description>
     <!-- Fluent ThemeMode is still flagged experimental in WPF -->

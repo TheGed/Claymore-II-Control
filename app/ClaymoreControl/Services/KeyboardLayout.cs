@@ -76,6 +76,26 @@ public static class KeyboardLayout
     /// (frame index Names.Length + n); must match BARS in the bridge.</summary>
     public const int IndicatorBars = 4;
 
+    /// <summary>Name of a light in frame order: a key name, or Bar1..Bar4 for the indicator bars (as in [fixed]).</summary>
+    public static string LightName(int i) =>
+        i >= 0 && i < Names.Length ? Names[i] : i < Names.Length + IndicatorBars ? "Bar" + (i - Names.Length + 1) : "";
+
+    /// <summary>Frame index of a light name (key name, or Bar1..Bar4); -1 if unknown.</summary>
+    public static int LightIndex(string name) =>
+        name.Length == 4 && name.StartsWith("Bar") && name[3] is >= '1' and <= '4' ? Names.Length + name[3] - '1' : Array.IndexOf(Names, name);
+
+    /// <summary>Lights without a key (the logo and the battery-indicator bars): only a colour can be set for them.</summary>
+    public static readonly string[] LightOnly = { "LogoLeft", "LogoRight", "Bar1", "Bar2", "Bar3", "Bar4" };
+
+    /// <summary>Extra keys without a light: the 4 programmable keys and the wheel on the numpad (it has no press).
+    /// Their codes are built into the bridge (learned on a real keyboard); the "Learn the numpad keys" window can
+    /// re-learn them if a keyboard sends something else. Names match the bridge.</summary>
+    public static readonly (string Name, string Label)[] SpecialKeys =
+    {
+        ("M1", "M1 (numpad)"), ("M2", "M2 (numpad)"), ("M3", "M3 (numpad)"), ("M4", "M4 (numpad)"),
+        ("WheelUp", "Wheel: turn up"), ("WheelDown", "Wheel: turn down"),
+    };
+
     static (string n, double x, double y, double w, double h)[] Build(bool iso)
     {
         var l = new List<(string, double, double, double, double)>();

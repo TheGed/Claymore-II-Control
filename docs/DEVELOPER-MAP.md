@@ -32,10 +32,50 @@ app --writes--> ClaymoreBridge.ini, Onboard.ini, Apps.ini, Profiles\*.ini, Macro
 from `Positions()`. The same order is used by `FRAME` and the app's preview (`KeyboardLayout.Names`, then
 `IndicatorBars`). **If you add a light, change both sides.**
 
-How the effective settings are built (`LoadSettings`, once a second and when the front program changes):
-main ini -> if an app rule is active, its lighting profile is parsed over it (`ParseIni` mode 1: lighting keys only)
--> the active macro set replaces `[keys]` (mode 2). Nothing is written back, so leaving the program restores
-everything. A signature of file times + active rule decides whether anything needs re-reading.
+How the effective settings are built (`LoadSettings`, once a second, when the front program changes and when the
+keyboard reports another active profile): main ini (mode 0) -> the profile in use, `Slots\<n>.ini` (mode 3: lighting
+keys + `[macros] set`) -> for a v1.3-style rule its look (mode 1) -> the macro set replaces `[keys]` (mode 2).
+Profile in use = the app rule's `slot`, else the keyboard's active profile (`12 00` byte 11, queried every 3 s),
+else `[profiles] active`. No `Slots` folder = v1.3 behaviour (main ini only). Nothing is written back. A signature
+of file times + rule + profile decides whether anything needs re-reading.
+
+**Profiles (v1.4):** profile n = `Slots\<n>.ini` (name, app lighting, macro set) + `slot<n>` in `Onboard.ini` (what
+the keyboard stores). The app shows and edits the active profile: `MainWindow.Get/Set/FlushPending` send every key
+for which `SlotStore.IsProfileKey` is true to `_slotIni`, everything else to the main ini. `SelectProfile(n)`
+writes `[profiles] active`, sends `ONBOARD SWITCH n` and reloads; `RefreshStatus` follows a switch made on the
+keyboard. `SlotStore.EnsureCreated` makes the six files from the current settings on first start. Looks
+(`Profiles\*.ini`, `ProfileStore`) are only templates now.
+
+**Numpad M1–M4 and wheel (v1.4):** no lights; names in `SPECIAL_NAMES` (bridge) / `KeyboardLayout.SpecialKeys` (app).
+Codes come from `SPECIAL_DEFAULTS` (verified on the user's wired keyboard: one bit each in the 0xFFC0 key-state
+bitmap, see `docs/protocol.md`), overridden by `[special]`. A learned report with exactly one bit set becomes a
+`SpecialBit` (press/release edges, works while other keys are held; a single-key remap is held like a real key);
+anything else is matched as the whole report, `vk:<hex>` in `KeyHook`. `LEARN ON|GET|OFF` keeps the
+last 10 unknown events in memory (reports within 150 ms of an ordinary key are dropped), `LearnKeysWindow` stores
+them. `PAUSE 1|0` lets keys through untouched while the macro editor records a combo.
+
+**Preview extras (v1.4):** `BuildKeys` also draws the logo, the bars (skewed Borders, Bar1 bottom → Bar4 top) and
+`BuildSpecialKeys` (wheel halves + M1–M4 above the numpad, `_specialTiles`, no colour). All of them call `Key_Click`
+→ Macros page. `KeyboardLayout.LightOnly` (logo + bars) are listed last in `MacroKey`; selecting one hides the macro
+rows (`MacroActionLabel/ValueRow/Buttons`) and shows `MacroLightNote`, leaving only the fixed colour.
+`KeyboardLayout.LightIndex(name)` maps a light name to its frame index.
+
+**Numpad wheel (v1.4):** `[wheel] mode` (profile setting: `SlotStore.IsProfileKey`, bridge parse mode 3).
+`ConsumerReader` (consumer-control collection, read-only handle) turns every `01 00 04/02 00` report into a step →
+`WheelTurn` (scroll / zoom via `SendInput` mouse wheel, brightness via dxva2 DDC/CI on a worker that adds up steps,
+macros = `[keys] WheelUp/WheelDown`); the 0xFFC0 wheel bits are ignored (too few edges). Windows injects VK
+0xAF/0xAE for each step: `KeyHook` checks them BEFORE its "skip injected keys" line, swallows them while
+`WheelTakesOver()`, and re-sends one after 80 ms unless a wheel step was seen within 150 ms (`lastWheelTicks`), so
+other devices' volume keys still work. Everything the bridge sends carries `dwExtraInfo = INJECT_MARK`.
+`KEYS` reports `wheel=`. App: `WheelModeBox` / `ShowWheelHint` / `UpdateKeyTips` (preview tooltips = each key's
+macro, refreshed with the macro list); `MacroType` has a "default" item (= no entry; Save removes the macro).
+
+**Control mode (v1.4):** `[keyboard] control = app|onboard` (main ini). In `onboard` the worker sets `onboardMode`,
+calls `HandBack()` (again after reconnect / wake) and skips rendering; `ONBOARD SHOW` was removed from the app.
+`FnNumbers()` (in `SpecialReport`) counts Fn + 1…6 edges and, in app mode, sends `51 00 00 00 n` because the keyboard
+ignores Fn + number while it gets per-key frames. `KEYS` returns `profile= slot= control= counts=M1:n,… fn=c1,…,c6`
+for `KeyboardCheckWindow` (polls every 300 ms). App: `ShowControl` / `SetControl` (MainWindow.xaml.cs), mode cards
+`CtlApp*/CtlOnboard*` on Home and Onboard, `LightingModeNote` on the Lighting page, tray toggle.
 
 App rules: `ForegroundChanged` (WinEvent hook, main thread) only records the program name if it has a rule;
 the worker applies it after 300 ms. While a rule is active the worker also checks the front window once a second,
@@ -94,7 +134,18 @@ decisions were taken as recommended while the user was away (`ROADMAP.md`, "M4 d
 with one, change it. Still to be looked at by the user: the new effects on the keyboard, painting with the mouse,
 a real game switching a rule.
 
-## 6. Next: M5 = v2.0 "Release"
+## 5b. State after v1.4 "Profiles, numpad & wheel" (2026-11-12)
+
+Built, installed, `selftest` 17/17 and `uitest` 15/15 (profile 1/2 switching was tested on the real keyboard over
+the control port). The user learned M1–M4 + wheel once; the codes are now built in. **Not verified — needs the
+user:** a macro on M1–M4 / the wheel actually running (and whether the wheel also changes the volume by itself),
+Fn + 1…6 in both control modes (Keyboard check window), recording combos in the macro editor, the six profiles in
+daily use, the 2.4 GHz dongle. Later the same day: control-mode switch added; `selftest` 19/19, `uitest` 15/15. 2026-11-13: user confirmed
+Fn + 1…6 in both modes, M-key macros, combo recording; preview extras added (`uitest` 16/16). Then wheel modes, "Default" action, key tooltips: `selftest` 20/20,
+`uitest` 18/18. Wheel fixed after a capture (`ClaymoreResearch\probe\WheelProbe.exe`): user confirmed scroll + zoom follow every
+step with the volume untouched. **Unverified:** brightness (no DDC/CI test possible on the test PC), own-macros mode.
+
+## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 
 Goal (ROADMAP): someone else can install it from GitHub. Release builds, README with screenshots, licence,
 installer polish. Ask the user before deciding: which licence; whether the repo becomes public (the standing rule

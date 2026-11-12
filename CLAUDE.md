@@ -25,7 +25,13 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   fixed key colours (`[fixed]`), macro sets (`[macros] set`, files in `Macros`), app rules (`Apps.ini`, foreground-window
   event hook: a rule lays a lighting profile + macro set over the settings while its program is in front).
   Ports (127.0.0.1 only): 5568 E1.31 in (OpenRGB sync), 5570 control for the app (`STATUS`, `FRAME`,
-  `ONBOARD SYNC | SWITCH n | SHOW 1|0`, `IND ROUND n | SHOW ids | OFF` = indicator-light finder). Onboard slots: `Onboard.ini` (written by the app, read by the bridge on Sync).
+  `ONBOARD SYNC | SWITCH n | SHOW 1|0`, `IND ROUND n | SHOW ids | OFF` = indicator-light finder,
+  `LEARN ON|GET|OFF` = numpad-key learner, `PAUSE 1|0` = macros off while recording, `KEYS` = counts for the
+  Keyboard check window). `[keyboard] control = app|onboard`: onboard = the bridge hands the lighting to the keyboard's
+  stored profiles and draws nothing (Fn + number is then the keyboard's own; in app mode the bridge switches on Fn + n). Onboard slots: `Onboard.ini`
+  (written by the app, read by the bridge on Sync). **Profiles (v1.4):** the 6 onboard slots; `Slots\<n>.ini` = name +
+  app lighting + macro set; the keyboard's active slot decides, `[profiles] active` is the fallback; the old lighting
+  profiles are "looks". Numpad M1–M4 + wheel: built-in codes (verified wired), `[special]` overrides.
   Settings: `%LOCALAPPDATA%\ClaymoreControl\ClaymoreBridge.ini` (re-read live). Log next to it.
 - `app/ClaymoreControl/` — WPF .NET 10 app (Fluent theme). Pages: Home (live preview), Lighting ("controlled by"
   Claymore Control / OpenRGB + Add/Remove keyboard in OpenRGB), Ripples, Battery (+ keyboard battery indicator),
@@ -35,7 +41,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   (close to tray/exit, start with Windows off/now/delay, numpad side). Services: BridgeClient, OpenRGBClient
   (SDK: E1.31 device + 21x7 matrix via settings channel), IniFile, StartupManager (Task Scheduler COM + tray Run entry),
   KeyboardLayout (ISO/ANSI, labels from the Windows layout), ProfileStore (lighting profiles in `Profiles\*.ini`).
-  Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow. Tray menu + `--tray` start in MainWindow/App.
+  Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).
 - `install/install-simple.ps1` — per-user install to `%LOCALAPPDATA%\Programs\ClaymoreControl` (no admin).
 - `build.ps1` — builds bridge + app into `build/` (no NuGet downloads; framework-dependent app).
@@ -53,7 +59,7 @@ Battery indicator = logo + light bars at the top-left of the keyboard; their LED
 (`[battery] indicator_leds`, found with the app's "Find the indicator lights" test — see `docs/protocol.md`).
 Onboard profiles, battery indicator, power settings: `docs/protocol.md` (OpenRGB + ASUS GearLink code for the Azoth,
 verified on the keyboard). Research files (outside the repo): `C:\Users\gorke\ClaymoreResearch` (FINDINGS.md, probe).
-Never log key-state reports from the 0xFFC0 interface.
+Never log key-state reports from the 0xFFC0 interface (the learn window may keep them in memory while open — user decision).
 
 ## Test PC facts (user's machine)
 Gigabyte B650 GAMING X AX V2 (ARGB header 1 = front fan 12 LEDs, header 2 = rear fan 9 LEDs), 2x Kingston Fury DDR5

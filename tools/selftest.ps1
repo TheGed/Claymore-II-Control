@@ -1,7 +1,8 @@
-<#
+﻿<#
   Self-test of an INSTALLED Claymore Control bridge (run after build.ps1 and install/install-simple.ps1).
   Talks to the running bridge on 127.0.0.1:5570 and checks: version, every built-in effect, fixed key colours
-  (over an effect, in OpenRGB mode, over the battery gauge), app rules and the indicator finder.
+  (over an effect, in OpenRGB mode, over the battery gauge, on the indicator bars), profiles 1/2 (switches the
+  keyboard's active profile and back), learn/pause commands, app rules and the indicator finder.
   It rewrites ClaymoreBridge.ini for a few seconds per test (the keyboard flashes) and restores it at the end.
   Needs the keyboard connected. The app-rule "switches on" check needs an unlocked desktop (a program can't come
   to the front while the PC is locked); every other check also works on a locked PC.
@@ -11,6 +12,9 @@ $ErrorActionPreference = 'Stop'
 $data = "$env:LOCALAPPDATA\ClaymoreControl"
 $ini = "$data\ClaymoreBridge.ini"
 $backup = "$ini.selftest-backup"; Copy-Item $ini $backup -Force
+# profile files (v1.4) would lay their lighting over the test settings: move them aside, put them back at the end
+$slots = "$data\Slots"; $slotsBak = "$data\Slots.selftest-backup"
+if (Test-Path $slots) { Remove-Item $slotsBak -Recurse -Force -ErrorAction SilentlyContinue; Move-Item $slots $slotsBak }
 function Ask($msg) {
     $u = New-Object System.Net.Sockets.UdpClient(0); $u.Client.ReceiveTimeout = 1500
     $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, 5570)
@@ -42,7 +46,8 @@ fps = 30
 
 "@
 try {
-    $st = Ask 'STATUS'; Check 'status / version 1.3' ($st -match 'version=1\.3' -and $st -match 'connected=1') ($st -replace '^STATUS ', '').Substring(0, 60)
+    $st = Ask 'STATUS'; Check 'status / version 1.4' ($st -match 'version=1\.4' -and $st -match 'connected=1') ($st -replace '^STATUS ', '').Substring(0, 60)
+    $origProfile = [int](([regex]'profile=(\d+)').Match($st).Groups[1].Value)
 
     # effects
     foreach ($fx in 'gradient', 'aurora', 'fire', 'heatmap', 'wave') {
@@ -65,6 +70,34 @@ try {
     SetIni (($base -replace 'gauge = off', 'gauge = always') + "name = static`n[fixed]`nF1 = 123456`n")
     $f = Frame; Check 'fixed key beats battery gauge' ((Key $f 3) -eq '123456') "f1=$(Key $f 3) f2=$(Key $f 4)"
 
+    # battery-indicator bars can be painted (Bar1..Bar4 = lights 108..111)
+    SetIni ($base + "name = static`n[fixed]`nBar1 = 112233`nBar4 = 445566`n")
+    $f = Frame; Check 'fixed colour on indicator bars' ((Key $f 108) -eq '112233' -and (Key $f 111) -eq '445566') "bar1=$(Key $f 108) bar4=$(Key $f 111)"
+
+    # profiles: Slots\<n>.ini lighting follows the keyboard's active profile; a rule can pick a profile
+    New-Item -ItemType Directory -Force $slots | Out-Null
+    Set-Content "$slots\1.ini" "[profile]`nname = T1`n[keyboard]`nbase = static`nbase_color = 0A0B0C`n[macros]`nset = Default`n" -Encoding UTF8
+    Set-Content "$slots\2.ini" "[profile]`nname = T2`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n" -Encoding UTF8
+    SetIni ($base + "name = static`n")
+    [void](Ask 'ONBOARD SWITCH 1'); Start-Sleep -Milliseconds 1800; $f1 = Frame
+    [void](Ask 'ONBOARD SWITCH 2'); Start-Sleep -Milliseconds 1800; $f2 = Frame; $st2 = Ask 'STATUS'
+    Check 'profile 1 / 2 lighting' ((Key $f1 20) -eq '0A0B0C' -and (Key $f2 20) -eq '0D0E0F') "p1=$(Key $f1 20) p2=$(Key $f2 20) slot=$(([regex]'slot=(\d+)').Match($st2).Groups[1].Value)"
+    Add-Content "$slots\2.ini" "[wheel]`nmode = scroll`n" -Encoding UTF8; Start-Sleep -Milliseconds 1600
+    $kw = Ask 'KEYS'; Check 'wheel mode per profile' ($kw -match 'wheel=scroll') ([regex]'wheel=\S+').Match($kw).Value
+    if ($origProfile -ge 1) { [void](Ask "ONBOARD SWITCH $origProfile"); Start-Sleep -Milliseconds 800 }
+
+    # learn mode and macro pause answer
+    $l1 = Ask 'LEARN ON'; $l2 = Ask 'LEARN GET'; $l3 = Ask 'LEARN OFF'; $p1 = Ask 'PAUSE 1'; $p0 = Ask 'PAUSE 0'
+    Check 'learn mode + pause commands' ($l1 -eq 'LEARN ok' -and $l2 -match '^LEARN n=0' -and $l3 -eq 'LEARN ok' -and $p1 -eq 'PAUSE ok' -and $p0 -eq 'PAUSE ok') "$l2"
+
+    # onboard-memory mode: the bridge hands the lighting back and stops drawing; switching back resumes the frames
+    SetIni (($base -replace 'base = effect', "base = effect`ncontrol = onboard") + "name = static`n")
+    $st = Ask 'STATUS'; $k = Ask 'KEYS'
+    Check 'onboard memory mode' ($st -match 'control=onboard' -and $k -match 'control=onboard' -and $k -match 'fn=\d+,\d+,\d+,\d+,\d+,\d+') ($k -replace '^KEYS ', '')
+    SetIni ($base + "name = static`n[fixed]`nEsc = 040506`n")
+    $f = Frame; Check 'back to app control' ((Ask 'STATUS') -match 'control=app' -and (Key $f 2) -eq '040506') "esc=$(Key $f 2)"
+    Remove-Item $slots -Recurse -Force
+
     # OpenRGB idle fallback can't be forced while OpenRGB is sending; check the setting parses and holds
     SetIni (($base -replace 'base = effect', "base = follow`nfollow_idle = effect") + "name = static`n")
     $f = Frame; Check 'follow_idle=effect while synced' ((Ask 'STATUS') -match 'base=follow') "esc=$(Key $f 2) (OpenRGB colour while it sends)"
@@ -72,7 +105,7 @@ try {
     # app rule: lighting profile + macro set while charmap.exe is in front
     New-Item -ItemType Directory -Force "$data\Macros" | Out-Null
     Set-Content "$data\Macros\_selftest.ini" "[keys]`n" -Encoding UTF8
-    Set-Content "$data\Apps.ini" "[charmap.exe]`nprofile = Warm white`nmacros = _selftest`n" -Encoding UTF8
+    Set-Content "$data\Apps.ini" "[charmap.exe]`nprofile = Warm white`nmacros = _selftest`n" -Encoding UTF8   # a rule as v1.3 wrote it
     SetIni ($base + "name = static`n")
     $before = Frame
     $p = Start-Process charmap.exe -PassThru; Start-Sleep -Milliseconds 1200
@@ -96,6 +129,8 @@ finally {
     Get-Process charmap -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-Item "$data\Apps.ini", "$data\Macros\_selftest.ini" -ErrorAction SilentlyContinue
     if (-not (Get-ChildItem "$data\Macros" -ErrorAction SilentlyContinue)) { Remove-Item "$data\Macros" -ErrorAction SilentlyContinue }
+    Remove-Item $slots -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path $slotsBak) { Move-Item $slotsBak $slots }
     Copy-Item $backup $ini -Force; (Get-Item $ini).LastWriteTime = Get-Date; Remove-Item $backup -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 1600
     'restored: ' + ((Ask 'STATUS') -replace '.*(base=\S+).*(app=\S+).*', '$1 $2')

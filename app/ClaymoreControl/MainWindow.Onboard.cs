@@ -21,10 +21,11 @@ public partial class MainWindow
             _slots = OnboardStore.Load();
             if (OnbSlot.Items.Count == 0)
             {
-                for (int i = 1; i <= OnboardStore.Slots; i++) OnbSlot.Items.Add(new ComboBoxItem { Content = "Profile " + i, Tag = i });
+                for (int i = 1; i <= OnboardStore.Slots; i++) OnbSlot.Items.Add(new ComboBoxItem { Tag = i });
                 foreach (var (tag, label) in OnboardStore.Effects) OnbEffect.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
                 OnbSlot.SelectedIndex = 0;
             }
+            foreach (ComboBoxItem it in OnbSlot.Items) it.Content = SlotStore.Label((int)it.Tag);   // names can change
             ShowSlot();
         }
         finally { _onbLoading = false; }
@@ -75,9 +76,9 @@ public partial class MainWindow
         var lines = _slots.Select((s, i) =>
         {
             string fx = OnboardStore.Effects.FirstOrDefault(e => e.Tag == s.Effect).Label ?? "?";
-            if (s.Effect == "") return $"Profile {i + 1}: leave unchanged";
+            if (s.Effect == "") return $"{SlotStore.Label(i + 1)}: leave unchanged";
             string col = OnboardStore.HasRandom(s.Effect) && s.Random ? "random colours" : "#" + s.Color1 + (s.Color2 is null ? "" : " + #" + s.Color2);
-            return $"Profile {i + 1}: {fx}, {col}";
+            return $"{SlotStore.Label(i + 1)}: {fx}, {col}";
         });
         OnbSummary.Text = string.Join("\n", lines);
     }
@@ -136,14 +137,18 @@ public partial class MainWindow
         SaveSlots();
     }
 
-    /// <summary>Puts the closest built-in effect to the app's current lighting into the selected slot.</summary>
+    /// <summary>Puts the closest built-in effect to the profile's app lighting into the selected slot.</summary>
     void OnbCopyLook_Click(object sender, RoutedEventArgs e)
     {
         if (_slots.Length == 0) return;
         FlushPending();
-        _ini.Load();
+        var p = new IniFile(SlotStore.FileOf(OnbSlot.SelectedIndex + 1));
+        string Get(string sec, string key, string def) => p.Get(sec, key) ?? def;
+        double GetD(string sec, string key, double def) =>
+            double.TryParse(p.Get(sec, key), NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : def;
+        bool GetB(string sec, string key, bool def) => p.Get(sec, key) is { } v ? v is "true" or "1" : def;
         string bas = Get("keyboard", "base", "effect"), eff = Get("effect", "name", "wave");
-        if (bas == "follow") { OnbSyncStatus.Text = "Lighting from OpenRGB can't be stored on the keyboard — pick an effect here instead."; return; }
+        if (bas == "follow") { OnbSyncStatus.Text = "This profile's lighting comes from OpenRGB, which can't be stored on the keyboard — pick an effect here instead."; return; }
         var s = CurSlot;
         string c1 = Get("effect", "color1", "009BFF").TrimStart('#').ToUpperInvariant(), c2 = Get("effect", "color2", "FF008C").TrimStart('#').ToUpperInvariant();
         s.Random = false; s.Color2 = null; s.Background = null;
@@ -192,15 +197,9 @@ public partial class MainWindow
         finally { _syncing = false; OnbSyncBtn.IsEnabled = true; }
     }
 
-    async void OnbShow_Click(object sender, RoutedEventArgs e) => await _bridge.OnboardAsync(OnbShow.IsChecked == true ? "SHOW 1" : "SHOW 0");
 
-    async Task OnbSwitch(int n)
-    {
-        string? r = await _bridge.OnboardAsync("SWITCH " + n);
-        if (r is null || !r.Contains("ok")) { StatusText.Text = "Couldn't switch the onboard profile"; return; }
-        await Task.Delay(300);
-        await RefreshStatus();
-    }
+
+    async Task OnbSwitch(int n) => await SelectProfile(n);
 
     /// <summary>Shows what the keyboard reports: battery indicator, power settings, onboard profiles.</summary>
     // ---- battery indicator lights ------------------------------------------------------------------
@@ -250,7 +249,7 @@ public partial class MainWindow
             return;
         }
         if (!_syncing) OnbSyncBtn.IsEnabled = true;
-        OnbInfo.Text = $"{s.Profiles} profiles stored on the keyboard · active: profile {s.Profile} ({OnboardStore.FxName(s.OnboardFx)})" +
+        OnbInfo.Text = $"{s.Profiles} profiles stored on the keyboard · active: {SlotStore.Label(s.Profile)} (keyboard effect: {OnboardStore.FxName(s.OnboardFx)})" +
                        (s.Firmware.Length > 0 ? $" · firmware {s.Firmware}" : "");
         int count = Math.Min(OnboardStore.Slots, s.Profiles);
         if (OnbSwitchPanel.Children.Count != count)
@@ -259,7 +258,7 @@ public partial class MainWindow
             for (int i = 1; i <= count; i++)
             {
                 int n = i;
-                var b = new Button { Content = n.ToString(CultureInfo.InvariantCulture), Width = 44, Height = 32, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Switch the keyboard to profile " + n };
+                var b = new Button { Content = n.ToString(CultureInfo.InvariantCulture), Width = 44, Height = 32, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Switch to " + SlotStore.Label(n) };
                 b.Click += async (_, _) => await OnbSwitch(n);
                 OnbSwitchPanel.Children.Add(b);
             }
@@ -268,6 +267,5 @@ public partial class MainWindow
             b.FontWeight = b.Content as string == s.Profile.ToString(CultureInfo.InvariantCulture) ? FontWeights.Bold : FontWeights.Normal;
         foreach (Button b in OnbSwitchPanel.Children)
             b.BorderThickness = new Thickness(b.Content as string == s.Profile.ToString(CultureInfo.InvariantCulture) ? 2 : 1);
-        if (OnbShow.IsChecked == true) _ = _bridge.OnboardAsync("SHOW 1");          // keep the preview alive (expires after 10 s)
     }
 }

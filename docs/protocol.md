@@ -13,6 +13,22 @@ Every command below was checked on a real Claymore II (firmware 30.93.04, wired,
 - Replies come back on the same interface and start with the same `cmd sub`. `FF AA` means the command isn't supported.
 - Usage page `0xFFC0` sends events: `03 81 04 00 side` when the numpad moves. The other reports there are key states;
   they are never logged or stored.
+- **Numpad M1–M4 and wheel (verified 2026-11-12, wired):** report `03` on this interface is a bitmap of the pressed
+  keys; each of these sets one bit (byte index / mask after the report id byte 0): M1 19/`08`, M2 19/`10`, M3 18/`04`,
+  M4 8/`08`, wheel up 7/`04`, wheel down 6/`02`. The wheel has no press. Built into the bridge (`SPECIAL_DEFAULTS`),
+  matched per bit with press/release edges. 2.4 GHz dongle: unverified.
+  **Wheel steps (verified 2026-11-13, wired):** the 0xFFC0 bits change only now and then (3 edges for ~25 steps).
+  Every step arrives on the consumer-control collection (usage page 0x0C, mi_02 col01, opens read-only, no admin):
+  `01 00 04 00` = up, `01 00 02 00` = down, then `01 00 00 00`. Windows turns each into VK_VOLUME_UP/DOWN, which the
+  low-level hook sees as INJECTED (flags 0x11). The bridge counts steps from the consumer reports and swallows those
+  volume keys when the wheel has another mode (verified: scroll/zoom follow every step, volume stays put).
+- **Profile switch on the keyboard:** Fn + 1…5 = profiles 1–5, Fn + 6 = profile 6 (the "default" profile).
+  Verified 2026-11-12 (wired): Fn sets byte 1 / `80`; with it, 1…6 set bytes 5…10 / `04 08 10 20 40 80` in the same
+  report `03` bitmap. **While per-key colours are being sent (software mode) the keyboard ignores Fn + number** — no
+  profile change is reported. So in app-control mode the bridge spots Fn + number itself and sends `51 00 00 00 n`
+  (counted in `KEYS fn=`). In onboard-memory mode (no frames, lighting handed back) the keyboard switches by itself
+  (UNVERIFIED that it does so after the hand-back — check with the app's Keyboard check). The bridge reads the
+  active profile with `12 00` every 3 s (reply byte 11).
 
 ## Lighting (live)
 - Per-key colours: `C0 81 (0x90 − 0x0F·n) 00` + 15 × (key, R, G, B), 8 packets per frame.
@@ -94,4 +110,7 @@ Effect types: 0 static, 1 breathing, 2 colour cycle, 3 reactive, 4 wave, 5 rippl
 
 ## Not found / not used
 - Fn+F12 (fast charging / USB passthrough): no command found. ASUS documents it only as a keyboard shortcut.
+  2026-11-13: the Azoth's key-binding read `25 0D 00 00 <fw key lo hi>` (GearLink) answers `FF AA` (not supported) on
+  the Claymore II, so the Azoth-style hardware remap (`51 20`, also allows Fn-layer bindings there) is most likely
+  missing too — no way found to reach Fn+F12 without the F12 key.
 - Hardware macro sequences: no HID command found. Hardware key remap (`51 20 src… tgt…`, from the Azoth) is untested.

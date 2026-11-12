@@ -34,10 +34,11 @@ public partial class MainWindow
     {
         foreach (var (i, (b, _)) in _keys)
         {
-            bool fix = i < KeyboardLayout.Names.Length && _fixed.ContainsKey(KeyboardLayout.Names[i]);
+            bool fix = _fixed.ContainsKey(KeyboardLayout.LightName(i));
             b.BorderBrush = fix ? FixedBorder : new SolidColorBrush(Color.FromArgb(60, 255, 255, 255));
             b.BorderThickness = new Thickness(fix ? 2 : 1);
         }
+        foreach (var b in _specialTiles.Values) { b.BorderBrush = new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)); b.BorderThickness = new Thickness(1); }
     }
 
     /// <summary>Gives a key a fixed colour (hex) or hands it back to the normal lighting (null).</summary>
@@ -101,6 +102,8 @@ public partial class MainWindow
     // ---- fixed colour from the macro editor ------------------------------------------------------------
     void ShowMacroFixed(string key)
     {
+        bool lit = !KeyboardLayout.SpecialKeys.Any(k => k.Name == key);     // M1-M4 and the wheel have no light
+        MacroFixed.IsEnabled = MacroFixedBtn.IsEnabled = lit;
         bool on = _fixed.TryGetValue(key, out var hex);
         _showingFixed = true; MacroFixed.IsChecked = on; _showingFixed = false;
         SetSwatch(MacroFixedBtn, on ? hex! : _app.PaintColor);
@@ -157,6 +160,7 @@ public partial class MainWindow
     {
         _setIni = MacroSetStore.IsDefault(name) ? null : new IniFile(MacroSetStore.FileOf(name));
         MacroSetDelete.IsEnabled = _setIni is not null;
+        MacroSetFor.Text = $"{SlotStore.Label(_slot)} uses the macro set “{name}”. Keys changed below belong to this set.";
         if (_page == "Macros") RefreshMacroList();
     }
 
@@ -182,9 +186,10 @@ public partial class MainWindow
     void MacroSetDelete_Click(object sender, RoutedEventArgs e)
     {
         if (MacroSetBox.SelectedItem is not string name || MacroSetStore.IsDefault(name)) return;
-        if (MessageBox.Show(this, $"Delete the macro set “{name}” and its key assignments? App rules that use it go back to your normal macros.",
+        if (MessageBox.Show(this, $"Delete the macro set “{name}” and its key assignments? Profiles that use it go back to the Default set.",
                 "Claymore Control", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
         MacroSetStore.Delete(name);
+        SlotStore.ForgetMacroSet(name);
         foreach (var r in AppRuleStore.List().Where(r => r.Macros.Equals(name, StringComparison.OrdinalIgnoreCase)))
             AppRuleStore.Save(r with { Macros = "" });
         Set("macros", "set", MacroSetStore.Default);
@@ -192,20 +197,14 @@ public partial class MainWindow
         LoadMacroSets();
     }
 
-    // ---- Apps & games --------------------------------------------------------------------------------------
-    const string KeepLighting = "Keep my normal lighting", KeepMacros = "Keep my normal macros";
-
+    // ---- Apps & games: program -> profile (its lighting and macro set) ---------------------------------------
     void LoadApps()
     {
         string? selExe = (AppList.SelectedItem as ListBoxItem)?.Tag as string;
+        int sel = AppProfile.SelectedIndex;
         AppProfile.Items.Clear();
-        AppProfile.Items.Add(new ComboBoxItem { Tag = "", Content = KeepLighting });
-        foreach (var n in ProfileStore.List()) AppProfile.Items.Add(new ComboBoxItem { Tag = n, Content = n });
-        AppMacros.Items.Clear();
-        AppMacros.Items.Add(new ComboBoxItem { Tag = "", Content = KeepMacros });
-        foreach (var n in MacroSetStore.List()) AppMacros.Items.Add(new ComboBoxItem { Tag = n, Content = n });
-        if (AppProfile.SelectedIndex < 0) AppProfile.SelectedIndex = 0;
-        if (AppMacros.SelectedIndex < 0) AppMacros.SelectedIndex = 0;
+        for (int n = 1; n <= SlotStore.Count; n++) AppProfile.Items.Add(new ComboBoxItem { Tag = n.ToString(), Content = SlotStore.Label(n) });
+        AppProfile.SelectedIndex = sel >= 0 ? sel : 0;
 
         AppList.Items.Clear();
         List<AppRule> rules;
@@ -214,7 +213,8 @@ public partial class MainWindow
             AppList.Items.Add(new ListBoxItem
             {
                 Tag = r.Exe,
-                Content = $"{r.Exe}   →   lighting: {(r.Profile.Length > 0 ? r.Profile : "normal")}  ·  macros: {(r.Macros.Length > 0 ? r.Macros : "normal")}"
+                Content = r.Slot > 0 ? $"{r.Exe}   →   {SlotStore.Label(r.Slot)}"
+                    : $"{r.Exe}   →   old rule (look: {(r.Profile.Length > 0 ? r.Profile : "normal")}, macros: {(r.Macros.Length > 0 ? r.Macros : "normal")}) — pick a profile and save"
             });
         if (selExe is not null) AppList.SelectedItem = AppList.Items.Cast<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == selExe);
         if (_last is not null) ShowAppNow(_last);
@@ -229,9 +229,8 @@ public partial class MainWindow
         var r = AppRuleStore.List().FirstOrDefault(x => x.Exe == exe);
         if (r is null) return;
         AppExe.Text = r.Exe;
-        SelectTag(AppProfile, r.Profile);
-        SelectTag(AppMacros, r.Macros);
-        AppMsg.Text = "";
+        if (r.Slot > 0) SelectTag(AppProfile, r.Slot.ToString());
+        AppMsg.Text = r.Slot > 0 ? "" : "This rule is from an older version: pick a profile and press Save rule.";
     }
 
     /// <summary>Fills the program list with what is running now (programs that have a window).</summary>
@@ -260,13 +259,11 @@ public partial class MainWindow
     void AppSave_Click(object sender, RoutedEventArgs e)
     {
         if (AppRuleStore.Normalise(AppExe.Text) is not { } exe) { AppMsg.Text = "Pick a program first (for example game.exe)."; return; }
-        string profile = (AppProfile.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
-        string macros = (AppMacros.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
-        if (profile.Length == 0 && macros.Length == 0) { AppMsg.Text = "Choose a lighting profile or a macro set for this program."; return; }
-        try { AppRuleStore.Save(new AppRule(exe, profile, macros)); }
+        if (!int.TryParse((AppProfile.SelectedItem as ComboBoxItem)?.Tag as string, out int slot)) { AppMsg.Text = "Choose a profile for this program."; return; }
+        try { AppRuleStore.Save(new AppRule(exe, slot)); }
         catch (Exception ex) { AppMsg.Text = "Couldn't save: " + ex.Message; return; }
         AppExe.Text = exe;
-        AppMsg.Text = $"Saved. It switches when {exe} comes to the front.";
+        AppMsg.Text = $"Saved. {SlotStore.Label(slot)} is used while {exe} is in front.";
         LoadApps();
     }
 

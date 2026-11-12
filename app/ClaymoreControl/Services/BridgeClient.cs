@@ -19,6 +19,8 @@ public sealed record BridgeStatus(bool Reachable, bool Connected, string Side, i
     public string Onboard { get; init; } = "idle";      // idle | syncing | done:n | error:text
     public bool ShowingOnboard { get; init; }
     public string IndicatorLeds { get; init; } = "auto"; // "auto" (guessed) or the ids found by the indicator test
+    public int Slot { get; init; } = -1;
+    public string Control { get; init; } = "app";       // app | onboard (onboard-memory mode)                 // profile in use now (an app rule can differ from the keyboard's)
     public string App { get; init; } = "";               // program whose app rule is active right now ("" = none)
 }
 
@@ -62,6 +64,7 @@ public sealed class BridgeClient : IDisposable
             Profiles = I("profiles"), Profile = I("profile"), OnboardFx = I("fx"), Idle = I("idle"), Saving = I("saving"),
             LowLevel = I("lowlevel"), Indicator = I("indicator"), Onboard = kv.GetValueOrDefault("onboard", "idle"),
             ShowingOnboard = I("show") == 1, IndicatorLeds = kv.GetValueOrDefault("indleds", "auto"),
+            Slot = I("slot"), Control = kv.GetValueOrDefault("control", "app"),
             App = kv.GetValueOrDefault("app", "-") is var app && app != "-" ? app : ""
         };
     }
@@ -71,6 +74,9 @@ public sealed class BridgeClient : IDisposable
 
     /// <summary>Indicator-light finder: "ROUND n [found ids]", "SHOW ids" or "OFF". Returns the bridge's reply, or null.</summary>
     public Task<string?> IndAsync(string command) => RequestAsync("IND " + command, 800, wait: true);
+
+    /// <summary>Any other control command ("PAUSE 1|0", "LEARN ON|GET|OFF"). Returns the bridge's reply, or null.</summary>
+    public Task<string?> CommandAsync(string command) => RequestAsync(command, 800, wait: true);
 
     /// <summary>Current colours in key-table order (R,G,B per key), followed by the indicator bars; or null.</summary>
     public async Task<(string side, byte[] rgb)?> FrameAsync()

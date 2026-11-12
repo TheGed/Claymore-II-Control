@@ -2,7 +2,7 @@
 
 Standalone settings and lighting for the ASUS ROG Claymore II keyboard. It works on its own, and can optionally sync with OpenRGB.
 
-Version 1.3.
+Version 1.4.
 
 It is keyboard only. It never controls other RGB devices on your PC.
 
@@ -13,7 +13,7 @@ It is keyboard only. It never controls other RGB devices on your PC.
 ## Features
 
 - **Built-in effects:** static, breathing, colour cycle, rainbow wave, two-colour wave, Visor (a beam colour sweeping over a background colour), Gradient (a still blend of two colours, uses no CPU), Aurora (slow soft bands of two colours), Fire (flames rising from the bottom row), and Typing heatmap (keys you use often glow warmer and cool down again; the counts live in memory only while the effect is on and are never saved).
-- **Onboard memory:** the keyboard stores 6 profiles. Edit them in the app with the built-in keyboard effects (static, breathing, colour cycle, reactive, wave, ripple, starry night, current, and rain drop), and set their colours, speed, brightness, and direction. Changes are saved in the app only. **Sync to keyboard** writes them to the keyboard's memory, like Armoury Crate. This is one-way: the keyboard can't report what a profile contains, so changes made elsewhere don't come back to the app. Switch the active onboard profile from the page or the tray menu. You can also choose to show the onboard lighting while the page is open. The onboard lighting is what the keyboard shows when Claymore Control isn't running (before sign-in, in BIOS, or on another PC).
+- **Onboard memory:** the keyboard stores 6 profiles. Edit them in the app with the built-in keyboard effects (static, breathing, colour cycle, reactive, wave, ripple, starry night, current, and rain drop), and set their colours, speed, brightness, and direction. Changes are saved in the app only. **Sync to keyboard** writes them to the keyboard's memory, like Armoury Crate. This is one-way: the keyboard can't report what a profile contains, so changes made elsewhere don't come back to the app. Switch the active onboard profile from the page or the tray menu. The onboard lighting is what the keyboard shows when Claymore Control isn't running (before sign-in, in BIOS, or on another PC).
 - **Key-press ripples:** droplet ripples drawn on top of any lighting, from a built-in effect or from OpenRGB sync.
 - **Detachable numpad:** the numpad is detected automatically as left or right, and the app switches live when it is attached or removed.
 - **Battery:** battery percentage and an on-key battery gauge. In `low` mode, Esc pulses red at or below the threshold. In `always` mode, F1-F10 show the level. The **Keyboard's battery indicator** setting shows the battery level, or follows the lighting (as in Armoury Crate). The indicator is the logo and the small light bars at the top-left of the keyboard. With "Follows the lighting" those lights join the effects, ripples and OpenRGB sync like the keys. If they keep one fixed colour, run "Find the indicator lights…" on the Battery page once: a short guided test where you click the colours you see, which teaches the app which lights they are.
@@ -23,7 +23,11 @@ It is keyboard only. It never controls other RGB devices on your PC.
 - **Apps & games:** rules that switch the lighting profile and/or macro set while a chosen game or program is in front. See [Apps & games](#apps--games).
 - **Black on sleep and shutdown:** the keyboard goes dark when the PC sleeps or shuts down.
 - **WPF app:** live keyboard preview with a Windows 11 Fluent look. The preview also shows the logo and the battery-indicator light bars.
-- **Lighting profiles:** save, switch, rename, and delete named looks. See [Lighting profiles](#lighting-profiles).
+- **Profiles:** the keyboard's 6 onboard profiles, each with its own lighting, macro set and stored keyboard lighting; switch from the app, the tray or the keyboard. Saved looks load into any profile. See [Lighting profiles](#lighting-profiles).
+- **Who runs the keyboard:** like the onboard-memory switch on gaming mice. **Claymore Control** (default): the app draws the lighting, and Fn + 1…6 switch the app's six profiles. **Onboard memory**: the keyboard shows only the lighting stored on it, and Fn + 1…6 switch its stored profiles. Macros work in both. Switch on the Home page, the Onboard memory page, or in the tray menu.
+- **Clickable preview:** click a key, M1–M4 or the wheel (drawn above the numpad) to edit its macro; click the logo or one of the four battery-indicator bars to give it a fixed colour.
+- **Numpad wheel:** per profile, choose Volume (the keyboard's own), Scroll, Zoom, Screen brightness (monitor under the mouse, over DDC/CI; not tested yet) or your own WheelUp/WheelDown macros. In every mode except Volume, the keyboard's own volume change is switched off.
+- **Numpad keys:** M1–M4 can get macros (codes built in); hover a key on the preview to see its macro; a key without one shows "Default"; record key combinations in the macro editor. **Keyboard check…** (Macros and Onboard memory pages) shows live whether Fn + 1…6, M1–M4 and the wheel are recognised.
 - **Colour picker:** colour square, hue bar, hex field, presets, and recent colours. The keyboard shows the colour live while you pick. Cancel restores the old colour.
 - **ISO and ANSI layouts:** the preview draws the right Enter and Shift shape, and key labels follow your Windows keyboard language (for example, Turkish Q shows Ğ Ü Ş İ Ö Ç).
 - **First-run setup:** a one-page welcome screen on first start (layout, numpad side, start with Windows, tray icon, starting look). Run it again from **Settings > Run first-time setup**.
@@ -96,22 +100,24 @@ Settings are in `%LOCALAPPDATA%\ClaymoreControl\ClaymoreBridge.ini`. The app edi
 
 ## Lighting profiles
 
-A profile is a saved look. Use **Lighting > Profile** to save the current look as a new profile, switch to one, rename it, or delete it.
+The keyboard stores 6 profiles, and Claymore Control uses those same 6 onboard profiles. Each profile has:
 
-A profile holds:
+- **A name.** Use **Rename…** on the Lighting page.
+- **App lighting.** Everything on the Lighting page, including the ripples.
+- **A macro set.** See [Macro sets](#macro-sets).
+- **Keyboard lighting.** The lighting the keyboard stores itself, edited on the Onboard memory page. It holds only the keyboard's built-in effects. The keyboard shows it when Claymore Control isn't running.
 
-- Who controls the keyboard: Claymore Control effects, static colour, or OpenRGB.
-- The effect, its colours, speed, brightness, beam width, and reverse setting.
-- The static colour.
-- All ripple settings.
+Switching a profile in the app or the tray also switches the keyboard. Switching with the keyboard's own profile key switches the app too, picked up within about 3 seconds.
 
-Macros, power, battery, and app settings are not part of a profile.
+**Looks** are saved lighting styles, the lighting profiles from v1.1. To use one, choose **Load a look** on the Lighting page or in the tray. It loads into the current profile. Use **Save as look…** to save the current lighting as a look, and **Delete look** to remove one.
 
-Profiles are small `.ini` files in `%LOCALAPPDATA%\ClaymoreControl\Profiles`. On first start, these starter profiles are created: Ocean wave, Rainbow, Visor, Warm white, Lights off, and Sync with OpenRGB.
+Looks are stored in `%LOCALAPPDATA%\ClaymoreControl\Profiles`. The six profiles are stored in `%LOCALAPPDATA%\ClaymoreControl\Slots`, as `1.ini` to `6.ini`.
+
+On the first start of v1.4, all six profiles are created as copies of your current lighting and macro set, so nothing changes.
 
 ## Fixed key colours
 
-On the Lighting page, switch **Paint keys** on, pick a colour, then click or drag over keys in the preview. Painted keys always keep their colour: effects, OpenRGB sync, ripples and the battery gauge never change them. **Eraser** gives a key back to the normal lighting, and **Clear all** removes every painted key. Fixed keys have a gold border in the preview.
+On the Lighting page, switch **Paint keys** on, pick a colour, then click or drag over keys in the preview. Painted keys always keep their colour: effects, OpenRGB sync, ripples and the battery gauge never change them. **Eraser** gives a key back to the normal lighting, and **Clear all** removes every painted key. Fixed keys have a gold border in the preview. The logo and the four battery-indicator lights (Bar1–Bar4) can be painted too. They show the colour only while the battery indicator is set to "follows the lighting".
 
 The macro editor on the Macros page has the same option, **Fixed colour for this key**, with a colour button, so a macro key can be marked in one step. It applies right away.
 
@@ -119,7 +125,9 @@ Fixed colours are stored in the settings file as the `[fixed]` section.
 
 ## Apps & games
 
-The **Apps & games** page holds rules that switch the lighting profile and/or the macro set by themselves while a chosen game or program is the window in front. When you leave it, the app switches back. Fixed key colours stay the same in every program.
+The **Apps & games** page holds rules that switch to a profile by themselves while a chosen game or program is the window in front. When you leave it, the app switches back. Fixed key colours stay the same in every program.
+
+Each rule picks one of the 6 profiles. While the program is in front, that profile's lighting and macro set apply. The keyboard's active profile itself doesn't change. Rules saved by v1.3 (a look and a macro set) keep working until you edit them.
 
 Pick the program from the list of running programs, type its file name (for example `game.exe`), or use **Browse**. Only the listed programs are watched. Windows tells the app when the front window changes, so there is no constant checking, no administrator rights are needed, and nothing is logged. Rules are stored in `Apps.ini` next to the settings file.
 
@@ -155,9 +163,12 @@ Pick the program from the list of running programs, type its file name (for exam
 | | `low` | Threshold percentage for `low` mode |
 | | `indicator` | Keyboard's battery indicator: `default` (leave alone), `battery` (shows the level), or `lighting` (follows the lighting, including the logo and top-left light bars) |
 | `[macros]` | `enabled` | `true` or `false` to turn `[keys]` actions on or off |
-| | `set` | Name of the macro set in use (`Default` by default). Other sets are files in the `Macros` folder next to this file |
+| | `set` | Name of the macro set in use (`Default` by default). Each profile file stores its own set (see [Macro sets](#macro-sets)). Other sets are files in the `Macros` folder next to this file |
 | `[keys]` | `<key> = <action>` | Remap or action for a key (see below) |
-| `[fixed]` | `<key> = <colour>` | Fixed key colour as hex RRGGBB, for example `Esc = 00FF00` (see [Fixed key colours](#fixed-key-colours)) |
+| `[fixed]` | `<key> = <colour>` | Fixed key colour as hex RRGGBB, for example `Esc = 00FF00` (see [Fixed key colours](#fixed-key-colours)). Also accepts `Bar1` to `Bar4` for the battery-indicator lights |
+| `[profiles]` | `active` | Profile 1 to 6 used while the keyboard can't report its active profile |
+| `[wheel]` | `mode` | `volume`, `scroll`, `zoom`, `brightness` or `macros` (per profile, in `Slots\<n>.ini`) |
+| `[special]` | `M1`, `M2`, `M3`, `M4`, `WheelUp`, `WheelDown` | Codes of the numpad keys and the wheel, as `hid:<hex>` or `vk:<hex>`. Built in; only needed if a keyboard sends other codes (filled in by the learn window (see [Numpad keys M1–M4 and the wheel](#numpad-keys-m1m4-and-the-wheel)) |
 
 ### Key names for `[keys]`
 
@@ -183,9 +194,22 @@ F5 = disabled
 - `media:playpause`, `next`, `prev`, `stop`, `mute`, `volup`, or `voldown` sends a media key.
 - `disabled` turns the key off.
 
+### Recording and picking keys
+
+In the macro editor, click **Record**, then press a key or a combination, for example Ctrl+Shift+F5. Press Esc to cancel. Existing macros are paused while you record.
+
+To choose from a list, use **Pick a key…**. It lists every key name, including F13–F24 and the media keys. If you have already picked Ctrl, Shift, Alt, or Win, the key you pick joins the combination.
+
 ### Macro sets
 
-The Macros page groups key assignments into named **macro sets**. **Default** always exists, and **New...** creates another. The set chosen on the Macros page is the one normally in use. Other sets are stored as files in the `Macros` folder next to the settings file.
+The Macros page groups key assignments into named **macro sets**. **Default** always exists, and **New...** creates another. Other sets are stored as files in the `Macros` folder next to the settings file.
+
+Each profile uses one macro set. Several profiles may share the same set. The `[macros] set` value now lives in each profile file, so changing the set of one profile doesn't change the others.
+
+### Numpad keys M1–M4 and the wheel
+
+The numpad keys M1–M4 and the wheel (turn up / turn down; it has no press) have no light. They appear above the numpad in the preview and in the macro editor's key list as M1, M2, M3, M4, WheelUp and WheelDown. M1–M4 can get macros like any key, also while other keys are held. What the wheel does is set with **Numpad wheel** on the Macros page (per profile); WheelUp / WheelDown macros run only in its "Own macros" mode. Their codes are built in (checked on a wired Claymore II; the 2.4 GHz dongle is not checked yet). If they don't respond on your keyboard, press **Learn the numpad keys (M1–M4, wheel)…** on the Macros page and press each key once; the codes are then stored in `[special]` in `ClaymoreBridge.ini`.
+
 
 ## Optional: using with OpenRGB (sync)
 
