@@ -1704,12 +1704,31 @@ static class ClaymoreBridge
     // ---- bridge main loop -------------------------------------------------------------------
     static int universe = 1;
 
+    // Wakes the worker loop out of its wait (it sleeps in Socket.Select). Other threads call this after changing
+    // something the loop must act on at once: one empty datagram to the loop's own control port, at most one in flight.
+    static Socket wakeSocket;
+    static readonly IPEndPoint wakeTarget = new IPEndPoint(IPAddress.Loopback, CONTROL_PORT);
+    static readonly byte[] WAKE = { 0 };
+    static int wakeSent;
+    static void Wake()
+    {
+        if (Interlocked.Exchange(ref wakeSent, 1) == 1) return;
+        try
+        {
+            var w = wakeSocket;
+            if (w != null) w.SendTo(WAKE, wakeTarget);
+        }
+        catch (SocketException) { }
+        catch (ObjectDisposedException) { }
+    }
+
     static void BridgeLoop()
     {
         var e131 = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         e131.Bind(new IPEndPoint(IPAddress.Loopback, E131_PORT));
         var control = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         control.Bind(new IPEndPoint(IPAddress.Loopback, CONTROL_PORT));
+        wakeSocket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         Log("Listening: E1.31 127.0.0.1:" + E131_PORT + " universe " + universe + ", app control :" + CONTROL_PORT);
         var buf = new byte[1500];
         DateTime lastQuery = DateTime.MinValue, lastSend = DateTime.MinValue, lastIni = DateTime.MinValue, lastBattery = DateTime.MinValue;
@@ -1751,6 +1770,7 @@ static class ClaymoreBridge
 
             var list = new List<Socket> { e131, control };
             Socket.Select(list, null, null, animating ? 1000000 / cfg.Fps : 250000);   // frame time while animating
+            Interlocked.Exchange(ref wakeSent, 0);
             foreach (var sock in list)
             {
                 EndPoint ep = new IPEndPoint(IPAddress.Any, 0);
@@ -1769,6 +1789,8 @@ static class ClaymoreBridge
                 }
                 else if (sock == control)
                 {
+                    if (len == 1 && buf[0] == 0) continue;       // Wake(): nothing to answer
+
                     // app requests: STATUS, FRAME, ONBOARD ... Replies go back to the sender (localhost only).
                     string req = System.Text.Encoding.ASCII.GetString(buf, 0, len).Trim();
                     string reply = null;
@@ -1811,7 +1833,8 @@ static class ClaymoreBridge
                 Log(wantOnboard ? "Onboard-memory mode: the keyboard shows its own profiles" : "App control: Claymore Control draws the lighting");
             }
             if (handBackPending && activeProfile >= 1 && !blackout) handBackPending = !HandBack();
-            if (onboardShow || onboardMode) continue;        // the keyboard shows its onboard effect
+            // the keyboard shows its onboard effect; a blackout still sends its one black frame
+            if ((onboardShow || onboardMode) && !(blackout && !blackShown)) continue;
             if (!dirty && !animating && (now - lastSend).TotalSeconds < 1) continue;
             byte[] rgb;
             animating = Render(DateTime.UtcNow, out rgb);
@@ -1820,17 +1843,24 @@ static class ClaymoreBridge
             {
                 if (!TimedIo(() => SendKeys(rgb), 1500, "write")) { CloseKeyboard(); Thread.Sleep(1000); continue; }
                 lastSend = now; dirty = false;
+                if (blackout) { blackShown = true; blackSent.Set(); }
             }
             catch (IOException ex) { Log("Keyboard write failed (" + ex.Message + "); reconnecting"); CloseKeyboard(); }
         }
     }
 
+    // Sleep / shutdown: the worker sends the black frame (it owns all keyboard writes); this only asks for it and
+    // waits a moment so Windows doesn't go on before the keyboard is dark. Never writes to the keyboard itself.
+    static readonly ManualResetEvent blackSent = new ManualResetEvent(false);
+    static volatile bool blackShown;
     static void Blackout(string why)
     {
-        blackout = true; dirty = true;
         lock (rippleLock) ripples.Clear();
-        try { if (ctrl != null) SendKeys(new byte[(KEYS_RIGHT.Length + BARS) * 3]); } catch (IOException) { }
-        Log("Keyboard black (" + why + ")");
+        blackSent.Reset(); blackShown = false;
+        blackout = true; dirty = true;
+        Wake();
+        bool done = ctrl != null && blackSent.WaitOne(1500);
+        Log("Keyboard black (" + why + ")" + (done ? "" : ctrl == null ? " - not connected" : " - the keyboard didn't take the frame in time"));
     }
 
     // hidden window: receives sleep / resume / shutdown notifications
@@ -1844,10 +1874,12 @@ static class ClaymoreBridge
         protected override void WndProc(ref Message m)
         {
             const int WM_QUERYENDSESSION = 0x11, WM_ENDSESSION = 0x16, WM_POWERBROADCAST = 0x218;
-            if (m.Msg == WM_QUERYENDSESSION || (m.Msg == WM_ENDSESSION && m.WParam != IntPtr.Zero))
+            // WM_QUERYENDSESSION is only a question (another program may still cancel the shutdown): agree and wait.
+            // The keyboard goes black on WM_ENDSESSION with wParam set, which means the session really ends.
+            if (m.Msg == WM_QUERYENDSESSION) { m.Result = (IntPtr)1; return; }
+            if (m.Msg == WM_ENDSESSION && m.WParam != IntPtr.Zero)
             {
                 if (cfg.BlackOnShutdown) Blackout("shutdown / sign-out");
-                if (m.Msg == WM_QUERYENDSESSION) { m.Result = (IntPtr)1; return; }
             }
             else if (m.Msg == WM_POWERBROADCAST)
             {
@@ -1856,7 +1888,7 @@ static class ClaymoreBridge
                 else if (ev == 0x12 || ev == 7)                                                              // resume
                 {
                     // the keyboard is often re-enumerated after sleep: drop the old handle and reopen it
-                    blackout = false; reopenKeyboard = true; dirty = true;
+                    blackout = false; reopenKeyboard = true; dirty = true; Wake();
                     Log("Resume: reopening the keyboard and restoring the lighting");
                 }
             }
@@ -2170,9 +2202,16 @@ static class ClaymoreBridge
             {
                 LoadSettings();
                 // key hook in this process (ripples + macros); keyboard/effects loop on a worker thread
+                // The hook has a thread of its own that does nothing else: every key press on the PC waits for it, so it
+                // must never share a thread with work that can block (sleep / shutdown handling, the on-screen note).
                 hookDelegate = KeyHook;
-                if (SetWindowsHookEx(13, hookDelegate, GetModuleHandle(null), 0) == IntPtr.Zero)
-                    Log("Keyboard hook failed (ripples/macros off): " + Marshal.GetLastWin32Error());
+                var hookThread = new Thread(() =>
+                {
+                    if (SetWindowsHookEx(13, hookDelegate, GetModuleHandle(null), 0) == IntPtr.Zero)
+                    { Log("Keyboard hook failed (ripples/macros off): " + Marshal.GetLastWin32Error()); return; }
+                    Application.Run();                       // message loop: Windows delivers the hook calls through it
+                });
+                hookThread.IsBackground = true; hookThread.Name = "key hook"; hookThread.Start();
                 // foreground-window events for app rules (EVENT_SYSTEM_FOREGROUND, delivered on this thread's message loop)
                 winEventDelegate = ForegroundChanged;
                 if (SetWinEventHook(3, 3, IntPtr.Zero, winEventDelegate, 0, 0, 0) == IntPtr.Zero) Log("Foreground hook failed (app rules off)");
