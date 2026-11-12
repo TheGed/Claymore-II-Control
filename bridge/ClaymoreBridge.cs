@@ -184,7 +184,7 @@ static class ClaymoreBridge
     {
         if (forcedSide != null) return;
         string s = b == 0x00 ? "left" : "right";
-        if (s != side) { Log("Numpad side -> " + s + " (" + src + ", byte 0x" + b.ToString("X2") + ")"); side = s; sideChanged = true; }
+        if (s != side) { Log("Numpad side -> " + s + " (" + src + ", byte 0x" + b.ToString("X2") + ")"); side = s; sideChanged = true; Wake(); }
     }
 
     static volatile int battery = -1, batteryState = -1;   // percent, charging state (as reported)
@@ -204,7 +204,7 @@ static class ClaymoreBridge
             if (n > 17 && buf[1] == 0x12 && buf[2] == 0x01)
             {
                 // power info 00 12 01: [6] battery %, [7] sleep code, [8] power saving, [9] charging, [10] low-battery level
-                if (buf[6] <= 100) { if (battery != buf[6]) dirty = true; battery = buf[6]; batteryState = buf[9]; }
+                if (buf[6] <= 100) { bool changed = battery != buf[6]; battery = buf[6]; batteryState = buf[9]; if (changed) { dirty = true; Wake(); } }
                 kbIdle = buf[7]; kbSaving = buf[8]; kbLowLevel = buf[10];
             }
             else if (n > 6 && buf[1] == 0x12 && buf[2] == 0x02) indicatorMode = buf[6];        // 0 follows lighting, 1 battery
@@ -213,7 +213,9 @@ static class ClaymoreBridge
                 // device info 00 12 00: [5..8] firmware (LE), [9] onboard profiles, [10] active profile's effect,
                 // [11] active profile (1-based), [17] numpad side
                 firmware = buf[7].ToString("X") + "." + buf[6].ToString("X2") + "." + buf[5].ToString("X2");
+                bool switched = activeProfile != buf[11];
                 profileCount = buf[9]; onboardFx = buf[10]; activeProfile = buf[11];
+                if (switched) Wake();                          // the loop loads that profile's settings
                 infoStamp = DateTime.UtcNow;
                 SetSide(buf[17], "status");
             }
@@ -929,31 +931,49 @@ static class ClaymoreBridge
         finally { Monitor.Exit(writeLock); }
     }
 
-    // Runs a keyboard operation with a time limit. A call that hangs is left behind (its thread finishes when the
-    // device comes back or disappears); while it is still stuck no new operation is started.
-    static Thread stuckIo;
-    static bool reportedStuck;
+    // Runs a keyboard operation with a time limit, on one long-lived I/O thread (it used to start a thread per call,
+    // i.e. per frame). A call that hangs is left behind: it finishes when the device comes back or disappears, and
+    // while it is still stuck no new operation is started. Only the worker loop calls this.
+    static Thread ioThread;
+    static readonly AutoResetEvent ioGo = new AutoResetEvent(false);
+    static readonly ManualResetEvent ioDone = new ManualResetEvent(true);
+    static Action ioJob;
+    static Exception ioError;
+    static bool ioStuck, reportedStuck;
+    static void IoLoop()
+    {
+        while (true)
+        {
+            ioGo.WaitOne();
+            try { ioJob(); } catch (Exception e) { ioError = e; }
+            ioDone.Set();
+        }
+    }
     static bool TimedIo(Action a, int ms, string what)
     {
-        if (stuckIo != null)
+        if (ioStuck)
         {
-            if (stuckIo.IsAlive) return false;
-            stuckIo = null; Log("Keyboard responded again");
+            if (!ioDone.WaitOne(0)) return false;
+            ioStuck = false; Log("Keyboard responded again");
         }
-        Exception err = null;
-        var t = new Thread(() => { try { a(); } catch (Exception e) { err = e; } }) { IsBackground = true };
-        t.Start();
-        if (!t.Join(ms))
+        if (ioThread == null) { ioThread = new Thread(IoLoop) { IsBackground = true, Name = "keyboard I/O" }; ioThread.Start(); }
+        ioError = null; ioJob = a;
+        ioDone.Reset(); ioGo.Set();
+        if (!ioDone.WaitOne(ms))
         {
-            stuckIo = t;
+            ioStuck = true;
             if (!reportedStuck) { reportedStuck = true; Log("Keyboard not responding (" + what + "); waiting for it to come back (replug if it stays dark)"); }
             return false;
         }
         reportedStuck = false;
+        Exception err = ioError;
         if (err is IOException) throw (IOException)err;
         if (err != null) throw new IOException(err.Message);
         return true;
     }
+    // the frame the I/O thread sends: one delegate for every frame instead of a new closure each time
+    static byte[] ioFrame;
+    static readonly Action sendFrameJob = () => SendKeys(ioFrame);
 
     static void QuerySide() { try { HidWrite(new byte[] { 0x00, 0x12 }); } catch (IOException) { } }
 
@@ -1461,6 +1481,7 @@ static class ClaymoreBridge
         string exe = ExeOf(hwnd);
         pendingExe = r.ContainsKey(exe) ? exe : "";
         pendingAt = DateTime.UtcNow;
+        if (pendingExe != activeExe) Wake();
     }
 
     // ---- ripple renderer --------------------------------------------------------------------
@@ -1468,6 +1489,7 @@ static class ClaymoreBridge
     static readonly List<Ripple> ripples = new List<Ripple>();
     static readonly object rippleLock = new object();
     static volatile bool blackout, dirty = true;
+    static volatile bool loopAnimating;                 // the worker loop is sending frames at the effect's rate
     static byte[] lastGrid;              // last OpenRGB frame (follow mode)
     static DateTime lastGridTime = DateTime.MinValue;
 
@@ -1769,7 +1791,20 @@ static class ClaymoreBridge
             if ((now - lastBattery).TotalSeconds > 30) { QueryBattery(); lastBattery = now; }
 
             var list = new List<Socket> { e131, control };
-            Socket.Select(list, null, null, animating ? 1000000 / cfg.Fps : 250000);   // frame time while animating
+            // Wait: one frame time while animating. Otherwise until the next once-a-second frame is due - other threads
+            // call Wake() when something changes - or 250 ms while something is pending that this loop has to time itself.
+            int waitUs;
+            if (animating) waitUs = 1000000 / cfg.Fps;
+            else
+            {
+                bool pending = pendingExe != activeExe || onboardShow || indTest != null || handBackPending || dirty ||
+                               DateTime.UtcNow < watchdogUntil || activeProfile != loadedKbSlot;
+                // no frames go out while the keyboard shows its own lighting or isn't connected: nothing is "due" then
+                bool sending = ctrl != null && !((onboardShow || onboardMode) && !(blackout && !blackShown));
+                double due = sending ? 1000 - (now - lastSend).TotalMilliseconds : 1000;
+                waitUs = (int)Math.Max(20, Math.Min(pending ? 250 : 1000, due + 5)) * 1000;
+            }
+            Socket.Select(list, null, null, waitUs);
             Interlocked.Exchange(ref wakeSent, 0);
             foreach (var sock in list)
             {
@@ -1838,10 +1873,12 @@ static class ClaymoreBridge
             if (!dirty && !animating && (now - lastSend).TotalSeconds < 1) continue;
             byte[] rgb;
             animating = Render(DateTime.UtcNow, out rgb);
+            loopAnimating = animating;
             lastFrame = rgb;
             try
             {
-                if (!TimedIo(() => SendKeys(rgb), 1500, "write")) { CloseKeyboard(); Thread.Sleep(1000); continue; }
+                ioFrame = rgb;
+                if (!TimedIo(sendFrameJob, 1500, "write")) { CloseKeyboard(); Thread.Sleep(1000); continue; }
                 lastSend = now; dirty = false;
                 if (blackout) { blackShown = true; blackSent.Set(); }
             }
@@ -2015,8 +2052,13 @@ static class ClaymoreBridge
             bool first = down && held.Add(scan);
             if (first)
             {
-                AddRipple(scan); dirty = true;
-                if (cfg.Effect == "heatmap") AddHeat(KeyIndex(scan));
+                // only when the press changes the picture (it used to cost a frame, and a second of animation, per
+                // key press even with ripples off). While the loop is idle it is woken so the ripple starts at once.
+                var lit = cfg;
+                bool ripple = lit.RippleMode != "off", heat = lit.Effect == "heatmap";
+                if (ripple) AddRipple(scan);
+                if (heat) AddHeat(KeyIndex(scan));
+                if (ripple || heat) { dirty = true; if (!loopAnimating) Wake(); }
             }
             else if (up) held.Remove(scan);
 
