@@ -247,7 +247,13 @@ static class ClaymoreBridge
         }
     }
 
+    static readonly object specialLock = new object();
     static void SpecialReport(byte[] buf, int n)
+    {
+        // one reader thread per HID collection calls this; the key-state tables below are shared between them
+        lock (specialLock) SpecialReportLocked(buf, n);
+    }
+    static void SpecialReportLocked(byte[] buf, int n)
     {
         if (n < 2) return;
         if (buf[0] == 0x00 && (buf[1] == 0x12 || buf[1] == 0x51 || buf[1] == 0x50 || buf[1] == 0xC0)) return;   // answers to our own commands
@@ -836,7 +842,7 @@ static class ClaymoreBridge
             if (on) onboardShowUntil = DateTime.UtcNow.AddSeconds(10);
             if (on != onboardShow)
             {
-                onboardShow = on; dirty = true;
+                onboardShow = on; dirty = true; resendFrame = true;
                 // per-key colours keep the keyboard in software mode, and a profile switch alone doesn't end it. Any
                 // effect command does (SignalRGB hands the keyboard back the same way); it is not saved, and re-selecting
                 // the active profile then reloads the profile's saved effect.
@@ -918,8 +924,12 @@ static class ClaymoreBridge
 
     static void HidWrite(byte[] data)
     {
-        var buf = new byte[reportLen];
-        Array.Copy(data, buf, Math.Min(data.Length, reportLen));
+        byte[] buf = data;
+        if (data.Length != reportLen)                    // short commands are padded to the report size; frame packets already fit
+        {
+            buf = new byte[reportLen];
+            Array.Copy(data, buf, Math.Min(data.Length, reportLen));
+        }
         int w;
         // a suspended keyboard (e.g. after sleep with wake disabled) can block a write forever: never wait long for the lock
         if (!Monitor.TryEnter(writeLock, 500)) throw new IOException("keyboard busy / not responding");
@@ -981,7 +991,7 @@ static class ClaymoreBridge
     static void SendKeys(byte[] keyRgb)
     {
         int[] keys = side == "left" ? KEYS_LEFT : KEYS_RIGHT;
-        var data = new byte[480];
+        byte[] data = frameData;                         // reused: frames are only sent from the keyboard I/O thread
         for (int i = 0; i < data.Length; i++) data[i] = 0xFF;
         for (int i = 0; i < keys.Length; i++)
         {
@@ -1010,18 +1020,38 @@ static class ClaymoreBridge
                 data[slot * 4 + 1] = keyRgb[src]; data[slot * 4 + 2] = keyRgb[src + 1]; data[slot * 4 + 3] = keyRgb[src + 2];
             }
         }
-        for (int n = 0; n < 8; n++)
+        // The 8 packets of a frame go out as one unit: a command from another thread (profile switch, onboard sync,
+        // status query) waits for the frame to finish instead of landing in the middle of it.
+        if (framePkt == null || framePkt.Length != Math.Max(65, reportLen)) framePkt = new byte[Math.Max(65, reportLen)];
+        byte[] pkt = framePkt;
+        if (!Monitor.TryEnter(writeLock, 500)) throw new IOException("keyboard busy / not responding");
+        try
         {
-            var pkt = new byte[65];
-            pkt[1] = 0xC0; pkt[2] = 0x81; pkt[3] = (byte)(0x90 - 0x0F * n);
-            Array.Copy(data, n * 60, pkt, 5, 60);
-            HidWrite(pkt);
+            for (int n = 0; n < 8; n++)
+            {
+                pkt[1] = 0xC0; pkt[2] = 0x81; pkt[3] = (byte)(0x90 - 0x0F * n);
+                Array.Copy(data, n * 60, pkt, 5, 60);
+                HidWrite(pkt);
+            }
         }
+        finally { Monitor.Exit(writeLock); }
     }
+    static readonly byte[] frameData = new byte[480];
+    static byte[] framePkt;
 
     // ---- settings ---------------------------------------------------------------------------
+    // The effect / base / ripple mode as numbers, worked out once when settings load (Settings.BuildSpecial), so
+    // drawing a frame doesn't compare text for every key. An unknown effect name draws as "static".
+    const int FX_STATIC = 0, FX_BREATHING = 1, FX_CYCLE = 2, FX_RAINBOW = 3, FX_WAVE = 4, FX_VISOR = 5,
+              FX_GRADIENT = 6, FX_AURORA = 7, FX_FIRE = 8, FX_HEATMAP = 9;
+    static readonly string[] APP_FX_NAMES = { "static", "breathing", "cycle", "rainbow", "wave", "visor", "gradient", "aurora", "fire", "heatmap" };
+    const int BASE_NONE = 0, BASE_EFFECT = 1, BASE_FOLLOW = 2, BASE_STATIC = 3;
+    const int RIPPLE_OFF = 0, RIPPLE_AUTO = 1, RIPPLE_COLOR = 2;
+
     class Settings
     {
+        public int FxId, BaseId, RippleId;          // set by BuildSpecial from Effect / Base / RippleMode
+
         public string Base = "effect";              // effect | follow | static
         public byte[] BaseColor = { 0x00, 0x40, 0xFF };
         public string Effect = "wave";              // static | breathing | cycle | rainbow | wave | visor | gradient | aurora | fire | heatmap
@@ -1061,6 +1091,9 @@ static class ClaymoreBridge
 
         public void BuildSpecial()
         {
+            FxId = Math.Max(0, Array.IndexOf(APP_FX_NAMES, Effect));
+            BaseId = Base == "effect" ? BASE_EFFECT : Base == "follow" ? BASE_FOLLOW : Base == "static" ? BASE_STATIC : BASE_NONE;
+            RippleId = RippleMode == "off" ? RIPPLE_OFF : RippleMode == "color" ? RIPPLE_COLOR : RIPPLE_AUTO;
             // the profile's next-mode / hold keys (M3 / M4 unless changed) get their job while they have no macro of their own
             if (WheelCycleKey != "none" && !Keys.ContainsKey(WheelCycleKey)) Keys[WheelCycleKey] = "wheel:cycle";
             if (WheelHoldKey != "none" && WheelHoldKey != WheelCycleKey && !Keys.ContainsKey(WheelHoldKey)) Keys[WheelHoldKey] = "wheel:hold";
@@ -1316,7 +1349,7 @@ static class ClaymoreBridge
                 s.BuildSpecial();
                 appliedSig = sig;
                 cfg = s;
-                dirty = true;
+                dirty = true; resendFrame = true;
                 Log("Settings loaded: profile=" + s.Slot + " base=" + s.Base + " effect=" + s.Effect + " macros=" + s.MacroSet);
                 if (s.RuleExe != loggedRule)
                 {
@@ -1494,14 +1527,25 @@ static class ClaymoreBridge
     static DateTime lastGridTime = DateTime.MinValue;
 
     // properties, not fields: KEY_NAMES is declared further down and static fields initialise in source order
-    static int ISO_HASH { get { return Array.IndexOf(KEY_NAMES, "IsoHash"); } }
-    static int ANSI_BACKSLASH { get { return Array.IndexOf(KEY_NAMES, "Backslash"); } }
+    // (looked up once, on first use: both are read for every key press)
+    static int isoHash = -2, ansiBackslash = -2;
+    static int ISO_HASH { get { if (isoHash == -2) isoHash = Array.IndexOf(KEY_NAMES, "IsoHash"); return isoHash; } }
+    static int ANSI_BACKSLASH { get { if (ansiBackslash == -2) ansiBackslash = Array.IndexOf(KEY_NAMES, "Backslash"); return ansiBackslash; } }
+    static int[] scanIndex;                              // scan code -> key index (-1 = not on the key table)
 
     /// <summary>Key index for a scan code. On ISO boards scan 0x2B is the key next to Enter, not the ANSI backslash.</summary>
     static int KeyIndex(int scan)
     {
         if (scan == 0x2B && cfg.Iso) return ISO_HASH;
-        return Array.IndexOf(SCAN, scan);
+        int[] t = scanIndex;
+        if (t == null)
+        {
+            t = new int[0x200];
+            for (int i = 0; i < t.Length; i++) t[i] = -1;
+            for (int i = 0; i < SCAN.Length; i++) if (SCAN[i] >= 0 && SCAN[i] < t.Length && t[SCAN[i]] < 0) t[SCAN[i]] = i;
+            scanIndex = t;
+        }
+        return scan >= 0 && scan < t.Length ? t[scan] : -1;
     }
 
     static void AddRipple(int scan)
@@ -1530,24 +1574,33 @@ static class ClaymoreBridge
         cr = (byte)(r1 * 255); cg = (byte)(g1 * 255); cb = (byte)(b1 * 255);
     }
 
+    static byte[] frameBuf;
+    static readonly List<Ripple> liveRipples = new List<Ripple>();
+    static readonly byte[] BLACK = new byte[3];
+
     static bool Render(DateTime now, out byte[] keyRgb)
     {
         var s = cfg;
         int[] pos = Positions();                         // keys + indicator bars
         int n = pos.Length / 2;
-        keyRgb = new byte[n * 3];
+        // one buffer for every frame (the worker loop is the only caller; the frame is sent before the next one is drawn)
+        if (frameBuf == null || frameBuf.Length != n * 3) frameBuf = new byte[n * 3];
+        keyRgb = frameBuf;
+        Array.Clear(keyRgb, 0, keyRgb.Length);
         if (blackout) return false;
-        List<Ripple> live;
+        List<Ripple> live = liveRipples;
         lock (rippleLock)
         {
-            ripples.RemoveAll(r => (now - r.T).TotalSeconds > s.Life + s.Width / s.Speed);
-            live = new List<Ripple>(ripples);
+            double maxAge = s.Life + s.Width / s.Speed;
+            for (int i = ripples.Count - 1; i >= 0; i--) if ((now - ripples[i].T).TotalSeconds > maxAge) ripples.RemoveAt(i);
+            live.Clear(); live.AddRange(ripples);
         }
         // OpenRGB mode: use OpenRGB's last frame; optionally fall back to the built-in effect when it has sent nothing for 5 s
-        bool follow = s.Base == "follow";
+        bool follow = s.BaseId == BASE_FOLLOW;
         bool idle = follow && s.FollowIdle == "effect" && (now - lastGridTime).TotalSeconds > 5;
         byte[] grid = follow && !idle ? lastGrid : null;
-        bool effect = s.Base == "effect" || idle;
+        bool effect = s.BaseId == BASE_EFFECT || idle;
+        bool ripplesOn = s.RippleId != RIPPLE_OFF, rippleOwnColor = s.RippleId == RIPPLE_COLOR;
         bool heatLeft = false;
         double tsec = (now - startTime).TotalSeconds;
         for (int i = 0; i < n; i++)
@@ -1555,13 +1608,14 @@ static class ClaymoreBridge
             int x = pos[i * 2], y = pos[i * 2 + 1];
             byte r, g, b;
             if (grid != null) { int c = (y * GRID_W + x) * 3; r = grid[c]; g = grid[c + 1]; b = grid[c + 2]; }
-            else if (s.Base == "static") { r = s.BaseColor[0]; g = s.BaseColor[1]; b = s.BaseColor[2]; }
+            else if (s.BaseId == BASE_STATIC) { r = s.BaseColor[0]; g = s.BaseColor[1]; b = s.BaseColor[2]; }
             else if (effect) EffectColor(s, x, y, i, now, tsec, ref heatLeft, out r, out g, out b);
             else { r = g = b = 0; }
             double amt = 0;
-            if (s.RippleMode != "off")
-                foreach (var rp in live)
+            if (ripplesOn)
+                for (int q = 0; q < live.Count; q++)
                 {
+                    Ripple rp = live[q];
                     double t = (now - rp.T).TotalSeconds;
                     double dx = x - rp.X, dy = (y - rp.Y) * 1.15, dist = Math.Sqrt(dx * dx + dy * dy);
                     double ring = 1 - Math.Abs(dist - t * s.Speed) / s.Width;
@@ -1571,7 +1625,7 @@ static class ClaymoreBridge
             if (amt > 0)
             {
                 byte rr, rg, rb;
-                if (s.RippleMode == "color") { rr = s.RippleColor[0]; rg = s.RippleColor[1]; rb = s.RippleColor[2]; }
+                if (rippleOwnColor) { rr = s.RippleColor[0]; rg = s.RippleColor[1]; rb = s.RippleColor[2]; }
                 else Complement(r, g, b, out rr, out rg, out rb);
                 amt = Math.Min(1, amt);
                 r = (byte)(r + (rr - r) * amt); g = (byte)(g + (rg - g) * amt); b = (byte)(b + (rb - b) * amt);
@@ -1582,7 +1636,7 @@ static class ClaymoreBridge
         // permanent key colours: the last layer, nothing draws over them
         foreach (var f in s.Fixed)
             if (f.Key < n) { keyRgb[f.Key * 3] = f.Value[0]; keyRgb[f.Key * 3 + 1] = f.Value[1]; keyRgb[f.Key * 3 + 2] = f.Value[2]; }
-        bool effectAnimates = effect && (s.Effect == "heatmap" ? heatLeft : s.Effect != "static" && s.Effect != "gradient");
+        bool effectAnimates = effect && (s.FxId == FX_HEATMAP ? heatLeft : s.FxId != FX_STATIC && s.FxId != FX_GRADIENT);
         return live.Count > 0 || pulsing || effectAnimates;
     }
 
@@ -1626,11 +1680,11 @@ static class ClaymoreBridge
     static void EffectColor(Settings s, int x, int y, int key, DateTime now, double t, ref bool heatLeft, out byte r, out byte g, out byte b)
     {
         double sp = s.EffectSpeed, fx = x / (double)(GRID_W - 1);
-        switch (s.Effect)
+        switch (s.FxId)
         {
-            case "gradient":   // colour 1 on the left blending into colour 2 on the right (still)
+            case FX_GRADIENT:   // colour 1 on the left blending into colour 2 on the right (still)
                 Mix(s.Color1, s.Color2, s.Reverse ? 1 - fx : fx, out r, out g, out b); break;
-            case "aurora":     // slow soft bands of the two colours drifting across the keyboard
+            case FX_AURORA:     // slow soft bands of the two colours drifting across the keyboard
                 {
                     double p = 0.5 + 0.5 * Math.Sin(x * 0.35 + t * sp * 0.6 + Math.Sin(y * 0.8 + t * sp * 0.4) * 1.2);
                     double q = 0.3 + 0.7 * (0.5 + 0.5 * Math.Sin(x * 0.21 - t * sp * 0.35 + y * 0.55));
@@ -1638,16 +1692,16 @@ static class ClaymoreBridge
                     r = (byte)(r * q); g = (byte)(g * q); b = (byte)(b * q);
                     break;
                 }
-            case "fire":       // flames rising from the bottom row: colour 2 = flame, colour 1 = hot core
+            case FX_FIRE:       // flames rising from the bottom row: colour 2 = flame, colour 1 = hot core
                 {
                     double flame = 0.5 + 0.25 * Math.Sin(x * 1.3 + t * sp * 5.1) + 0.25 * Math.Sin(x * 0.7 - t * sp * 3.7 + 1.9);
                     double height = 0.3 + 0.65 * flame, up = 1 - y / (double)(GRID_H - 1);          // up: 0 bottom row .. 1 top
                     double heat = Math.Max(0, Math.Min(1, (height - up) * 2.2 + 0.12 * Math.Sin(x * 2.9 + y * 1.7 + t * sp * 9)));
-                    if (heat < 0.5) Mix(new byte[3], s.Color2, heat * 2, out r, out g, out b);
+                    if (heat < 0.5) Mix(BLACK, s.Color2, heat * 2, out r, out g, out b);
                     else Mix(s.Color2, s.Color1, (heat - 0.5) * 2, out r, out g, out b);
                     break;
                 }
-            case "heatmap":    // keys you use glow from colour 2 (idle) to colour 1 (hot) and cool down again
+            case FX_HEATMAP:    // keys you use glow from colour 2 (idle) to colour 1 (hot) and cool down again
                 {
                     double h = 0;
                     if (key < heatVal.Length)
@@ -1668,17 +1722,17 @@ static class ClaymoreBridge
         if (beamWidth <= 0) beamWidth = s.BeamWidth;
         double sp = s.EffectSpeed;
         if (s.Reverse && fx >= 0) fx = 1 - fx;
-        switch (s.Effect)
+        switch (s.FxId)
         {
-            case "breathing":
-                { double p = 0.5 - 0.5 * Math.Cos(t * sp * 2.0); Mix(new byte[3], s.Color1, p, out r, out g, out b); break; }
-            case "cycle":
+            case FX_BREATHING:
+                { double p = 0.5 - 0.5 * Math.Cos(t * sp * 2.0); Mix(BLACK, s.Color1, p, out r, out g, out b); break; }
+            case FX_CYCLE:
                 Hsv(t * sp * 0.08, out r, out g, out b); break;
-            case "rainbow":
+            case FX_RAINBOW:
                 Hsv(fx * 0.9 - t * sp * 0.25, out r, out g, out b); break;
-            case "wave":   // two colours flowing across the keyboard
+            case FX_WAVE:   // two colours flowing across the keyboard
                 { double p = 0.5 + 0.5 * Math.Sin((fx * 2.0 - t * sp * 0.5) * Math.PI * 2); Mix(s.Color1, s.Color2, p, out r, out g, out b); break; }
-            case "visor":  // a beam sweeping left <-> right over a background
+            case FX_VISOR:  // a beam sweeping left <-> right over a background
                 {
                     double period = 2.4 / sp, ph = (t % (2 * period)) / period;          // 0..2
                     bool back = ph > 1; double pos = back ? 2 - ph : ph;                    // 0..1..0
@@ -1744,6 +1798,17 @@ static class ClaymoreBridge
         catch (ObjectDisposedException) { }
     }
 
+    // set whenever the keyboard may show something other than our last frame (reconnect, onboard lighting shown,
+    // settings or profile changed): the next frame is then sent even if it equals the last one
+    static volatile bool resendFrame = true;
+
+    static bool SameBytes(byte[] a, byte[] b)
+    {
+        if (a.Length != b.Length) return false;
+        for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+        return true;
+    }
+
     static void BridgeLoop()
     {
         var e131 = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
@@ -1753,6 +1818,8 @@ static class ClaymoreBridge
         wakeSocket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         Log("Listening: E1.31 127.0.0.1:" + E131_PORT + " universe " + universe + ", app control :" + CONTROL_PORT);
         var buf = new byte[1500];
+        var list = new List<Socket>(2);
+        byte[] sentFrame = null; object sentSide = null, sentTest = null, sentIds = null;   // what the keyboard shows now
         DateTime lastQuery = DateTime.MinValue, lastSend = DateTime.MinValue, lastIni = DateTime.MinValue, lastBattery = DateTime.MinValue;
         bool animating = false;
         while (true)
@@ -1771,7 +1838,7 @@ static class ClaymoreBridge
                 bool opened = false;
                 try { if (!TimedIo(() => opened = OpenKeyboard(), 3000, "open")) opened = false; } catch (IOException) { opened = false; }
                 if (!opened) { Thread.Sleep(2000); continue; }
-                dirty = true; appliedPower = ""; lastQuery = DateTime.MinValue; openedAt = DateTime.UtcNow; answerLogged = false;
+                dirty = true; resendFrame = true; appliedPower = ""; lastQuery = DateTime.MinValue; openedAt = DateTime.UtcNow; answerLogged = false;
                 if (onboardMode) handBackPending = true;     // after a reconnect / wake: make sure the keyboard shows its own lighting
             }
             if (DateTime.UtcNow < watchdogUntil)
@@ -1790,7 +1857,7 @@ static class ClaymoreBridge
             if ((now - lastQuery).TotalSeconds > 3) { QuerySide(); lastQuery = now; }
             if ((now - lastBattery).TotalSeconds > 30) { QueryBattery(); lastBattery = now; }
 
-            var list = new List<Socket> { e131, control };
+            list.Clear(); list.Add(e131); list.Add(control);
             // Wait: one frame time while animating. Otherwise until the next once-a-second frame is due - other threads
             // call Wake() when something changes - or 250 ms while something is pending that this loop has to time itself.
             int waitUs;
@@ -1810,19 +1877,29 @@ static class ClaymoreBridge
             {
                 EndPoint ep = new IPEndPoint(IPAddress.Any, 0);
                 int len;
-                try { len = sock.ReceiveFrom(buf, ref ep); } catch (SocketException) { continue; }
                 if (sock == e131)
                 {
-                    if (len >= 126 && buf[4] == (byte)'A' && buf[5] == (byte)'S' && buf[6] == (byte)'C' && buf[125] == 0 &&
-                        ((buf[113] << 8) | buf[114]) == universe)
+                    // Take everything that is waiting and keep only the newest frame: when OpenRGB sends faster than
+                    // the keyboard takes frames, old ones would queue up and the lighting would lag behind.
+                    for (int taken = 0; taken < 64; taken++)
                     {
-                        int count = Math.Min(((buf[123] << 8) | buf[124]) - 1, len - 126);
-                        var g = new byte[GRID_LEDS * 3];
-                        Array.Copy(buf, 126, g, 0, Math.Max(0, Math.Min(count, g.Length)));
-                        lastGrid = g; lastGridTime = now; dirty = true;
+                        try { len = sock.ReceiveFrom(buf, ref ep); } catch (SocketException) { break; }
+                        if (len >= 126 && buf[4] == (byte)'A' && buf[5] == (byte)'S' && buf[6] == (byte)'C' && buf[125] == 0 &&
+                            ((buf[113] << 8) | buf[114]) == universe)
+                        {
+                            int count = Math.Max(0, Math.Min(Math.Min(((buf[123] << 8) | buf[124]) - 1, len - 126), GRID_LEDS * 3));
+                            byte[] g = lastGrid;
+                            if (g == null) g = new byte[GRID_LEDS * 3];
+                            Array.Copy(buf, 126, g, 0, count);
+                            Array.Clear(g, count, g.Length - count);
+                            lastGrid = g; lastGridTime = now; dirty = true;
+                        }
+                        if (sock.Available <= 0) break;
                     }
+                    continue;
                 }
-                else if (sock == control)
+                try { len = sock.ReceiveFrom(buf, ref ep); } catch (SocketException) { continue; }
+                if (sock == control)
                 {
                     if (len == 1 && buf[0] == 0) continue;       // Wake(): nothing to answer
 
@@ -1859,12 +1936,12 @@ static class ClaymoreBridge
                 }
             }
             if (sideChanged) { sideChanged = false; dirty = true; }
-            if (onboardShow && DateTime.UtcNow > onboardShowUntil) { onboardShow = false; dirty = true; Log("Our lighting resumed"); }
+            if (onboardShow && DateTime.UtcNow > onboardShowUntil) { onboardShow = false; dirty = true; resendFrame = true; Log("Our lighting resumed"); }
             if (indTest != null && DateTime.UtcNow > indTestUntil) { indTest = null; dirty = true; }
             bool wantOnboard = cfg.Control == "onboard";
             if (wantOnboard != onboardMode)
             {
-                onboardMode = wantOnboard; dirty = true; handBackPending = wantOnboard;
+                onboardMode = wantOnboard; dirty = true; resendFrame = true; handBackPending = wantOnboard;
                 Log(wantOnboard ? "Onboard-memory mode: the keyboard shows its own profiles" : "App control: Claymore Control draws the lighting");
             }
             if (handBackPending && activeProfile >= 1 && !blackout) handBackPending = !HandBack();
@@ -1875,12 +1952,21 @@ static class ClaymoreBridge
             animating = Render(DateTime.UtcNow, out rgb);
             loopAnimating = animating;
             lastFrame = rgb;
+            // Nothing new to show (a still OpenRGB picture, a cooled-down heatmap, ...): skip the 8 packets. A frame
+            // still goes out once a second, as before, so the keyboard never waits longer than that for our lighting.
+            byte[] test = indTest; int[] ids = cfg.IndicatorLeds; string sideNow = side;
+            if (sentFrame != null && !resendFrame && (now - lastSend).TotalSeconds < 1 && ReferenceEquals(sentSide, sideNow) && ReferenceEquals(sentTest, test) &&
+                ReferenceEquals(sentIds, ids) && SameBytes(sentFrame, rgb))
+            { dirty = false; if (blackout) { blackShown = true; blackSent.Set(); } continue; }
             try
             {
                 ioFrame = rgb;
                 if (!TimedIo(sendFrameJob, 1500, "write")) { CloseKeyboard(); Thread.Sleep(1000); continue; }
                 lastSend = now; dirty = false;
                 if (blackout) { blackShown = true; blackSent.Set(); }
+                if (sentFrame == null || sentFrame.Length != rgb.Length) sentFrame = new byte[rgb.Length];
+                Buffer.BlockCopy(rgb, 0, sentFrame, 0, rgb.Length);
+                sentSide = sideNow; sentTest = test; sentIds = ids; resendFrame = false;
             }
             catch (IOException ex) { Log("Keyboard write failed (" + ex.Message + "); reconnecting"); CloseKeyboard(); }
         }
@@ -1925,7 +2011,7 @@ static class ClaymoreBridge
                 else if (ev == 0x12 || ev == 7)                                                              // resume
                 {
                     // the keyboard is often re-enumerated after sleep: drop the old handle and reopen it
-                    blackout = false; reopenKeyboard = true; dirty = true; Wake();
+                    blackout = false; reopenKeyboard = true; dirty = true; resendFrame = true; Wake();
                     Log("Resume: reopening the keyboard and restoring the lighting");
                 }
             }
@@ -2029,7 +2115,10 @@ static class ClaymoreBridge
     {
         if (code >= 0)
         {
-            var k = (KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT));
+            // read the fields directly (PtrToStructure makes a boxed copy for every key event); x64 layout
+            KBDLLHOOKSTRUCT k;
+            k.vkCode = (uint)Marshal.ReadInt32(lParam, 0); k.scanCode = (uint)Marshal.ReadInt32(lParam, 4);
+            k.flags = (uint)Marshal.ReadInt32(lParam, 8); k.time = 0; k.extra = Marshal.ReadIntPtr(lParam, 16);
             int msg = wParam.ToInt32();
             // the numpad wheel's volume keys (Windows injects them): held back while the wheel has another job; one
             // that wasn't the wheel (no wheel step within 150 ms) is sent on again
@@ -2112,7 +2201,11 @@ static class ClaymoreBridge
             try
             {
                 var fi = new FileInfo(logPath);
-                if (fi.Exists && fi.Length > 1000000) fi.Delete();
+                if (fi.Exists && fi.Length > 1000000)
+                {
+                    string old = logPath + ".old";       // keep the previous megabyte: what led up to a problem is usually there
+                    try { File.Delete(old); File.Move(logPath, old); } catch { fi.Delete(); }
+                }
                 File.AppendAllText(logPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + msg + Environment.NewLine);
             }
             catch { }
