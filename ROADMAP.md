@@ -48,7 +48,7 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
 
 ### M3 decisions (2026-11-12)
 - Protocol source: ASUS's own WebHID code for the ROG Azoth (GearLink, same command family) + OpenRGB + read-only probes;
-  findings outside the repo in `C:\Users\gorke\ClaymoreResearch\FINDINGS.md`, summary in `docs/protocol.md`.
+  findings outside the repo in `%USERPROFILE%\ClaymoreResearch\FINDINGS.md`, summary in `docs/protocol.md`.
 - **Onboard profiles: the app is the master.** 6 slots are edited and stored locally (`Onboard.ini`); nothing reaches
   the keyboard until the user presses **Sync to keyboard** (like Armoury Crate). One-way: changes made on the keyboard
   or elsewhere never flow back (the keyboard can't report a slot's contents, only the active slot and its effect type).

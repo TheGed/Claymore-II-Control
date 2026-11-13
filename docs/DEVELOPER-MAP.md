@@ -95,11 +95,15 @@ Adding things:
   the user looking at the keyboard, say "unverified", build a way for the user to check it, and write the result
   into `docs/protocol.md`.
 - The user can't always be at the keyboard. Things you *can* check alone: build, `STATUS` / `FRAME` / `IND` over
-  UDP 5570 (see `C:\Users\gorke\ClaymoreResearch\probe\udp.ps1`), the bridge log. Things you can't: what the LEDs show.
+  UDP 5570 (see `%USERPROFILE%\ClaymoreResearch\probe\udp.ps1`), the bridge log. Things you can't: what the LEDs show.
 - C# 5 only in the bridge (in-box `csc.exe`): no `$""`, no `?.`, no `out var`, no expression-bodied members.
 - No admin, no extra downloads, no logging of key presses or foreground app names (only rule switches).
-- Keep the bridge cheap: no polling loops, no per-frame work that isn't needed. (Known wart: `TimedIo` starts a
-  thread per frame; replacing it with one long-lived writer thread is a safe future clean-up.)
+- Keep the bridge cheap: no polling loops, no per-frame work that isn't needed, no allocations per frame (the
+  frame, packet and ripple buffers are reused: see `frameBuf`, `frameData`, `liveRipples`).
+- **Only the worker loop writes lighting to the keyboard**, through `TimedIo` on the one keyboard I/O thread. Other
+  threads set a flag and call `Wake()`. Never write to the keyboard from the key-hook thread or the hidden window.
+- **The key hook has its own thread** and must stay free of anything that can block: every key press on the PC
+  waits for it.
 - Every setting needs a control in the app and a line in `DEFAULT_INI`.
 - `install\install-simple.ps1` stops the bridge **and the app**; restart the app with `--tray` afterwards if it was
   running.
@@ -144,6 +148,36 @@ daily use, the 2.4 GHz dongle. Later the same day: control-mode switch added; `s
 Fn + 1…6 in both modes, M-key macros, combo recording; preview extras added (`uitest` 16/16). Then wheel modes, "Default" action, key tooltips: `selftest` 20/20,
 `uitest` 18/18. Wheel fixed after a capture (`ClaymoreResearch\probe\WheelProbe.exe`): user confirmed scroll + zoom follow every
 step with the volume untouched. **Unverified:** brightness (no DDC/CI test possible on the test PC), own-macros mode.
+
+## 5c. Review pass on top of v1.5 (2026-11-13, branch `claude/review-fixes`)
+
+Written and compile-checked on Linux; rendering was compared frame by frame with the old renderer through
+`--selfcheck`. **Nothing here was run on Windows or seen on the keyboard yet** - run `selftest.ps1`, `uitest.ps1` and
+the checks below before merging.
+
+Threads now: main (hidden `PowerWindow`: sleep / shutdown / lock / screen notifications, foreground events, the
+on-screen note), **key hook** (only the hook), **worker** (`BridgeLoop`: settings, render, sockets), **keyboard I/O**
+(`IoLoop`: runs what `TimedIo` hands it), one reader per HID collection, thread pool for macros.
+
+- `Wake()` sends one empty datagram to the control port to end the loop's `Socket.Select` wait. The idle loop waits
+  until the next once-a-second frame is due (250 ms while something is pending, see `pending` in `BridgeLoop`).
+- `Blackout()` only asks: the worker sends the black frame and sets `blackSent`; the caller waits up to 1.5 s.
+  Black on shutdown happens on `WM_ENDSESSION` (not `WM_QUERYENDSESSION`, which can still be cancelled).
+- A frame equal to the last sent one is skipped unless `resendFrame` is set (reconnect, settings / profile change,
+  onboard lighting ended) or a second has passed. Set `resendFrame` wherever the keyboard may show something else.
+- `Settings.FxId / BaseId / RippleId` are the numeric forms of `Effect / Base / RippleMode` (set in `BuildSpecial`).
+  A new effect needs a `FX_` constant and a name in `APP_FX_NAMES` (same order).
+- `WatchSettings()`: `FileSystemWatcher` on the settings folder sets `settingsTouched`; the files are otherwise only
+  checked every 10 s (every second while an app rule is active, after a failed read, or without a watcher).
+- `[power] pause_locked`: `sessionLocked` / `displayOff` come from `WM_WTSSESSION_CHANGE` and the console display
+  state power setting; the loop then drops to the once-a-second frame unless a ripple or the low-battery pulse plays.
+- `ClaymoreBridge.exe --selfcheck [file]` (run by `build.ps1`): renders everything without a keyboard. Extend
+  `SelfCheck()` when adding an effect or a layer.
+
+**To check on the keyboard (unverified):** ripples start at once on a still colour; black on sleep and on shutdown;
+a cancelled shutdown keeps the lighting; lighting returns after wake and after replugging; effect stands still when
+locked (Win + L) and resumes on unlock; a settings change in the app applies at once; OpenRGB sync with a fast
+effect; onboard-memory mode and "show onboard lighting" still hand over and come back; Fn + 1...6; macros on M1-M4.
 
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 

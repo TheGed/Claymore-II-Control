@@ -75,6 +75,15 @@ foreach ($k in $vals.Keys) { Set-ItemProperty $arp -Name $k -Value $vals[$k] }
 foreach ($k in 'NoModify', 'NoRepair') { Set-ItemProperty $arp -Name $k -Value 1 -Type DWord }
 Set-ItemProperty $arp -Name EstimatedSize -Value $kb -Type DWord
 
+# The everyday build of the app needs the .NET 10 Desktop Runtime (the release zip brings its own: coreclr.dll is
+# there). Without it the app only shows a Windows error when opened, so say it here.
+if ((Test-Path $appExe) -and -not (Test-Path "$dest\coreclr.dll")) {
+    $runtimes = try { & dotnet --list-runtimes 2>$null } catch { $null }
+    if (-not ($runtimes -match '^Microsoft\.WindowsDesktop\.App 10\.')) {
+        Write-Warning "The app needs the .NET 10 Desktop Runtime, which wasn't found. Get it from https://dotnet.microsoft.com/download/dotnet/10.0 (the keyboard lighting itself works without it)."
+    }
+}
+
 Start-Process "$dest\ClaymoreBridge.exe" -WorkingDirectory $dest
 "Installed to $dest. The bridge is running$(if ($startupOff) { " (start with Windows stays off)" } else { " and will start at sign-in" }). Open 'Claymore Control' from the Start menu."
 if ($OpenApp -and (Test-Path $appExe)) { Start-Process $appExe -WorkingDirectory $dest }

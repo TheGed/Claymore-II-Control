@@ -72,7 +72,7 @@ public partial class MainWindow : Window
         _side = side;
         KeyCanvas.Children.Clear();
         _keys.Clear();
-        var label = (Brush)new BrushConverter().ConvertFrom("#CCFFFFFF")!;
+        var label = LabelOnDark;
         foreach (var k in KeyboardLayout.Keys(side, _iso))
         {
             // a key drawn in two pieces (ISO Enter) shares one brush
@@ -155,9 +155,23 @@ public partial class MainWindow : Window
         if (f is null) return;
         var (side, rgb) = f.Value;
         if (side != _side) BuildKeys(side);
-        foreach (var (i, (_, brush)) in _keys)
-            if (i * 3 + 2 < rgb.Length) brush.Color = Color.FromRgb(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]);
+        foreach (var (i, (border, brush)) in _keys)
+        {
+            if (i * 3 + 2 >= rgb.Length) continue;
+            byte r = rgb[i * 3], g = rgb[i * 3 + 1], b = rgb[i * 3 + 2];
+            brush.Color = Color.FromRgb(r, g, b);
+            // the key's colour is its background: dark lettering on bright keys, light lettering on dark ones
+            // (white on a light-blue or yellow key was unreadable)
+            if (border.Child is TextBlock label)
+            {
+                Brush want = 0.299 * r + 0.587 * g + 0.114 * b > 150 ? LabelOnBright : LabelOnDark;
+                if (!ReferenceEquals(label.Foreground, want)) label.Foreground = want;
+            }
+        }
     }
+
+    static readonly Brush LabelOnDark = Frozen(Color.FromArgb(0xCC, 255, 255, 255)), LabelOnBright = Frozen(Color.FromArgb(0xE6, 0, 0, 0));
+    static Brush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
 
     BridgeStatus? _last;
 

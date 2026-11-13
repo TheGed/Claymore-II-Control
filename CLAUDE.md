@@ -58,7 +58,7 @@ Battery: `00 12 01` reply byte 6 = %. Same direct protocol as OpenRGB's ASUS Aur
 Battery indicator = logo + light bars at the top-left of the keyboard; their LED ids are still unverified
 (`[battery] indicator_leds`, found with the app's "Find the indicator lights" test — see `docs/protocol.md`).
 Onboard profiles, battery indicator, power settings: `docs/protocol.md` (OpenRGB + ASUS GearLink code for the Azoth,
-verified on the keyboard). Research files (outside the repo): `C:\Users\gorke\ClaymoreResearch` (FINDINGS.md, probe).
+verified on the keyboard). Research files (outside the repo): `%USERPROFILE%\ClaymoreResearch` (FINDINGS.md, probe).
 Never log key-state reports from the 0xFFC0 interface (the learn window may keep them in memory while open — user decision).
 
 ## Test PC facts (user's machine)
