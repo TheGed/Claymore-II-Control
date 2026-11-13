@@ -50,7 +50,9 @@ fps = 30
 
 "@
 try {
-    $st = Ask 'STATUS'; Check 'status / version 1.6' ($st -match 'version=1\.6' -and $st -match 'connected=1') ($st -replace '^STATUS ', '').Substring(0, 60)
+    # the version the bridge source says (so this check doesn't need editing every release)
+    $want = [regex]::Match((Get-Content "$PSScriptRoot\..\bridge\ClaymoreIIBridge.cs" -Raw), 'const string VERSION = "([^"]+)"').Groups[1].Value
+    $st = Ask 'STATUS'; Check "status / version $want" ($st -match "version=$([regex]::Escape($want))(\s|$)" -and $st -match 'connected=1') ($st -replace '^STATUS ', '').Substring(0, 60)
     $origProfile = [int](([regex]'profile=(\d+)').Match($st).Groups[1].Value)
 
     # effects
@@ -94,6 +96,13 @@ try {
     Set-Content "$slots\2.ini" "[profile]`nname = T2`nlook = zz-selftest-look`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n" -Encoding UTF8
     Start-Sleep -Milliseconds 1800; $f = Frame
     Check 'profile uses its look' ((Key $f 20) -eq '112244' -and (Key $f 3) -eq '00AA00') "key=$(Key $f 20) f1=$(Key $f 3)"
+    # the look file goes missing for a moment (backup restore): the profile's own lighting meanwhile, and the look's
+    # changes are picked up again once it is back (v1.7 bug: the bridge ignored the look until another file changed)
+    Move-Item $lookFile "$lookFile.away"; Start-Sleep -Milliseconds 1800; $fGone = Frame
+    Move-Item "$lookFile.away" $lookFile; Start-Sleep -Milliseconds 1800
+    Set-Content $lookFile "[keyboard]`nbase = static`nbase_color = 112244`n[fixed]`nF1 = 00AA00`nEsc = 7A1F33`n[locks]`non = false`n" -Encoding UTF8
+    Start-Sleep -Milliseconds 1800; $f = Frame
+    Check 'look back after going missing' ((Key $fGone 20) -eq '0D0E0F' -and (Key $f 2) -eq '7A1F33') "gone=$(Key $fGone 20) esc=$(Key $f 2)"
     Set-Content "$slots\2.ini" "[profile]`nname = T2`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n" -Encoding UTF8
     Remove-Item $lookFile -ErrorAction SilentlyContinue
     Add-Content "$slots\2.ini" "[wheel]`nmode = scroll`n" -Encoding UTF8; Start-Sleep -Milliseconds 1600

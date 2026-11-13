@@ -32,6 +32,12 @@
             <Setter Property="Margin" Value="0,7,16,7"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
+        <!-- Settings › Appearance: the small muted heading over a row of picture tiles ("Window skin", "Keyboard skin") -->
+        <Style x:Key="SkinHead" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,6,0,6"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+        </Style>
         <!-- the number next to a slider -->
         <Style x:Key="RowValue" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -93,8 +99,11 @@
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfBrush}"/></Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TextBrush}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource BgBrush}"/>
-                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <!-- the dark-on-light colour only on the pill itself: the tab's page inherits the TabItem's
+                                     Foreground, so that one stays the normal text colour (v1.7 fix: page text went black) -->
+                                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource BgBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                                <Setter TargetName="Bd" Property="TextElement.FontWeight" Value="SemiBold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

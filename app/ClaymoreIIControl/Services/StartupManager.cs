@@ -32,17 +32,20 @@ public static class StartupManager
     }
 
     /// <summary>Current setting: null = off, otherwise the delay in seconds (0 = right away).</summary>
-    public static int? GetDelaySeconds()
+    public static int? GetDelaySeconds() => GetDelaySeconds(TaskName);
+
+    static int? GetDelaySeconds(string name)
     {
         try
         {
-            dynamic task = Folder().GetTask(TaskName);
+            dynamic task = Folder().GetTask(name);
             dynamic trig = task.Definition.Triggers.Item(1);
             string delay = (string)(trig.Delay ?? "");
             return string.IsNullOrEmpty(delay) ? 0 : (int)System.Xml.XmlConvert.ToTimeSpan(delay).TotalSeconds;
         }
         catch
         {
+            if (name != TaskName) return null;
             using var k = Registry.CurrentUser.OpenSubKey(RunKey);
             return k?.GetValue(RunValue) is null ? null : 0;   // legacy Run entry counts as "on"
         }
@@ -61,6 +64,33 @@ public static class StartupManager
             if (value) k.SetValue(TrayValue, $"\"{Environment.ProcessPath}\" --tray");
             else k.DeleteValue(TrayValue, false);
         }
+    }
+
+    /// <summary>The installer's command line (ClaymoreIIControl.exe --startup now|off|keep|&lt;seconds&gt;, --uninstall):
+    /// "keep" (updates) re-registers the current choice — also from a v1.6 "Claymore Control" task — so it points at
+    /// this copy of the bridge; nothing set = stays off. Returns the process exit code.</summary>
+    public static int Command(string what)
+    {
+        string? err;
+        switch (what.ToLowerInvariant())
+        {
+            case "off": err = Set(null); break;
+            case "now": err = Set(0); break;
+            case "keep":
+                int? d = GetDelaySeconds(TaskName) ?? GetDelaySeconds(OldTaskName);
+                err = d is null ? null : Set(d);
+                using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
+                    if (k?.GetValue(OldTrayValue) is not null || k?.GetValue(TrayValue) is not null) TrayAtSignIn = true;   // re-point it here
+                break;
+            case "uninstall":
+                err = Set(null);
+                TrayAtSignIn = false;
+                break;
+            default:
+                err = int.TryParse(what, out int s) && s >= 0 ? Set(s) : "unknown --startup value";
+                break;
+        }
+        return err is null ? 0 : 1;
     }
 
     /// <summary>Turn on (delaySeconds >= 0) or off (null). Returns an error message or null.</summary>

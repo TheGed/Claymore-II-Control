@@ -157,6 +157,7 @@ public partial class MainWindow : Window
         if (sender is not Border { Tag: string name }) return;
         if (Painting && !_specialTiles.ContainsKey(name)) return;   // painting fixed colours (handled on mouse down)
         if (Painting) StopPainting();
+        if (_page is "Lighting" or "Home" or "Profiles") { KeyPopupClick(name, (FrameworkElement)sender); return; }   // MainWindow.KeyPopup.cs
         if (name == "Wheel") { Select("Macros", "Wheel"); return; }
         if (_page != "Macros") { Select("Macros"); }
         if (MacroKey.Items.Contains(name)) { MacroKey.SelectedItem = name; ShowMacro(); }
@@ -185,12 +186,15 @@ public partial class MainWindow : Window
 
     bool OnTab(string tab) => CurrentTab == tab;
 
-    /// <summary>After a page or tab change: the preview only where keys are shown or clicked, painting only on Keys &amp; macros.</summary>
+    /// <summary>After a page or tab change: the preview only where keys are shown or clicked; paint / eraser only while
+    /// Lighting › Fixed keys is open (they switch off on any other tab or page).</summary>
     void PageShown()
     {
-        PreviewCard.Visibility = _page is "Home" or "Profiles" or "Lighting" or "Macros"
+        PlaceMap();        // on Settings the map moves into Appearance › Keyboard skin (MainWindow.KeyLook.cs)
+        PreviewCard.Visibility = _page is "Home" or "Profiles" or "Lighting" or "Macros" or "Settings"
             ? Visibility.Visible : Visibility.Collapsed;
-        if (_page != "Lighting") StopPainting();
+        if (!OnFixedKeys) StopPainting();
+        CloseKeyPopup();
         if (OnTab("Looks") && SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
         UpdateTimers();
     }
@@ -643,6 +647,14 @@ public partial class MainWindow : Window
     }
 
     // ---- preview tooltips: what each key does -----------------------------------------------------------
+    /// <summary>What a key does, in words ("Macro: …", "Default", "Does nothing", "Keyboard's own: …").</summary>
+    string KeyDoes(IniFile keys, string name)
+    {
+        string a = keys.Get("keys", name) ?? "";
+        return a.Equals("own", StringComparison.OrdinalIgnoreCase) && MKeyMedia(name) is string m ? "Keyboard's own: " + m
+            : a.Length > 0 ? "Macro: " + a : BuiltInAction(name) is string b ? (b == "nothing" ? "Does nothing" : "Default: " + b) : "Default";
+    }
+
     void UpdateKeyTips()
     {
         if (MacroKey is null) return;
@@ -656,11 +668,8 @@ public partial class MainWindow : Window
                 if (WheelMode != "macros") return $"Numpad wheel\n{mode}\nClick to change";
                 return $"Numpad wheel — own macros\nUp: {keys.Get("keys", "WheelUp") ?? "—"}\nDown: {keys.Get("keys", "WheelDown") ?? "—"}\nClick to edit";
             }
-            string a = keys.Get("keys", name) ?? "";
             string fix = _fixed.TryGetValue(name, out var hex) ? $"\nFixed colour #{hex}" : "";
-            string does = a.Equals("own", StringComparison.OrdinalIgnoreCase) && MKeyMedia(name) is string m ? "Keyboard's own: " + m
-                : a.Length > 0 ? "Macro: " + a : BuiltInAction(name) is string b ? (b == "nothing" ? "Does nothing" : "Default: " + b) : "Default";
-            return $"{label}\n" + does + fix + "\nClick to edit";
+            return $"{label}\n" + KeyDoes(keys, name) + fix + "\nClick to edit";
         }
         foreach (var (_, (b, _)) in _keys) if (b.Tag is string n && !KeyboardLayout.LightOnly.Contains(n)) b.ToolTip = Tip(n);
         // a dot on every key that has a macro or remap, so the preview shows at a glance what is assigned
@@ -878,12 +887,12 @@ public partial class MainWindow : Window
         string? exe = OpenRgbLocator.FindExe(_app);
         if (exe is null)
         {
-            if (MessageBox.Show(this, "OpenRGB wasn't found. Show me where OpenRGB.exe is?", "Claymore II Control", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+            if (!Dialog.Confirm(this, "OpenRGB wasn't found", "Show where OpenRGB.exe is on this PC?", "Find OpenRGB.exe…")) return;
             exe = PickOpenRgb();
             if (exe is null) return;
         }
         if (OpenRgbLocator.Open(exe, OpenRgbLocator.FindProfile(_app)) is { } err)
-            MessageBox.Show(this, "Couldn't start OpenRGB: " + err, "Claymore II Control");
+            Dialog.Info(this, "Couldn't start OpenRGB", err);
     }
 
     internal void OpenIni_Click(object sender, RoutedEventArgs e) =>
@@ -898,11 +907,11 @@ public partial class MainWindow : Window
         FlushPending();
         if (!_app.AskedCloseBehaviour)
         {
-            var r = MessageBox.Show(this,
-                "Keep Claymore II Control in the tray when you close the window?\n\nYes: minimise to the tray\nNo: exit (your lighting keeps running either way)\n\nYou can change this later in Settings.",
-                "Claymore II Control", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-            if (r == MessageBoxResult.Cancel) { e.Cancel = true; return; }
-            _app.CloseToTray = r == MessageBoxResult.Yes; _app.AskedCloseBehaviour = true; _app.Save();
+            bool? tray = Dialog.Choose(this, "Keep it in the tray?",
+                "When you close the window, Claymore II Control can stay in the tray or exit. Your lighting keeps running either way.\n\nYou can change this later in Settings.",
+                "Keep in tray", "Exit");
+            if (tray is null) { e.Cancel = true; return; }
+            _app.CloseToTray = tray == true; _app.AskedCloseBehaviour = true; _app.Save();
             _loading = true; (_app.CloseToTray ? CloseTray : CloseExit).IsChecked = true; _loading = false;
         }
         if (_app.CloseToTray && !_exiting)

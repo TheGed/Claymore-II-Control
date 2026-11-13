@@ -15,7 +15,8 @@ public partial class MainWindow
     readonly Dictionary<string, string> _fixed = new(StringComparer.OrdinalIgnoreCase);
     static readonly Brush FixedBorder = new SolidColorBrush(Color.FromRgb(255, 200, 60));
 
-    bool Painting => _page == "Lighting" && (PaintToggle.IsChecked == true || EraseToggle.IsChecked == true);
+    bool OnFixedKeys => _page == "Lighting" && CurrentTab == "Fixed";
+    bool Painting => OnFixedKeys && (PaintToggle.IsChecked == true || EraseToggle.IsChecked == true);
 
     void LoadFixed()
     {
@@ -40,6 +41,13 @@ public partial class MainWindow
             b.BorderThickness = new Thickness(fix ? 2 : 1);
         }
         foreach (var b in _specialTiles.Values) { b.BorderBrush = MapEdge; b.BorderThickness = new Thickness(1); }
+        // keys picked for the key popup: an accent outline over everything else
+        foreach (var n in _sel)
+        {
+            Border? sb = _keys.TryGetValue(KeyboardLayout.LightIndex(n), out var kb) ? kb.border : _specialTiles.GetValueOrDefault(n);
+            if (sb is null) continue;
+            sb.BorderBrush = (Brush)FindResource("AccentBrush"); sb.BorderThickness = new Thickness(2);
+        }
     }
 
     /// <summary>Gives a key a fixed colour (hex) or hands it back to the normal lighting (null).</summary>
@@ -57,8 +65,17 @@ public partial class MainWindow
         SetFixed(name, EraseToggle.IsChecked == true ? null : _app.PaintColor);
     }
 
-    void Key_PaintDown(object sender, MouseButtonEventArgs e) { if (Painting) { PaintKey(sender); e.Handled = true; } }
-    void Key_PaintEnter(object sender, MouseEventArgs e) { if (Painting && e.LeftButton == MouseButtonState.Pressed) PaintKey(sender); }
+    void Key_PaintDown(object sender, MouseButtonEventArgs e)
+    {
+        if (Painting) { PaintKey(sender); e.Handled = true; return; }
+        if (sender is Border { Tag: string n }) SelectDown(n);          // key popup selection (MainWindow.KeyPopup.cs)
+    }
+    void Key_PaintEnter(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed) return;
+        if (Painting) PaintKey(sender);
+        else if (sender is Border { Tag: string n }) SelectEnter(n);
+    }
 
     internal void Paint_Click(object sender, RoutedEventArgs e)
     {
@@ -79,8 +96,8 @@ public partial class MainWindow
     internal void PaintClear_Click(object sender, RoutedEventArgs e)
     {
         if (_fixed.Count == 0) return;
-        if (MessageBox.Show(this, $"Give all {_fixed.Count} fixed key(s) back to the normal lighting?", "Claymore II Control",
-                MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (!Dialog.Confirm(this, "Clear all fixed keys?", $"All {_fixed.Count} fixed key(s) in this look go back to the normal lighting.",
+                "Clear all", danger: true)) return;
         foreach (var k in _fixed.Keys.ToList()) SetFixed(k, null);
         FlushPending();
     }
@@ -187,8 +204,8 @@ public partial class MainWindow
     internal void MacroSetDelete_Click(object sender, RoutedEventArgs e)
     {
         if (MacroSetBox.SelectedItem is not string name || MacroSetStore.IsDefault(name)) return;
-        if (MessageBox.Show(this, $"Delete the macro set “{name}” and its key assignments? Profiles that use it go back to the Default set.",
-                "Claymore II Control", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (!Dialog.Confirm(this, $"Delete the macro set “{name}”?", "Its key assignments are deleted too. Profiles that use it go back to the Default set.",
+                "Delete", danger: true)) return;
         MacroSetStore.Delete(name);
         SlotStore.ForgetMacroSet(name);
         foreach (var r in AppRuleStore.List().Where(r => r.Macros.Equals(name, StringComparison.OrdinalIgnoreCase)))

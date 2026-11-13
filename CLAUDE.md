@@ -45,7 +45,10 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   KeyboardLayout (ISO/ANSI, labels from the Windows layout), ProfileStore (lighting profiles in `Profiles\*.ini`).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).
-- `install/install-simple.ps1` — per-user install to `%LOCALAPPDATA%\Programs\ClaymoreIIControl` (no admin).
+- `install/install-simple.ps1` — per-user install to `%LOCALAPPDATA%\Programs\ClaymoreIIControl` (no admin), for source
+  builds and the test machine. Releases: `build.ps1 -Release` → `install/ClaymoreIIControl.iss` (Inno Setup 6.7+
+  wizard, self-contained, "for me" no-admin default / "for all users") + portable zip (`Portable.txt` → `.\Data`).
+  The app's `--startup now|off|keep|<s>` / `--uninstall` command line is used by the installer.
 - `build.ps1` — builds bridge + app into `build/` (no NuGet downloads; framework-dependent app).
 - `tools/selftest.ps1` (bridge, over the control port) and `tools/uitest.ps1` (app, via UI Automation): run both
   after every change. They need nobody at the keyboard and restore the settings afterwards.

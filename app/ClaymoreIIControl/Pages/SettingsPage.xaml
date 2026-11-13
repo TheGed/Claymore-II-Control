@@ -5,10 +5,37 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Appearance"/>
-                    <WrapPanel x:Name="ThemeList" Margin="0,0,0,8"/>
-                    <Grid>
+                    <!-- window skin = theme tiles; keyboard skin = a row of skin names over the app's real map (user mockup,
+                         2026-11-13; copies of the map were tried first: too slow / not live) -->
+                    <TextBlock Style="{StaticResource SkinHead}" Text="Window skin"/>
+                    <WrapPanel x:Name="ThemeList" Margin="0,0,0,4"/>
+                    <TextBlock Style="{StaticResource SkinHead}" Text="Keyboard skin"/>
+                    <WrapPanel Margin="0,0,0,10">
+                        <Border Background="{DynamicResource Surf2Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                                CornerRadius="8" Padding="3" Margin="0,0,12,0">
+                            <StackPanel x:Name="KeySkinList" Orientation="Horizontal"/>
+                        </Border>
+                        <TextBlock Text="Used by the map on every page" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                    </WrapPanel>
+                    <!-- the app's real keyboard map is moved in here while Settings is open (MainWindow.KeyLook.cs) -->
+                    <Grid MaxWidth="760" HorizontalAlignment="Left">
+                        <Border x:Name="KeySkinHost"/>
+                        <Border x:Name="KeySkinLive" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,12,0" CornerRadius="10"
+                                Padding="8,2,9,3" Background="{DynamicResource SurfBrush}" IsHitTestVisible="False"
+                                ToolTip="The real keyboard map with its live lighting">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,1,6,0"/>
+                                <TextBlock Text="Live" FontSize="11" Foreground="{DynamicResource TextBrush}"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,8" TextWrapping="Wrap">
+                        <Run Text="Your real map with its live lighting. To colour keys, go to"/>
+                        <Hyperlink Click="GoLighting_Click" Foreground="{DynamicResource AccentBrush}">Lighting</Hyperlink><Run Text="."/>
+                    </TextBlock>
+                    <Grid Margin="0,4,0,0">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Style="{StaticResource RowLabel}" Text="Accent colour"/>
                         <ComboBox x:Name="AccentBox" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Appearance_Changed" Tag="accent">
                             <ComboBoxItem Tag="theme">From the theme</ComboBoxItem>
@@ -25,15 +52,6 @@
                             <ComboBoxItem Tag="underline">Underline</ComboBoxItem>
                             <ComboBoxItem Tag="pills">Pills</ComboBoxItem>
                             <ComboBoxItem Tag="segmented">Segmented</ComboBoxItem>
-                        </ComboBox>
-                        <TextBlock Grid.Row="3" Style="{StaticResource RowLabel}" Text="Keyboard look"/>
-                        <ComboBox x:Name="KeyStyleBox" Grid.Row="3" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Appearance_Changed" Tag="keys"
-                                  ToolTip="How the keyboard map draws the keys (the new map comes in the next step)">
-                            <ComboBoxItem Tag="glow">Glow</ComboBoxItem>
-                            <ComboBoxItem Tag="real">Real</ComboBoxItem>
-                            <ComboBoxItem Tag="fill">Fill</ComboBoxItem>
-                            <ComboBoxItem Tag="outline">Outline</ComboBoxItem>
-                            <ComboBoxItem Tag="minimal">Minimal</ComboBoxItem>
                         </ComboBox>
                     </Grid>
                 </StackPanel>

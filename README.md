@@ -2,7 +2,7 @@
 
 Standalone settings and lighting for the ASUS ROG Claymore II keyboard. It works on its own, and can optionally sync with OpenRGB.
 
-Version 1.6.
+Version 1.7.
 
 It is keyboard only. It never controls other RGB devices on your PC.
 
@@ -18,7 +18,7 @@ It is keyboard only. It never controls other RGB devices on your PC.
 | ![Keys & macros](docs/screenshots/keys.png) | ![Apps & games](docs/screenshots/apps.png) |
 | ![Device: battery, power, layout](docs/screenshots/device.png) | ![Settings](docs/screenshots/settings.png) |
 
-**Nothing in this project needs administrator rights.** Install, run, and settings are all per-user.
+**Nothing in this project needs administrator rights.** Install, run, and settings are all per-user. (Only the optional "install for all users" choice asks for admin, because it writes to Program Files.)
 
 ## Features
 
@@ -51,7 +51,7 @@ It is keyboard only. It never controls other RGB devices on your PC.
 ## Requirements
 
 - Windows 10 or 11, x64.
-- **.NET 10 Desktop Runtime** for the app.
+- Nothing else to install: the installer and the portable zip bring their own .NET. (A build from source uses the installed **.NET 10 Desktop Runtime**.)
 - The bridge needs only **.NET Framework 4.8**, which is built into Windows.
 - No administrator rights.
 - OpenRGB is optional.
@@ -68,25 +68,21 @@ The script uses the in-box `csc.exe` (.NET Framework) for the bridge and the .NE
 
 ## Install
 
-Follow these steps once. No administrator rights are needed.
+Download from the release:
 
-1. Install the free **.NET 10 Desktop Runtime** from https://dotnet.microsoft.com/download/dotnet/10.0, if it is not installed already. To build from source you also need the **.NET 10 SDK**, from the same page.
-2. Open PowerShell in the project folder (the folder that contains `build.ps1`). In File Explorer, hold Shift, right-click the folder, and choose "Open PowerShell window here".
-3. Run the build script:
+- **ClaymoreIIControl-1.7-Setup.exe** (installer, recommended). Run it and follow the steps:
+  1. **Install for me only** (default, no admin rights, `%LOCALAPPDATA%\Programs\ClaymoreIIControl`) or **for all users** (Program Files, Windows asks for admin once). The folder can be changed.
+  2. **Start the keyboard lighting with Windows:** right after sign-in, 30 seconds after, or off. **Create a desktop shortcut** if you like.
+  3. Finish: a short note on OpenRGB (optional, for syncing with the rest of your PC's RGB) and on the keyboard's wake setting; launch the app, and optionally open the OpenRGB download page or this project's GitHub page.
 
-   ```powershell
-   .\build.ps1
-   ```
+  Updating: run the newer Setup.exe. Your settings and your Start-with-Windows choice stay as they are.
+- **ClaymoreIIControl-1.7-Portable.zip** (nothing installed). Unzip anywhere and run `ClaymoreIIControl.exe`. Everything (settings, profiles, looks, macros) is kept in the `Data` folder next to it, so the folder can be moved or copied. The app starts the keyboard driver itself; **Settings > Start with Windows** adds a sign-in task that points at that folder (turn it off before deleting the folder).
 
-4. Run the install command:
+Uninstall from **Windows Settings > Apps > Installed apps > Claymore II Control**. It removes the sign-in task and asks whether to delete your settings too (default: keep them).
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File install\install-simple.ps1
-   ```
+Settings live in `%LOCALAPPDATA%\ClaymoreIIControl` (portable: `Data`), never in the program folder.
 
-5. Open **Claymore II Control** from the Start menu. A short first-run setup appears.
-
-This is a per-user install. It needs no admin rights, and adds a Start menu shortcut. Files go to `%LOCALAPPDATA%\Programs\ClaymoreIIControl`.
+**From source** (needs the .NET 10 SDK): run `.\build.ps1`, then `powershell -ExecutionPolicy Bypass -File install\install-simple.ps1` (per-user, no admin; `-Uninstall` removes it). `.\build.ps1 -Release` makes the installer (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7+, per-user: `winget install JRSoftware.InnoSetup --scope user`) and the portable zip in `.\release`.
 
 The bridge starts at sign-in through a per-user Windows sign-in task named **Claymore II Control**. This is a Windows scheduled task that starts it when you sign in and runs only for your account, so no admin rights are needed. It does not use the Run registry key. In the app, **Settings > Start keyboard lighting with Windows** lets you choose:
 
@@ -97,14 +93,6 @@ The bridge starts at sign-in through a per-user Windows sign-in task named **Cla
 A sign-in task is used instead of Windows' normal startup list, because that list can delay apps by up to about a minute.
 
 To have the tray icon at sign-in, turn on **Settings > Also put the Claymore II Control icon in the tray at sign-in**. This adds a per-user Run entry that starts the app hidden in the tray (`--tray`), about 18 MB of RAM. It is separate from the bridge's sign-in task.
-
-To uninstall:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File install\install-simple.ps1 -Uninstall
-```
-
-Uninstalling removes the sign-in task and keeps your settings.
 
 Settings are in `%LOCALAPPDATA%\ClaymoreIIControl\ClaymoreIIBridge.ini`. The app edits this file, and changes apply within a second. You can also edit it by hand.
 

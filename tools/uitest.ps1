@@ -106,9 +106,17 @@ try {
     # Lighting > Fixed keys (paint) and Keys > Keys (macro editor): fixed colour for a key
     Page $win 'Lighting'; Tab $win 'Fixed keys'
     Check 'paint controls on Lighting' ((ById $win 'PaintToggle') -ne $null -and (ById $win 'EraseToggle') -ne $null) "info=$((ById $win 'PaintInfo').Current.Name)"
+    # paint / eraser switch off when leaving the Fixed keys tab (user, 2026-11-13); nothing is painted here
+    $tg = [System.Windows.Automation.TogglePattern]::Pattern
+    (Pat (ById $win 'EraseToggle') $tg).Toggle(); Start-Sleep -Milliseconds 300
+    $on = (Pat (ById $win 'EraseToggle') $tg).Current.ToggleState -eq 'On'
+    Tab $win 'Looks'; Tab $win 'Fixed keys'
+    Check 'eraser off after a tab switch' ($on -and (Pat (ById $win 'EraseToggle') $tg).Current.ToggleState -eq 'Off') "was on=$on"
     Page $win 'Keys'; Tab $win 'Keys'
     SelectItem (ById $win 'MacroKey') 'F9'
     $cb = ById $win 'MacroFixed'
+    # the user's own look may already give F9 a fixed colour (e.g. an F-keys group): start from "off" (restored at the end)
+    if ((Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Current.ToggleState -eq 'On') { (Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle(); Start-Sleep -Milliseconds 800 }
     (Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle(); Start-Sleep -Milliseconds 1800
     $u = New-Object System.Net.Sockets.UdpClient(0); $u.Client.ReceiveTimeout = 1500
     $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, 5570); $b = [Text.Encoding]::ASCII.GetBytes('FRAME'); [void]$u.Send($b, $b.Length, $ep)

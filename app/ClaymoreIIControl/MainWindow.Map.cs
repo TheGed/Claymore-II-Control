@@ -8,7 +8,7 @@ using ClaymoreIIControl.Services;
 
 namespace ClaymoreIIControl;
 
-// v1.6 keyboard map: five key styles (Settings › Appearance › Keyboard look), the ROG logo in two halves (one per logo
+// v1.6 keyboard map: five key styles (Settings › Appearance › Keyboard skin), the ROG logo in two halves (one per logo
 // LED), the 4 stacked battery bars, M1–M4 and the numpad wheel as a knurled roller with a mode badge.
 public partial class MainWindow
 {
@@ -34,6 +34,18 @@ public partial class MainWindow
         _side = side;
         KeyCanvas.Children.Clear();
         _keys.Clear(); _keyDots.Clear();
+        DrawMap(KeyCanvas, side, true);
+        ResetKeyBorders();
+        UpdateKeyTips();
+        KeySkinsChanged();
+    }
+
+    /// <summary>Draws the keyboard map onto <paramref name="c"/> (900 x 300). live = the real map (keys registered in
+    /// _keys for the frame colours, clicks, tooltips, macro dots). Otherwise a look-only copy for the Settings skin
+    /// tiles: same layout, labels and numpad side, sharing the real map's light brushes (so it shows the live
+    /// lighting too), nothing clickable, nothing registered. Copies must be drawn after the real map.</summary>
+    void DrawMap(Canvas c, string side, bool live)
+    {
         foreach (var k in KeyboardLayout.Keys(side, _iso))
         {
             // a key drawn in two pieces (ISO Enter) shares one brush
@@ -42,20 +54,26 @@ public partial class MainWindow
             {
                 Width = k.W * Unit - 4, Height = k.H * Unit - 4, CornerRadius = new CornerRadius(KeyStyle == "real" ? 6 : 5),
                 Background = CapBackground(brush), BorderThickness = new Thickness(1), BorderBrush = CapEdge,
-                Cursor = Cursors.Hand, ToolTip = k.Name, Tag = k.Name, Child = KeyFace(k.Name, k.Label, brush)
+                Tag = k.Name, Child = KeyFace(k.Name, k.Label, brush, live)
             };
             if (KeyStyle == "real") b.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 10, ShadowDepth = 0, Opacity = 0.0 };
-            b.MouseLeftButtonUp += Key_Click;
-            b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter;
+            if (live)
+            {
+                b.Cursor = Cursors.Hand; b.ToolTip = k.Name;
+                b.MouseLeftButtonUp += Key_Click;
+                b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter;
+            }
             Canvas.SetLeft(b, k.X * Unit + 2); Canvas.SetTop(b, k.Y * Unit + 2 + PreviewTop);
-            KeyCanvas.Children.Add(b);
-            if (k.Index >= 0) _keys.TryAdd(k.Index, (b, brush));
+            c.Children.Add(b);
+            if (live && k.Index >= 0) _keys.TryAdd(k.Index, (b, brush));
         }
-        BuildLogoAndBars(side);
-        BuildSpecialKeys(side);
-        ResetKeyBorders();
-        UpdateKeyTips();
+        BuildLogoAndBars(c, side, live);
+        BuildSpecialKeys(c, side, live);
     }
+
+    /// <summary>The light brush of key-table entry i (the real map's, so copies follow the live colours).</summary>
+    SolidColorBrush LightBrush(int i, bool live) =>
+        !live && _keys.TryGetValue(i, out var k) ? k.brush : new SolidColorBrush(Color.FromRgb(40, 40, 46));
 
     /// <summary>The keycap's own fill per style: dark caps (glow, real), the light itself (fill), nothing (outline, minimal).</summary>
     Brush CapBackground(SolidColorBrush light) => KeyStyle switch
@@ -67,7 +85,7 @@ public partial class MainWindow
         _ => KeyCap
     };
 
-    UIElement KeyFace(string name, string text, SolidColorBrush light)
+    UIElement KeyFace(string name, string text, SolidColorBrush light, bool live = true)
     {
         var g = new Grid();
         var label = new TextBlock { Text = text, FontSize = 10, FontFamily = KeyFont, Foreground = KeyLabel, Margin = new Thickness(5, 3, 0, 0) };
@@ -96,7 +114,7 @@ public partial class MainWindow
                 break;
         }
         g.Children.Add(label);
-        if (!_keyDots.ContainsKey(name))             // a key drawn in two pieces (ISO Enter) gets one dot
+        if (live && !_keyDots.ContainsKey(name))     // a key drawn in two pieces (ISO Enter) gets one dot
         {
             var dot = new Ellipse
             {
@@ -112,7 +130,7 @@ public partial class MainWindow
     /// <summary>Top-left of the main keyboard: the ROG logo (key-table entries 0 = LogoLeft and 1 = LogoRight, drawn as
     /// the left and right half of the logo — which LED lights which half is unverified) and the 4 battery-indicator
     /// bars stacked on top of each other (Bar1 at the bottom … Bar4 at the top), rendered by the bridge after the keys.</summary>
-    void BuildLogoAndBars(string side)
+    void BuildLogoAndBars(Canvas c, string side, bool live)
     {
         double left = (side == "left" ? 4.25 : 0) * Unit + 4;
         const double LogoW = 62, LogoH = 34;
@@ -122,7 +140,7 @@ public partial class MainWindow
         var logoCanvas = new Canvas { Width = LogoW, Height = LogoH };
         for (int j = 0; j < 2; j++)
         {
-            var brush = new SolidColorBrush(Color.FromRgb(40, 40, 46));
+            var brush = LightBrush(j, live);
             var path = new Path { Data = geo, Fill = brush, Stretch = Stretch.Uniform, Width = LogoW, Height = LogoH };
             var holder = new Canvas { Width = LogoW / 2, Height = LogoH, ClipToBounds = true };
             Canvas.SetLeft(path, j == 0 ? 0 : -LogoW / 2);
@@ -130,39 +148,44 @@ public partial class MainWindow
             var half = new Border { Child = holder, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Tag = KeyboardLayout.Names[j], IsHitTestVisible = false };
             Canvas.SetLeft(half, j * LogoW / 2);
             logoCanvas.Children.Add(half);
-            _keys[j] = (half, brush);
+            if (live) _keys[j] = (half, brush);
         }
-        var logo = new Border
+        var logo = new Border { Child = logoCanvas, Background = Brushes.Transparent, Tag = "Logo", CornerRadius = new CornerRadius(6) };
+        if (live)
         {
-            Child = logoCanvas, Background = Brushes.Transparent, Tag = "Logo", Cursor = Cursors.Hand, CornerRadius = new CornerRadius(6),
-            ToolTip = "ROG logo (2 lights) - click to choose its colours"
-        };
-        logo.MouseEnter += (_, _) => logo.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 };
-        logo.MouseLeave += (_, _) => logo.Effect = null;
-        logo.MouseLeftButtonUp += (_, e) => { e.Handled = true; ShowLogoPopup(logo); };
+            logo.Cursor = Cursors.Hand; logo.ToolTip = "ROG logo (2 lights) - click to choose its colours";
+            logo.MouseEnter += (_, _) => logo.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 };
+            logo.MouseLeave += (_, _) => logo.Effect = null;
+            logo.MouseLeftButtonUp += (_, e) => { e.Handled = true; ShowLogoPopup(logo); };
+        }
         Canvas.SetLeft(logo, left); Canvas.SetTop(logo, 3);
-        KeyCanvas.Children.Add(logo);
+        c.Children.Add(logo);
         for (int bar = 1; bar <= KeyboardLayout.IndicatorBars; bar++)
         {
-            var brush = new SolidColorBrush(Color.FromRgb(40, 40, 46));
+            int idx = KeyboardLayout.Names.Length + bar - 1;
+            var brush = LightBrush(idx, live);
             var b = new Border
             {
                 Width = 46, Height = 7, CornerRadius = new CornerRadius(1.5), Background = brush, BorderThickness = new Thickness(1), BorderBrush = CapEdge,
-                RenderTransform = new SkewTransform(-40, 0), Tag = "Bar" + bar, Cursor = Cursors.Hand,
-                ToolTip = $"Battery bar {bar} of 4 ({(bar == 1 ? "bottom" : bar == 4 ? "top" : "middle")}) — click to set its colour"
+                RenderTransform = new SkewTransform(-40, 0), Tag = "Bar" + bar
             };
-            b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter; b.MouseLeftButtonUp += Key_Click;
+            if (live)
+            {
+                b.Cursor = Cursors.Hand;
+                b.ToolTip = $"Battery bar {bar} of 4 ({(bar == 1 ? "bottom" : bar == 4 ? "top" : "middle")}) — click to set its colour";
+                b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter; b.MouseLeftButtonUp += Key_Click;
+                _keys[idx] = (b, brush);
+            }
             Canvas.SetLeft(b, left + LogoW + 10 + (bar - 1) * 6); Canvas.SetTop(b, 37 - bar * 9);
-            KeyCanvas.Children.Add(b);
-            _keys[KeyboardLayout.Names.Length + bar - 1] = (b, brush);
+            c.Children.Add(b);
         }
     }
 
     /// <summary>The numpad's wheel (a knurled roller with a mode badge) and M1–M4 above the numpad, as on the keyboard.
     /// They have no light; a click opens them in Keys &amp; macros.</summary>
-    void BuildSpecialKeys(string side)
+    void BuildSpecialKeys(Canvas c, string side, bool live)
     {
-        _specialTiles.Clear();
+        if (live) _specialTiles.Clear();
         double x0 = (side == "left" ? 0 : 18.5) * Unit;
         var fill = KeyCap;
         var label = KeyLabel;
@@ -170,13 +193,12 @@ public partial class MainWindow
         {
             var b = new Border
             {
-                Width = w, Height = h, CornerRadius = new CornerRadius(r), Background = fill, Cursor = Cursors.Hand, Tag = name,
+                Width = w, Height = h, CornerRadius = new CornerRadius(r), Background = fill, Tag = name,
                 BorderThickness = new Thickness(1), BorderBrush = CapEdge, Child = child
             };
-            b.MouseLeftButtonUp += Key_Click;
+            if (live) { b.Cursor = Cursors.Hand; b.MouseLeftButtonUp += Key_Click; _specialTiles[name] = b; }
             Canvas.SetLeft(b, x); Canvas.SetTop(b, y);
-            KeyCanvas.Children.Add(b);
-            _specialTiles[name] = b;
+            c.Children.Add(b);
             return b;
         }
         // the roller: fine vertical ridges between two end caps, a badge with the current mode on top
@@ -187,32 +209,35 @@ public partial class MainWindow
         roller.Children.Add(new Border { Background = ridges, CornerRadius = new CornerRadius(4), Margin = new Thickness(10, 1, 10, 1) });
         roller.Children.Add(new Border { Width = 9, HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(5, 2, 2, 5), Background = Frozen(Color.FromRgb(0x2C, 0x30, 0x37)) });
         roller.Children.Add(new Border { Width = 9, HorizontalAlignment = HorizontalAlignment.Right, CornerRadius = new CornerRadius(2, 5, 5, 2), Background = Frozen(Color.FromRgb(0x2C, 0x30, 0x37)) });
-        _wheelBadge = new TextBlock { FontSize = 9.5, FontFamily = KeyFont, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        var badge = new TextBlock { FontSize = 9.5, FontFamily = KeyFont, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Text = WheelBadgeText() };
+        if (live) _wheelBadge = badge;
         roller.Children.Add(new Border
         {
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(7, 1, 7, 1),
             CornerRadius = new CornerRadius(8), Background = Frozen(Color.FromArgb(0xD0, 0x10, 0x12, 0x16)),
-            Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { new TextBlock { Text = "⇅ ", FontSize = 9.5, Foreground = label, VerticalAlignment = VerticalAlignment.Center }, _wheelBadge } }
+            Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { new TextBlock { Text = "⇅ ", FontSize = 9.5, Foreground = label, VerticalAlignment = VerticalAlignment.Center }, badge } }
         });
         var wheel = Tile("Wheel", roller, x0 + 6, 4, 4 * Unit - 12, 26, 13);
         wheel.Background = Brushes.Transparent;
         // hover: glow in the accent colour, so it reads as clickable
-        wheel.MouseEnter += (_, _) => { wheel.BorderBrush = (Brush)FindResource("AccentBrush"); wheel.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.9 }; };
-        wheel.MouseLeave += (_, _) => { wheel.Effect = null; ResetKeyBorders(); };
+        if (live) wheel.MouseEnter += (_, _) => { wheel.BorderBrush = (Brush)FindResource("AccentBrush"); wheel.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.9 }; };
+        if (live) wheel.MouseLeave += (_, _) => { wheel.Effect = null; ResetKeyBorders(); };
         for (int i = 0; i < 4; i++)
             Tile("M" + (i + 1), new TextBlock { Text = "M" + (i + 1), FontSize = 10, FontFamily = KeyFont, Foreground = label, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
                  x0 + i * Unit + 2, 38, Unit - 4, 54, 4);
-        UpdateWheelBadge();
+        if (live) UpdateWheelBadge();
     }
 
     void UpdateWheelBadge()
     {
         if (_wheelBadge is null || WheelModeBox is null) return;
-        _wheelBadge.Text = WheelMode switch
-        {
-            "scroll" => "Scroll", "hscroll" => "Sideways", "zoom" => "Zoom", "brightness" => "Brightness", "macros" => "Macros", _ => "Volume"
-        };
+        _wheelBadge.Text = WheelBadgeText();
     }
+
+    string WheelBadgeText() => WheelModeBox is null ? "Volume" : WheelMode switch
+    {
+        "scroll" => "Scroll", "hscroll" => "Sideways", "zoom" => "Zoom", "brightness" => "Brightness", "macros" => "Macros", _ => "Volume"
+    };
 
     async Task RefreshFrame()
     {

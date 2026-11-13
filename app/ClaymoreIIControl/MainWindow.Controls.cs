@@ -162,7 +162,8 @@ public partial class MainWindow
     internal ComboBox AccentBox => SettingsPage.AccentBox;
     internal ComboBox NavSideBox => SettingsPage.NavSideBox;
     internal ComboBox TabStyleBox => SettingsPage.TabStyleBox;
-    internal ComboBox KeyStyleBox => SettingsPage.KeyStyleBox;
+    internal StackPanel KeySkinList => SettingsPage.KeySkinList;
+    internal Border KeySkinHost => SettingsPage.KeySkinHost;
     internal RadioButton CloseExit => SettingsPage.CloseExit;
     internal RadioButton CloseTray => SettingsPage.CloseTray;
     internal RadioButton StartOff => SettingsPage.StartOff;

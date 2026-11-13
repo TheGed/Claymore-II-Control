@@ -28,16 +28,10 @@ public partial class MainWindow
         panel.Children.Add(row);
         panel.Children.Add(Themed(new TextBlock
         {
-            Text = $"Saved in the look “{_look}”. Which half each light really is hasn't been checked on the keyboard yet.",
+            Text = $"Saved in the look “{_look}”.",
             FontSize = 11, TextWrapping = TextWrapping.Wrap, MaxWidth = 330, Margin = new Thickness(0, 10, 0, 0)
         }, TextBlock.ForegroundProperty, "MutedBrush"));
-        var card = new Border
-        {
-            Child = panel, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Margin = new Thickness(8),
-            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 3, Opacity = 0.35 }
-        };
-        card.SetResourceReference(Border.BackgroundProperty, "SurfBrush");
-        card.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+        var card = Ui.Card(panel);
         _logoPopup = new Popup
         {
             Child = card, PlacementTarget = anchor, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true,
@@ -71,7 +65,7 @@ public partial class MainWindow
         body.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
         body.Children.Add(Themed(new TextBlock { Text = state, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center }, TextBlock.ForegroundProperty, "MutedBrush"));
         var pick = new Button { Content = body, Width = 104, Padding = new Thickness(6, 8, 6, 8), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = "Choose a colour for the " + label.ToLowerInvariant() };
-        pick.Click += (_, _) => { _logoPopup!.IsOpen = false; PickLogoColour(label, lights); };
+        pick.Click += (_, _) => { _logoPopup!.IsOpen = false; PickFixedColour("Logo – " + label.ToLowerInvariant(), lights); };
         var col = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
         col.Children.Add(pick);
         var reset = new Button
@@ -84,11 +78,13 @@ public partial class MainWindow
         return col;
     }
 
-    void PickLogoColour(string label, string[] lights)
+    /// <summary>Colour picker for one or more lights (logo halves, keys, bars), live on the keyboard; Cancel puts the old
+    /// colours back. Returns true when a colour was picked.</summary>
+    bool PickFixedColour(string title, string[] lights)
     {
         var old = lights.ToDictionary(l => l, l => _fixed.TryGetValue(l, out var v) ? v : null);
         string start = old.Values.FirstOrDefault(v => v is not null) ?? _app.PaintColor;
-        var dlg = new ColorPickerWindow((Color)ColorConverter.ConvertFromString("#" + start), _app.RecentColors, "Logo – " + label.ToLowerInvariant())
+        var dlg = new ColorPickerWindow((Color)ColorConverter.ConvertFromString("#" + start), _app.RecentColors, title)
         {
             Owner = this,
             Preview = c => { foreach (var l in lights) Set("fixed", l, ColorPickerWindow.Hex(c)); }   // live on the keyboard (debounced save)
@@ -97,11 +93,17 @@ public partial class MainWindow
         {
             foreach (var (l, v) in old) Set("fixed", l, v ?? "");      // cancel: put the old colours back
             FlushPending();
-            return;
+            return false;
         }
         string hex = ColorPickerWindow.Hex(dlg.SelectedColor);
         foreach (var l in lights) { _fixed.Remove(l); SetFixed(l, hex); }
         FlushPending();
+        AddRecentColour(hex);
+        return true;
+    }
+
+    void AddRecentColour(string hex)
+    {
         _app.RecentColors.Remove(hex); _app.RecentColors.Insert(0, hex);
         if (_app.RecentColors.Count > 16) _app.RecentColors.RemoveRange(16, _app.RecentColors.Count - 16);
         _app.Save();

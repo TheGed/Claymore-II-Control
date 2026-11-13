@@ -88,7 +88,7 @@ public partial class MainWindow
     internal void LookDelete_Click(object sender, RoutedEventArgs e)
     {
         if (_look is null || LookStore.UsedBy(_look).Count > 0) return;
-        if (MessageBox.Show(this, $"Delete the look “{_look}”?", "Delete look", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        if (!Dialog.Confirm(this, $"Delete the look “{_look}”?", "No profile uses it. This can't be undone.", "Delete", danger: true)) return;
         FlushPending();
         ProfileStore.Delete(_look);
         EditLook(LookStore.LookOf(_slot));

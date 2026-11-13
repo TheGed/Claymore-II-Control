@@ -12,9 +12,6 @@ public sealed class InputDialog : Window
 
     public InputDialog(string title, string prompt, string initial, Func<string, string?> validate)
     {
-        Title = title;
-        SizeToContent = SizeToContent.WidthAndHeight;
-        ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         _box.Text = initial;
@@ -27,12 +24,12 @@ public sealed class InputDialog : Window
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
         buttons.Children.Add(ok);
         buttons.Children.Add(new Button { Content = "Cancel", Width = 90, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) });
-        var root = new StackPanel { Margin = new Thickness(20) };
-        root.Children.Add(new TextBlock { Text = prompt, Margin = new Thickness(0, 0, 0, 6) });
+        var root = new StackPanel();
+        root.Children.Add(Ui.Sub(prompt, 0, 6));
         root.Children.Add(_box);
         root.Children.Add(_error);
         root.Children.Add(buttons);
-        Content = root;
+        Ui.MakeCardWindow(this, title, root, 320);
         Loaded += (_, _) => { _box.Focus(); _box.SelectAll(); };
     }
 }

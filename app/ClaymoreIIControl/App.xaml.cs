@@ -10,10 +10,25 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // installer command line: --startup now|off|keep|<seconds> and --uninstall (sign-in task + tray entry), then exit
+        int st = Array.FindIndex(e.Args, a => a.Equals("--startup", StringComparison.OrdinalIgnoreCase));
+        if (st >= 0 || e.Args.Any(a => a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase)))
+        {
+            Shutdown(Services.StartupManager.Command(st >= 0 && st + 1 < e.Args.Length ? e.Args[st + 1] : "uninstall"));
+            return;
+        }
         // single instance: a second launch just brings the existing window to the front
         _single = new Mutex(true, "Local\\ClaymoreIIControlApp", out bool first);
         _show = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClaymoreIIControlAppShow");
         if (!first) { _show.Set(); Shutdown(); return; }
+        // the portable zip has no sign-in task until "Start with Windows" is turned on: the app starts the bridge
+        // (the keyboard driver) itself when it isn't running yet
+        if (Services.AppSettings.IsPortable && System.Diagnostics.Process.GetProcessesByName("ClaymoreIIBridge").Length == 0)
+        {
+            string bridge = System.IO.Path.Combine(AppContext.BaseDirectory, "ClaymoreIIBridge.exe");
+            if (System.IO.File.Exists(bridge))
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(bridge) { WorkingDirectory = AppContext.BaseDirectory, UseShellExecute = false }); } catch { }
+        }
         var t = new Thread(() =>
         {
             while (_show.WaitOne())

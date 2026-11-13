@@ -281,6 +281,59 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 - Verified on the user's PC (2026-11-13): v1.6 install upgraded, settings identical; release zip, uninstall (settings
   kept) and install from the zip; selftest 21/21, uitest 25/25. `tools/screenshots.ps1` now shoots the 7 v1.6 pages.
 
+## 5h. v1.7 test fixes (2026-11-13)
+
+- **Never use `MessageBox.Show`**: `Dialog.cs` is the app's message box (theme brushes, Fluent buttons):
+  `Dialog.Confirm(owner, title, text, action, danger)`, `Dialog.Info`, `Dialog.Choose` (two choices + Cancel).
+  The last button is Cancel (Esc / close = Cancel).
+- **One popup look** (`Ui.cs`): `Ui.Card` (SurfBrush card, LineBrush edge, shadow, radius 10) + `Title/Sub/Body/Foot/Link/
+  TitleRow`. Map popups put a card in a WPF `Popup`; dialogs (`Dialog`, `InputDialog`, `ColorPickerWindow`) are
+  chromeless card windows via `Ui.MakeCardWindow` (dragged by the card, Esc = Cancel). New popups must use these.
+- **Key popup** (`MainWindow.KeyPopup.cs`): `Key_Click` on Lighting / Home / Profiles → `KeyPopupClick`; Keys & macros
+  keeps the macro editor. Lighting: colour popup for `_sel` (swatches = recent + defaults, More colours… =
+  `PickFixedColour`, group chips, Save as group…, Follow lighting, "Macro for this key →"). Ctrl-click / drag picks
+  several (`SelectDown/SelectEnter` from `Key_PaintDown/Key_PaintEnter` when not painting). Home / Profiles: "Colour"
+  / "Macro or remap" tiles; Colour switches the edited look to the active profile's (`EditActiveLook`). M1–M4 / wheel:
+  no-light popup with a link. The popup is `StaysOpen=true`; closed by Esc, ×, a click outside the map keys, page / tab
+  change, window move / deactivate. Selected keys get an accent outline in `ResetKeyBorders`.
+- **Settings › Appearance skins** (`MainWindow.KeyLook.cs`, user mockup 2026-11-13): "Window skin" = the theme tiles
+  (`BuildThemeList`); "Keyboard skin" = a row of skin names (`BuildKeySkinList`, segmented radio buttons,
+  `SegmentTemplate`) over **the app's real map**: `PlaceMap()` (called from `PageShown`) moves `PreviewCard` into
+  `KeySkinHost` on Settings (hit-test off = not clickable, margin 0, a "Live" badge on top) and back to its old place in
+  the main StackPanel on any other page. The frame timer runs because the map is visible, so the lighting is live at no
+  extra cost. A skin change keeps the current colours over `BuildKeys` (no dark flash). The old Keyboard look dropdown
+  is gone. Tried and dropped (user, 2026-11-13): screenshots (layouts/languages differ), five live copies (laggy), one
+  copy (no frames on Settings → not live, dark after a skin change). `DrawMap(canvas, side, live:false)` (look-only
+  copy) is left from that attempt and is currently unused.
+- **Key groups** (`Services/KeyGroups.cs`): built-in list + "All keys" + the user's groups in `Groups.ini`
+  (`[groups] name = Key,Key`, PC-wide, in backups). Groups only select keys; colours stay per key in `[fixed]`.
+- Bridge `LoadSettings`: a named look stays in the settings signature even while its file is missing (stamp =
+  MinValue), so it is re-read the moment it comes back; until then the slot's own old lighting is used and the log
+  says "Look … not found". (It used to drop the path and ignore the look until another file changed.)
+- Painting fixed colours only while Lighting › Fixed keys is open: `OnFixedKeys`; `PageShown` (runs on every page and
+  tab change) calls `StopPainting` everywhere else.
+
+## 5i. v1.7 installer and portable zip (2026-11-13)
+
+- `build.ps1 -Release`: self-contained app (runtime packs from the NuGet cache / nuget.org), then
+  `install/ClaymoreIIControl.iss` via ISCC (Inno Setup 6.7+, per-user install of the tool) → `release\ClaymoreIIControl-
+  <ver>-Setup.exe`, and `release\ClaymoreIIControl-<ver>-Portable.zip`. The old Install.cmd zip is gone;
+  `install/install-simple.ps1` stays for installs from source (and the test machine).
+- **Installer** (`.iss`, decisions in ROADMAP v1.7): `PrivilegesRequired=lowest` + `PrivilegesRequiredOverridesAllowed=
+  dialog` ("for me" / "for all users"), `{autopf}\ClaymoreIIControl`, `WizardStyle=modern dynamic` (follows dark
+  mode), images `install/wizard-*.bmp` (made from app.ico). AppId `{6F0C2D41-…}` — never change it (updates rely on
+  it). Start with Windows is done by the app itself: **`ClaymoreIIControl.exe --startup now|off|keep|<seconds>`** and
+  **`--uninstall`** (`StartupManager.Command`, exits without UI). `keep` (updates, `IsFreshInstall` false) re-registers
+  the current task — also from a v1.6 "Claymore Control" task — pointing at this copy, and re-points the tray entry.
+  `PrepareToInstall` kills the app and bridge (also the old v1.6 names); `ssPostInstall` removes the script install's
+  Installed-apps entries, the v1.6 shortcut and program folder. Uninstall: kill app → `--uninstall` → kill bridge →
+  files; then asks whether to delete `%LOCALAPPDATA%\ClaymoreIIControl` (default No, never when silent).
+- **Portable:** `Portable.txt` next to the exe → data dir `.\Data` (bridge `Main` and `AppSettings.BridgeIniPath`,
+  same rule; `CLAYMORE_DATA` still wins). `App.OnStartup` starts `ClaymoreIIBridge.exe` when portable and no bridge
+  runs. Start with Windows in a portable copy makes a task pointing at that folder.
+- Testing tip: `Start-Process -Wait` on Setup.exe hangs, because it waits for the bridge Setup starts; wait for the
+  bridge process instead.
+
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 
 Goal (ROADMAP): someone else can install it from GitHub. Release builds, README with screenshots, licence,

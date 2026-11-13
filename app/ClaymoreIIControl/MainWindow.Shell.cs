@@ -18,11 +18,11 @@ public partial class MainWindow
         ApplyTabStyle();
         ApplyNavPlacement();
         BuildThemeList();
+        BuildKeySkinList();
         _appearanceLoading = true;
         SelectByTag(AccentBox, _app.Accent);
         SelectByTag(NavSideBox, _app.Nav);
         SelectByTag(TabStyleBox, _app.TabStyle);
-        SelectByTag(KeyStyleBox, _app.KeyStyle);
         _appearanceLoading = false;
         PageSubtitle.Text = SubtitleOf("Home");
         // the Windows theme follows Windows' light / dark mode and accent while the app runs
@@ -140,17 +140,22 @@ public partial class MainWindow
                 Nav.SelectedItem = it;
                 await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 await Task.Delay(400);
-                var root = (FrameworkElement)Content;
-                var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
-                bmp.Render(root);
-                var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
-                enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
-                using var f = System.IO.File.Create(System.IO.Path.Combine(dir, $"{spec.Replace(':', '-')}-{it.Tag}.png"));
-                enc.Save(f);
+                Shot($"{spec.Replace(':', '-')}-{it.Tag}.png");
             }
         }
         _app.KeyStyle = keep;
         Application.Current.Shutdown();
+
+        void Shot(string file)
+        {
+            var root = (FrameworkElement)Content;
+            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            bmp.Render(root);
+            var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+            using var f = System.IO.File.Create(System.IO.Path.Combine(dir, file));
+            enc.Save(f);
+        }
     }
 
     // ---- Settings → Appearance --------------------------------------------------------------------
@@ -219,7 +224,6 @@ public partial class MainWindow
             case "accent": _app.Accent = v; ApplyTheme(); break;
             case "nav": _app.Nav = v; ApplyNavPlacement(); break;
             case "tabs": _app.TabStyle = v; ApplyTabStyle(); break;
-            case "keys": _app.KeyStyle = v; BuildKeys(_side.Length > 0 ? _side : "right"); break;
         }
         _app.Save();
     }

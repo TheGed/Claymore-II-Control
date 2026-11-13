@@ -1,6 +1,7 @@
 # Builds everything into .\build (in-box .NET Framework csc + .NET 10 SDK).
 #   .\build.ps1            everyday build: the app uses the installed .NET 10 Desktop Runtime (no downloads)
-#   .\build.ps1 -Release   self-contained app (runtime bundled, no prerequisites for users) + release zip in .\release
+#   .\build.ps1 -Release   self-contained app (runtime bundled, no prerequisites for users), then in .\release the
+#                          installer (ClaymoreIIControl-<ver>-Setup.exe, needs Inno Setup 6.7+) and the portable zip
 #                          (the first -Release build downloads the .NET runtime packs once from nuget.org)
 param([switch]$Release)
 $ErrorActionPreference = 'Stop'
@@ -28,24 +29,38 @@ if ($LASTEXITCODE) { throw 'app build failed' }
 Write-Host "Built into $root\build"
 if (-not $Release) { return }
 
-# release zip: Install.cmd / Uninstall.cmd at the top, the program in files\ (same layout the installer expects)
-$ver = ([xml](Get-Content $proj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-$ver = $ver -replace '\.0$', ''
-$name = "ClaymoreIIControl-$ver"
+# release: the installer (Inno Setup, install\ClaymoreIIControl.iss) and the portable zip
+$verFull = ([xml](Get-Content $proj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+$ver = $verFull -replace '\.0$', ''
+New-Item -ItemType Directory -Force "$root\release" | Out-Null
+
+# 1) installer: needs Inno Setup 6.7+ (per-user: winget install JRSoftware.InnoSetup --scope user)
+$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") |
+        Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw 'Inno Setup 6 not found (winget install JRSoftware.InnoSetup --scope user)' }
+& $iscc /Q "/DAppVer=$verFull" "/DShortVer=$ver" "$root\install\ClaymoreIIControl.iss"
+if ($LASTEXITCODE) { throw 'installer build failed' }
+$setup = "$root\release\ClaymoreIIControl-$ver-Setup.exe"
+
+# 2) portable zip: unzip anywhere and run; Portable.txt makes the bridge and the app keep everything in .\Data
+$name = "ClaymoreIIControl-$ver-Portable"
 $stage = "$root\release\$name"
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force "$stage\files" | Out-Null
-Copy-Item "$root\build\ClaymoreIIBridge.exe" "$stage\files"
-Copy-Item "$root\build\app" "$stage\files\app" -Recurse
-Copy-Item "$root\install\install-simple.ps1" "$stage\files"
+New-Item -ItemType Directory -Force $stage | Out-Null
+Copy-Item "$root\build\ClaymoreIIBridge.exe" $stage
+Copy-Item "$root\build\app\*" $stage -Recurse
 Copy-Item "$root\LICENSE" "$stage\LICENSE.txt"
-Copy-Item "$root\README.md" "$stage\README.md"
-Set-Content "$stage\Install.cmd" -Encoding Ascii -Value @(
-    '@echo off', 'echo Installing Claymore II Control for this user (no admin rights needed)...',
-    'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\install-simple.ps1" -OpenApp', 'pause')
-Set-Content "$stage\Uninstall.cmd" -Encoding Ascii -Value @(
-    '@echo off', 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\install-simple.ps1" -Uninstall', 'pause')
-$zip = "$root\release\$name-win-x64.zip"
+Set-Content "$stage\Portable.txt" -Encoding UTF8 -Value @(
+    'Claymore II Control - portable copy',
+    '',
+    'Run ClaymoreIIControl.exe. Nothing is installed: settings, profiles, looks and macros are kept in the Data folder',
+    'next to this file, so you can move or copy the whole folder. The app starts the keyboard driver',
+    '(ClaymoreIIBridge.exe) when it is not running. Settings > Start with Windows makes it start at sign-in',
+    '(a per-user sign-in task that points at this folder - turn it off again before you delete the folder).',
+    '',
+    'Delete this Portable.txt and the copy uses %LOCALAPPDATA%\ClaymoreIIControl like an installed one.')
+$zip = "$root\release\$name.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue
 Compress-Archive -Path $stage -DestinationPath $zip
-Write-Host ("Release: {0} ({1:N0} MB)" -f $zip, ((Get-Item $zip).Length / 1MB))
+Remove-Item $stage -Recurse -Force
+foreach ($f in $setup, $zip) { Write-Host ("Release: {0} ({1:N0} MB)" -f $f, ((Get-Item $f).Length / 1MB)) }

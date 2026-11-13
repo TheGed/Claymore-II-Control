@@ -53,10 +53,14 @@ public sealed class AppSettings
         catch { }
     }
 
-    /// <summary>Same rule as the bridge: %LOCALAPPDATA%\ClaymoreIIControl (CLAYMORE_DATA overrides).</summary>
+    /// <summary>The portable zip: a Portable.txt next to the exe keeps all settings in a Data folder beside it.</summary>
+    public static bool IsPortable => File.Exists(System.IO.Path.Combine(AppContext.BaseDirectory, "Portable.txt"));
+
+    /// <summary>Same rule as the bridge: %LOCALAPPDATA%\ClaymoreIIControl (CLAYMORE_DATA overrides; portable: .\Data).</summary>
     public static string BridgeIniPath()
     {
         string? env = Environment.GetEnvironmentVariable("CLAYMORE_DATA");
+        if (string.IsNullOrEmpty(env) && IsPortable) env = System.IO.Path.Combine(AppContext.BaseDirectory, "Data");
         string dir = !string.IsNullOrEmpty(env) ? env
             : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaymoreIIControl");
         if (string.IsNullOrEmpty(env) && !_moved) { _moved = true; MoveOldData(dir); }

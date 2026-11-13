@@ -309,7 +309,19 @@ reliably (also after sleep and with the dongle); look switch on Fn + 1…5 / Def
 ### v1.7 — real-life test fixes (started 2026-11-13)
 - `main` on GitHub fast-forwarded to v1.6 (8fc8f48) so the repo's front page shows v1.6 (user, 2026-11-13).
 - **Release goal (user, 2026-11-13):** v1.7 ships with a real installer (.exe or .msi, per-user, no admin) **and** a
-  standalone (portable) zip.
+  standalone (portable) zip. **Done (2026-11-13).** Decisions (user): **Inno Setup 6.7 wizard .exe**
+  (`install/ClaymoreIIControl.iss`, built by `build.ps1 -Release`); **.NET bundled** (self-contained, nothing else
+  to install, no admin); first page **"for me only"** (default, `%LOCALAPPDATA%\Programs\ClaymoreIIControl`, no
+  admin) or **"for all users"** (Program Files, UAC once); folder changeable; pages: Start with Windows (right after
+  sign-in / 30 s / off — skipped on updates, the choice is kept), desktop shortcut; no separate OpenRGB page (user:
+  removed, a short note on the finish page instead, says whether OpenRGB was found); finish page: open the app, **"Go to the OpenRGB download page"** (openrgb.org/releases.html,
+  wording says whether OpenRGB is installed) and **"Visit the Claymore II Control page on GitHub"** — both always
+  shown, **unticked by default** (user) — and the keyboard-wake tip. Dark mode needs its own image directives
+  (`Wizard*ImageFileDynamicDark`), else Inno's default box picture shows (found by the user). Uninstall asks "Also delete your settings…?"
+  (default No). **Portable zip:** a `Portable.txt` next to the exe keeps everything in `.\Data`; the app starts the
+  bridge itself. Checked on the user's PC (silent): upgrade over the script install (task + settings kept, old
+  Installed-apps entry replaced), uninstall (task / files / shortcut gone, settings kept), fresh install, portable
+  run. **Wizard look and the interactive pages: user to check.**
 - **Name (user, 2026-11-13): "Claymore II Control"**, everywhere. GitHub repo renamed to
   `TheGed/Claymore-II-Control` (old URL redirects). **Renamed everywhere (2026-11-13):** `ClaymoreIIControl.exe`,
   `ClaymoreIIBridge.exe` / `.ini` / `.log`, namespace + folder `app/ClaymoreIIControl`, `bridge/ClaymoreIIBridge.cs`,
@@ -320,7 +332,46 @@ reliably (also after sleep and with the dongle); look switch on Fn + 1…5 / Def
   (names inside), uninstall (removes program / task / shortcut / ARP entry, keeps settings), install from the zip.
   README screenshots retaken from the v1.6 pages. The local repo folder is still `Desktop\ClaymoreControl`.
 - Kaan88 on GitHub's Contributors list: dropped (user, 2026-11-13). The README credits them.
-- Keyboard test results: (filled in below as they come in).
+- Keyboard test results (wired, 2026-11-13):
+  - **ROG logo — confirmed:** LogoLeft lights the left half, LogoRight the right half; the colour picker changes the
+    logo live on the keyboard. "Follow lighting" gives both halves back to the effect; the popup reads well in light
+    and dark themes.
+  - **Battery bars — confirmed:** Bar1 is the bottom bar, Bar4 the top (fixed colours on Bar1 / Bar4). "Battery level
+    in my colours" (indicator mode 0) at 100 % while charging: all 4 bars steady in our colour, the keyboard draws
+    nothing over them. **Still unverified:** 3 / 2 / 1 bars at lower charge, and whether the keyboard's own low-battery
+    warning shows over our bars (needs a real battery drain; the 75/50/25 % steps are our own choice, not the keyboard's).
+  - **Lock-key lights — confirmed (wired):** Caps / Num / Scroll Lock light white while on and go back when off, with
+    no noticeable delay. Fn layers don't disturb them. After sleep + wake, Caps stays lit and still follows the key
+    (bridge log: keyboard reopened 3 s after resume). OpenRGB's window seemed to crash over that sleep (no Windows
+    error logged; OpenRGB was running again afterwards) — not caused by us (we don't touch OpenRGB), noted only.
+  - **Looks per profile — confirmed:** Fn + 1…5 / Default switch the profile and each shows its own look; the
+    app's header follows. Two profiles sharing a look both change when it is edited; fixed keys stay with their look;
+    Delete is blocked while a profile uses the look.
+  - **Bug (user) — fixed:** Paint / Eraser stayed on after leaving Lighting › Fixed keys, so clicks on the map kept
+    painting on other tabs. Now both switch off on any other tab or page (uitest `eraser off after a tab switch`).
+  - **Bug (user) — fixed:** confirmation pop-ups (e.g. "Clear all") were the old Windows message box. All 9 now use
+    the app's own themed dialog (`Dialog.cs`) with buttons that say what they do. Both checked by the user.
+  - **Wish (user):** on Lighting, clicking a key on the map must not jump to Keys & macros; it should let you colour
+    the key right there. Design together with key groups — suggestions given 2026-11-13, user to choose.
+    User (2026-11-13): on Home / Profiles a key click asks in a popup (colour or macro); **every popup looks like the
+    ROG logo popup**. Mockups shown: Lighting key popup (swatches, group chips, Follow lighting, "Macro for this key"),
+    group / multi-key popup, Home/Profiles "what do you want to change?" popup. **Built as shown (2026-11-13)**, plus
+    key groups (built-in + "Save as group…") and the same card look for every dialog and the colour picker. Waiting
+    for the user's check. User: Home/Profiles choice popup, M keys and the new dialog look — OK.
+  - **Wish (user, 2026-11-13):** Settings › Appearance shows how each keyboard look looks. After several mockups:
+    **Window skin** tiles (themes), then **Keyboard skin**: a row of skin names (Glow / Real / Fill / Outline /
+    Minimal) over the app's real map, moved into the card on Settings (live lighting, not clickable there, a Live badge and a link to Lighting); clicking a name switches the skin
+    everywhere. The Keyboard look dropdown is removed. Tried and dropped: screenshots (layouts/languages differ) and
+    five live tiles with a zoom (laggy, lighting sometimes missing), one copy of the map (not live on Settings). **Built (2026-11-13)**, installed, waiting for
+    the user's check. Also fixed: the Pills tab style turned page text black.
+  - **Bug (found by the user's popup test) — fixed:** colours picked in the key popup were saved but the keyboard
+    didn't change. Cause in the bridge: when a profile's look file was missing for a moment (here: uitest restoring
+    the settings), the bridge fell back to the profile's old lighting and dropped the look from its change check, so
+    every later edit of that look was ignored until another settings file changed. A real user hits this after
+    Restore from backup. Now a missing look stays watched and is used again as soon as it is back (selftest
+    `look back after going missing`).
+  - **Queued for when the new battery arrives (user ordered one):** everything on the 2.4 GHz dongle (0B05:196B) —
+    lock-key lights, M keys, wheel, battery bars — plus the 3 / 2 / 1 battery bar levels.
 
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).
@@ -357,7 +408,7 @@ Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).
   … — each a separate group, plus custom groups. Groups can be used by fixed colours (single keys or whole groups) or
   as a separate feature; design to be decided.
 - **Installer [v1.5]:** a real installer (.exe or .msi, whichever fits a per-user, no-admin install — research) and a
-  standalone working zip (portable).
+  standalone working zip (portable). **Done in v1.7** (Inno Setup wizard + portable zip, see v1.7).
 - **App theme [v1.6]:** follow Windows, always dark, and a few nice colour presets.
 - **Battery charging limit [later, after the user buys a new battery]:** check whether the firmware has a charge
   limit (e.g. stop at 80 %). Research/probe only; never flash firmware.

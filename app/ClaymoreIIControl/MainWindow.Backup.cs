@@ -11,7 +11,7 @@ namespace ClaymoreIIControl;
 public partial class MainWindow
 {
     static string DataDir => Path.GetDirectoryName(AppSettings.BridgeIniPath())!;
-    static readonly string[] BackupFiles = { "ClaymoreIIBridge.ini", "Apps.ini", "Onboard.ini", "app.json" };
+    static readonly string[] BackupFiles = { "ClaymoreIIBridge.ini", "Apps.ini", "Onboard.ini", "app.json", "Groups.ini" };
     const string LegacyIni = "ClaymoreBridge.ini";   // name of the settings file before v1.7
     static readonly string[] BackupDirs = { "Profiles", "Slots", "Macros" };
 
@@ -44,8 +44,8 @@ public partial class MainWindow
     {
         var d = new Microsoft.Win32.OpenFileDialog { Filter = "Claymore II Control backup (*.zip)|*.zip" };
         if (d.ShowDialog(this) != true) return;
-        if (MessageBox.Show(this, "Replace all settings with the ones in this backup? Your current settings are saved to the Backups folder first.",
-                            "Restore settings", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        if (!Dialog.Confirm(this, "Restore settings?", "All settings are replaced with the ones in this backup. Your current settings are saved to the Backups folder first.",
+                            "Restore")) return;
         FlushPending();
         try
         {

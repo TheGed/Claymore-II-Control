@@ -37,7 +37,7 @@ static class ClaymoreIIBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568, CONTROL_PORT = 5570;
-    const string VERSION = "1.6";
+    const string VERSION = "1.7";
     static volatile byte[] lastFrame;
     static readonly ushort[] PIDS = { 0x1934, 0x196B };
 
@@ -1373,7 +1373,7 @@ static class ClaymoreIIBridge
         catch (Exception e) { watching = false; Log("Settings watcher not available (" + e.Message + "); checking the files every second instead"); }
     }
 
-    static string lastLookPath;
+    static string lastLookPath, loggedMissingLook;
 
     /// <summary>A look's [battery] own = true: its battery lights replace the PC-wide ones.</summary>
     static bool LookHasOwnBattery(string path)
@@ -1428,10 +1428,14 @@ static class ClaymoreIIBridge
                 if (s.IniSlot != lastIniSlot) { lastIniSlot = s.IniSlot; if (pass < 3) continue; }
                 if (slotPath != null) ParseIni(slotPath, s, 3);
                 // v1.6: the profile names its look; the look file holds all lighting (and its own fixed keys)
+                // A named look that is missing (e.g. for a moment while a backup is restored) stays in the signature: its
+                // stamp changes when the file comes back, so the bridge reloads then (v1.7 fix: it used to drop the path
+                // and ignore the look until another file changed). Meanwhile the profile's own old lighting is used.
                 string lookPath = s.Look.Length > 0 ? Path.Combine(dir, "Profiles", s.Look + ".ini") : null;
-                if (lookPath != null && !File.Exists(lookPath)) lookPath = null;
                 if (lookPath != lastLookPath) { lastLookPath = lookPath; if (pass < 3) continue; }   // look changed: redo with it in the signature
-                if (lookPath != null) { s.Fixed.Clear(); ParseIni(lookPath, s, LookHasOwnBattery(lookPath) ? 5 : 4); }
+                if (lookPath != null && File.Exists(lookPath)) { s.Fixed.Clear(); ParseIni(lookPath, s, LookHasOwnBattery(lookPath) ? 5 : 4); }
+                else if (lookPath != null && lookPath != loggedMissingLook) { loggedMissingLook = lookPath; Log("Look \"" + s.Look + "\" not found; using the profile's own lighting until it is back"); }
+                if (lookPath != null && File.Exists(lookPath)) loggedMissingLook = null;
                 if (legacyProf != null) ParseIni(legacyProf, s, 1);
                 if (rule != null && rule.Slot == 0 && rule.Macros.Length > 0) s.MacroSet = rule.Macros;
                 string setPath = IsDefaultSet(s.MacroSet) ? null : Path.Combine(dir, "Macros", s.MacroSet + ".ini");
@@ -2578,8 +2582,11 @@ static class ClaymoreIIBridge
             else if (args[i] == "--numpad" && i + 1 < args.Length) { forcedSide = args[++i]; side = forcedSide; cmdLineSide = true; }
             else if (args[i] == "--universe" && i + 1 < args.Length) universe = int.Parse(args[++i]);
         }
-        // settings + log: %LOCALAPPDATA%\ClaymoreIIControl (CLAYMORE_DATA overrides). The app uses the same rule.
+        // settings + log: %LOCALAPPDATA%\ClaymoreIIControl (CLAYMORE_DATA overrides; the portable zip — a Portable.txt
+        // next to the exe — keeps them in a Data folder beside it). The app uses the same rule.
         string dir = Environment.GetEnvironmentVariable("CLAYMORE_DATA");
+        string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+        if (string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(exeDir, "Portable.txt"))) dir = Path.Combine(exeDir, "Data");
         if (string.IsNullOrEmpty(dir))
         {
             dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaymoreIIControl");

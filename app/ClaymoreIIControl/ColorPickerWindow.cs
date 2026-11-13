@@ -37,9 +37,6 @@ public sealed class ColorPickerWindow : Window
 
     public ColorPickerWindow(Color initial, IEnumerable<string> recent, string title = "Pick a colour")
     {
-        Title = title;
-        SizeToContent = SizeToContent.WidthAndHeight;
-        ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         _original = SelectedColor = initial;
@@ -73,22 +70,22 @@ public sealed class ColorPickerWindow : Window
             if (TryHex(_hex.Text, out var c)) SetColor(c, fromHex: true);
         };
         var right = new StackPanel { Margin = new Thickness(16, 0, 0, 0), Width = 130 };
-        right.Children.Add(new TextBlock { Text = "Before  ·  After", Opacity = 0.7, Margin = new Thickness(0, 0, 0, 4) });
+        right.Children.Add(Ui.Sub("Before  ·  After", 0, 4));
         right.Children.Add(swatches);
-        right.Children.Add(new TextBlock { Text = "Hex", Opacity = 0.7, Margin = new Thickness(0, 12, 0, 4) });
+        right.Children.Add(Ui.Sub("Hex", 12, 4));
         right.Children.Add(_hex);
 
         var top = new StackPanel { Orientation = Orientation.Horizontal };
         top.Children.Add(_square); top.Children.Add(hueBar); top.Children.Add(right);
 
-        var root = new StackPanel { Margin = new Thickness(20) };
+        var root = new StackPanel();
         root.Children.Add(top);
-        root.Children.Add(new TextBlock { Text = "Presets", Opacity = 0.7, Margin = new Thickness(0, 14, 0, 4) });
+        root.Children.Add(Ui.Sub("Presets", 14, 4));
         root.Children.Add(SwatchRow(Presets));
         var rec = recent.Where(r => TryHex(r, out _)).Take(16).ToList();
         if (rec.Count > 0)
         {
-            root.Children.Add(new TextBlock { Text = "Recent", Opacity = 0.7, Margin = new Thickness(0, 10, 0, 4) });
+            root.Children.Add(Ui.Sub("Recent", 10, 4));
             root.Children.Add(SwatchRow(rec));
         }
         var ok = new Button { Content = "OK", Width = 90, IsDefault = true, Style = (Style)FindResource("AccentButtonStyle") };
@@ -97,7 +94,7 @@ public sealed class ColorPickerWindow : Window
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
         buttons.Children.Add(ok); buttons.Children.Add(cancel);
         root.Children.Add(buttons);
-        Content = root;
+        Ui.MakeCardWindow(this, title, root, 0, 640);
 
         Closed += (_, _) => { if (DialogResult != true) Preview?.Invoke(_original); };   // cancel = put the old colour back
         Update(false);

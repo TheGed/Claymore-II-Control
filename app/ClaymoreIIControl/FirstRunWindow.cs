@@ -99,9 +99,9 @@ public sealed class FirstRunWindow : Window
                 WantsOpenRgb = new IniFile(LookStore.FileOf(look)).Get("keyboard", "base") == "follow";
             }
             _app.Save();
-            if (err is not null) MessageBox.Show(this, "Couldn't set up starting with Windows: " + err, "Claymore II Control");
+            if (err is not null) Dialog.Info(this, "Couldn't set up starting with Windows", err);
             DialogResult = true;
         }
-        catch (Exception ex) { MessageBox.Show(this, "Couldn't save: " + ex.Message, "Claymore II Control"); }
+        catch (Exception ex) { Dialog.Info(this, "Couldn't save", ex.Message); }
     }
 }
