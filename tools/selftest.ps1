@@ -56,7 +56,8 @@ try {
         $lit = ($a -replace '0', '').Length -gt 0
         $moves = $a -ne $b
         $expectMove = $fx -in 'aurora', 'fire', 'wave'
-        Check "effect $fx" ($lit -and ($moves -eq $expectMove)) "lit=$lit moves=$moves esc=$(Key $a 2) last=$(Key $a 107) bar1=$(Key $a 108)"
+        # the typing heatmap only stays still while nobody types: check that it lights, not whether it moves
+        Check "effect $fx" ($lit -and ($fx -eq 'heatmap' -or $moves -eq $expectMove)) "lit=$lit moves=$moves esc=$(Key $a 2) last=$(Key $a 107) bar1=$(Key $a 108)"
     }
     # gradient ends: left key = colour 1, right side = colour 2 (numpad side decides which key is where)
     SetIni ($base + "name = gradient`n"); $g = Frame

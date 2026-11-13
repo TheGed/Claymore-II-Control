@@ -119,7 +119,7 @@ try {
     Check 'light-only editor (Bar1)' ($note -and -not $note.Current.IsOffscreen -and (-not $type -or $type.Current.IsOffscreen) -and (ById $win 'MacroFixed').Current.IsEnabled) ''
     SelectItem (ById $win 'MacroKey') 'M1'
     $t = ById $win 'MacroType'; $rec = $t -and -not $t.Current.IsOffscreen; $pick = ById $win 'MacroValue'; $fx = (ById $win 'MacroFixed').Current.IsEnabled
-    Check 'numpad M1 in key list, macro editor' ($rec -and $pick -and -not $fx) "editor=$([bool]$rec) colourOn=$fx (Record/Pick show for remaps only)"
+    Check 'numpad M1 in key list, macro editor' ($rec -and -not $fx) "editor=$([bool]$rec) value box=$([bool]$pick) colourOn=$fx (value box only for actions that need one)"
 
     # Apps & games: save and remove a rule
     Page $win 'Apps'

@@ -133,6 +133,113 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
 - App rules pick just a profile (no separate macro-set override).
 - Learned numpad-key codes become built-in defaults once confirmed, so other users need no setup.
 
+- **v1.5 = M5 "Release"** (in progress 2026-11-13, not committed yet; installed on the test PC):
+  - Version 1.5; MIT `LICENSE`; `build.ps1 -Release` = self-contained app (no .NET install, no admin) + release zip
+    (`Install.cmd` / `Uninstall.cmd`, per-user, listed in Windows' Installed apps).
+  - Layouts: only ANSI and ISO Claymore II models were found (US + Nordic confirmed; no JIS/KR/ABNT found — unverified).
+    Macro editor shows the printed key ("Ş (Semicolon)"); Settings → Key labels picks the label language.
+  - Wheel: sideways scroll, shortcut pairs (presets), next-mode key (M3) and hold key (M4) with their modes, on-screen
+    note; both keys movable on Profiles → Wheel. **User confirmed the wheel works** (2026-11-13).
+  - Pages: 6 (Home, Profiles [Lighting | Ripples | Stored on keyboard | Wheel], Keys & macros, Apps & games,
+    Keyboard [Battery | Power | Layout & checks], Settings). `uitest` 22/22, `selftest` 20/20 after the merge below
+    (the heatmap motion check failed whenever someone typed during the test: now it only checks that it lights).
+  - Still open in M5: UI decision (below), README + screenshots (`tools/screenshots.ps1`), keyboard tests.
+
+### v1.5 decisions (2026-11-13, user)
+- MIT licence; repo stays private; self-contained app; release zip with a double-click installer; Claude takes the
+  README screenshots. Every Claymore II layout + a per-program wheel joined v1.5 (release waits for them).
+- App rules keep switching between the 6 profiles; the wheel belongs to the profile (no separate per-rule wheel).
+- M3 = next wheel mode, M4 = hold for the second mode by default, both changeable. No "standard dial" (Surface Dial)
+  emulation: it needs a driver = admin.
+- 6 pages with tabs inside; preview on Home, Lighting (and Ripples) and Keys & macros.
+
+### Review by Fable + fork by Kaan88 (2026-11-13) — input for the next steps
+Source: review page https://claude.ai/artifact/VhyQChKCtVshznvXkuLgkN (written against v1.4, re-checked on the 1.5
+working copy). Fixes are in the fork **`Kaan88/ClaymoreControl`**: branch `claude/review-fixes` (code) and
+`claude/ui-refresh` (UI on top). Builds of both: `ClaymoreControl-1.5-fixes-win-x64.zip`,
+`ClaymoreControl-1.5-fixes-ui-win-x64.zip` (+ unpacked `Desktop\ClaymoreControl-1.5-fixes-ui`). They compile, and a new
+device-free `--selfcheck` says every effect renders the same — **but neither branch has been run on Windows or on the
+keyboard yet.**
+**Merged (user decision, 2026-11-13):** `main` was fast-forwarded to `claude/ui-refresh` (87647b0, which contains
+`claude/review-fixes`); the fork's base commit was exactly the v1.5 working copy, so nothing conflicted. Not pushed.
+On Windows: `build.ps1` + `--selfcheck` OK, installed, `selftest` 20/20, `uitest` 22/22 (two test checks fixed:
+the M1 check expected a value box for a "Default" key; the heatmap check above). **Still to check on the keyboard:**
+ripples start at once and don't lag; effects freeze while the PC is locked / screen off and come back; sleep, shutdown
+and a cancelled shutdown (keyboard must not stay black); OpenRGB sync smooth; the new preview look (dark keycaps,
+macro dots, profiles in the header); typing never stalls.
+
+**Bugs (status in the fork):**
+| Sev | Bug | Fork |
+|---|---|---|
+| High | Blocking keyboard writes (blackout on sleep/shutdown) run on the thread of the global key hook → typing can stall, Windows may drop the hook | Done (hook on its own thread, worker sends the black frame) |
+| High | A cancelled shutdown (`WM_QUERYENDSESSION`) leaves the keyboard black | Done (black only when the session really ends) |
+| High | A new OS thread per frame for the write timeout (30/s while animating) | Done (one I/O thread) |
+| High | A key press can't wake the render loop → ripples up to 250 ms late, 4 idle wake-ups/s | Done (~1 idle wake-up/s) |
+| High | Animation never pauses (also when locked / screen off) | Done: new `[power] pause_locked` (default on, check box on Power) |
+| High | Tray keeps a whole WPF process alive; "18 MB" is only the trimmed working set | Open (proposal: bridge owns the tray, app exits) |
+| Medium | `specialDown` / `fnDown` changed from several reader threads without a lock | Done |
+| Medium | Frames can interleave with other commands (lock per packet, not per frame; sync while rendering) | Partly (frame written as one unit; rendering not paused during onboard sync) |
+| Medium | Main loop sleeps 1–3 s while reconnecting (control port unreachable, OpenRGB packets pile up) | Open (needs keyboard test) |
+| Medium | Garbage per frame; string compares per key per frame | Done / Partly |
+| Medium | OpenRGB sync has no rate limit and can lag | Partly (drain to newest, skip identical frames; no fps cap) |
+| Medium | Settings polled every second | Done (folder watcher + 10 s safety check) |
+| Medium | Same frame re-sent every second; full 8-packet frames | Open / Partly — needs keyboard test (keep-alive? partial frames?) |
+| Medium | Installer doesn't check for the .NET 10 Desktop Runtime (everyday build) | Done (warning + download link) |
+| Medium | 19 empty `catch` blocks hide failures | Open |
+| Medium | Tests need the installed app + keyboard | Done (`ClaymoreBridge.exe --selfcheck`, run by `build.ps1`) |
+| Low | Log deleted whole at 1 MB | Partly (kept as `.old`) |
+| Low | Control port (UDP) open to other local users; key hook installed even when unused; status query every 3 s; frame pacing drifts; preview frames as hex text; work inside the hook | Open (hook work: Done) |
+| Low | Personal details (user path, PC hardware) in `CLAUDE.md` / `docs/DEVELOPER-MAP.md` | Partly (path removed; hardware list is the user's call) |
+| Low | One 1,961-line C# 5 class; version number in four places; 1,100-line code-behind wired by tag strings | Open |
+Also fixed in the fork: with ripples off every key press still sent frames for ~1 s; a key press during a frame send
+lost its ripple.
+
+**UI (from the review's mockups; `claude/ui-refresh` has part of it):**
+- Done there: dark keycaps with the light as an under-glow (legends stay readable), label-left rows on Lighting /
+  Ripples, macro editor directly under the preview, shorter text.
+- Proposed, not built: a dot on keys with a macro; Keys & macros dims the lighting and marks assigned keys; profiles
+  in the page header; icon navigation; Ripples folded into Lighting and Battery + Power as "Device"; one combined
+  "who runs the keyboard / controlled by" switch; a layers card (effect → ripples → gauge → fixed keys); editor
+  beside the keyboard (needs a wider window); one reusable setting-row style instead of 28 cards / 43 hint paragraphs.
+- Tray menu hosted by the bridge (profiles, lighting, ripples, pause, battery, open, exit) so the WPF app can exit.
+- The reviewer's view on the open UI question: **don't move to WinUI 3** (full rewrite, not lighter); fix the layout
+  in WPF. Other optional ideas: build the bridge with the .NET SDK (still .NET Framework 4.8, modern C#); hand simple
+  effects to the keyboard's own memory when nothing is layered on top (unverified); named pipe instead of UDP.
+
+### Found by the user on the keyboard (2026-11-13, after the wheel test)
+Suggested target in brackets (to confirm with the user).
+- **Bug (big) [v1.5]:** M1–M4 still run their built-in media functions (mute, play/pause, …) as well as their macro
+  / default job. The keyboard's own consumer keys must be held back for M keys that have a job, like the wheel's
+  volume keys.
+- **Bug [v1.5]:** switching the macro action type (e.g. text → key, key → text) keeps the old text in the value box;
+  it should be empty or show that key's current value for the chosen type.
+- **Bug / check [v1.5]:** the ripple setting is stuck to the profile (ripples are part of a profile's lighting since
+  v1.4) — clarify with the user whether ripples should be one global setting or per profile with a clearer UI.
+- **Pages [v1.5]:** a left-side page either always shows the keyboard map or never — no map coming and going when
+  switching inner tabs. Rename the "Keyboard" page to fit its content (battery, power, layout, checks). The battery
+  indicator stays on the battery tab but also appears on the Profiles page.
+- **Lock-key lights [v1.5/1.6]:** option to light Num Lock / Caps Lock / Scroll Lock in a chosen colour while they are
+  on. It overrides every lighting layer, fixed key colours included; while it's on, those keys can't get a fixed colour.
+- **Keyboard preview look [v1.5]:** a nicer keyboard view, with a few view styles offered as an option (see the
+  review's dark keycaps with under-glow).
+- **Key groups [v1.6]:** split the keys into groups — WASD, numpad, Ins/Home/PgUp block, number row, F keys, arrows,
+  … — each a separate group, plus custom groups. Groups can be used by fixed colours (single keys or whole groups) or
+  as a separate feature; design to be decided.
+- **Installer [v1.5]:** a real installer (.exe or .msi, whichever fits a per-user, no-admin install — research) and a
+  standalone working zip (portable).
+- **App theme [v1.5/1.6]:** follow Windows, always dark, and a few nice colour presets.
+- **Battery charging limit [later, after the user buys a new battery]:** check whether the firmware has a charge
+  limit (e.g. stop at 80 %). Research/probe only; never flash firmware.
+- **Publishing [v1.5 research]:** research the ethical and legal side of publishing to the public (trademarks "ASUS" /
+  "ROG" / "Claymore" / "Armoury Crate" in the name and docs, protocol re-implemented from public SignalRGB / OpenRGB /
+  ASUS WebHID code and their licences, warranty / liability wording, privacy of the key hook). The repo stays private
+  until the user decides.
+
+**Next steps to decide with the user:** (1) test the fork builds on the keyboard and decide whether to merge
+`claude/review-fixes` (then `claude/ui-refresh`) into this repo before the v1.5 release; (2) the UI direction
+(WPF polish per the mockups vs. WinUI 3); (3) which open items go into v1.5 and which into v1.6+ (tray move, empty
+catches, keyboard tests for keep-alive / partial frames / status query).
+
 ## Requested goals (added 2026-11-12)
 - **Wake from sleep:** the keyboard must come back reliably after the PC resumes, also when "black on sleep" is
   turned off in the app. *(done: the bridge reopens the keyboard and re-sends the lighting on resume — tested with
