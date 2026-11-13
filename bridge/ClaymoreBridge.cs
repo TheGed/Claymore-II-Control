@@ -319,6 +319,7 @@ static class ClaymoreBridge
         var s = cfg;
         string action; int vk;
         if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil || !s.Keys.TryGetValue(name, out action)) return;
+        Interlocked.Exchange(ref lastMJobTicks, DateTime.UtcNow.Ticks);   // its built-in media key is held back (KeyHook)
         string a = action.Trim();
         if (a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase)) WheelAction(a.Substring(6), down);
         else if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk)) SendVk(vk, !down);
@@ -378,6 +379,16 @@ static class ClaymoreBridge
         if (wheelHeld) return s.WheelHold;
         string picked = wheelPicked;
         return picked != null && wheelPickedFor == s.Slot + "|" + s.RuleExe ? picked : s.WheelMode;
+    }
+
+    // M1–M4 also send a media key of their own (Windows injects it, like the wheel's volume keys). While an M key has a
+    // job, media keys are held back a moment and only sent on when no M key with a job was pressed around them.
+    static long lastMJobTicks;
+    static bool MKeysTakeOver()
+    {
+        var s = cfg;
+        if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil || DateTime.UtcNow < learnUntil) return false;
+        return s.Keys.ContainsKey("M1") || s.Keys.ContainsKey("M2") || s.Keys.ContainsKey("M3") || s.Keys.ContainsKey("M4");
     }
 
     static bool WheelTakesOver()
@@ -2192,17 +2203,25 @@ static class ClaymoreBridge
             k.vkCode = (uint)Marshal.ReadInt32(lParam, 0); k.scanCode = (uint)Marshal.ReadInt32(lParam, 4);
             k.flags = (uint)Marshal.ReadInt32(lParam, 8); k.time = 0; k.extra = Marshal.ReadIntPtr(lParam, 16);
             int msg = wParam.ToInt32();
-            // the numpad wheel's volume keys (Windows injects them): held back while the wheel has another job; one
-            // that wasn't the wheel (no wheel step within 150 ms) is sent on again
-            if ((k.vkCode == 0xAF || k.vkCode == 0xAE) && k.extra != (IntPtr)INJECT_MARK && WheelTakesOver())
+            // the numpad wheel's volume keys and the M keys' media keys (Windows injects them): held back while the wheel
+            // / an M key has another job; one that wasn't them (no wheel step / M key with a job within 150 ms) is sent on
+            bool volKey = k.vkCode == 0xAF || k.vkCode == 0xAE, mediaKey = k.vkCode >= 0xAD && k.vkCode <= 0xB7;
+            if (mediaKey && k.extra != (IntPtr)INJECT_MARK)
             {
-                int vkv = (int)k.vkCode | 0x1000; long t = DateTime.UtcNow.Ticks; bool isUp = msg == 0x101 || msg == 0x105;
-                ThreadPool.QueueUserWorkItem(_ =>
+                bool byWheel = volKey && WheelTakesOver(), byM = MKeysTakeOver();
+                if (byWheel || byM)
                 {
-                    Thread.Sleep(80);
-                    if (Math.Abs(Interlocked.Read(ref lastWheelTicks) - t) > TimeSpan.TicksPerMillisecond * 150) SendVk(vkv, isUp);
-                });
-                return (IntPtr)1;
+                    int vkv = (int)k.vkCode | 0x1000; long t = DateTime.UtcNow.Ticks; bool isUp = msg == 0x101 || msg == 0x105;
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        Thread.Sleep(100);
+                        long near = TimeSpan.TicksPerMillisecond * 150;
+                        bool eaten = (byWheel && Math.Abs(Interlocked.Read(ref lastWheelTicks) - t) <= near)
+                                  || (byM && Math.Abs(Interlocked.Read(ref lastMJobTicks) - t) <= near);
+                        if (!eaten) SendVk(vkv, isUp);
+                    });
+                    return (IntPtr)1;
+                }
             }
             if ((k.flags & 0x10) != 0) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);   // injected keys (ours too)
             int scan = (int)k.scanCode | ((k.flags & 1) != 0 ? 0x100 : 0);

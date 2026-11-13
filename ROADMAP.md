@@ -210,13 +210,18 @@ lost its ripple.
 Suggested target in brackets (to confirm with the user).
 - **Bug (big) [v1.5]:** M1–M4 still run their built-in media functions (mute, play/pause, …) as well as their macro
   / default job. The keyboard's own consumer keys must be held back for M keys that have a job, like the wheel's
-  volume keys.
+  volume keys. **Fixed in the bridge (2026-11-13), unverified on the keyboard:** while any M key has a job, media keys
+  (VK 0xAD–0xB7) not sent by the bridge are held ~100 ms and dropped when an M key with a job was pressed within
+  150 ms, otherwise sent on. Keyboard test: each M key with a macro → only the macro runs (no mute / play / track
+  change); an M key set to Default → its media function still works; real media keys (Fn row) still work.
 - **Bug [v1.5]:** switching the macro action type (e.g. text → key, key → text) keeps the old text in the value box;
   it should be empty or show that key's current value for the chosen type.
 - **Bug / check [v1.5]:** the ripple setting is stuck to the profile (ripples are part of a profile's lighting since
   v1.4) — clarify with the user whether ripples should be one global setting or per profile with a clearer UI.
 - **Pages [v1.5]:** a left-side page either always shows the keyboard map or never — no map coming and going when
-  switching inner tabs. Rename the "Keyboard" page to fit its content (battery, power, layout, checks). The battery
+  switching inner tabs. Follow-up from the user: the inner tabs go at the top of the page, and the keyboard map is
+  always visible on Profiles and Keys & macros (it stays put while switching tabs).
+- **Better keyboard map [later, note]:** a better-looking map, maybe a 3D view of the real device. Rename the "Keyboard" page to fit its content (battery, power, layout, checks). The battery
   indicator stays on the battery tab but also appears on the Profiles page.
 - **Lock-key lights [v1.5/1.6]:** option to light Num Lock / Caps Lock / Scroll Lock in a chosen colour while they are
   on. It overrides every lighting layer, fixed key colours included; while it's on, those keys can't get a fixed colour.
