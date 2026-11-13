@@ -160,7 +160,7 @@ public partial class MainWindow
     {
         _setIni = MacroSetStore.IsDefault(name) ? null : new IniFile(MacroSetStore.FileOf(name));
         MacroSetDelete.IsEnabled = _setIni is not null;
-        MacroSetFor.Text = $"{SlotStore.Label(_slot)} uses the macro set “{name}”. Keys changed below belong to this set.";
+        MacroSetFor.Text = $"{SlotStore.Label(_slot)} uses the macro set “{name}”. Keys you change belong to this set.";
         if (_page == "Macros") RefreshMacroList();
     }
 

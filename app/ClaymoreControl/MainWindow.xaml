@@ -324,47 +324,25 @@
                         </TabControl>
                     </StackPanel>
 
-                    <!-- MACROS -->
+                    <!-- MACROS: the editor comes first, right under the preview where the key was clicked -->
                     <StackPanel x:Name="MacrosPage" Visibility="Collapsed">
-                        <TextBlock Style="{StaticResource Hint}" Text="Click a key on the preview (or use the list), choose what it should do, then Save. Works in every app except ones running as administrator."/>
-                        <StackPanel Orientation="Horizontal" Margin="0,4,0,12">
-                            <CheckBox x:Name="MacrosEnabled" Content="Macros and remaps enabled" Click="MacrosEnabled_Click" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Macro set" Width="90" VerticalAlignment="Center"/>
-                                    <ComboBox x:Name="MacroSetBox" Width="200" SelectionChanged="MacroSet_Changed"/>
-                                    <Button Content="New…" Click="MacroSetNew_Click" Margin="8,0,0,0"/>
-                                    <Button x:Name="MacroSetDelete" Content="Delete" Click="MacroSetDelete_Click" Margin="8,0,0,0"/>
-                                </StackPanel>
-                                <TextBlock x:Name="MacroSetFor" Margin="0,8,0,0" TextWrapping="Wrap"/>
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap" Text="A macro set is a group of key assignments. Each profile uses one set (several profiles can share a set); switch profiles on the Profiles page, from the tray or with the keyboard's profile key. Macros run in the app's background part, so they work while Claymore Control runs."/>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Fixed key colours"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Keys painted here always keep their colour: effects, OpenRGB, ripples and the battery gauge never change them. Switch painting on, then click or drag over the keys in the preview above. The same colours apply in every profile."/>
-                                <WrapPanel Margin="0,6,0,0">
-                                    <ToggleButton x:Name="PaintToggle" Content="🖌  Paint keys" Click="Paint_Click" Margin="0,0,8,0"/>
-                                    <Button x:Name="PaintColorBtn" Width="64" Height="28" Click="PaintColor_Click" ToolTip="Colour to paint with" Margin="0,0,8,0"/>
-                                    <ToggleButton x:Name="EraseToggle" Content="Eraser" Click="Paint_Click" Margin="0,0,8,0" ToolTip="Click keys to give them back to the normal lighting"/>
-                                    <Button Content="Clear all" Click="PaintClear_Click" Margin="0,0,12,0"/>
-                                    <TextBlock x:Name="PaintInfo" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
-                                </WrapPanel>
-                            </StackPanel>
-                        </Border>
                         <Border Style="{StaticResource Card}">
                             <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                                <TextBlock Text="Key" Width="90" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="MacroKey" Grid.Column="1" Width="200" HorizontalAlignment="Left" SelectionChanged="MacroKey_Changed"/>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Key" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <ComboBox x:Name="MacroKey" Width="200" SelectionChanged="MacroKey_Changed"/>
+                                    <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0" Text="or click a key on the preview"
+                                               ToolTip="Works in every app except ones running as administrator."/>
+                                </StackPanel>
                                 <TextBlock x:Name="MacroLightNote" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,8,0,0" MaxWidth="560" HorizontalAlignment="Left"/>
                                 <TextBlock x:Name="WheelLabel" Grid.Row="2" Text="Direction" VerticalAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed"/>
                                 <StackPanel x:Name="WheelEditPanel" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0" Visibility="Collapsed">
-                                    <ComboBox x:Name="WheelDirBox" Width="150" Margin="8,0,0,0" SelectionChanged="WheelDir_Changed" SelectedIndex="0">
+                                    <ComboBox x:Name="WheelDirBox" Width="150" SelectionChanged="WheelDir_Changed" SelectedIndex="0">
                                         <ComboBoxItem Tag="WheelUp">Turning up</ComboBoxItem>
                                         <ComboBoxItem Tag="WheelDown">Turning down</ComboBoxItem>
                                     </ComboBox>
@@ -372,7 +350,7 @@
                                     <Button Content="Wheel settings…" Margin="8,0,0,0" Click="WheelSettings_Click"/>
                                 </StackPanel>
                                 <TextBlock x:Name="MacroActionLabel" Grid.Row="3" Text="Action" VerticalAlignment="Center" Margin="0,8,0,0"/>
-                                <ComboBox x:Name="MacroType" Grid.Row="3" Grid.Column="1" Width="200" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="MacroType_Changed">
+                                <ComboBox x:Name="MacroType" Grid.Row="3" Grid.Column="1" Width="280" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="MacroType_Changed">
                                     <ComboBoxItem Tag="default">Default (does what it normally does)</ComboBoxItem>
                                     <ComboBoxItem Tag="key">Remap to key / combo</ComboBoxItem>
                                     <ComboBoxItem Tag="text">Type text</ComboBoxItem>
@@ -382,8 +360,8 @@
                                     <ComboBoxItem Tag="disabled">Disable key</ComboBoxItem>
                                 </ComboBox>
                                 <TextBlock x:Name="MacroValueLabel" Grid.Row="4" Text="Value" VerticalAlignment="Center" Margin="0,8,0,0"/>
-                                <StackPanel x:Name="MacroValueRow" Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
-                                    <TextBox x:Name="MacroValue" Width="260"/>
+                                <WrapPanel x:Name="MacroValueRow" Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBox x:Name="MacroValue" Width="280"/>
                                     <Button x:Name="MacroRecord" Content="Record" Margin="8,0,0,0" Click="MacroRecord_Click"
                                             ToolTip="Click, then press the key or combination (for example Ctrl+Shift+F5). Esc cancels."/>
                                     <ComboBox x:Name="MacroPick" Width="170" Margin="8,0,0,0" SelectionChanged="MacroPick_Changed"
@@ -397,23 +375,49 @@
                                         <ComboBoxItem Tag="volup">Volume up</ComboBoxItem>
                                         <ComboBoxItem Tag="voldown">Volume down</ComboBoxItem>
                                     </ComboBox>
-                                    <ComboBox x:Name="MacroWheelAct" Width="260" Visibility="Collapsed"/>
+                                    <ComboBox x:Name="MacroWheelAct" Width="280" Visibility="Collapsed"/>
                                     <TextBlock x:Name="MacroValueHint" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                                </StackPanel>
+                                </WrapPanel>
                                 <TextBlock x:Name="MacroColourLabel" Grid.Row="5" Text="Key colour" VerticalAlignment="Center" Margin="0,8,0,0"/>
                                 <StackPanel x:Name="MacroColourRow" Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
-                                    <CheckBox x:Name="MacroFixed" Content="Fixed colour for this key" Checked="MacroFixed_Click" Unchecked="MacroFixed_Click" VerticalAlignment="Center"/>
+                                    <CheckBox x:Name="MacroFixed" Content="Fixed colour for this key" Checked="MacroFixed_Click" Unchecked="MacroFixed_Click" VerticalAlignment="Center"
+                                              ToolTip="Applies right away, in every macro set: the key keeps this colour whatever the lighting does."/>
                                     <Button x:Name="MacroFixedBtn" Width="64" Height="28" Margin="12,0,0,0" Click="MacroFixedColor_Click" ToolTip="Pick the colour"/>
-                                    <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0" Text="applies right away, in every macro set — the key keeps this colour whatever the lighting does"/>
                                 </StackPanel>
-                                <StackPanel x:Name="MacroButtons" Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0">
+                                <StackPanel x:Name="MacroButtons" Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,14,0,0">
                                     <Button Content="Save" Width="90" Click="MacroSave_Click" Style="{DynamicResource AccentButtonStyle}"/>
                                     <Button Content="Remove" Width="90" Margin="8,0,0,0" Click="MacroRemove_Click"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="Assigned keys"/>
-                        <ListBox x:Name="MacroList" MinHeight="80" SelectionChanged="MacroList_Changed"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <WrapPanel>
+                                    <TextBlock Text="Macro set" Width="110" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="MacroSetBox" Width="200" SelectionChanged="MacroSet_Changed"
+                                              ToolTip="A macro set is a group of key assignments. Each profile uses one set; several profiles can share a set."/>
+                                    <Button Content="New…" Click="MacroSetNew_Click" Margin="8,0,0,0"/>
+                                    <Button x:Name="MacroSetDelete" Content="Delete" Click="MacroSetDelete_Click" Margin="8,0,0,0"/>
+                                    <CheckBox x:Name="MacrosEnabled" Content="Macros and remaps enabled" Click="MacrosEnabled_Click" VerticalAlignment="Center" Margin="32,0,0,0"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="MacroSetFor" Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,6,0,8" Text="Assigned keys"/>
+                        <ListBox x:Name="MacroList" MinHeight="80" MaxHeight="260" SelectionChanged="MacroList_Changed"/>
+                        <Border Style="{StaticResource Card}" Margin="0,16,0,12">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Fixed key colours"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Painted keys keep their colour whatever the lighting does, in every profile. Switch painting on, then click or drag over keys in the preview."/>
+                                <WrapPanel Margin="0,6,0,0">
+                                    <ToggleButton x:Name="PaintToggle" Content="Paint keys" Click="Paint_Click" Margin="0,0,8,0"/>
+                                    <Button x:Name="PaintColorBtn" Width="64" Height="28" Click="PaintColor_Click" ToolTip="Colour to paint with" Margin="0,0,8,0"/>
+                                    <ToggleButton x:Name="EraseToggle" Content="Eraser" Click="Paint_Click" Margin="0,0,8,0" ToolTip="Click keys to give them back to the normal lighting"/>
+                                    <Button Content="Clear all" Click="PaintClear_Click" Margin="0,0,12,0"/>
+                                    <TextBlock x:Name="PaintInfo" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
 
                     <!-- APPS & GAMES -->
