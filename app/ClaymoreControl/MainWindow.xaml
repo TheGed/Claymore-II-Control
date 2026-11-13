@@ -477,7 +477,10 @@
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Turn the lights black"/>
                                         <CheckBox x:Name="BlackSleep" Content="When the PC sleeps" Click="Check_Click" Tag="power:black_on_sleep"/>
-                                        <CheckBox x:Name="BlackShutdown" Content="When the PC shuts down or you sign out" Click="Check_Click" Tag="power:black_on_shutdown" Margin="0,6,0,0"/>                            </StackPanel>
+                                        <CheckBox x:Name="BlackShutdown" Content="When the PC shuts down or you sign out" Click="Check_Click" Tag="power:black_on_shutdown" Margin="0,6,0,0"/>
+                                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,8" Text="While nobody is looking"/>
+                                        <CheckBox x:Name="PauseLocked" Content="Let effects stand still while the PC is locked or the screen is off (uses less CPU)" Click="Check_Click" Tag="power:pause_locked"/>
+                            </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>

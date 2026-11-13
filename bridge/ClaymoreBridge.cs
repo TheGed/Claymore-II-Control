@@ -1063,6 +1063,7 @@ static class ClaymoreBridge
         public byte[] RippleColor = { 0xFF, 0xFF, 0xFF };
         public double Speed = 16, Width = 1.6, Life = 0.9, Strength = 1.0;
         public bool BlackOnSleep = true, BlackOnShutdown = true;
+        public bool PauseLocked = true;             // [power] pause_locked: effects stand still while the PC is locked / the screen is off
         public string Gauge = "low";                // off | low | always
         public int GaugeLow = 20;
         public string KbSleep = "default", PowerSaving = "default";
@@ -1203,6 +1204,8 @@ static class ClaymoreBridge
         "; turn the keyboard black on sleep and on shutdown / sign-out\r\n" +
         "black_on_sleep = true\r\n" +
         "black_on_shutdown = true\r\n" +
+        "; effects stand still while the PC is locked or the screen is off (ripples and the low-battery pulse still play)\r\n" +
+        "pause_locked = true\r\n" +
         "; keyboard's own sleep timeout: default | 1 | 2 | 3 | 5 | 10 | never (minutes)\r\n" +
         "keyboard_sleep = default\r\n" +
         "; keyboard power saving: default | off | leds_off | dim\r\n" +
@@ -1301,6 +1304,33 @@ static class ClaymoreBridge
 
     static bool IsDefaultSet(string name) { return name.Length == 0 || name.Equals("Default", StringComparison.OrdinalIgnoreCase); }
 
+    // The settings folder is watched (the .ini files, Slots, Macros, Profiles), so a change is picked up at once and the
+    // loop doesn't have to look at the files every second. A slow check stays as a safety net (network folders and
+    // some tools don't raise events), and every second again if the watcher can't be started.
+    static FileSystemWatcher settingsWatcher;
+    static volatile bool settingsTouched = true, watching, settingsFailed;
+    static void WatchSettings()
+    {
+        try
+        {
+            var w = new FileSystemWatcher(Path.GetDirectoryName(iniPath));
+            w.IncludeSubdirectories = true;
+            w.NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size;
+            FileSystemEventHandler changed = (a, e) =>
+            {
+                string n = e.Name ?? "";
+                if (n.EndsWith(".log", StringComparison.OrdinalIgnoreCase) || n.EndsWith(".old", StringComparison.OrdinalIgnoreCase)) return;   // our own log
+                settingsTouched = true; Wake();
+            };
+            w.Changed += changed; w.Created += changed; w.Deleted += changed;
+            w.Renamed += (a, e) => { settingsTouched = true; Wake(); };
+            w.Error += (a, e) => { watching = false; settingsTouched = true; Log("Settings watcher stopped; checking the files every second instead"); };
+            w.EnableRaisingEvents = true;
+            settingsWatcher = w; watching = true;
+        }
+        catch (Exception e) { watching = false; Log("Settings watcher not available (" + e.Message + "); checking the files every second instead"); }
+    }
+
     static void LoadSettings()
     {
         try
@@ -1360,7 +1390,7 @@ static class ClaymoreBridge
                 return;
             }
         }
-        catch (Exception e) { Log("Settings error: " + e.Message); }
+        catch (Exception e) { settingsFailed = true; Log("Settings error: " + e.Message); }   // e.g. still being written: tried again a second later
     }
 
     /// <summary>Reads an .ini into s. mode 0 = everything (the main settings), 1 = lighting keys only (a profile
@@ -1464,6 +1494,7 @@ static class ClaymoreBridge
                     case "strength": if (isNum) s.Strength = Math.Max(0, Math.Min(1, d)); break;
                     case "black_on_sleep": s.BlackOnSleep = on; break;
                     case "black_on_shutdown": s.BlackOnShutdown = on; break;
+                    case "pause_locked": s.PauseLocked = on; break;
                     case "gauge": s.Gauge = v.ToLowerInvariant(); break;
                     case "keyboard_sleep": s.KbSleep = v.ToLowerInvariant(); break;
                     case "power_saving": s.PowerSaving = v.ToLowerInvariant(); break;
@@ -1574,6 +1605,8 @@ static class ClaymoreBridge
         cr = (byte)(r1 * 255); cg = (byte)(g1 * 255); cb = (byte)(b1 * 255);
     }
 
+    static bool onlyEffectAnimates;                     // the last frame moves only because of the effect (no ripple, no pulse)
+    static volatile bool sessionLocked, displayOff;     // from the hidden window's session / display notifications
     static byte[] frameBuf;
     static readonly List<Ripple> liveRipples = new List<Ripple>();
     static readonly byte[] BLACK = new byte[3];
@@ -1637,6 +1670,7 @@ static class ClaymoreBridge
         foreach (var f in s.Fixed)
             if (f.Key < n) { keyRgb[f.Key * 3] = f.Value[0]; keyRgb[f.Key * 3 + 1] = f.Value[1]; keyRgb[f.Key * 3 + 2] = f.Value[2]; }
         bool effectAnimates = effect && (s.FxId == FX_HEATMAP ? heatLeft : s.FxId != FX_STATIC && s.FxId != FX_GRADIENT);
+        onlyEffectAnimates = effectAnimates && live.Count == 0 && !pulsing;
         return live.Count > 0 || pulsing || effectAnimates;
     }
 
@@ -1826,7 +1860,12 @@ static class ClaymoreBridge
         {
             DateTime now = DateTime.UtcNow;
             // also re-read at once when the keyboard reports another active profile (switched with its own key)
-            if ((now - lastIni).TotalSeconds > 1 || pendingExe != activeExe || activeProfile != loadedKbSlot) { LoadSettings(); ApplyPower(); lastIni = now; }
+            // Settings: when the watcher saw a change, when the program in front or the keyboard's profile changed, once
+            // a second while an app rule is active (LoadSettings then checks its program is still in front), and
+            // otherwise every 10 s as a safety net (every second without a watcher).
+            double sinceIni = (now - lastIni).TotalSeconds;
+            if (settingsTouched || sinceIni > (watching && activeExe.Length == 0 && !settingsFailed ? 10 : 1) || pendingExe != activeExe || activeProfile != loadedKbSlot)
+            { settingsTouched = false; settingsFailed = false; LoadSettings(); ApplyPower(); lastIni = now; }
             if (reopenKeyboard)
             {
                 // after a wake Windows often re-plugs the keyboard a few seconds later: drop the old handle, wait,
@@ -1864,7 +1903,7 @@ static class ClaymoreBridge
             if (animating) waitUs = 1000000 / cfg.Fps;
             else
             {
-                bool pending = pendingExe != activeExe || onboardShow || indTest != null || handBackPending || dirty ||
+                bool pending = settingsTouched || settingsFailed || activeExe.Length > 0 || pendingExe != activeExe || onboardShow || indTest != null || handBackPending || dirty ||
                                DateTime.UtcNow < watchdogUntil || activeProfile != loadedKbSlot;
                 // no frames go out while the keyboard shows its own lighting or isn't connected: nothing is "due" then
                 bool sending = ctrl != null && !((onboardShow || onboardMode) && !(blackout && !blackShown));
@@ -1913,6 +1952,7 @@ static class ClaymoreBridge
                                 " fw=" + (firmware.Length > 0 ? firmware : "-") + " profiles=" + profileCount + " profile=" + activeProfile +
                                 " fx=" + onboardFx + " idle=" + kbIdle + " saving=" + kbSaving + " lowlevel=" + kbLowLevel +
                                 " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0) +
+                                " paused=" + ((sessionLocked || displayOff) && cfg.PauseLocked ? 1 : 0) +
                                 " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") +
                                 " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString())));
                     else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
@@ -1950,6 +1990,9 @@ static class ClaymoreBridge
             if (!dirty && !animating && (now - lastSend).TotalSeconds < 1) continue;
             byte[] rgb;
             animating = Render(DateTime.UtcNow, out rgb);
+            // Nobody is looking while the PC is locked or the screen is off: the effect then stands still (it moves on
+            // with the once-a-second frame). Ripples and the low-battery pulse still play.
+            if (animating && onlyEffectAnimates && (sessionLocked || displayOff) && cfg.PauseLocked) animating = false;
             loopAnimating = animating;
             lastFrame = rgb;
             // Nothing new to show (a still OpenRGB picture, a cooled-down heatmap, ...): skip the 8 packets. A frame
@@ -1994,9 +2037,35 @@ static class ClaymoreBridge
             ShowInTaskbar = false; FormBorderStyle = FormBorderStyle.None; Opacity = 0; Width = 1; Height = 1;
             WindowState = FormWindowState.Minimized; Load += (a, b) => Hide();
         }
+        // lock / unlock and screen on / off notifications for this window (no polling, no admin rights)
+        [DllImport("wtsapi32.dll")] static extern bool WTSRegisterSessionNotification(IntPtr hwnd, int flags);
+        [DllImport("user32.dll")] static extern IntPtr RegisterPowerSettingNotification(IntPtr recipient, ref Guid setting, int flags);
+        static Guid GUID_CONSOLE_DISPLAY_STATE = new Guid("6FE69556-704A-47A0-8F24-C28D936FDA47");
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try
+            {
+                WTSRegisterSessionNotification(Handle, 0);                                  // NOTIFY_FOR_THIS_SESSION
+                RegisterPowerSettingNotification(Handle, ref GUID_CONSOLE_DISPLAY_STATE, 0);
+            }
+            catch (Exception ex) { Log("Lock / screen notifications not available: " + ex.Message); }
+        }
         protected override void WndProc(ref Message m)
         {
-            const int WM_QUERYENDSESSION = 0x11, WM_ENDSESSION = 0x16, WM_POWERBROADCAST = 0x218;
+            const int WM_QUERYENDSESSION = 0x11, WM_ENDSESSION = 0x16, WM_POWERBROADCAST = 0x218, WM_WTSSESSION_CHANGE = 0x2B1;
+            if (m.Msg == WM_WTSSESSION_CHANGE)
+            {
+                int what = m.WParam.ToInt32();                                              // 7 = locked, 8 = unlocked
+                if (what == 7 || what == 8) { sessionLocked = what == 7; dirty = true; Wake(); }
+            }
+            else if (m.Msg == WM_POWERBROADCAST && m.WParam.ToInt32() == 0x8013 && m.LParam != IntPtr.Zero)   // PBT_POWERSETTINGCHANGE
+            {
+                // POWERBROADCAST_SETTING: GUID (16 bytes), data length (4), data. Display state: 0 = off, 1 = on, 2 = dimmed
+                var setting = (Guid)Marshal.PtrToStructure(m.LParam, typeof(Guid));
+                if (setting == GUID_CONSOLE_DISPLAY_STATE && Marshal.ReadInt32(m.LParam, 16) >= 4)
+                { displayOff = Marshal.ReadInt32(m.LParam, 20) == 0; dirty = true; Wake(); }
+            }
             // WM_QUERYENDSESSION is only a question (another program may still cancel the shutdown): agree and wait.
             // The keyboard goes black on WM_ENDSESSION with wParam set, which means the session really ends.
             if (m.Msg == WM_QUERYENDSESSION) { m.Result = (IntPtr)1; return; }
@@ -2336,6 +2405,7 @@ static class ClaymoreBridge
             try
             {
                 LoadSettings();
+                WatchSettings();
                 // key hook in this process (ripples + macros); keyboard/effects loop on a worker thread
                 // The hook has a thread of its own that does nothing else: every key press on the PC waits for it, so it
                 // must never share a thread with work that can block (sleep / shutdown handling, the on-screen note).

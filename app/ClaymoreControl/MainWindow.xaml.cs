@@ -353,7 +353,8 @@ public partial class MainWindow : Window
             (g == "off" ? GaugeOff : g == "always" ? GaugeAlways : GaugeLow).IsChecked = true;
             GaugeLowLevel.Value = GetD("battery", "low", 20);
             BlackSleep.IsChecked = GetB("power", "black_on_sleep", true);
-            BlackShutdown.IsChecked = GetB("power", "black_on_shutdown", true);            SelectTag(KbSleep, Get("power", "keyboard_sleep", "default"));
+            BlackShutdown.IsChecked = GetB("power", "black_on_shutdown", true);
+            PauseLocked.IsChecked = GetB("power", "pause_locked", true);            SelectTag(KbSleep, Get("power", "keyboard_sleep", "default"));
             SelectTag(KbSaving, Get("power", "power_saving", "default"));
             SelectTag(IndicatorBox, Get("battery", "indicator", "default"));
             SelectTag(FollowIdleBox, Get("keyboard", "follow_idle", "hold"));

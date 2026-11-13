@@ -157,6 +157,7 @@ Pick the program from the list of running programs, type its file name (for exam
 | | `strength` | 0 to 1 |
 | `[power]` | `black_on_sleep` | `true` turns the keyboard black on sleep |
 | | `black_on_shutdown` | `true` turns the keyboard black on shutdown or sign-out |
+| | `pause_locked` | `true` lets effects stand still while the PC is locked or the screen is off (ripples and the low-battery pulse still play) |
 | | `keyboard_sleep` | Keyboard sleep timeout: `default`, `1`, `2`, `3`, `5`, `10`, or `never` (minutes). |
 | | `power_saving` | `default`, `off`, `leds_off`, or `dim`. |
 | `[battery]` | `gauge` | `off`, `low` (Esc pulses red), or `always` (F1-F10 show the level) |
