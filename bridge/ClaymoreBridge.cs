@@ -319,7 +319,11 @@ static class ClaymoreBridge
         var s = cfg;
         string action; int vk;
         if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil || !s.Keys.TryGetValue(name, out action)) return;
-        Interlocked.Exchange(ref lastMJobTicks, DateTime.UtcNow.Ticks);   // its built-in media key is held back (KeyHook)
+        // its built-in media key is held back (KeyHook), also the keyboard's repeats of it while the M key is held
+        long now = DateTime.UtcNow.Ticks;
+        Interlocked.Exchange(ref lastMJobTicks, now);
+        int mi = Array.IndexOf(SPECIAL_NAMES, name);
+        if (mi >= 0 && mi < 4) Interlocked.Exchange(ref mJobHeldSince[mi], down ? now : 0);
         string a = action.Trim();
         if (a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase)) WheelAction(a.Substring(6), down);
         else if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk)) SendVk(vk, !down);
@@ -383,7 +387,20 @@ static class ClaymoreBridge
 
     // M1–M4 also send a media key of their own (Windows injects it, like the wheel's volume keys). While an M key has a
     // job, media keys are held back a moment and only sent on when no M key with a job was pressed around them.
+    // Verified 2026-11-13 (wired): M1 = previous track (0xB1), M2 = next track (0xB0), M3 = play/pause (0xB3),
+    // M4 = mute (0xAD); held, the keyboard repeats them (down/up pairs every 30–300 ms).
     static long lastMJobTicks;
+    static readonly long[] mJobHeldSince = new long[4];
+    /// <summary>An M key with a job is down now (30 s cap, in case a release report is lost).</summary>
+    static bool MJobHeld(long now)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            long t = Interlocked.Read(ref mJobHeldSince[i]);
+            if (t != 0 && now - t < TimeSpan.TicksPerSecond * 30) return true;
+        }
+        return false;
+    }
     static bool MKeysTakeOver()
     {
         var s = cfg;
@@ -2217,7 +2234,8 @@ static class ClaymoreBridge
                         Thread.Sleep(100);
                         long near = TimeSpan.TicksPerMillisecond * 150;
                         bool eaten = (byWheel && Math.Abs(Interlocked.Read(ref lastWheelTicks) - t) <= near)
-                                  || (byM && Math.Abs(Interlocked.Read(ref lastMJobTicks) - t) <= near);
+                                  || (byM && (Math.Abs(Interlocked.Read(ref lastMJobTicks) - t) <= near || MJobHeld(t)
+                                              || MJobHeld(DateTime.UtcNow.Ticks)));
                         if (!eaten) SendVk(vkv, isUp);
                     });
                     return (IntPtr)1;

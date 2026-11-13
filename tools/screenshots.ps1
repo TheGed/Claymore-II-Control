@@ -1,10 +1,10 @@
 <#
   Takes README screenshots of the INSTALLED Claymore Control app: opens each page through UI Automation and
   captures the window (PrintWindow, works with the window behind others). Changes no settings.
-      powershell -ExecutionPolicy Bypass -File tools/screenshots.ps1 [-Out docs\screenshots] [-Pages Home,Macros]
+      powershell -ExecutionPolicy Bypass -File tools/screenshots.ps1 [-Out docs\screenshots] [-Pages Home,Profiles/Wheel]  (Page/Tab picks an inner tab)
 #>
 param([string]$Out = "$PSScriptRoot\..\docs\screenshots",
-      [string[]]$Pages = @('Home', 'Lighting', 'Ripples', 'Onboard', 'Macros', 'Apps', 'Battery', 'Power', 'Settings'))
+      [string[]]$Pages = @('Home', 'Profiles/Lighting', 'Profiles/Wheel', 'Keys', 'Apps', 'Keyboard/Battery', 'Settings'))
 $ErrorActionPreference = 'Stop'
 $Pages = $Pages -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }    # "-Pages a,b" arrives as one string with -File
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
@@ -53,8 +53,16 @@ try {
     $h = $p.MainWindowHandle
     [void][Shot]::ShowWindow($h, 9); Start-Sleep 2           # restored, live preview running
     foreach ($pg in $Pages) {
-        if (-not (Page $win $pg)) { "page '$pg' not found"; continue }
-        $file = Join-Path $Out ($pg.ToLower() + '.png'); Capture $h $file; "saved $file"
+        $name, $tab = $pg -split '/', 2
+        if (-not (Page $win $name)) { "page '$name' not found"; continue }
+        if ($tab) {
+            $ti = $win.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.AndCondition(
+                (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::TabItem)),
+                (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $tab)))))
+            if (-not $ti) { "tab '$tab' not found"; continue }
+            $ti.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 900
+        }
+        $file = Join-Path $Out (($pg.ToLower() -replace '[^a-z0-9]+', '-') + '.png'); Capture $h $file; "saved $file"
     }
 }
 finally { Get-Process ClaymoreControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Process $exe -ArgumentList '--tray' }

@@ -68,8 +68,9 @@ macros = `[keys] WheelUp/WheelDown`); the 0xFFC0 wheel bits are ignored (too few
 `WheelTakesOver()`, and re-sends one after 80 ms unless a wheel step was seen within 150 ms (`lastWheelTicks`), so
 other devices' volume keys still work. Everything the bridge sends carries `dwExtraInfo = INJECT_MARK`.
 The M keys' own media keys get the same treatment: while `MKeysTakeOver()` (any M1–M4 has a job), every media VK
-0xAD–0xB7 is held 100 ms and dropped if `SpecialKey` saw an M key with a job within 150 ms (`lastMJobTicks`).
-Which media key each M sends is unverified (keyboard test in ROADMAP).
+0xAD–0xB7 is held 100 ms and dropped if `SpecialKey` saw an M key with a job within 150 ms (`lastMJobTicks`) or one
+is still held (`mJobHeldSince`, the keyboard repeats the media key while an M key is down). Verified wired:
+M1 = prev track, M2 = next track, M3 = play/pause, M4 = mute.
 `KEYS` reports `wheel=`. App: `WheelModeBox` / `ShowWheelHint` / `UpdateKeyTips` (preview tooltips = each key's
 macro, refreshed with the macro list); `MacroType` has a "default" item (= no entry; Save removes the macro).
 

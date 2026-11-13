@@ -8,6 +8,16 @@ It is keyboard only. It never controls other RGB devices on your PC.
 
 > Unofficial. Not affiliated with ASUS or the OpenRGB project.
 
+## Screenshots
+
+![Home: live keyboard preview and status](docs/screenshots/home.png)
+
+| | |
+|---|---|
+| ![Profiles: lighting](docs/screenshots/profiles-lighting.png) | ![Profiles: numpad wheel](docs/screenshots/profiles-wheel.png) |
+| ![Keys & macros](docs/screenshots/keys.png) | ![Apps & games](docs/screenshots/apps.png) |
+| ![Keyboard: battery](docs/screenshots/keyboard-battery.png) | ![Settings](docs/screenshots/settings.png) |
+
 **Nothing in this project needs administrator rights.** Install, run, and settings are all per-user.
 
 ## Features
@@ -279,6 +289,12 @@ More protocol notes are in `docs/protocol.md`.
 
 **Privacy:** key presses are used only to place ripples and to run macros, and only on this PC. Nothing is logged or sent anywhere.
 
+## Contributors
+
+- **TheGed**: project owner, keyboard testing.
+- **[Kaan88](https://github.com/Kaan88)**: code review fixes and the refreshed app look (dark keycaps, macro dots, page layout).
+- **Claude** (Anthropic's AI assistant, through Claude Code): wrote most of the code and documentation together with the owner.
+
 ## Credits
 
 - Protocol knowledge comes from SignalRGB's publicly distributed Claymore II plugin. This project re-implements it and copies no code.
@@ -298,4 +314,4 @@ See `bridge/TODO.md` for details and the protocol notes behind these items.
 
 ## License
 
-TBD
+MIT, see [LICENSE](LICENSE).

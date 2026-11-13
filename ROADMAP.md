@@ -210,10 +210,15 @@ lost its ripple.
 Suggested target in brackets (to confirm with the user).
 - **Bug (big) [v1.5]:** M1–M4 still run their built-in media functions (mute, play/pause, …) as well as their macro
   / default job. The keyboard's own consumer keys must be held back for M keys that have a job, like the wheel's
-  volume keys. **Fixed in the bridge (2026-11-13), unverified on the keyboard:** while any M key has a job, media keys
-  (VK 0xAD–0xB7) not sent by the bridge are held ~100 ms and dropped when an M key with a job was pressed within
-  150 ms, otherwise sent on. Keyboard test: each M key with a macro → only the macro runs (no mute / play / track
-  change); an M key set to Default → its media function still works; real media keys (Fn row) still work.
+  volume keys. **Fixed and verified on the keyboard (wired, 2026-11-13):** M1 = previous track, M2 = next track,
+  M3 = play/pause, M4 = mute; held, the keyboard repeats them. While any M key has a job, media keys (VK 0xAD–0xB7)
+  not sent by the bridge are held ~100 ms and dropped when an M key with a job was pressed within 150 ms or is still
+  held; otherwise sent on. Tested: M1 / M2 macros, M3, M4 pressed and held → no media action; M2 without a macro →
+  next track.
+  Still to test: dongle; Fn-row media keys.
+- **M keys' default job [v1.5, user decision 2026-11-13]:** an M key without a macro must do NOTHING (no media
+  function) unless the user picks it: the app offers "Keyboard's own (previous track / next track / play-pause /
+  mute)" as a choice per key, and shows the key's real state instead of "Default".
 - **Bug [v1.5]:** switching the macro action type (e.g. text → key, key → text) keeps the old text in the value box;
   it should be empty or show that key's current value for the chosen type.
 - **Bug / check [v1.5]:** the ripple setting is stuck to the profile (ripples are part of a profile's lighting since
