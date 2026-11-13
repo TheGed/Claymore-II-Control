@@ -235,7 +235,9 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 - **Map** (`MainWindow.Map.cs`): key styles glow / real / fill / outline / minimal (`AppSettings.KeyStyle`), key font
   Oxanium (`Fonts/`, SIL OFL), map brushes `MapBedBrush, MapCapBrush, MapInkBrush, MapEdgeBrush` (light grey in light
   themes). Logo from `asus-rog-1-logo.svg` (`Services/RogLogo.cs`) drawn as two clipped halves = LogoLeft / LogoRight
-  (**which half is which LED: unverified**), no border. Wheel: knurled roller, hand cursor, hover glow, mode badge
+  (**which half is which LED: unverified**), no border. The logo is ONE click target (`MainWindow.Logo.cs`): a popup offers
+  Left light / Right light / Both (logo pictures, live colours), colour picker live on the keyboard, "Follow lighting" resets;
+  colours are fixed colours of the edited look. Wheel: knurled roller, hand cursor, hover glow, mode badge
   (`UpdateWheelBadge`), click → Keys › Wheel.
 - **Looks** (`Services/LookStore.cs`, `MainWindow.Looks.cs`): `Profiles\<name>.ini` holds ALL lighting: effect,
   colours, ripples, `[keyboard] base`, `[fixed]`, `[locks] on/color`, and battery lights only with `[battery] own = true`.

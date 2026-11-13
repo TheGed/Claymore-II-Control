@@ -118,6 +118,8 @@ public partial class MainWindow
         const double LogoW = 62, LogoH = 34;
         var geo = Geometry.Parse(RogLogo.Path);
         geo.Freeze();
+        // one clickable logo; its two halves are the two logo lights (each coloured live by its own LED)
+        var logoCanvas = new Canvas { Width = LogoW, Height = LogoH };
         for (int j = 0; j < 2; j++)
         {
             var brush = new SolidColorBrush(Color.FromRgb(40, 40, 46));
@@ -125,16 +127,21 @@ public partial class MainWindow
             var holder = new Canvas { Width = LogoW / 2, Height = LogoH, ClipToBounds = true };
             Canvas.SetLeft(path, j == 0 ? 0 : -LogoW / 2);
             holder.Children.Add(path);
-            var b = new Border
-            {
-                Child = holder, Background = Brushes.Transparent, BorderThickness = new Thickness(1), BorderBrush = Brushes.Transparent, Tag = KeyboardLayout.Names[j],
-                Cursor = Cursors.Hand, ToolTip = $"Logo, {(j == 0 ? "left" : "right")} half (its own light) — click to set its colour"
-            };
-            b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter; b.MouseLeftButtonUp += Key_Click;
-            Canvas.SetLeft(b, left + j * LogoW / 2); Canvas.SetTop(b, 3);
-            KeyCanvas.Children.Add(b);
-            _keys[j] = (b, brush);
+            var half = new Border { Child = holder, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Tag = KeyboardLayout.Names[j], IsHitTestVisible = false };
+            Canvas.SetLeft(half, j * LogoW / 2);
+            logoCanvas.Children.Add(half);
+            _keys[j] = (half, brush);
         }
+        var logo = new Border
+        {
+            Child = logoCanvas, Background = Brushes.Transparent, Tag = "Logo", Cursor = Cursors.Hand, CornerRadius = new CornerRadius(6),
+            ToolTip = "ROG logo (2 lights) - click to choose its colours"
+        };
+        logo.MouseEnter += (_, _) => logo.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 };
+        logo.MouseLeave += (_, _) => logo.Effect = null;
+        logo.MouseLeftButtonUp += (_, e) => { e.Handled = true; ShowLogoPopup(logo); };
+        Canvas.SetLeft(logo, left); Canvas.SetTop(logo, 3);
+        KeyCanvas.Children.Add(logo);
         for (int bar = 1; bar <= KeyboardLayout.IndicatorBars; bar++)
         {
             var brush = new SolidColorBrush(Color.FromRgb(40, 40, 46));
