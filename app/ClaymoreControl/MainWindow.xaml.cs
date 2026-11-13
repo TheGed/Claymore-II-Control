@@ -72,7 +72,7 @@ public partial class MainWindow : Window
         _side = side;
         KeyCanvas.Children.Clear();
         _keys.Clear();
-        var label = LabelOnDark;
+        _keyDots.Clear();
         foreach (var k in KeyboardLayout.Keys(side, _iso))
         {
             // a key drawn in two pieces (ISO Enter) shares one brush
@@ -80,9 +80,9 @@ public partial class MainWindow : Window
             var b = new Border
             {
                 Width = k.W * Unit - 4, Height = k.H * Unit - 4, CornerRadius = new CornerRadius(5),
-                Background = brush, BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)),
+                Background = KeyCap, BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)),
                 Cursor = Cursors.Hand, ToolTip = k.Name, Tag = k.Name,
-                Child = new TextBlock { Text = k.Label, FontSize = 10, Foreground = label, Margin = new Thickness(5, 3, 0, 0) }
+                Child = KeyFace(k.Name, k.Label, brush)
             };
             b.MouseLeftButtonUp += Key_Click;
             b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter;
@@ -155,23 +155,69 @@ public partial class MainWindow : Window
         if (f is null) return;
         var (side, rgb) = f.Value;
         if (side != _side) BuildKeys(side);
-        foreach (var (i, (border, brush)) in _keys)
-        {
-            if (i * 3 + 2 >= rgb.Length) continue;
-            byte r = rgb[i * 3], g = rgb[i * 3 + 1], b = rgb[i * 3 + 2];
-            brush.Color = Color.FromRgb(r, g, b);
-            // the key's colour is its background: dark lettering on bright keys, light lettering on dark ones
-            // (white on a light-blue or yellow key was unreadable)
-            if (border.Child is TextBlock label)
-            {
-                Brush want = 0.299 * r + 0.587 * g + 0.114 * b > 150 ? LabelOnBright : LabelOnDark;
-                if (!ReferenceEquals(label.Foreground, want)) label.Foreground = want;
-            }
-        }
+        foreach (var (i, (_, brush)) in _keys)
+            if (i * 3 + 2 < rgb.Length) brush.Color = Color.FromRgb(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]);
     }
 
-    static readonly Brush LabelOnDark = Frozen(Color.FromArgb(0xCC, 255, 255, 255)), LabelOnBright = Frozen(Color.FromArgb(0xE6, 0, 0, 0));
+    // A key on the preview is a dark keycap; its light shows as a tint and a bright strip along the bottom edge, so
+    // the lettering stays readable whatever the colour (white lettering on a light-blue or yellow key wasn't).
+    static readonly Brush KeyCap = Frozen(Color.FromRgb(0x1B, 0x1E, 0x25)), KeyLabel = Frozen(Color.FromArgb(0xE6, 255, 255, 255)),
+                          DotFill = Frozen(Colors.White), DotEdge = Frozen(Color.FromArgb(0xB0, 0, 0, 0));
     static Brush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+
+    /// <summary>Small white dots on the keys that have a macro or remap (key name -> dot); see UpdateKeyTips.</summary>
+    readonly Dictionary<string, UIElement> _keyDots = new();
+
+    UIElement KeyFace(string name, string text, Brush light)
+    {
+        var g = new Grid();
+        g.Children.Add(new System.Windows.Shapes.Rectangle { Fill = light, Opacity = 0.30, RadiusX = 4, RadiusY = 4 });
+        g.Children.Add(new System.Windows.Shapes.Rectangle { Fill = light, Height = 4, RadiusX = 2, RadiusY = 2, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(3, 0, 3, 2) });
+        g.Children.Add(new TextBlock { Text = text, FontSize = 10, Foreground = KeyLabel, Margin = new Thickness(5, 3, 0, 0) });
+        if (!_keyDots.ContainsKey(name))             // a key drawn in two pieces (ISO Enter) gets one dot
+        {
+            var dot = new System.Windows.Shapes.Ellipse
+            {
+                Width = 7, Height = 7, Fill = DotFill, Stroke = DotEdge, StrokeThickness = 1, Visibility = Visibility.Collapsed,
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 4, 0)
+            };
+            g.Children.Add(dot);
+            _keyDots[name] = dot;
+        }
+        return g;
+    }
+
+    /// <summary>The six profiles in the page header: the active one shows its name, the others their number.</summary>
+    void UpdateHeaderProfiles()
+    {
+        if (HeaderProfiles is null) return;
+        if (HeaderProfiles.Children.Count != SlotStore.Count)
+        {
+            HeaderProfiles.Children.Clear();
+            for (int n = 1; n <= SlotStore.Count; n++)
+            {
+                int slot = n;
+                var b = new System.Windows.Controls.Primitives.ToggleButton { MinWidth = 36, Margin = new Thickness(4, 0, 0, 0), Padding = new Thickness(10, 4, 10, 4) };
+                System.Windows.Automation.AutomationProperties.SetName(b, "Profile " + n);
+                b.Click += async (_, _) =>
+                {
+                    if (slot == _slot) { b.IsChecked = true; return; }      // a click on the active one changes nothing
+                    await SelectProfile(slot);
+                    UpdateHeaderProfiles();
+                };
+                HeaderProfiles.Children.Add(b);
+            }
+        }
+        int i = 1;
+        foreach (System.Windows.Controls.Primitives.ToggleButton b in HeaderProfiles.Children)
+        {
+            string label = SlotStore.Label(i);
+            b.IsChecked = i == _slot;
+            b.Content = i == _slot ? label : i.ToString(CultureInfo.InvariantCulture);
+            b.ToolTip = i == _slot ? label + " — the active profile" : label + " — switch to this profile (the keyboard switches too)";
+            i++;
+        }
+    }
 
     BridgeStatus? _last;
 
@@ -228,8 +274,8 @@ public partial class MainWindow : Window
     {
         if (Nav.SelectedItem is not ListBoxItem { Tag: string page } item || HomePage is null) return;
         _page = page;
-        string c = item.Content as string ?? page;
-        PageTitle.Text = c.Contains("  ") ? c.Split("  ", 2)[1].Trim() : c;
+        string c = System.Windows.Automation.AutomationProperties.GetName(item);
+        PageTitle.Text = c.Length > 0 ? c : page;
         foreach (var (p, el) in new (string, FrameworkElement)[] { ("Home", HomePage), ("Profiles", ProfilesPage), ("Macros", MacrosPage),
                  ("Apps", AppsPage), ("Keyboard", KeyboardPage), ("Settings", SettingsPage) })
             el.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
@@ -287,6 +333,7 @@ public partial class MainWindow : Window
         FlushPending();
         _slot = Math.Clamp(n, 1, SlotStore.Count);
         _slotIni = new IniFile(SlotStore.FileOf(_slot));
+        UpdateHeaderProfiles();
     }
 
     /// <summary>Switches to profile n: the keyboard's active profile, the lighting and the macros all follow.</summary>
@@ -691,6 +738,9 @@ public partial class MainWindow : Window
             return $"{label}\n" + (a.Length > 0 ? "Macro: " + a : BuiltInAction(name) is string b ? "Default: " + b : "Default") + fix + "\nClick to edit";
         }
         foreach (var (_, (b, _)) in _keys) if (b.Tag is string n && !KeyboardLayout.LightOnly.Contains(n)) b.ToolTip = Tip(n);
+        // a dot on every key that has a macro or remap, so the preview shows at a glance what is assigned
+        foreach (var (n, dot) in _keyDots)
+            dot.Visibility = (keys.Get("keys", n) ?? "").Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         foreach (var (n, b) in _specialTiles) b.ToolTip = Tip(n);
     }
 
@@ -1036,6 +1086,7 @@ public partial class MainWindow : Window
         ProfileBox.Items.Clear();
         for (int n = 1; n <= SlotStore.Count; n++) ProfileBox.Items.Add(new ComboBoxItem { Content = SlotStore.Label(n), Tag = n });
         ProfileBox.SelectedIndex = _slot - 1;
+        UpdateHeaderProfiles();
         LookBox.Items.Clear();
         LookBox.Items.Add(new ComboBoxItem { Content = "Load a look…", IsEnabled = false });
         foreach (var n in ProfileStore.List()) LookBox.Items.Add(new ComboBoxItem { Content = n, Tag = n });

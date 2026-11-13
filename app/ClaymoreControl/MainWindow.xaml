@@ -16,12 +16,24 @@
             </StackPanel>
             <TextBlock DockPanel.Dock="Top" Text="Claymore Control" FontSize="16" FontWeight="SemiBold" Margin="10,4,0,14"/>
             <ListBox x:Name="Nav" SelectionChanged="Nav_SelectionChanged" BorderThickness="0" Background="Transparent">
-                <ListBoxItem Tag="Home" IsSelected="True">🏠  Home</ListBoxItem>
-                <ListBoxItem Tag="Profiles">🎨  Profiles</ListBoxItem>
-                <ListBoxItem Tag="Macros">⌨  Keys &amp; macros</ListBoxItem>
-                <ListBoxItem Tag="Apps">🎮  Apps &amp; games</ListBoxItem>
-                <ListBoxItem Tag="Keyboard">🔋  Keyboard</ListBoxItem>
-                <ListBoxItem Tag="Settings">⚙  Settings</ListBoxItem>
+                <ListBoxItem Tag="Home" IsSelected="True" AutomationProperties.Name="Home">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE80F;"/><TextBlock Text="Home" VerticalAlignment="Center"/></StackPanel>
+                </ListBoxItem>
+                <ListBoxItem Tag="Profiles" AutomationProperties.Name="Profiles">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE790;"/><TextBlock Text="Profiles" VerticalAlignment="Center"/></StackPanel>
+                </ListBoxItem>
+                <ListBoxItem Tag="Macros" AutomationProperties.Name="Keys &amp; macros">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE765;"/><TextBlock Text="Keys &amp; macros" VerticalAlignment="Center"/></StackPanel>
+                </ListBoxItem>
+                <ListBoxItem Tag="Apps" AutomationProperties.Name="Apps &amp; games">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE7FC;"/><TextBlock Text="Apps &amp; games" VerticalAlignment="Center"/></StackPanel>
+                </ListBoxItem>
+                <ListBoxItem Tag="Keyboard" AutomationProperties.Name="Keyboard">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE772;"/><TextBlock Text="Keyboard" VerticalAlignment="Center"/></StackPanel>
+                </ListBoxItem>
+                <ListBoxItem Tag="Settings" AutomationProperties.Name="Settings">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE713;"/><TextBlock Text="Settings" VerticalAlignment="Center"/></StackPanel>
+                </ListBoxItem>
             </ListBox>
         </DockPanel>
 
@@ -29,8 +41,13 @@
             <Grid>
                 <!-- keyboard preview, shared by Home, Profiles (Lighting / Ripples) and Keys & macros -->
                 <StackPanel>
-                    <TextBlock x:Name="PageTitle" Style="{StaticResource PageTitle}" Text="Home"/>
-                    <Border x:Name="PreviewCard" Style="{StaticResource Card}">
+                    <!-- page title on the left; the six profiles on the right, on every page (filled in code) -->
+                    <DockPanel Margin="0,0,0,16" LastChildFill="False">
+                        <TextBlock x:Name="PageTitle" Style="{StaticResource PageTitle}" Margin="0" VerticalAlignment="Center" DockPanel.Dock="Left" Text="Home"/>
+                        <StackPanel x:Name="HeaderProfiles" Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <!-- always dark, in the light theme too: the keys are drawn as dark keycaps with their light under them -->
+                    <Border x:Name="PreviewCard" Style="{StaticResource Card}" Background="#FF14171D">
                         <Viewbox Stretch="Uniform" MaxHeight="300">
                             <Canvas x:Name="KeyCanvas" Width="900" Height="300"/>
                         </Viewbox>
