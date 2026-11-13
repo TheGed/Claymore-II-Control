@@ -1986,8 +1986,11 @@ static class ClaymoreBridge
             }
             if (handBackPending && activeProfile >= 1 && !blackout) handBackPending = !HandBack();
             // the keyboard shows its onboard effect; a blackout still sends its one black frame
-            if ((onboardShow || onboardMode) && !(blackout && !blackShown)) continue;
+            if ((onboardShow || onboardMode) && !(blackout && !blackShown)) { dirty = false; animating = false; loopAnimating = false; continue; }
             if (!dirty && !animating && (now - lastSend).TotalSeconds < 1) continue;
+            // cleared before drawing, not after sending: a key press that arrives while this frame is drawn or sent
+            // sets it again and gets its own frame (it used to be lost until the next once-a-second frame)
+            dirty = false;
             byte[] rgb;
             animating = Render(DateTime.UtcNow, out rgb);
             // Nobody is looking while the PC is locked or the screen is off: the effect then stands still (it moves on
@@ -2000,18 +2003,18 @@ static class ClaymoreBridge
             byte[] test = indTest; int[] ids = cfg.IndicatorLeds; string sideNow = side;
             if (sentFrame != null && !resendFrame && (now - lastSend).TotalSeconds < 1 && ReferenceEquals(sentSide, sideNow) && ReferenceEquals(sentTest, test) &&
                 ReferenceEquals(sentIds, ids) && SameBytes(sentFrame, rgb))
-            { dirty = false; if (blackout) { blackShown = true; blackSent.Set(); } continue; }
+            { if (blackout) { blackShown = true; blackSent.Set(); } continue; }
             try
             {
                 ioFrame = rgb;
-                if (!TimedIo(sendFrameJob, 1500, "write")) { CloseKeyboard(); Thread.Sleep(1000); continue; }
-                lastSend = now; dirty = false;
+                if (!TimedIo(sendFrameJob, 1500, "write")) { dirty = true; CloseKeyboard(); Thread.Sleep(1000); continue; }
+                lastSend = now;
                 if (blackout) { blackShown = true; blackSent.Set(); }
                 if (sentFrame == null || sentFrame.Length != rgb.Length) sentFrame = new byte[rgb.Length];
                 Buffer.BlockCopy(rgb, 0, sentFrame, 0, rgb.Length);
                 sentSide = sideNow; sentTest = test; sentIds = ids; resendFrame = false;
             }
-            catch (IOException ex) { Log("Keyboard write failed (" + ex.Message + "); reconnecting"); CloseKeyboard(); }
+            catch (IOException ex) { dirty = true; Log("Keyboard write failed (" + ex.Message + "); reconnecting"); CloseKeyboard(); }
         }
     }
 
