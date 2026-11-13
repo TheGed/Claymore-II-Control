@@ -179,6 +179,24 @@ a cancelled shutdown keeps the lighting; lighting returns after wake and after r
 locked (Win + L) and resumes on unlock; a settings change in the app applies at once; OpenRGB sync with a fast
 effect; onboard-memory mode and "show onboard lighting" still hand over and come back; Fn + 1...6; macros on M1-M4.
 
+## 5d. UI pass (2026-11-13, branch `claude/ui-refresh`, on top of 5c)
+
+Written without seeing the app: it compiles and `tools/uitest.ps1`'s ids and names are unchanged, but **nobody has
+looked at it yet**. Check every page in both themes before merging.
+
+- Preview keys (`BuildKeys` / `KeyFace`): a dark keycap; the light is a tint plus a strip along the bottom edge, both
+  using the key's brush, so `RefreshFrame` still only sets `brush.Color`. `_keyDots` = a white dot per key with a
+  macro (set in `UpdateKeyTips`). The preview card is always dark.
+- `HeaderProfiles` (page header, every page): six toggle buttons built in `UpdateHeaderProfiles()`, called from
+  `LoadProfiles` and `UseSlot`. `ProfileBox` on the Profiles page stays.
+- Navigation items hold an icon + text; their name for the page title and for UI Automation is
+  `AutomationProperties.Name`.
+- Settings rows: a `Grid` with label / control / value columns and the `RowLabel` / `RowValue` styles (`App.xaml`);
+  the number next to a slider is bound to the slider's value. Used on the Lighting and Ripples tabs so far.
+- Keys & macros: editor first (under the preview), then macro set + enable, assigned keys, fixed key colours.
+- Not done from the mockups: one combined "lighting comes from" switch (app effect / OpenRGB / onboard memory are
+  still two settings), the layers card, the tray icon moving into the bridge.
+
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 
 Goal (ROADMAP): someone else can install it from GitHub. Release builds, README with screenshots, licence,

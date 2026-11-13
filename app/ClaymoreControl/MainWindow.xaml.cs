@@ -232,7 +232,7 @@ public partial class MainWindow : Window
             HomeConn.Text = "Bridge not running"; HomeSide.Text = "—"; HomeBattery.Text = "—";
             return;
         }
-        StatusText.Text = s.Connected ? $"Connected · bridge {s.Version}" : "Keyboard not found";
+        StatusText.Text = s.Connected ? $"Connected{(s.Battery >= 0 ? $" · battery {s.Battery}%" : "")} · bridge {s.Version}" : "Keyboard not found";
         HomeConn.Text = s.Connected ? "Connected" : "Not found";
         HomeSide.Text = s.Side == "left" ? "Left" : "Right";
         HomeBattery.Text = s.Battery >= 0 ? $"{s.Battery}%" : "Not reported";
