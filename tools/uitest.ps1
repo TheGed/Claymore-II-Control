@@ -1,15 +1,15 @@
 ﻿<#
-  UI smoke test of the INSTALLED Claymore Control app through Windows UI Automation (no mouse or keyboard input,
+  UI smoke test of the INSTALLED Claymore II Control app through Windows UI Automation (no mouse or keyboard input,
   works with the window in the background or the PC locked). Opens every page, picks the new effects, sets a fixed
-  key colour from the macro editor, saves and removes an app rule. Restores ClaymoreBridge.ini and puts the app back
+  key colour from the macro editor, saves and removes an app rule. Restores ClaymoreIIBridge.ini and puts the app back
   in the tray at the end.
       powershell -ExecutionPolicy Bypass -File tools/uitest.ps1
 #>
-# UI smoke test of Claymore Control through Windows UI Automation (works without the window being in front).
+# UI smoke test of Claymore II Control through Windows UI Automation (works without the window being in front).
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $AE = [System.Windows.Automation.AutomationElement]
-$data = "$env:LOCALAPPDATA\ClaymoreControl"; $ini = "$data\ClaymoreBridge.ini"
+$data = "$env:LOCALAPPDATA\ClaymoreIIControl"; $ini = "$data\ClaymoreIIBridge.ini"
 $backup = "$ini.selftest-backup"; Copy-Item $ini $backup -Force
 $slots = "$data\Slots"; $slotsBak = "$data\Slots.uitest-backup"
 if (Test-Path $slots) { Remove-Item $slotsBak -Recurse -Force -ErrorAction SilentlyContinue; Copy-Item $slots $slotsBak -Recurse }
@@ -24,7 +24,7 @@ function Ask($msg) {
 }
 # the profile being edited = the keyboard's active profile (lighting settings live in Slots\<n>.ini since v1.4)
 function SlotText() { $n = ([regex]'profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; if (-not $n -or $n -eq '-1') { $n = 1 }; Get-Content "$slots\$n.ini" -Raw }
-$exe = "$env:LOCALAPPDATA\Programs\ClaymoreControl\ClaymoreControl.exe"
+$exe = "$env:LOCALAPPDATA\Programs\ClaymoreIIControl\ClaymoreIIControl.exe"
 function Check($name, $ok, $detail) { '{0,-40} {1}  {2}' -f $name, $(if ($ok) { 'PASS' } else { 'FAIL' }), $detail }
 function ById($root, $id) {
     $c = New-Object System.Windows.Automation.PropertyCondition($AE::AutomationIdProperty, $id)
@@ -60,7 +60,7 @@ function Tab($win, $name) {
     throw "tab '$name' not found"
 }
 
-Get-Process ClaymoreControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+Get-Process ClaymoreIIControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 $p = Start-Process $exe -PassThru
 try {
     $win = $null
@@ -160,7 +160,7 @@ try {
 }
 catch { "ERROR: $($_.Exception.Message)  (line $($_.InvocationInfo.ScriptLineNumber))" }
 finally {
-    Get-Process ClaymoreControl -ErrorAction SilentlyContinue | Stop-Process -Force
+    Get-Process ClaymoreIIControl -ErrorAction SilentlyContinue | Stop-Process -Force
     Start-Sleep -Milliseconds 500
     Remove-Item "$data\Apps.ini" -ErrorAction SilentlyContinue
     Copy-Item $backup $ini -Force; (Get-Item $ini).LastWriteTime = Get-Date; Remove-Item $backup -ErrorAction SilentlyContinue

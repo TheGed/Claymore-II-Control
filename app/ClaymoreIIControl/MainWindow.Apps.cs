@@ -1,0 +1,278 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using ClaymoreIIControl.Services;
+
+namespace ClaymoreIIControl;
+
+// v1.3 "Per-key & per-app": fixed key colours (painted on the preview or set from the macro editor), macro sets,
+// and the Apps & games page (lighting profile + macro set per foreground program).
+public partial class MainWindow
+{
+    // ---- fixed key colours ([fixed] in the bridge settings: <key> = RRGGBB) ---------------------------
+    readonly Dictionary<string, string> _fixed = new(StringComparer.OrdinalIgnoreCase);
+    static readonly Brush FixedBorder = new SolidColorBrush(Color.FromRgb(255, 200, 60));
+
+    bool Painting => _page == "Lighting" && (PaintToggle.IsChecked == true || EraseToggle.IsChecked == true);
+
+    void LoadFixed()
+    {
+        _fixed.Clear();
+        foreach (var (k, v) in _lookIni.Entries("fixed")) if (v.Length == 6) _fixed[k] = v.ToUpperInvariant();
+        SetSwatch(PaintColorBtn, _app.PaintColor);
+        ShowPaintInfo();
+        ResetKeyBorders();
+    }
+
+    void ShowPaintInfo() =>
+        PaintInfo.Text = _fixed.Count == 0 ? "No fixed keys yet." : $"{_fixed.Count} fixed key(s) — marked with a gold border in the preview.";
+
+    /// <summary>Normal thin border on every key; gold on keys with a fixed colour.</summary>
+    void ResetKeyBorders()
+    {
+        foreach (var (i, (b, _)) in _keys)
+        {
+            bool fix = _fixed.ContainsKey(KeyboardLayout.LightName(i));
+            if (b.Tag is "LogoLeft" or "LogoRight") { b.BorderBrush = Brushes.Transparent; continue; }    // the logo never gets a box
+            b.BorderBrush = fix ? FixedBorder : MapEdge;
+            b.BorderThickness = new Thickness(fix ? 2 : 1);
+        }
+        foreach (var b in _specialTiles.Values) { b.BorderBrush = MapEdge; b.BorderThickness = new Thickness(1); }
+    }
+
+    /// <summary>Gives a key a fixed colour (hex) or hands it back to the normal lighting (null).</summary>
+    void SetFixed(string key, string? hex)
+    {
+        if (hex is null) { if (!_fixed.Remove(key)) return; Set("fixed", key, ""); }
+        else { if (_fixed.TryGetValue(key, out var old) && old == hex) return; _fixed[key] = hex; Set("fixed", key, hex); }
+        ShowPaintInfo();
+        ResetKeyBorders();
+    }
+
+    void PaintKey(object sender)
+    {
+        if (sender is not Border { Tag: string name }) return;
+        SetFixed(name, EraseToggle.IsChecked == true ? null : _app.PaintColor);
+    }
+
+    void Key_PaintDown(object sender, MouseButtonEventArgs e) { if (Painting) { PaintKey(sender); e.Handled = true; } }
+    void Key_PaintEnter(object sender, MouseEventArgs e) { if (Painting && e.LeftButton == MouseButtonState.Pressed) PaintKey(sender); }
+
+    internal void Paint_Click(object sender, RoutedEventArgs e)
+    {
+        // paint and erase exclude each other
+        if (sender == PaintToggle && PaintToggle.IsChecked == true) EraseToggle.IsChecked = false;
+        if (sender == EraseToggle && EraseToggle.IsChecked == true) PaintToggle.IsChecked = false;
+    }
+
+    void StopPainting() { PaintToggle.IsChecked = false; EraseToggle.IsChecked = false; }
+
+    internal void PaintColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (PickColour(PaintColorBtn, "Paint colour") is not { } hex) return;
+        _app.PaintColor = hex; _app.Save();
+        EraseToggle.IsChecked = false; PaintToggle.IsChecked = true;
+    }
+
+    internal void PaintClear_Click(object sender, RoutedEventArgs e)
+    {
+        if (_fixed.Count == 0) return;
+        if (MessageBox.Show(this, $"Give all {_fixed.Count} fixed key(s) back to the normal lighting?", "Claymore II Control",
+                MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        foreach (var k in _fixed.Keys.ToList()) SetFixed(k, null);
+        FlushPending();
+    }
+
+    /// <summary>Opens the colour picker for a swatch button; returns the picked hex (and updates the swatch) or null.</summary>
+    string? PickColour(Button swatch, string title)
+    {
+        var cur = (swatch.Background as SolidColorBrush)?.Color ?? Colors.White;
+        var dlg = new ColorPickerWindow(cur, _app.RecentColors, title) { Owner = this };
+        if (dlg.ShowDialog() != true) return null;
+        string hex = ColorPickerWindow.Hex(dlg.SelectedColor);
+        SetSwatch(swatch, hex);
+        _app.RecentColors.Remove(hex);
+        _app.RecentColors.Insert(0, hex);
+        if (_app.RecentColors.Count > 16) _app.RecentColors.RemoveRange(16, _app.RecentColors.Count - 16);
+        _app.Save();
+        return hex;
+    }
+
+    // ---- fixed colour from the macro editor ------------------------------------------------------------
+    void ShowMacroFixed(string key)
+    {
+        bool lit = !KeyboardLayout.SpecialKeys.Any(k => k.Name == key);     // M1-M4 and the wheel have no light
+        MacroFixed.IsEnabled = MacroFixedBtn.IsEnabled = lit;
+        bool on = _fixed.TryGetValue(key, out var hex);
+        _showingFixed = true; MacroFixed.IsChecked = on; _showingFixed = false;
+        SetSwatch(MacroFixedBtn, on ? hex! : _app.PaintColor);
+    }
+
+    bool _showingFixed;                                      // the box is being set to show a key's state, not changed by the user
+
+    // Checked / Unchecked (not Click), so it also works from the keyboard and from assistive tools
+    internal void MacroFixed_Click(object sender, RoutedEventArgs e)
+    {
+        if (_showingFixed) return;
+        if (MacroKey.SelectedItem is not string key)
+        {
+            _showingFixed = true; MacroFixed.IsChecked = false; _showingFixed = false;
+            StatusText.Text = "Pick a key first"; return;
+        }
+        SetFixed(key, MacroFixed.IsChecked == true ? Hex(MacroFixedBtn) : null);
+        FlushPending();
+    }
+
+    internal void MacroFixedColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (MacroKey.SelectedItem is not string key) { StatusText.Text = "Pick a key first"; return; }
+        if (PickColour(MacroFixedBtn, "Fixed colour for " + key) is not { } hex) return;
+        _showingFixed = true; MacroFixed.IsChecked = true; _showingFixed = false;   // picking a colour switches it on
+        SetFixed(key, hex);
+        FlushPending();
+    }
+
+    // ---- macro sets --------------------------------------------------------------------------------------
+    IniFile? _setIni;                                        // file of the set being edited (null = Default = [keys] in the main settings)
+
+    /// <summary>The .ini that holds the [keys] of the macro set shown on the Macros page, freshly loaded.</summary>
+    IniFile KeysIni()
+    {
+        if (_setIni is null) { FlushPending(); _ini.Load(); return _ini; }
+        _setIni.Load();
+        return _setIni;
+    }
+
+    void LoadMacroSets()
+    {
+        bool was = _loading; _loading = true;
+        string cur = Get("macros", "set", MacroSetStore.Default);
+        if (!MacroSetStore.Exists(cur)) cur = MacroSetStore.Default;
+        MacroSetBox.Items.Clear();
+        foreach (var n in MacroSetStore.List()) MacroSetBox.Items.Add(n);
+        MacroSetBox.SelectedItem = MacroSetBox.Items.Cast<string>().FirstOrDefault(n => n.Equals(cur, StringComparison.OrdinalIgnoreCase)) ?? MacroSetStore.Default;
+        _loading = was;
+        UseMacroSet((string)MacroSetBox.SelectedItem);
+    }
+
+    void UseMacroSet(string name)
+    {
+        _setIni = MacroSetStore.IsDefault(name) ? null : new IniFile(MacroSetStore.FileOf(name));
+        MacroSetDelete.IsEnabled = _setIni is not null;
+        MacroSetFor.Text = $"{SlotStore.Label(_slot)} uses the macro set “{name}”. Keys you change belong to this set.";
+        if (_page == "Macros") RefreshMacroList();
+    }
+
+    internal void MacroSet_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || MacroSetBox.SelectedItem is not string name) return;
+        Set("macros", "set", name);
+        FlushPending();
+        UseMacroSet(name);
+    }
+
+    internal void MacroSetNew_Click(object sender, RoutedEventArgs e)
+    {
+        var d = new InputDialog("New macro set", "Name (for example the game it is for)", "Gaming", n =>
+            ProfileStore.Validate(n) ?? (MacroSetStore.Exists(n.Trim()) ? "A macro set with that name already exists." : null)) { Owner = this };
+        if (d.ShowDialog() != true) return;
+        try { MacroSetStore.Create(d.Value); } catch (Exception ex) { StatusText.Text = "Couldn't create the macro set: " + ex.Message; return; }
+        Set("macros", "set", d.Value);
+        FlushPending();
+        LoadMacroSets();
+    }
+
+    internal void MacroSetDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (MacroSetBox.SelectedItem is not string name || MacroSetStore.IsDefault(name)) return;
+        if (MessageBox.Show(this, $"Delete the macro set “{name}” and its key assignments? Profiles that use it go back to the Default set.",
+                "Claymore II Control", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        MacroSetStore.Delete(name);
+        SlotStore.ForgetMacroSet(name);
+        foreach (var r in AppRuleStore.List().Where(r => r.Macros.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            AppRuleStore.Save(r with { Macros = "" });
+        Set("macros", "set", MacroSetStore.Default);
+        FlushPending();
+        LoadMacroSets();
+    }
+
+    // ---- Apps & games: program -> profile (its lighting and macro set) ---------------------------------------
+    void LoadApps()
+    {
+        string? selExe = (AppList.SelectedItem as ListBoxItem)?.Tag as string;
+        int sel = AppProfile.SelectedIndex;
+        AppProfile.Items.Clear();
+        for (int n = 1; n <= SlotStore.Count; n++) AppProfile.Items.Add(new ComboBoxItem { Tag = n.ToString(), Content = SlotStore.Label(n) });
+        AppProfile.SelectedIndex = sel >= 0 ? sel : 0;
+
+        AppList.Items.Clear();
+        List<AppRule> rules;
+        try { rules = AppRuleStore.List(); } catch { rules = new(); }
+        foreach (var r in rules)
+            AppList.Items.Add(new ListBoxItem
+            {
+                Tag = r.Exe,
+                Content = r.Slot > 0 ? $"{r.Exe}   →   {SlotStore.Label(r.Slot)}"
+                    : $"{r.Exe}   →   old rule (look: {(r.Profile.Length > 0 ? r.Profile : "normal")}, macros: {(r.Macros.Length > 0 ? r.Macros : "normal")}) — pick a profile and save"
+            });
+        if (selExe is not null) AppList.SelectedItem = AppList.Items.Cast<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == selExe);
+        if (_last is not null) ShowAppNow(_last);
+    }
+
+    void ShowAppNow(BridgeStatus s) =>
+        AppNow.Text = !s.Reachable ? "" : s.App.Length > 0 ? $"Active now: the rule for {s.App}." : "No rule is active right now.";
+
+    internal void AppList_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (AppList.SelectedItem is not ListBoxItem { Tag: string exe }) return;
+        var r = AppRuleStore.List().FirstOrDefault(x => x.Exe == exe);
+        if (r is null) return;
+        AppExe.Text = r.Exe;
+        if (r.Slot > 0) SelectTag(AppProfile, r.Slot.ToString());
+        AppMsg.Text = r.Slot > 0 ? "" : "This rule is from an older version: pick a profile and press Save rule.";
+    }
+
+    /// <summary>Fills the program list with what is running now (programs that have a window).</summary>
+    internal void AppExe_DropDownOpened(object sender, EventArgs e)
+    {
+        string text = AppExe.Text;
+        var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in Process.GetProcesses())
+        {
+            try { if (p.MainWindowHandle != IntPtr.Zero && p.ProcessName.Length > 0) names.Add(p.ProcessName.ToLowerInvariant() + ".exe"); }
+            catch { }
+            finally { p.Dispose(); }
+        }
+        names.Remove("claymorecontrol.exe");
+        AppExe.Items.Clear();
+        foreach (var n in names) AppExe.Items.Add(n);
+        AppExe.Text = text;
+    }
+
+    internal void AppBrowse_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Pick the game or program", Filter = "Programs (*.exe)|*.exe" };
+        if (dlg.ShowDialog(this) == true) AppExe.Text = System.IO.Path.GetFileName(dlg.FileName).ToLowerInvariant();
+    }
+
+    internal void AppSave_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppRuleStore.Normalise(AppExe.Text) is not { } exe) { AppMsg.Text = "Pick a program first (for example game.exe)."; return; }
+        if (!int.TryParse((AppProfile.SelectedItem as ComboBoxItem)?.Tag as string, out int slot)) { AppMsg.Text = "Choose a profile for this program."; return; }
+        try { AppRuleStore.Save(new AppRule(exe, slot)); }
+        catch (Exception ex) { AppMsg.Text = "Couldn't save: " + ex.Message; return; }
+        AppExe.Text = exe;
+        AppMsg.Text = $"Saved. {SlotStore.Label(slot)} is used while {exe} is in front.";
+        LoadApps();
+    }
+
+    internal void AppRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppRuleStore.Normalise(AppExe.Text) is not { } exe) return;
+        try { AppRuleStore.Remove(exe); } catch (Exception ex) { AppMsg.Text = "Couldn't remove: " + ex.Message; return; }
+        AppMsg.Text = $"Removed the rule for {exe}.";
+        LoadApps();
+    }
+}

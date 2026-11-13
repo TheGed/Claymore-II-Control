@@ -1,10 +1,10 @@
 <#
-  Takes README screenshots of the INSTALLED Claymore Control app: opens each page through UI Automation and
+  Takes README screenshots of the INSTALLED Claymore II Control app: opens each page through UI Automation and
   captures the window (PrintWindow, works with the window behind others). Changes no settings.
       powershell -ExecutionPolicy Bypass -File tools/screenshots.ps1 [-Out docs\screenshots] [-Pages Home,Profiles/Wheel]  (Page/Tab picks an inner tab)
 #>
 param([string]$Out = "$PSScriptRoot\..\docs\screenshots",
-      [string[]]$Pages = @('Home', 'Profiles/Lighting', 'Profiles/Wheel', 'Keys', 'Apps', 'Keyboard/Battery', 'Settings'))
+      [string[]]$Pages = @('Home', 'Profiles', 'Lighting', 'Keys', 'Apps', 'Device', 'Settings'))
 $ErrorActionPreference = 'Stop'
 $Pages = $Pages -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }    # "-Pages a,b" arrives as one string with -File
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
@@ -40,8 +40,8 @@ function Capture($h, $file) {
 }
 
 New-Item -ItemType Directory -Force $Out | Out-Null
-$exe = "$env:LOCALAPPDATA\Programs\ClaymoreControl\ClaymoreControl.exe"
-Get-Process ClaymoreControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+$exe = "$env:LOCALAPPDATA\Programs\ClaymoreIIControl\ClaymoreIIControl.exe"
+Get-Process ClaymoreIIControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 $p = Start-Process $exe -PassThru
 try {
     $win = $null
@@ -65,4 +65,4 @@ try {
         $file = Join-Path $Out (($pg.ToLower() -replace '[^a-z0-9]+', '-') + '.png'); Capture $h $file; "saved $file"
     }
 }
-finally { Get-Process ClaymoreControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Process $exe -ArgumentList '--tray' }
+finally { Get-Process ClaymoreIIControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Process $exe -ArgumentList '--tray' }

@@ -1,0 +1,144 @@
+<UserControl x:Class="ClaymoreIIControl.Pages.KeysPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+      <TabControl x:Name="KeysTabs" SelectionChanged="Tabs_Changed" Background="Transparent" BorderThickness="0">
+        <TabItem Header="Keys" Tag="Keys">
+          <StackPanel Margin="0,12,0,0">
+            <Border Style="{StaticResource Card}">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Key" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <ComboBox x:Name="MacroKey" Width="200" SelectionChanged="MacroKey_Changed"/>
+                        <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0" Text="or click a key on the preview"
+                                   ToolTip="Works in every app except ones running as administrator."/>
+                    </StackPanel>
+                    <TextBlock x:Name="MacroLightNote" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,8,0,0" MaxWidth="560" HorizontalAlignment="Left"/>
+                    <TextBlock x:Name="WheelLabel" Grid.Row="2" Text="Direction" VerticalAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed"/>
+                    <StackPanel x:Name="WheelEditPanel" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0" Visibility="Collapsed">
+                        <ComboBox x:Name="WheelDirBox" Width="150" SelectionChanged="WheelDir_Changed" SelectedIndex="0">
+                            <ComboBoxItem Tag="WheelUp">Turning up</ComboBoxItem>
+                            <ComboBoxItem Tag="WheelDown">Turning down</ComboBoxItem>
+                        </ComboBox>
+                        <TextBlock x:Name="WheelEditNote" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap" MaxWidth="380"/>
+                        <Button Content="Wheel settings…" Margin="8,0,0,0" Click="WheelSettings_Click"/>
+                    </StackPanel>
+                    <TextBlock x:Name="MacroActionLabel" Grid.Row="3" Text="Action" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                    <ComboBox x:Name="MacroType" Grid.Row="3" Grid.Column="1" Width="280" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="MacroType_Changed">
+                        <ComboBoxItem x:Name="MacroTypeDefault" Tag="default">Default (does what it normally does)</ComboBoxItem>
+                        <ComboBoxItem x:Name="MacroTypeOwn" Tag="own">Keyboard's own</ComboBoxItem>
+                        <ComboBoxItem Tag="key">Remap to key / combo</ComboBoxItem>
+                        <ComboBoxItem Tag="text">Type text</ComboBoxItem>
+                        <ComboBoxItem Tag="run">Run program / open file or URL</ComboBoxItem>
+                        <ComboBoxItem Tag="media">Media key</ComboBoxItem>
+                        <ComboBoxItem Tag="wheel">Wheel control</ComboBoxItem>
+                        <ComboBoxItem Tag="disabled">Disable key</ComboBoxItem>
+                    </ComboBox>
+                    <TextBlock x:Name="MacroValueLabel" Grid.Row="4" Text="Value" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                    <WrapPanel x:Name="MacroValueRow" Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBox x:Name="MacroValue" Width="280"/>
+                        <Button x:Name="MacroRecord" Content="Record" Margin="8,0,0,0" Click="MacroRecord_Click"
+                                ToolTip="Click, then press the key or combination (for example Ctrl+Shift+F5). Esc cancels."/>
+                        <ComboBox x:Name="MacroPick" Width="170" Margin="8,0,0,0" SelectionChanged="MacroPick_Changed"
+                                  ToolTip="Pick a key from the list — also keys that are hard to press, such as F13–F24 or media keys. After Ctrl / Shift / Alt / Win the next key is added to the combination."/>
+                        <ComboBox x:Name="MacroMedia" Width="200" Visibility="Collapsed">
+                            <ComboBoxItem Tag="playpause">Play / pause</ComboBoxItem>
+                            <ComboBoxItem Tag="next">Next track</ComboBoxItem>
+                            <ComboBoxItem Tag="prev">Previous track</ComboBoxItem>
+                            <ComboBoxItem Tag="stop">Stop</ComboBoxItem>
+                            <ComboBoxItem Tag="mute">Mute</ComboBoxItem>
+                            <ComboBoxItem Tag="volup">Volume up</ComboBoxItem>
+                            <ComboBoxItem Tag="voldown">Volume down</ComboBoxItem>
+                        </ComboBox>
+                        <ComboBox x:Name="MacroWheelAct" Width="280" Visibility="Collapsed"/>
+                        <TextBlock x:Name="MacroValueHint" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="MacroColourLabel" Grid.Row="5" Text="Key colour" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                    <StackPanel x:Name="MacroColourRow" Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
+                        <CheckBox x:Name="MacroFixed" Content="Fixed colour for this key" Checked="MacroFixed_Click" Unchecked="MacroFixed_Click" VerticalAlignment="Center"
+                                  ToolTip="Applies right away, in every macro set: the key keeps this colour whatever the lighting does."/>
+                        <Button x:Name="MacroFixedBtn" Width="64" Height="28" Margin="12,0,0,0" Click="MacroFixedColor_Click" ToolTip="Pick the colour"/>
+                    </StackPanel>
+                    <StackPanel x:Name="MacroButtons" Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Content="Save" Width="90" Click="MacroSave_Click" Style="{DynamicResource AccentButtonStyle}"/>
+                        <Button Content="Remove" Width="90" Margin="8,0,0,0" Click="MacroRemove_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <TextBlock Style="{StaticResource SectionTitle}" Margin="0,6,0,8" Text="Assigned keys"/>
+            <ListBox x:Name="MacroList" MinHeight="80" MaxHeight="260" SelectionChanged="MacroList_Changed"/>
+          </StackPanel>
+        </TabItem>
+        <TabItem Header="Groups" Tag="Groups">
+          <StackPanel Margin="0,12,0,0">
+            <Border Style="{StaticResource Card}"><TextBlock Style="{StaticResource Hint}" Margin="0" Text="Key groups come in step 5 of the v1.6 rebuild."/></Border>
+          </StackPanel>
+        </TabItem>
+        <TabItem Header="Macro sets" Tag="Sets">
+          <StackPanel Margin="0,12,0,0">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <WrapPanel>
+                        <TextBlock Text="Macro set" Width="110" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="MacroSetBox" Width="200" SelectionChanged="MacroSet_Changed"
+                                  ToolTip="A macro set is a group of key assignments. Each profile uses one set; several profiles can share a set."/>
+                        <Button Content="New…" Click="MacroSetNew_Click" Margin="8,0,0,0"/>
+                        <Button x:Name="MacroSetDelete" Content="Delete" Click="MacroSetDelete_Click" Margin="8,0,0,0"/>
+                        <CheckBox x:Name="MacrosEnabled" Content="Macros and remaps enabled" Click="MacrosEnabled_Click" VerticalAlignment="Center" Margin="32,0,0,0"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="MacroSetFor" Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+        <TabItem Header="Wheel" Tag="Wheel">
+          <StackPanel Margin="0,12,0,0">
+            <Border Style="{StaticResource Card}">
+                <StackPanel x:Name="WheelPanel">
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="The numpad wheel"/>
+                    <ComboBox x:Name="WheelModeBox" Width="320" HorizontalAlignment="Left" SelectionChanged="WheelMode_Changed">
+                            <ComboBoxItem Tag="volume">Volume (the keyboard's own)</ComboBoxItem>
+                            <ComboBoxItem Tag="scroll">Scroll, like a mouse wheel</ComboBoxItem>
+                            <ComboBoxItem Tag="hscroll">Scroll sideways (timelines, wide pages)</ComboBoxItem>
+                            <ComboBoxItem Tag="zoom">Zoom (Ctrl + mouse wheel)</ComboBoxItem>
+                            <ComboBoxItem Tag="brightness">Screen brightness (monitor under the mouse)</ComboBoxItem>
+                            <ComboBoxItem Tag="macros">Shortcut or macro per direction</ComboBoxItem>
+                    </ComboBox>
+                    <StackPanel x:Name="WheelShortcutRow" Orientation="Horizontal" Margin="0,8,0,0">
+                        <ComboBox x:Name="WheelPreset" Width="320" SelectionChanged="WheelPreset_Changed"
+                                  ToolTip="Sets both directions at once; you can change each one afterwards."/>
+                        <Button Content="Edit up / down…" Margin="8,0,0,0" Click="WheelEditKeys_Click"
+                                ToolTip="Opens Keys &amp; macros with the wheel selected: give turning up and turning down any shortcut or macro"/>
+                    </StackPanel>
+                    <TextBlock x:Name="WheelHint" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Switching modes"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Next-mode key" Width="130" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="WheelCycleKeyBox" Width="200" SelectionChanged="WheelKeyBox_Changed" Tag="cycle_key"/>
+                    </StackPanel>
+                    <TextBlock Margin="130,8,0,0" Text="steps through:"/>
+                    <WrapPanel x:Name="WheelCyclePanel" Margin="130,4,0,0" MaxWidth="560" HorizontalAlignment="Left"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <TextBlock Text="Hold key" Width="130" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="WheelHoldKeyBox" Width="200" SelectionChanged="WheelKeyBox_Changed" Tag="hold_key"/>
+                        <TextBlock Text="while held, the wheel does" VerticalAlignment="Center" Margin="12,0,8,0"/>
+                        <ComboBox x:Name="WheelHoldBox" Width="200" SelectionChanged="WheelHold_Changed"/>
+                    </StackPanel>
+                    <CheckBox x:Name="WheelHintBox" Margin="0,12,0,0" Content="Show a small note near the mouse when the wheel mode changes"
+                              Checked="WheelHintBox_Click" Unchecked="WheelHintBox_Click"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left"
+                               Text="The wheel settings belong to this profile, so an app rule that picks the profile also brings its wheel. A key's own macro always wins over these jobs. Needs “Macros and remaps enabled”."/>
+                </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+</UserControl>

@@ -306,6 +306,22 @@ Light/dark accent for the "lighting" accent option still falls back to the theme
 steps, bar 1 = bottom, does the keyboard draw its own bars over "levels"?); lock-key lights follow Caps/Num/Scroll
 reliably (also after sleep and with the dongle); look switch on Fn + 1…5 / Default shows the right look.
 
+### v1.7 — real-life test fixes (started 2026-11-13)
+- `main` on GitHub fast-forwarded to v1.6 (8fc8f48) so the repo's front page shows v1.6 (user, 2026-11-13).
+- **Release goal (user, 2026-11-13):** v1.7 ships with a real installer (.exe or .msi, per-user, no admin) **and** a
+  standalone (portable) zip.
+- **Name (user, 2026-11-13): "Claymore II Control"**, everywhere. GitHub repo renamed to
+  `TheGed/Claymore-II-Control` (old URL redirects). **Renamed everywhere (2026-11-13):** `ClaymoreIIControl.exe`,
+  `ClaymoreIIBridge.exe` / `.ini` / `.log`, namespace + folder `app/ClaymoreIIControl`, `bridge/ClaymoreIIBridge.cs`,
+  `%LOCALAPPDATA%\ClaymoreIIControl` (settings), `%LOCALAPPDATA%\Programs\ClaymoreIIControl`, sign-in task
+  "Claymore II Control". Upgrade from v1.6 confirmed on the user's PC: settings copied over on first start (old folder
+  kept with MOVED.txt), old task / program folder / shortcut / Installed-apps entry removed by the installer.
+  Old backups (`ClaymoreBridge.ini` inside) still restore. Also checked: release zip `ClaymoreIIControl-1.6-win-x64.zip`
+  (names inside), uninstall (removes program / task / shortcut / ARP entry, keeps settings), install from the zip.
+  README screenshots retaken from the v1.6 pages. The local repo folder is still `Desktop\ClaymoreControl`.
+- Kaan88 on GitHub's Contributors list: dropped (user, 2026-11-13). The README credits them.
+- Keyboard test results: (filled in below as they come in).
+
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).
 - **Bug (big) [v1.5]:** M1–M4 still run their built-in media functions (mute, play/pause, …) as well as their macro

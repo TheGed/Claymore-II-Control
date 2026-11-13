@@ -1,0 +1,102 @@
+<UserControl x:Class="ClaymoreIIControl.Pages.DevicePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+      <TabControl x:Name="DeviceTabs" SelectionChanged="Tabs_Changed" Background="Transparent" BorderThickness="0">
+        <TabItem Header="Battery" Tag="Battery">
+          <StackPanel Margin="0,12,0,0">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock x:Name="BatBig" FontSize="40" FontWeight="SemiBold" Text="—"/>
+                    <ProgressBar x:Name="BatBar" Height="8" Maximum="100" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="BatState" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+        <TabItem Header="Power" Tag="Power">
+          <StackPanel Margin="0,12,0,0">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Turn the lights black"/>
+                    <CheckBox x:Name="BlackSleep" Content="When the PC sleeps" Click="Check_Click" Tag="power:black_on_sleep"/>
+                    <CheckBox x:Name="BlackShutdown" Content="When the PC shuts down or you sign out" Click="Check_Click" Tag="power:black_on_shutdown" Margin="0,6,0,0"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,8" Text="While nobody is looking"/>
+                    <CheckBox x:Name="PauseLocked" Content="Let effects stand still while the PC is locked or the screen is off" Click="Check_Click" Tag="power:pause_locked"
+                              ToolTip="Uses less CPU. Ripples and the low-battery warning still play."/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard power (wireless)"/>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Stored in the keyboard itself. Default leaves the keyboard's own setting alone."/>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="Sleep after" Width="120" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="KbSleep" Width="160" SelectionChanged="Combo_Changed" Tag="power:keyboard_sleep">
+                            <ComboBoxItem Tag="default">Default</ComboBoxItem>
+                            <ComboBoxItem Tag="1">1 minute</ComboBoxItem>
+                            <ComboBoxItem Tag="2">2 minutes</ComboBoxItem>
+                            <ComboBoxItem Tag="3">3 minutes</ComboBoxItem>
+                            <ComboBoxItem Tag="5">5 minutes</ComboBoxItem>
+                            <ComboBoxItem Tag="10">10 minutes</ComboBoxItem>
+                            <ComboBoxItem Tag="never">Never</ComboBoxItem>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="Power saving" Width="120" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="KbSaving" Width="160" SelectionChanged="Combo_Changed" Tag="power:power_saving">
+                            <ComboBoxItem Tag="default">Default</ComboBoxItem>
+                            <ComboBoxItem Tag="off">Off</ComboBoxItem>
+                            <ComboBoxItem Tag="dim">Dim the lights</ComboBoxItem>
+                            <ComboBoxItem Tag="leds_off">Lights off</ComboBoxItem>
+                        </ComboBox>
+                    </StackPanel>
+                    <TextBlock x:Name="KbPowerNow" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+        <TabItem Header="Layout &amp; checks" Tag="Layout">
+          <StackPanel Margin="0,12,0,0">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Layout"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Numpad side" Width="120" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="NumpadSide" Width="200" SelectionChanged="Combo_Changed" Tag="keyboard:numpad">
+                            <ComboBoxItem Tag="auto">Detect automatically</ComboBoxItem>
+                            <ComboBoxItem Tag="left">Always left</ComboBoxItem>
+                            <ComboBoxItem Tag="right">Always right</ComboBoxItem>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="Layout" Width="120" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="LayoutBox" Width="200" SelectionChanged="Layout_Changed">
+                            <ComboBoxItem Tag="iso">ISO (tall Enter)</ComboBoxItem>
+                            <ComboBoxItem Tag="ansi">ANSI (wide Enter)</ComboBoxItem>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="Key labels" Width="120" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="LabelsBox" Width="320" SelectionChanged="Labels_Changed"
+                                  ToolTip="Which keyboard language the preview and the macro editor use for the key labels. Pick the one printed on your keycaps if Windows types in another language."/>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                               Text="ISO keyboards have a tall Enter, a key next to it and a short left Shift with an extra key. Key labels follow your Windows keyboard language unless you pick the language printed on your keycaps."/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Checks"/>
+                    <WrapPanel>
+                        <Button Content="Keyboard check…" Click="KeyboardCheck_Click" Margin="0,0,8,8"
+                                ToolTip="See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised"/>
+                        <Button Content="Learn the numpad keys (M1–M4, wheel)…" Click="LearnKeys_Click" Margin="0,0,8,8"
+                                ToolTip="Only needed if M1–M4 or the wheel don't respond: press each once so Claymore II Control can recognise them."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="SpecialInfo" Style="{StaticResource Hint}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+</UserControl>

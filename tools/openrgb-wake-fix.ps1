@@ -1,4 +1,4 @@
-# OpenRGB wake fix (optional helper, not part of Claymore Control).
+# OpenRGB wake fix (optional helper, not part of Claymore II Control).
 # Problem: after sleep some motherboard lighting chips (seen on Gigabyte RGB Fusion 2 USB) fall back to their built-in
 # rainbow and OpenRGB doesn't take them back. This asks the OpenRGB service to rescan devices (re-initialises them)
 # and then re-applies a profile. Uses OpenRGB's local SDK server (127.0.0.1:6742); no admin rights.

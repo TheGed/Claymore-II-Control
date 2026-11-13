@@ -1,8 +1,8 @@
-# Claymore Control
+# Claymore II Control
 
 Standalone settings and lighting for the ASUS ROG Claymore II keyboard. It works on its own, and can optionally sync with OpenRGB.
 
-Version 1.5.
+Version 1.6.
 
 It is keyboard only. It never controls other RGB devices on your PC.
 
@@ -14,16 +14,16 @@ It is keyboard only. It never controls other RGB devices on your PC.
 
 | | |
 |---|---|
-| ![Profiles: lighting](docs/screenshots/profiles-lighting.png) | ![Profiles: numpad wheel](docs/screenshots/profiles-wheel.png) |
+| ![Profiles](docs/screenshots/profiles.png) | ![Lighting: looks](docs/screenshots/lighting.png) |
 | ![Keys & macros](docs/screenshots/keys.png) | ![Apps & games](docs/screenshots/apps.png) |
-| ![Keyboard: battery](docs/screenshots/keyboard-battery.png) | ![Settings](docs/screenshots/settings.png) |
+| ![Device: battery, power, layout](docs/screenshots/device.png) | ![Settings](docs/screenshots/settings.png) |
 
 **Nothing in this project needs administrator rights.** Install, run, and settings are all per-user.
 
 ## Features
 
 - **Built-in effects:** static, breathing, colour cycle, rainbow wave, two-colour wave, Visor (a beam colour sweeping over a background colour), Gradient (a still blend of two colours, uses no CPU), Aurora (slow soft bands of two colours), Fire (flames rising from the bottom row), and Typing heatmap (keys you use often glow warmer and cool down again; the counts live in memory only while the effect is on and are never saved).
-- **Onboard memory:** the keyboard stores 6 profiles. Edit them in the app with the built-in keyboard effects (static, breathing, colour cycle, reactive, wave, ripple, starry night, current, and rain drop), and set their colours, speed, brightness, and direction. Changes are saved in the app only. **Sync to keyboard** writes them to the keyboard's memory, like Armoury Crate. This is one-way: the keyboard can't report what a profile contains, so changes made elsewhere don't come back to the app. Switch the active onboard profile from the page or the tray menu. The onboard lighting is what the keyboard shows when Claymore Control isn't running (before sign-in, in BIOS, or on another PC).
+- **Onboard memory:** the keyboard stores 6 profiles. Edit them in the app with the built-in keyboard effects (static, breathing, colour cycle, reactive, wave, ripple, starry night, current, and rain drop), and set their colours, speed, brightness, and direction. Changes are saved in the app only. **Sync to keyboard** writes them to the keyboard's memory, like Armoury Crate. This is one-way: the keyboard can't report what a profile contains, so changes made elsewhere don't come back to the app. Switch the active onboard profile from the page or the tray menu. The onboard lighting is what the keyboard shows when Claymore II Control isn't running (before sign-in, in BIOS, or on another PC).
 - **Key-press ripples:** droplet ripples drawn on top of any lighting, from a built-in effect or from OpenRGB sync.
 - **Detachable numpad:** the numpad is detected automatically as left or right, and the app switches live when it is attached or removed.
 - **Battery:** battery percentage and an on-key battery gauge. In `low` mode, Esc pulses red at or below the threshold. In `always` mode, F1-F10 show the level. The **Keyboard's battery indicator** setting shows the battery level, or follows the lighting (as in Armoury Crate). The indicator is the logo and the small light bars at the top-left of the keyboard. With "Follows the lighting" those lights join the effects, ripples and OpenRGB sync like the keys. If they keep one fixed colour, run "Find the indicator lights…" on the Battery page once: a short guided test where you click the colours you see, which teaches the app which lights they are.
@@ -34,7 +34,7 @@ It is keyboard only. It never controls other RGB devices on your PC.
 - **Black on sleep and shutdown:** the keyboard goes dark when the PC sleeps or shuts down.
 - **WPF app:** live keyboard preview with a Windows 11 Fluent look. The preview also shows the logo and the battery-indicator light bars.
 - **Profiles:** the keyboard's 6 onboard profiles, each with its own lighting, macro set and stored keyboard lighting; switch from the app, the tray or the keyboard. Saved looks load into any profile. See [Lighting profiles](#lighting-profiles).
-- **Who runs the keyboard:** like the onboard-memory switch on gaming mice. **Claymore Control** (default): the app draws the lighting, and Fn + 1…6 switch the app's six profiles. **Onboard memory**: the keyboard shows only the lighting stored on it, and Fn + 1…6 switch its stored profiles. Macros work in both. Switch on the Home page, the Onboard memory page, or in the tray menu.
+- **Who runs the keyboard:** like the onboard-memory switch on gaming mice. **Claymore II Control** (default): the app draws the lighting, and Fn + 1…6 switch the app's six profiles. **Onboard memory**: the keyboard shows only the lighting stored on it, and Fn + 1…6 switch its stored profiles. Macros work in both. Switch on the Home page, the Onboard memory page, or in the tray menu.
 - **Clickable preview:** click a key, M1–M4 or the wheel (drawn above the numpad) to edit its macro; click the logo or one of the four battery-indicator bars to give it a fixed colour.
 - **Numpad wheel:** per profile, choose Volume (the keyboard's own), Scroll, Zoom, Screen brightness (monitor under the mouse, over DDC/CI; not tested yet) or your own WheelUp/WheelDown macros. In every mode except Volume, the keyboard's own volume change is switched off.
 - **Numpad keys:** M1–M4 can get macros (codes built in); hover a key on the preview to see its macro; a key without one shows "Default"; record key combinations in the macro editor. **Keyboard check…** (Macros and Onboard memory pages) shows live whether Fn + 1…6, M1–M4 and the wheel are recognised.
@@ -43,9 +43,9 @@ It is keyboard only. It never controls other RGB devices on your PC.
 - **First-run setup:** a one-page welcome screen on first start (layout, numpad side, start with Windows, tray icon, starting look). Run it again from **Settings > Run first-time setup**.
 - **Tray quick-switch:** right-click the tray icon to change profile, effect, or onboard profile, switch to OpenRGB, turn ripples on or off, open the window, or exit.
 - **Tray or exit:** close the window to the tray, or exit completely.
-- **Sleep resume:** the keyboard comes back reliably after sleep. The bridge (ClaymoreBridge.exe, the small background program that drives the keyboard) reopens it on resume. The app window is only needed to change settings.
+- **Sleep resume:** the keyboard comes back reliably after sleep. The bridge (ClaymoreIIBridge.exe, the small background program that drives the keyboard) reopens it on resume. The app window is only needed to change settings.
 - **OpenRGB setup buttons:** Add keyboard to OpenRGB / Remove from OpenRGB buttons in the app add or remove an E1.31 device with a 21 x 7 grid through OpenRGB's local settings channel. No admin rights needed.
-- **Lighting switch:** controlled by Claymore Control (effects / static colour) or OpenRGB. Ripples, macros and battery gauge work in every mode.
+- **Lighting switch:** controlled by Claymore II Control (effects / static colour) or OpenRGB. Ripples, macros and battery gauge work in every mode.
 - **Low resource use:** the bridge uses about 30 MB of RAM. The app runs only while open, and uses about 18 MB when it sits in the tray.
 
 ## Requirements
@@ -84,11 +84,11 @@ Follow these steps once. No administrator rights are needed.
    powershell -ExecutionPolicy Bypass -File install\install-simple.ps1
    ```
 
-5. Open **Claymore Control** from the Start menu. A short first-run setup appears.
+5. Open **Claymore II Control** from the Start menu. A short first-run setup appears.
 
-This is a per-user install. It needs no admin rights, and adds a Start menu shortcut. Files go to `%LOCALAPPDATA%\Programs\ClaymoreControl`.
+This is a per-user install. It needs no admin rights, and adds a Start menu shortcut. Files go to `%LOCALAPPDATA%\Programs\ClaymoreIIControl`.
 
-The bridge starts at sign-in through a per-user Windows sign-in task named **Claymore Control**. This is a Windows scheduled task that starts it when you sign in and runs only for your account, so no admin rights are needed. It does not use the Run registry key. In the app, **Settings > Start keyboard lighting with Windows** lets you choose:
+The bridge starts at sign-in through a per-user Windows sign-in task named **Claymore II Control**. This is a Windows scheduled task that starts it when you sign in and runs only for your account, so no admin rights are needed. It does not use the Run registry key. In the app, **Settings > Start keyboard lighting with Windows** lets you choose:
 
 - **Off:** nothing starts at sign-in.
 - **Right after sign-in.**
@@ -96,7 +96,7 @@ The bridge starts at sign-in through a per-user Windows sign-in task named **Cla
 
 A sign-in task is used instead of Windows' normal startup list, because that list can delay apps by up to about a minute.
 
-To have the tray icon at sign-in, turn on **Settings > Also put the Claymore Control icon in the tray at sign-in**. This adds a per-user Run entry that starts the app hidden in the tray (`--tray`), about 18 MB of RAM. It is separate from the bridge's sign-in task.
+To have the tray icon at sign-in, turn on **Settings > Also put the Claymore II Control icon in the tray at sign-in**. This adds a per-user Run entry that starts the app hidden in the tray (`--tray`), about 18 MB of RAM. It is separate from the bridge's sign-in task.
 
 To uninstall:
 
@@ -106,22 +106,22 @@ powershell -ExecutionPolicy Bypass -File install\install-simple.ps1 -Uninstall
 
 Uninstalling removes the sign-in task and keeps your settings.
 
-Settings are in `%LOCALAPPDATA%\ClaymoreControl\ClaymoreBridge.ini`. The app edits this file, and changes apply within a second. You can also edit it by hand.
+Settings are in `%LOCALAPPDATA%\ClaymoreIIControl\ClaymoreIIBridge.ini`. The app edits this file, and changes apply within a second. You can also edit it by hand.
 
 ## Lighting profiles
 
-The keyboard stores 6 profiles, and Claymore Control uses those same 6 onboard profiles. Each profile has:
+The keyboard stores 6 profiles, and Claymore II Control uses those same 6 onboard profiles. Each profile has:
 
 - **A name.** Use **Rename…** on the Lighting page.
 - **App lighting.** Everything on the Lighting page, including the ripples.
 - **A macro set.** See [Macro sets](#macro-sets).
-- **Keyboard lighting.** The lighting the keyboard stores itself, edited on the Onboard memory page. It holds only the keyboard's built-in effects. The keyboard shows it when Claymore Control isn't running.
+- **Keyboard lighting.** The lighting the keyboard stores itself, edited on the Onboard memory page. It holds only the keyboard's built-in effects. The keyboard shows it when Claymore II Control isn't running.
 
 Switching a profile in the app or the tray also switches the keyboard. Switching with the keyboard's own profile key switches the app too, picked up within about 3 seconds.
 
 **Looks** are saved lighting styles, the lighting profiles from v1.1. To use one, choose **Load a look** on the Lighting page or in the tray. It loads into the current profile. Use **Save as look…** to save the current lighting as a look, and **Delete look** to remove one.
 
-Looks are stored in `%LOCALAPPDATA%\ClaymoreControl\Profiles`. The six profiles are stored in `%LOCALAPPDATA%\ClaymoreControl\Slots`, as `1.ini` to `6.ini`.
+Looks are stored in `%LOCALAPPDATA%\ClaymoreIIControl\Profiles`. The six profiles are stored in `%LOCALAPPDATA%\ClaymoreIIControl\Slots`, as `1.ini` to `6.ini`.
 
 On the first start of v1.4, all six profiles are created as copies of your current lighting and macro set, so nothing changes.
 
@@ -143,7 +143,7 @@ Pick the program from the list of running programs, type its file name (for exam
 
 ## Settings file reference
 
-`ClaymoreBridge.ini` is created on first run with these sections:
+`ClaymoreIIBridge.ini` is created on first run with these sections:
 
 | Section | Keys | Meaning |
 |---|---|---|
@@ -219,7 +219,7 @@ Each profile uses one macro set. Several profiles may share the same set. The `[
 
 ### Numpad keys M1–M4 and the wheel
 
-The numpad keys M1–M4 and the wheel (turn up / turn down; it has no press) have no light. They appear above the numpad in the preview and in the macro editor's key list as M1, M2, M3, M4, WheelUp and WheelDown. M1–M4 can get macros like any key, also while other keys are held. What the wheel does is set with **Numpad wheel** on the Macros page (per profile); WheelUp / WheelDown macros run only in its "Own macros" mode. Their codes are built in (checked on a wired Claymore II; the 2.4 GHz dongle is not checked yet). If they don't respond on your keyboard, press **Learn the numpad keys (M1–M4, wheel)…** on the Macros page and press each key once; the codes are then stored in `[special]` in `ClaymoreBridge.ini`.
+The numpad keys M1–M4 and the wheel (turn up / turn down; it has no press) have no light. They appear above the numpad in the preview and in the macro editor's key list as M1, M2, M3, M4, WheelUp and WheelDown. M1–M4 can get macros like any key, also while other keys are held. What the wheel does is set with **Numpad wheel** on the Macros page (per profile); WheelUp / WheelDown macros run only in its "Own macros" mode. Their codes are built in (checked on a wired Claymore II; the 2.4 GHz dongle is not checked yet). If they don't respond on your keyboard, press **Learn the numpad keys (M1–M4, wheel)…** on the Macros page and press each key once; the codes are then stored in `[special]` in `ClaymoreIIBridge.ini`.
 
 
 ## Optional: using with OpenRGB (sync)
@@ -247,7 +247,7 @@ To do it by hand instead, open **Settings > E1.31 Devices** in OpenRGB and add a
 
 Optionally, set the zone as a 21 x 7 matrix, row-major.
 
-### 3. Turn on sync in Claymore Control
+### 3. Turn on sync in Claymore II Control
 
 Pick **Sync with OpenRGB** in the app.
 

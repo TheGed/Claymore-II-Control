@@ -1,4 +1,4 @@
-# Claymore Control — project notes for Claude
+# Claymore II Control — project notes for Claude
 
 Lightweight Armoury Crate replacement for the **ASUS ROG Claymore II** (USB 0B05:1934 wired, 0B05:196B dongle).
 Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing notes), then `docs/DEVELOPER-MAP.md`
@@ -6,7 +6,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 
 ## Working rules (from the user)
 - **Release workflow:** when a release/milestone is complete, start a **new chat** for the next version with a full
-  handoff (state, decisions, open items), named after the next version (e.g. "Claymore Control v1.2 — M3 …").
+  handoff (state, decisions, open items), named after the next version (e.g. "Claymore II Control v1.2 — M3 …").
   The user sets `/autocompact 400k` in each new chat themselves.
 - Ask the user before important decisions; don't decide them alone. Small/low-effort jobs (README edits, research,
   icons) go to cheap subagents (haiku) — always check their work. Be token-efficient.
@@ -19,8 +19,8 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 - Opus does the day-to-day work; a stronger model (Fable) reviews now and then. Keep `docs/DEVELOPER-MAP.md` current.
 
 ## Layout
-- `bridge/ClaymoreBridge.cs` — keyboard driver (C# 5, .NET Framework 4.8, built with in-box `csc.exe`, x64).
-  Runs per-user (sign-in task "Claymore Control"), HID writes to the keyboard, built-in effects, key-press ripples,
+- `bridge/ClaymoreIIBridge.cs` — keyboard driver (C# 5, .NET Framework 4.8, built with in-box `csc.exe`, x64).
+  Runs per-user (sign-in task "Claymore II Control"), HID writes to the keyboard, built-in effects, key-press ripples,
   macros/remap (low-level keyboard hook), battery gauge, black on sleep/shutdown, wake recovery with I/O time limits,
   fixed key colours (`[fixed]`), macro sets (`[macros] set`, files in `Macros`), app rules (`Apps.ini`, foreground-window
   event hook: a rule lays a lighting profile + macro set over the settings while its program is in front).
@@ -32,11 +32,11 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   (written by the app, read by the bridge on Sync). **Profiles (v1.4):** the 6 onboard slots; `Slots\<n>.ini` = name +
   app lighting + macro set; the keyboard's active slot decides, `[profiles] active` is the fallback; the old lighting
   profiles are "looks". Numpad M1–M4 + wheel: built-in codes (verified wired), `[special]` overrides.
-  Settings: `%LOCALAPPDATA%\ClaymoreControl\ClaymoreBridge.ini` (re-read live). Log next to it.
-- `app/ClaymoreControl/` — WPF .NET 10 app (Fluent theme). **v1.6 rebuild in progress** (see ROADMAP "v1.6
+  Settings: `%LOCALAPPDATA%\ClaymoreIIControl\ClaymoreIIBridge.ini` (re-read live). Log next to it.
+- `app/ClaymoreIIControl/` — WPF .NET 10 app (Fluent theme). **v1.6 rebuild in progress** (see ROADMAP "v1.6
   decisions", DEVELOPER-MAP 5e): pages are UserControls in `Pages/`, shell in `MainWindow.Shell.cs`, themes in
   `Services/ThemeManager.cs`, `--shots <folder>` saves page pictures. Old page list (pre-v1.6): Home (live preview), Lighting ("controlled by"
-  Claymore Control / OpenRGB + Add/Remove keyboard in OpenRGB), Ripples, Battery (+ keyboard battery indicator),
+  Claymore II Control / OpenRGB + Add/Remove keyboard in OpenRGB), Ripples, Battery (+ keyboard battery indicator),
   Power (shows the keyboard's settings read back), Onboard memory (`MainWindow.Onboard.cs` + OnboardStore: app is the
   master, 6 slots stored locally, "Sync to keyboard" writes them), Macros (+ macro sets, fixed colour per key),
   Apps & games (`MainWindow.Apps.cs` + `Services/RuleStores.cs`; the same file holds fixed-key painting), Settings
@@ -45,7 +45,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   KeyboardLayout (ISO/ANSI, labels from the Windows layout), ProfileStore (lighting profiles in `Profiles\*.ini`).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).
-- `install/install-simple.ps1` — per-user install to `%LOCALAPPDATA%\Programs\ClaymoreControl` (no admin).
+- `install/install-simple.ps1` — per-user install to `%LOCALAPPDATA%\Programs\ClaymoreIIControl` (no admin).
 - `build.ps1` — builds bridge + app into `build/` (no NuGet downloads; framework-dependent app).
 - `tools/selftest.ps1` (bridge, over the control port) and `tools/uitest.ps1` (app, via UI Automation): run both
   after every change. They need nobody at the keyboard and restore the settings afterwards.

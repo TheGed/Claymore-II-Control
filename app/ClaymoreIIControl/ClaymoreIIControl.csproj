@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ClaymoreIIControl</AssemblyName>
+    <RootNamespace>ClaymoreIIControl</RootNamespace>
+    <Version>1.6.0</Version>
+    <Product>Claymore II Control</Product>
+    <Description>Lightweight control app for the ASUS ROG Claymore II (works with OpenRGB)</Description>
+    <!-- Fluent ThemeMode is still flagged experimental in WPF -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <!-- keep it small and quick to start -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <TieredPGO>true</TieredPGO>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms is only used for the tray icon; keep its types out of the global usings -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('app.ico')">
+    <Resource Include="app.ico" />
+    <!-- key font for the keyboard map: Oxanium (SIL Open Font License, Fonts\OFL.txt) -->
+    <Resource Include="Fonts\Oxanium.ttf" />
+    <None Include="Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

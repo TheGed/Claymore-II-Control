@@ -1,4 +1,4 @@
-# Claymore Control — developer map
+# Claymore II Control — developer map
 
 A guide for whoever continues this project (normally Claude Opus; a stronger model reviews once in a while).
 Read `CLAUDE.md` (rules), `ROADMAP.md` (goals, decisions) and this file before changing code.
@@ -6,9 +6,9 @@ Read `CLAUDE.md` (rules), `ROADMAP.md` (goals, decisions) and this file before c
 ## 1. How the pieces fit
 
 ```
-OpenRGB (optional) --E1.31 UDP 5568--> ClaymoreBridge.exe --HID--> keyboard
-Claymore Control app --UDP 5570 (STATUS / FRAME / ONBOARD / IND)--> bridge
-app --writes--> ClaymoreBridge.ini, Onboard.ini, Apps.ini, Profiles\*.ini, Macros\*.ini --re-read every second--> bridge
+OpenRGB (optional) --E1.31 UDP 5568--> ClaymoreIIBridge.exe --HID--> keyboard
+Claymore II Control app --UDP 5570 (STATUS / FRAME / ONBOARD / IND)--> bridge
+app --writes--> ClaymoreIIBridge.ini, Onboard.ini, Apps.ini, Profiles\*.ini, Macros\*.ini --re-read every second--> bridge
 ```
 
 - **The bridge is the product.** It runs all the time, owns the keyboard and renders every frame.
@@ -118,7 +118,7 @@ Adding things:
 - `tools/uitest.ps1`: the app through UI Automation (all pages, effect list, fixed colour in the macro editor,
   saving/removing an app rule). UI Automation toggles a CheckBox without raising `Click`, so new check boxes that
   must be testable (and usable with assistive tools) should use `Checked`/`Unchecked` with a guard flag.
-- Both restore `ClaymoreBridge.ini`. The app-rule "switches on" check fails when the PC is locked (nothing can
+- Both restore `ClaymoreIIBridge.ini`. The app-rule "switches on" check fails when the PC is locked (nothing can
   come to the front); that is expected.
 - Add a check to these scripts for every new feature. They don't replace the user looking at the keyboard.
 
@@ -175,7 +175,7 @@ on-screen note), **key hook** (only the hook), **worker** (`BridgeLoop`: setting
   checked every 10 s (every second while an app rule is active, after a failed read, or without a watcher).
 - `[power] pause_locked`: `sessionLocked` / `displayOff` come from `WM_WTSSESSION_CHANGE` and the console display
   state power setting; the loop then drops to the once-a-second frame unless a ripple or the low-battery pulse plays.
-- `ClaymoreBridge.exe --selfcheck [file]` (run by `build.ps1`): renders everything without a keyboard. Extend
+- `ClaymoreIIBridge.exe --selfcheck [file]` (run by `build.ps1`): renders everything without a keyboard. Extend
   `SelfCheck()` when adding an effect or a layer.
 
 **To check on the keyboard (unverified):** ripples start at once on a still colour; black on sleep and on shutdown;
@@ -204,7 +204,7 @@ looked at it yet**. Check every page in both themes before merging.
 ## 5e. v1.6 rebuild, step 1: app shell (2026-11-13)
 
 Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\Proto.dc.html`.
-- **Pages are UserControls** in `app/ClaymoreControl/Pages/` (Home, Profiles, Lighting, Keys (x:Name `MacrosPage`,
+- **Pages are UserControls** in `app/ClaymoreIIControl/Pages/` (Home, Profiles, Lighting, Keys (x:Name `MacrosPage`,
   nav tag `Macros`), Apps, Device, Settings). In step 1 they only hold the old controls, regrouped; the logic is
   still in `MainWindow*.cs`:
   - `MainWindow.Controls.cs` (GENERATED) forwards every named control (`EffectBox => LightingPage.EffectBox`).
@@ -226,7 +226,7 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 - Tab styles: `TabUnderline / TabPills / TabSegmented` in `App.xaml`, made the implicit `TabItem` style.
 - Settings › Appearance: theme tiles, accent (theme / Windows / lighting — lighting = theme accent until looks exist),
   page list side/top, tab style, keyboard look (stored only; used by the step-2 map). All in `app.json`.
-- **`ClaymoreControl.exe --shots <folder> [theme,theme]`** saves a PNG of every page per theme and exits: use it to
+- **`ClaymoreIIControl.exe --shots <folder> [theme,theme]`** saves a PNG of every page per theme and exits: use it to
   look at the UI without screen access (close the running app first: single instance).
 - `tools/selftest.ps1` `SetIni` retries while the bridge reads the file (was flaky).
 
@@ -245,19 +245,41 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   `_lookIni` (the look being edited, `EditLook`), profile keys (look, macro set, wheel) → `_slotIni`, rest → `_ini`.
   Editing a look changes every profile using it (`LookStore.UsedBy`). Delete is blocked while a profile uses it.
   `LookStore.Migrate` (first v1.6 start): each profile's old lighting becomes "<profile name> look" (identical lighting
-  shared), main `[fixed]` copied into each look and removed from the main file, backup `ClaymoreBridge.ini.v15-backup`.
+  shared), main `[fixed]` copied into each look and removed from the main file, backup `ClaymoreIIBridge.ini.v15-backup`.
   Old slot files keep their lighting keys (ignored once a look is named; the bridge falls back to them without a look).
 - **Bridge**: ParseIni mode 3 reads `[profile] look`; mode 4 = look, 5 = look with its own battery lights. Layers:
   gauge → battery bars (`[battery] indicator = levels`, `bar_colors` = 4,3,2,1 bars) → fixed keys → lock-key lights
   (`GetKeyState`, loop polls 4×/s while `[locks] on`). `LOCK_KEYS` is a lazy property (KEY_NAMES is declared later:
   a static initialiser crashed the bridge). Level steps 75/50/25 % and "levels" = keyboard mode 0 are **unverified**.
 - **Profiles page**: `ProfileLookBox` picks the active profile's look (`ApplyLook`), "Edit look" → Lighting › Looks.
-- **Settings › Backup** (`MainWindow.Backup.cs`): zip of ClaymoreBridge.ini, Apps.ini, Onboard.ini, app.json,
+- **Settings › Backup** (`MainWindow.Backup.cs`): zip of ClaymoreIIBridge.ini, Apps.ini, Onboard.ini, app.json,
   Profiles/Slots/Macros `*.ini`. Restore accepts only those names, saves `Backups\auto-*.zip` first.
 - Not done yet (deferred): Keys › Groups (placeholder), game profiles, per-part backup checkboxes, Home cards redesign,
   "Sync a look the keyboard can't store → closest built-in + note" (the old "Closest match" button still exists).
 - Tests: selftest `profile uses its look`; uitest checks looks/lock controls, `ProfileLookBox`, reads the effect and
   fixed keys from the active look (`LookText`), and backs up/restores `Profiles\` too.
+
+## 5g. v1.7: rename to "Claymore II Control" (2026-11-13)
+
+- Names: display "Claymore II Control"; identifiers `ClaymoreIIControl` (app exe, namespace, project folder, settings
+  folder `%LOCALAPPDATA%\ClaymoreIIControl`, program folder `%LOCALAPPDATA%\Programs\ClaymoreIIControl`, app mutex,
+  Installed-apps key) and `ClaymoreIIBridge` (bridge exe/source/class, `ClaymoreIIBridge.ini` / `.log`). Sign-in task
+  "Claymore II Control", tray Run value "Claymore II Control (tray)". Unchanged on purpose: bridge mutex
+  `Local\ClaymoreIIBridge` (old and new bridge never run together), Run value "Claymore II Bridge" (legacy),
+  `ClaymoreKeys.log`, `CLAYMORE_DATA`, the OpenRGB device name "ASUS ROG Claymore II" (keeps users' OpenRGB setups).
+- **Upgrade from v1.6** (legacy names are only in these places — keep them):
+  - Settings: `MoveOldData` in the bridge (`Main`) and the app (`AppSettings.BridgeIniPath`, same code, keep in step).
+    If the new folder is missing and `%LOCALAPPDATA%\ClaymoreControl` exists: copy into `<new>.moving`, rename
+    `ClaymoreBridge.ini/.log` → `ClaymoreIIBridge.*`, move into place, write `MOVED.txt` in the old folder (kept as a
+    safety copy). Mutex `Local\ClaymoreIIDataMove`; on error `MOVE-FAILED.txt` and the next start retries. Skipped when
+    `CLAYMORE_DATA` is set.
+  - `install-simple.ps1` `Remove-OldInstall`: old task "Claymore Control", tray value, Start menu link, ARP key
+    `ClaymoreControl`, old program folder (only if it holds `ClaymoreBridge.exe`). Start-with-Windows delay / off and
+    the tray-at-sign-in choice are carried over from the old install. Also run on uninstall.
+  - `StartupManager` deletes the old task / tray value whenever it writes the new ones.
+  - Restore accepts pre-v1.7 backups (`ClaymoreBridge.ini` inside → restored as `ClaymoreIIBridge.ini`).
+- Verified on the user's PC (2026-11-13): v1.6 install upgraded, settings identical; release zip, uninstall (settings
+  kept) and install from the zip; selftest 21/21, uitest 25/25. `tools/screenshots.ps1` now shoots the 7 v1.6 pages.
 
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 
@@ -270,4 +292,4 @@ a one-click installer replaces "build it yourself". Don't add features in M5 unl
 
 Build (`.\build.ps1`) → install → check `STATUS` shows the new version → user tests on the keyboard → update
 `ROADMAP.md` status + decisions, `README.md`, `CLAUDE.md` → commit, tag `vX.Y`, push to private
-`TheGed/ClaymoreControl` (only when the user asks) → hand-off note for the next chat.
+`TheGed/Claymore-II-Control` (only when the user asks) → hand-off note for the next chat.

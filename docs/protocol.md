@@ -1,6 +1,6 @@
 # ROG Claymore II — HID protocol notes
 
-What Claymore Control sends to the keyboard. Learned from public sources and re-implemented:
+What Claymore II Control sends to the keyboard. Learned from public sources and re-implemented:
 
 - SignalRGB's public Claymore II plugin (per-key lighting)
 - OpenRGB's ASUS Aura keyboard driver

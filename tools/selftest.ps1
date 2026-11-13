@@ -1,16 +1,16 @@
 ﻿<#
-  Self-test of an INSTALLED Claymore Control bridge (run after build.ps1 and install/install-simple.ps1).
+  Self-test of an INSTALLED Claymore II Control bridge (run after build.ps1 and install/install-simple.ps1).
   Talks to the running bridge on 127.0.0.1:5570 and checks: version, every built-in effect, fixed key colours
   (over an effect, in OpenRGB mode, over the battery gauge, on the indicator bars), profiles 1/2 (switches the
   keyboard's active profile and back), learn/pause commands, app rules and the indicator finder.
-  It rewrites ClaymoreBridge.ini for a few seconds per test (the keyboard flashes) and restores it at the end.
+  It rewrites ClaymoreIIBridge.ini for a few seconds per test (the keyboard flashes) and restores it at the end.
   Needs the keyboard connected. The app-rule "switches on" check needs an unlocked desktop (a program can't come
   to the front while the PC is locked); every other check also works on a locked PC.
       powershell -ExecutionPolicy Bypass -File tools/selftest.ps1
 #>
 $ErrorActionPreference = 'Stop'
-$data = "$env:LOCALAPPDATA\ClaymoreControl"
-$ini = "$data\ClaymoreBridge.ini"
+$data = "$env:LOCALAPPDATA\ClaymoreIIControl"
+$ini = "$data\ClaymoreIIBridge.ini"
 $backup = "$ini.selftest-backup"; Copy-Item $ini $backup -Force
 # profile files (v1.4) would lay their lighting over the test settings: move them aside, put them back at the end
 $slots = "$data\Slots"; $slotsBak = "$data\Slots.selftest-backup"
@@ -148,5 +148,5 @@ finally {
     Copy-Item $backup $ini -Force; try { (Get-Item $ini).LastWriteTime = Get-Date } catch { }; Remove-Item $backup -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 1600
     'restored: ' + ((Ask 'STATUS') -replace '.*(base=\S+).*(app=\S+).*', '$1 $2')
-    Get-Content "$data\ClaymoreBridge.log" -Tail 12 | Where-Object { $_ -match 'App rule|error|Fatal|failed' }
+    Get-Content "$data\ClaymoreIIBridge.log" -Tail 12 | Where-Object { $_ -match 'App rule|error|Fatal|failed' }
 }
