@@ -206,8 +206,108 @@ lost its ripple.
   in WPF. Other optional ideas: build the bridge with the .NET SDK (still .NET Framework 4.8, modern C#); hand simple
   effects to the keyboard's own memory when nothing is layered on top (unverified); named pipe instead of UDP.
 
+### v1.5 plan (user decision, 2026-11-13)
+Order: **(1) the review's UI + every known bug fixed**, then (2) installer research → (3) publishing research →
+(4) README rewrite + screenshots → (5) release. Nothing else joins v1.5.
+1. **UI = the review's direction** (review page above, its mockups), merged with the user's page wishes:
+   - inner tabs at the top of the page; the keyboard map always visible on Profiles and Keys & macros (stays put
+     while switching tabs);
+   - Ripples folded into Lighting, with a clear "saved in profile n" (ripples stay per profile);
+   - Battery + Power (+ layout & checks) become one page with a fitting name (review: "Device"); the battery
+     indicator also shows on Profiles; one-off tools (learn numpad keys, keyboard check) behind an overflow button;
+   - one source switch ("who runs the keyboard": Claymore Control / OpenRGB / stored on keyboard) instead of two;
+   - a Layers card (effect → ripples → battery gauge → fixed keys); clicking a key on the map picks it (no Key
+     drop-down needed).
+   Each item is shown to the user before it is built; details may change.
+   Bugs: the user-found ones below (M-key default, macro type switch — both built) plus anything found on the way.
+2. **Installer:** research per-user, no-admin options (Inno Setup .exe, WiX .msi, MSIX, signing / SmartScreen),
+   then the user picks; the release zip with Install.cmd stays as the portable option.
+3. **Review leftovers → v1.6:** tray menu hosted by the bridge, logging in the 19 empty catches, reconnect sleep,
+   keyboard tests for the 1 s keep-alive / partial frames / 3 s status query.
+
+   **Mockups:** clickable prototype (phone-friendly) + layouts + themes + "lessons from users" on
+   https://claude.ai/artifact/TTMkAVqALE7siQEEcyQw5u (private). Mockup only — no code for these yet.
+   **User decisions from the prototype (2026-11-13):**
+   - Profile 6 is called **Default** (the keyboard's own name for it).
+   - **Game profiles:** an app rule either uses one of the 6 profiles or gets its **own profile** — app only (not on
+     the keyboard), created as a copy of a profile, then edited (lighting, macros, wheel); active while the game is in front.
+   - **Lock-key lights** (Num / Caps / Scroll in a colour while on): **per profile**, saved with the profile; beats
+     every other layer. On the Lighting tab.
+   - **Battery indicator lights** setting also on the Lighting tab (stays on Device › Battery too).
+   - **Key groups** (WASD, arrows, F keys, number row, numpad, Ins/Home block, Win keys, M keys + custom): used to
+     give fixed colours, to select keys quickly, and to turn a whole group off. No per-group effects for now.
+   - **Backup / restore** in Settings: one file with everything; Restore shows check boxes of what to restore and
+     backs up the current state first.
+   - Themes: the presets stay, plus a **Windows** theme (Windows dark/light + accent) and "Windows accent" as an
+     accent choice. Keyboard looks stay, plus a **realistic** look (drawn by us — no ASUS product photos, they're
+     copyrighted).
+   - The status card (connection + battery) must stay visible on every page.
+   **Second round (2026-11-13) — clearer page split** (prototype updated; the user still has to approve it):
+   - **Lighting** page = how it looks: **saved looks** (effect, speed, brightness, ripples on/off + colour; New,
+     Duplicate, "used by" list), **Fixed keys** (tap keys or a group; global, the same in every look — planned, ask
+     the user if unsure), **Battery lights**. Ripples now live inside a look (so still per profile via its look).
+   - **Profiles** only *pick*: a look, a macro set, a wheel mode, lock-key lights on/off. Stored-on-keyboard tab
+     writes each slot's look (built-in effects only). Game profiles pick the same things.
+   - **Keys & macros** = only what keys do: Keys, Groups (select / turn a group off / save a group), Macro sets, Wheel.
+   - **Battery lights colours per level**, defaults: 4 bars and 3 bars green, 2 bars yellow, 1 bar red; changeable.
+     The keyboard has **4 bars stacked on top of each other** next to the logo (user, 2026-11-13).
+     **Unverified:** the exact % per bar (planned 25 % steps), which bar goes out first, and whether the keyboard
+     lets us recolour its own battery display — if not, the app draws the bars itself. Keyboard test queued.
+   - Keyboard map: ROG eye logo light (drawn like the real one, user's wish) + the 4 stacked bars at the top left,
+     numpad wheel drawn as a knurled roller with end caps; key labels use **Oxanium** (Google Fonts, OFL — the
+     closest free match to the keycap font; the real font is ASUS's own). Logo use is fine for the private build;
+     check ASUS trademark rules before a public release.
+   - **Editable Home:** cards (active profile, health, quick switches, battery, current look, lighting source,
+     keyboard map) with sizes S / M / L, move, remove, add from a list, reset; the Quick switches card lets the
+     user pick its switches (ripples, **lock-key lights**, macros, pause lighting, OpenRGB sync, battery indicator).
+     Layout saved on this PC and in the backup.
+
+### v1.6 (planned)
+Lock-key lights, keyboard look (view styles, maybe a 3D view of the real device), app theme, key groups, the review
+leftovers above.
+
+**v1.6 decisions (user, 2026-11-13, building the approved mockup):**
+- Build order: (1) app shell (side/top nav, 7 pages, status card on every page, themes + accent) → (2) keyboard map
+  → (3) Lighting (looks, source switch, fixed keys, battery lights) → (4) Profiles + Stored on keyboard + game
+  profiles → (5) Keys & macros → (6) Apps & games + Device → (7) editable Home cards → (8) Settings + backup/restore
+  → (9) bridge: lock-key lights + battery colours per level. Each step: build, selftest + uitest, show the user.
+- New main window, **one UserControl per page**; existing logic is moved over page by page.
+- **A profile names its look** (`Slots\<n>.ini` stores the look's name, the bridge reads that look's file). Editing a
+  look changes every profile using it, game profiles too. Existing slots become looks once on first start.
+- **Fixed keys are part of the look** (not global): each look has its own fixed key colours. Lock-key lights still
+  beat them while on.
+- **Settings split (user, 2026-11-13):** LOOK = every lighting setting: effect, colours, speed, brightness,
+  ripples, fixed keys, lock-key lights (on/off + colour; a new look starts **on, white**), OpenRGB sync vs own
+  effect. PROFILE = name, which look, macro set, wheel mode (game profiles the same). PC-WIDE = keyboard-memory
+  mode, numpad side, ISO/ANSI, power/sleep, indicator LED ids.
+- **Battery lights** (gauge F1–F10 / Esc, logo + 4 bars, colour per level) = **PC-wide, and a look can tick "Own
+  battery lights"** to override them (off by default).
+- **Profile 6's default name is "Default"** (only its starting name, like "Profile 1"–"Profile 5" for the others;
+  it is an ordinary profile and can be renamed). Wherever the app shows an unnamed profile 6 (or one still called
+  "Profile 6"), it shows "Default" (user, 2026-11-13). Reason: the keyboard's own legend for slot 6 reads
+  **"Default", not "6"** — so the app never labels slot 6 as "6": slot tags are 1–5 and "Default" (e.g. "2 · Work",
+  "Default · Movie"; just "Default" while its name is still Default).
+- Fresh-install defaults: theme **Windows** (dark/light + Windows accent), page list **side**, key style **Glow**.
+- Sync to keyboard with a look the keyboard can't store (Aurora, Fire, ripples, …): the slot gets the **closest
+  built-in effect + colours**, and Stored on keyboard says so ("stored as Wave — Aurora isn't possible on the keyboard").
+- First v1.6 start: each profile's current lighting becomes a look named **"<profile name> look"**; profiles with
+  identical lighting share one look.
+- Keyboard map logo = `asus-rog-1-logo.svg` (repo root), split into **left / right halves** = LogoLeft / LogoRight,
+  each clickable and coloured by its own LED. Which LED lights which part on the keyboard is **unverified** (test queued).
+- Wheel drawing stays; to show it is clickable: **hover glow + hand cursor** and a **mode badge** (current wheel mode
+  with an up/down icon).
+
+**v1.6 status (2026-11-13, branch `v1.6`, built while the user was away; see DEVELOPER-MAP 5e/5f):** done: shell +
+themes, keyboard map (5 key styles, ROG logo halves, clickable wheel, light-grey map in light themes), looks (all
+lighting incl. fixed keys + lock-key lights, own battery lights, migration), battery bars per level, Profiles › look
+picker, Settings › backup/restore. Deferred: Keys › Groups, game profiles, Home cards, per-part backup, sync-closest note.
+Light/dark accent for the "lighting" accent option still falls back to the theme accent.
+**Keyboard tests queued (unverified):** which logo half is LogoLeft/LogoRight; battery bars per level (75/50/25 %
+steps, bar 1 = bottom, does the keyboard draw its own bars over "levels"?); lock-key lights follow Caps/Num/Scroll
+reliably (also after sleep and with the dongle); look switch on Fn + 1…5 / Default shows the right look.
+
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
-Suggested target in brackets (to confirm with the user).
+Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).
 - **Bug (big) [v1.5]:** M1–M4 still run their built-in media functions (mute, play/pause, …) as well as their macro
   / default job. The keyboard's own consumer keys must be held back for M keys that have a job, like the wheel's
   volume keys. **Fixed and verified on the keyboard (wired, 2026-11-13):** M1 = previous track, M2 = next track,
@@ -219,25 +319,30 @@ Suggested target in brackets (to confirm with the user).
 - **M keys' default job [v1.5, user decision 2026-11-13]:** an M key without a macro must do NOTHING (no media
   function) unless the user picks it: the app offers "Keyboard's own (previous track / next track / play-pause /
   mute)" as a choice per key, and shows the key's real state instead of "Default".
+  **Built (not committed):** bridge treats M1–M4 without an entry as `none` (media key dropped), `M1 = own` lets the
+  keyboard's function through; editor shows "Nothing (no macro)" / "Default (next wheel mode)" / "Keyboard's own (…)".
+  selftest 20/20, uitest 23/23. With "Macros and remaps" off the M keys are stock again. **Keyboard test queued:**
+  M1/M2 without a macro → nothing; one M key set to "Keyboard's own" → its media function.
 - **Bug [v1.5]:** switching the macro action type (e.g. text → key, key → text) keeps the old text in the value box;
-  it should be empty or show that key's current value for the chosen type.
+  it should be empty or show that key's current value for the chosen type. **Fixed (not committed):** the box shows
+  the saved value of the picked type, else empty.
 - **Bug / check [v1.5]:** the ripple setting is stuck to the profile (ripples are part of a profile's lighting since
-  v1.4) — clarify with the user whether ripples should be one global setting or per profile with a clearer UI.
+  v1.4) — **User decision 2026-11-13: stays per profile**, with a clearer UI (to be designed with the UI choices).
 - **Pages [v1.5]:** a left-side page either always shows the keyboard map or never — no map coming and going when
   switching inner tabs. Follow-up from the user: the inner tabs go at the top of the page, and the keyboard map is
   always visible on Profiles and Keys & macros (it stays put while switching tabs).
-- **Better keyboard map [later, note]:** a better-looking map, maybe a 3D view of the real device. Rename the "Keyboard" page to fit its content (battery, power, layout, checks). The battery
+- **Better keyboard map [v1.6; rename + battery on Profiles: v1.5]:** a better-looking map, maybe a 3D view of the real device. Rename the "Keyboard" page to fit its content (battery, power, layout, checks). The battery
   indicator stays on the battery tab but also appears on the Profiles page.
-- **Lock-key lights [v1.5/1.6]:** option to light Num Lock / Caps Lock / Scroll Lock in a chosen colour while they are
+- **Lock-key lights [v1.6]:** option to light Num Lock / Caps Lock / Scroll Lock in a chosen colour while they are
   on. It overrides every lighting layer, fixed key colours included; while it's on, those keys can't get a fixed colour.
-- **Keyboard preview look [v1.5]:** a nicer keyboard view, with a few view styles offered as an option (see the
+- **Keyboard preview look [v1.6]:** a nicer keyboard view, with a few view styles offered as an option (see the
   review's dark keycaps with under-glow).
 - **Key groups [v1.6]:** split the keys into groups — WASD, numpad, Ins/Home/PgUp block, number row, F keys, arrows,
   … — each a separate group, plus custom groups. Groups can be used by fixed colours (single keys or whole groups) or
   as a separate feature; design to be decided.
 - **Installer [v1.5]:** a real installer (.exe or .msi, whichever fits a per-user, no-admin install — research) and a
   standalone working zip (portable).
-- **App theme [v1.5/1.6]:** follow Windows, always dark, and a few nice colour presets.
+- **App theme [v1.6]:** follow Windows, always dark, and a few nice colour presets.
 - **Battery charging limit [later, after the user buys a new battery]:** check whether the firmware has a charge
   limit (e.g. stop at 80 %). Research/probe only; never flash firmware.
 - **Publishing [v1.5 research]:** research the ethical and legal side of publishing to the public (trademarks "ASUS" /
@@ -245,10 +350,8 @@ Suggested target in brackets (to confirm with the user).
   ASUS WebHID code and their licences, warranty / liability wording, privacy of the key hook). The repo stays private
   until the user decides.
 
-**Next steps to decide with the user:** (1) test the fork builds on the keyboard and decide whether to merge
-`claude/review-fixes` (then `claude/ui-refresh`) into this repo before the v1.5 release; (2) the UI direction
-(WPF polish per the mockups vs. WinUI 3); (3) which open items go into v1.5 and which into v1.6+ (tray move, empty
-catches, keyboard tests for keep-alive / partial frames / status query).
+**Decided (2026-11-13):** the fork was merged (above); the UI stays WPF and follows the review's mockups; open
+review items go to v1.6 — see "v1.5 plan" above.
 
 ## Requested goals (added 2026-11-12)
 - **Wake from sleep:** the keyboard must come back reliably after the PC resumes, also when "black on sleep" is

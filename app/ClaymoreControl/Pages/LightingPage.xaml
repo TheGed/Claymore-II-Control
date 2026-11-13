@@ -1,0 +1,210 @@
+<UserControl x:Class="ClaymoreControl.Pages.LightingPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+      <TabControl x:Name="LightingTabs" SelectionChanged="Tabs_Changed" Background="Transparent" BorderThickness="0">
+        <TabItem Header="Looks" Tag="Looks">
+          <StackPanel Margin="0,12,0,0">
+            <Border x:Name="LightingModeNote" Style="{StaticResource Card}" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="480" Text="Onboard memory mode is on: the keyboard shows its own stored lighting, so the settings on this tab aren't visible on it right now."/>
+                    <Button Content="Switch to Claymore Control" Click="UseAppControl_Click" Margin="12,0,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Look"/>
+                    <WrapPanel>
+                        <ComboBox x:Name="LookBox" Width="300" Margin="0,0,8,8" SelectionChanged="Look_Changed" ToolTip="The look you are editing"/>
+                        <Button x:Name="LookUse" Content="Use in this profile" Click="LookUse_Click" Margin="0,0,8,8" Style="{StaticResource AccentButtonStyle}"/>
+                        <Button Content="New…" Click="LookNew_Click" Margin="0,0,8,8"/>
+                        <Button Content="Duplicate…" Click="LookDuplicate_Click" Margin="0,0,8,8"/>
+                        <Button Content="Rename…" Click="LookRename_Click" Margin="0,0,8,8"/>
+                        <Button x:Name="LookDelete" Content="Delete" Click="LookDelete_Click" Margin="0,0,8,8" ToolTip="Only looks no profile uses can be deleted"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="LookInfo" Style="{StaticResource Hint}" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" Text="A look holds all lighting: effect, colours, ripples, fixed keys and lock-key lights. Every change on this page is saved into the look above."/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Lighting comes from"/>
+                    <WrapPanel>
+                        <RadioButton x:Name="SrcEffect" GroupName="src" Content="An effect" Checked="Source_Changed" Margin="0,0,28,0"/>
+                        <RadioButton x:Name="SrcStatic" GroupName="src" Content="One colour" Checked="Source_Changed" Margin="0,0,28,0"/>
+                        <RadioButton x:Name="SrcFollow" GroupName="src" Content="OpenRGB (sync with your PC)" Checked="Source_Changed"
+                                     ToolTip="The keyboard follows whatever OpenRGB shows."/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Ripples, macros and the battery gauge work with all three."/>
+                </StackPanel>
+            </Border>
+            <Border x:Name="EffectCard" Style="{StaticResource Card}">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="64"/></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Style="{StaticResource RowLabel}" Text="Effect"/>
+                    <ComboBox x:Name="EffectBox" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Effect_Changed">
+                        <ComboBoxItem Tag="static">Static</ComboBoxItem>
+                        <ComboBoxItem Tag="breathing">Breathing</ComboBoxItem>
+                        <ComboBoxItem Tag="cycle">Colour cycle</ComboBoxItem>
+                        <ComboBoxItem Tag="rainbow">Rainbow wave</ComboBoxItem>
+                        <ComboBoxItem Tag="wave">Two-colour wave</ComboBoxItem>
+                        <ComboBoxItem Tag="visor">Visor</ComboBoxItem>
+                        <ComboBoxItem Tag="gradient">Gradient (still)</ComboBoxItem>
+                        <ComboBoxItem Tag="aurora">Aurora</ComboBoxItem>
+                        <ComboBoxItem Tag="fire">Fire</ComboBoxItem>
+                        <ComboBoxItem Tag="heatmap">Typing heatmap</ComboBoxItem>
+                    </ComboBox>
+                    <TextBlock x:Name="Color1Label" Grid.Row="1" Style="{StaticResource RowLabel}" Text="Colour 1"/>
+                    <Button x:Name="Color1Btn" Grid.Row="1" Grid.Column="1" Width="64" Height="28" HorizontalAlignment="Left" Margin="0,5" Click="PickColor_Click" Tag="effect:color1"/>
+                    <TextBlock x:Name="Color2Label" Grid.Row="2" Style="{StaticResource RowLabel}" Text="Colour 2"/>
+                    <Button x:Name="Color2Btn" Grid.Row="2" Grid.Column="1" Width="64" Height="28" HorizontalAlignment="Left" Margin="0,5" Click="PickColor_Click" Tag="effect:color2"/>
+                    <TextBlock Grid.Row="3" Style="{StaticResource RowLabel}" Text="Speed"/>
+                    <Slider x:Name="EffSpeed" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Stretch" Minimum="0.1" Maximum="5" TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="effect:speed:F1"/>
+                    <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=EffSpeed, StringFormat={}{0:F1}}"/>
+                    <TextBlock Grid.Row="4" Style="{StaticResource RowLabel}" Text="Brightness"/>
+                    <Slider x:Name="EffBright" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Stretch" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="effect:brightness:F0"/>
+                    <TextBlock Grid.Row="4" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=EffBright, StringFormat={}{0:F0}}"/>
+                    <TextBlock x:Name="BeamLabel" Grid.Row="5" Style="{StaticResource RowLabel}" Text="Beam width"/>
+                    <Slider x:Name="EffBeam" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Stretch" Minimum="0.03" Maximum="0.6" TickFrequency="0.01" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="effect:beam_width:F2"/>
+                    <TextBlock Grid.Row="6" Style="{StaticResource RowLabel}" Text="Smoothness (fps)" ToolTip="Frames per second. Lower uses less CPU."/>
+                    <Slider x:Name="EffFps" Grid.Row="6" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Stretch" Minimum="10" Maximum="60" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="effect:fps:F0" ToolTip="Frames per second. Lower uses less CPU."/>
+                    <TextBlock Grid.Row="6" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=EffFps, StringFormat={}{0:F0}}"/>
+                    <CheckBox x:Name="EffReverse" Grid.Row="7" Grid.Column="1" Content="Reverse direction" Margin="0,6,0,0" Click="Check_Click" Tag="effect:reverse"/>
+                    <TextBlock x:Name="EffectNote" Grid.Row="8" Grid.ColumnSpan="3" Style="{StaticResource Hint}" Margin="0,10,0,0" Visibility="Collapsed"/>
+                </Grid>
+            </Border>
+            <Border x:Name="StaticCard" Style="{StaticResource Card}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Static colour" VerticalAlignment="Center" Width="110"/>
+                    <Button x:Name="BaseColorBtn" Width="64" Height="28" Click="PickColor_Click" Tag="keyboard:base_color"/>
+                </StackPanel>
+            </Border>
+            <Border x:Name="FollowHint" Style="{StaticResource Card}" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="OpenRGB"/>
+                    <TextBlock x:Name="OrgbStatus" TextWrapping="Wrap" Text="Checking…"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                               Text="Adds the keyboard to your OpenRGB as “ASUS ROG Claymore II” (an E1.31 device, 21 x 7 grid). Then pick effects for it in OpenRGB — or put it in a Visual Map with the rest of your PC. Nothing else in OpenRGB is changed."/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button x:Name="OrgbAdd" Content="Add keyboard to OpenRGB" Click="OrgbAdd_Click" Style="{DynamicResource AccentButtonStyle}"/>
+                        <Button x:Name="OrgbRemove" Content="Remove from OpenRGB" Click="OrgbRemove_Click" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <TextBlock Text="When OpenRGB isn't sending" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <ComboBox x:Name="FollowIdleBox" Width="300" SelectionChanged="Combo_Changed" Tag="keyboard:follow_idle">
+                            <ComboBoxItem Tag="hold">Keep the last colours (dark after a restart)</ComboBoxItem>
+                            <ComboBoxItem Tag="effect">Show the built-in effect instead</ComboBoxItem>
+                        </ComboBox>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" Text="For example before OpenRGB has started, or after you close it. The built-in effect is the one set under “An effect”."/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="A ring spreads from every key you press"/>
+                    <WrapPanel>
+                        <RadioButton x:Name="RipAuto" GroupName="rip" Content="Opposite colour of the lighting" Checked="RippleMode_Changed" Margin="0,0,28,0"/>
+                        <RadioButton x:Name="RipColor" GroupName="rip" Content="One colour" Checked="RippleMode_Changed" Margin="0,0,28,0"/>
+                        <RadioButton x:Name="RipOff" GroupName="rip" Content="Off" Checked="RippleMode_Changed"/>
+                    </WrapPanel>
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="64"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <TextBlock Style="{StaticResource RowLabel}" Text="Ripple colour"/>
+                        <Button x:Name="RippleColorBtn" Grid.Column="1" Width="64" Height="28" HorizontalAlignment="Left" Margin="0,5" Click="PickColor_Click" Tag="ripple:color"/>
+                        <TextBlock Grid.Row="1" Style="{StaticResource RowLabel}" Text="Speed (keys per second)"/>
+                        <Slider x:Name="RipSpeed" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Stretch" Minimum="4" Maximum="40" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="ripple:speed:F0"/>
+                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipSpeed, StringFormat={}{0:F0}}"/>
+                        <TextBlock Grid.Row="2" Style="{StaticResource RowLabel}" Text="Ring width (keys)"/>
+                        <Slider x:Name="RipWidth" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Stretch" Minimum="0.5" Maximum="5" TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="ripple:width:F1"/>
+                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipWidth, StringFormat={}{0:F1}}"/>
+                        <TextBlock Grid.Row="3" Style="{StaticResource RowLabel}" Text="Fade time (seconds)"/>
+                        <Slider x:Name="RipLife" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Stretch" Minimum="0.2" Maximum="3" TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="ripple:life:F1"/>
+                        <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipLife, StringFormat={}{0:F1}}"/>
+                        <TextBlock Grid.Row="4" Style="{StaticResource RowLabel}" Text="Strength"/>
+                        <Slider x:Name="RipStrength" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Stretch" Minimum="0.1" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="ripple:strength:F2"/>
+                        <TextBlock Grid.Row="4" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipStrength, StringFormat={}{0:F2}}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Lock-key lights"/>
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="LocksOnBox" Content="Light Caps / Num / Scroll Lock while they are on" Tag="locks:on" Click="Check_Click"/>
+                        <Button x:Name="LockColorBtn" Width="64" Height="28" Margin="12,0,0,0" Click="PickColor_Click" Tag="locks:color" ToolTip="Colour of the lock-key lights"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+        <TabItem Header="Fixed keys" Tag="Fixed">
+          <StackPanel Margin="0,12,0,0">
+            <Border Style="{StaticResource Card}" Margin="0,16,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Fixed key colours"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Painted keys keep their colour whatever the lighting does, in every profile. Switch painting on, then click or drag over keys in the preview."/>
+                    <WrapPanel Margin="0,6,0,0">
+                        <ToggleButton x:Name="PaintToggle" Content="Paint keys" Click="Paint_Click" Margin="0,0,8,0"/>
+                        <Button x:Name="PaintColorBtn" Width="64" Height="28" Click="PaintColor_Click" ToolTip="Colour to paint with" Margin="0,0,8,0"/>
+                        <ToggleButton x:Name="EraseToggle" Content="Eraser" Click="Paint_Click" Margin="0,0,8,0" ToolTip="Click keys to give them back to the normal lighting"/>
+                        <Button Content="Clear all" Click="PaintClear_Click" Margin="0,0,12,0"/>
+                        <TextBlock x:Name="PaintInfo" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+        <TabItem Header="Battery lights" Tag="BatteryLights">
+          <StackPanel Margin="0,12,0,0">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox x:Name="OwnBatteryBox" Content="This look has its own battery lights" Click="OwnBattery_Click"/>
+                    <TextBlock x:Name="OwnBatteryNote" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery on the keys"/>
+                    <RadioButton x:Name="GaugeOff" GroupName="gauge" Content="Off" Checked="Gauge_Changed"/>
+                    <RadioButton x:Name="GaugeLow" GroupName="gauge" Content="Warn when low (Esc pulses red)" Checked="Gauge_Changed" Margin="0,6,0,0"/>
+                    <RadioButton x:Name="GaugeAlways" GroupName="gauge" Content="Always show level on F1–F10" Checked="Gauge_Changed" Margin="0,6,0,0"/>
+                    <TextBlock Text="Low battery threshold (%)" Margin="0,12,0,0"/>
+                    <Slider x:Name="GaugeLowLevel" Minimum="5" Maximum="50" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="battery:low:F0" AutoToolTipPlacement="TopLeft"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard's battery indicator"/>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="The keyboard's own setting (the same one Armoury Crate has): show the battery level, or follow the lighting instead."/>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <ComboBox x:Name="IndicatorBox" Width="220" SelectionChanged="Combo_Changed" Tag="battery:indicator">
+                            <ComboBoxItem Tag="default">Leave as it is</ComboBoxItem>
+                            <ComboBoxItem Tag="battery">Shows the battery level</ComboBoxItem>
+                            <ComboBoxItem Tag="lighting">Follows the lighting</ComboBoxItem>
+                            <ComboBoxItem Tag="levels">Battery level in my colours</ComboBoxItem>
+                        </ComboBox>
+                        <TextBlock x:Name="IndicatorNow" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,12,0,0" Text="“Battery level in my colours”: Claymore Control lights the bars itself, in these colours (unverified on the keyboard):"/>
+                    <WrapPanel Margin="0,6,0,0">
+                        <TextBlock Text="4 bars" VerticalAlignment="Center" Margin="0,0,6,0"/><Button x:Name="Bar4Btn" Tag="0" Width="48" Height="26" Click="BarColor_Click" Margin="0,0,14,0"/>
+                        <TextBlock Text="3" VerticalAlignment="Center" Margin="0,0,6,0"/><Button x:Name="Bar3Btn" Tag="1" Width="48" Height="26" Click="BarColor_Click" Margin="0,0,14,0"/>
+                        <TextBlock Text="2" VerticalAlignment="Center" Margin="0,0,6,0"/><Button x:Name="Bar2Btn" Tag="2" Width="48" Height="26" Click="BarColor_Click" Margin="0,0,14,0"/>
+                        <TextBlock Text="1" VerticalAlignment="Center" Margin="0,0,6,0"/><Button x:Name="Bar1Btn" Tag="3" Width="48" Height="26" Click="BarColor_Click"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,12,0,0" Text="The indicator is the logo and the light bars at the top-left. If they keep one colour while set to “Follows the lighting”, run this short test once:"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="Find the indicator lights…" Click="IndicatorSetup_Click"/>
+                        <Button x:Name="IndicatorReset" Content="Forget" Margin="8,0,0,0" Click="IndicatorReset_Click" ToolTip="Forget the lights found by the test and go back to the built-in guess"/>
+                        <TextBlock x:Name="IndicatorLedsNow" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+</UserControl>

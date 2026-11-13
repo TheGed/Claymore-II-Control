@@ -22,6 +22,18 @@ public sealed class AppSettings
     /// <summary>OpenRGB profile to start with: null = same as the OpenRGB sign-in task, "" = none.</summary>
     public string? OpenRgbProfile { get; set; }
 
+    // ---- appearance (v1.6, Settings → Appearance) ----
+    /// <summary>windows | graphite | midnight | ember | aurora | paper | mono</summary>
+    public string Theme { get; set; } = "windows";
+    /// <summary>theme | windows | lighting</summary>
+    public string Accent { get; set; } = "theme";
+    /// <summary>side | top (where the page list sits)</summary>
+    public string Nav { get; set; } = "side";
+    /// <summary>underline | pills | segmented</summary>
+    public string TabStyle { get; set; } = "underline";
+    /// <summary>glow | real | fill | outline | minimal (keyboard map)</summary>
+    public string KeyStyle { get; set; } = "glow";
+
     // next to the bridge settings, so CLAYMORE_DATA moves both
     static string FilePath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(BridgeIniPath())!, "app.json");
 

@@ -33,7 +33,9 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   app lighting + macro set; the keyboard's active slot decides, `[profiles] active` is the fallback; the old lighting
   profiles are "looks". Numpad M1–M4 + wheel: built-in codes (verified wired), `[special]` overrides.
   Settings: `%LOCALAPPDATA%\ClaymoreControl\ClaymoreBridge.ini` (re-read live). Log next to it.
-- `app/ClaymoreControl/` — WPF .NET 10 app (Fluent theme). Pages: Home (live preview), Lighting ("controlled by"
+- `app/ClaymoreControl/` — WPF .NET 10 app (Fluent theme). **v1.6 rebuild in progress** (see ROADMAP "v1.6
+  decisions", DEVELOPER-MAP 5e): pages are UserControls in `Pages/`, shell in `MainWindow.Shell.cs`, themes in
+  `Services/ThemeManager.cs`, `--shots <folder>` saves page pictures. Old page list (pre-v1.6): Home (live preview), Lighting ("controlled by"
   Claymore Control / OpenRGB + Add/Remove keyboard in OpenRGB), Ripples, Battery (+ keyboard battery indicator),
   Power (shows the keyboard's settings read back), Onboard memory (`MainWindow.Onboard.cs` + OnboardStore: app is the
   master, 6 slots stored locally, "Sync to keyboard" writes them), Macros (+ macro sets, fixed colour per key),

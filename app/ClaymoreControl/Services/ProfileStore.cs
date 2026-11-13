@@ -104,12 +104,17 @@ public static class SlotStore
     public static string Dir => Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "Slots");
     public static string FileOf(int n) => Path.Combine(Dir, n + ".ini");
 
-    /// <summary>Settings that belong to a profile: the lighting keys and the macro set.</summary>
+    /// <summary>Settings that belong to a profile (v1.6): its look, macro set and wheel. All lighting is in the look.</summary>
     public static bool IsProfileKey(string section, string key) =>
-        (section == "macros" && key == "set") || (section == "wheel" && key != "hint") || ProfileStore.Keys.Any(k => k.Section == section && k.Key == key);
+        (section == "macros" && key == "set") || (section == "wheel" && key != "hint") || (section == "profile" && key == "look");
 
-    public static string Name(int n) => new IniFile(FileOf(n)).Get("profile", "name") is { Length: > 0 } s ? s : "Profile " + n;
-    public static string Label(int n) => $"{n} · {Name(n)}";
+    /// <summary>The profile's name; slot 6 starts as "Default" (the keyboard's legend for slot 6 reads "Default", not "6").</summary>
+    public static string Name(int n) => new IniFile(FileOf(n)).Get("profile", "name") is { Length: > 0 } s && !(n == Count && s == "Profile " + n) ? s : DefaultName(n);
+    public static string DefaultName(int n) => n == Count ? "Default" : "Profile " + n;
+    /// <summary>The slot's tag as printed on the keyboard: 1–5, then "Default".</summary>
+    public static string Tag(int n) => n == Count ? "Default" : n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>"2 · Work", "Default · Movie", or just "Default" while slot 6 keeps its starting name.</summary>
+    public static string Label(int n) => n == Count && Name(n) == "Default" ? "Default" : $"{Tag(n)} · {Name(n)}";
 
     public static void SetName(int n, string name)
     {
@@ -131,7 +136,7 @@ public static class SlotStore
         {
             if (File.Exists(FileOf(n))) continue;
             var p = new IniFile(FileOf(n));
-            p.Set("profile", "name", "Profile " + n);
+            p.Set("profile", "name", DefaultName(n));
             foreach (var (s, k, d) in ProfileStore.Keys) p.Set(s, k, main.Get(s, k) ?? d);
             p.Set("macros", "set", main.Get("macros", "set") ?? MacroSetStore.Default);
             p.Save();

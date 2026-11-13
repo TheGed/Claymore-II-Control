@@ -95,9 +95,9 @@ public partial class MainWindow
         UpdateOnbSummary();
     }
 
-    void OnbSlot_Changed(object sender, SelectionChangedEventArgs e) => ShowSlot();
+    internal void OnbSlot_Changed(object sender, SelectionChangedEventArgs e) => ShowSlot();
 
-    void OnbEdit_Changed(object sender, SelectionChangedEventArgs e)
+    internal void OnbEdit_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_onbLoading || _slots.Length == 0) return;
         var s = CurSlot;
@@ -106,7 +106,7 @@ public partial class MainWindow
         SaveSlots();
     }
 
-    void OnbEdit_Click(object sender, RoutedEventArgs e)
+    internal void OnbEdit_Click(object sender, RoutedEventArgs e)
     {
         if (_onbLoading || _slots.Length == 0) return;
         var s = CurSlot;
@@ -116,7 +116,7 @@ public partial class MainWindow
         SaveSlots();
     }
 
-    void OnbSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    internal void OnbSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_onbLoading || _slots.Length == 0) return;
         CurSlot.Speed = (int)OnbSpeed.Value;
@@ -126,7 +126,7 @@ public partial class MainWindow
 
     static string Hex(Button b) => ColorPickerWindow.Hex((b.Background as SolidColorBrush)?.Color ?? Colors.White);
 
-    void OnbPickColor_Click(object sender, RoutedEventArgs e)
+    internal void OnbPickColor_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string which } b || _slots.Length == 0) return;
         var cur = (b.Background as SolidColorBrush)?.Color ?? Colors.White;
@@ -141,7 +141,7 @@ public partial class MainWindow
     }
 
     /// <summary>Puts the closest built-in effect to the profile's app lighting into the selected slot.</summary>
-    void OnbCopyLook_Click(object sender, RoutedEventArgs e)
+    internal void OnbCopyLook_Click(object sender, RoutedEventArgs e)
     {
         if (_slots.Length == 0) return;
         FlushPending();
@@ -172,7 +172,7 @@ public partial class MainWindow
         if (eff == "visor" && bas == "effect") OnbSyncStatus.Text = "Visor isn't a keyboard effect — copied as a two-colour wave (closest match).";
     }
 
-    async void OnbSync_Click(object sender, RoutedEventArgs e)
+    internal async void OnbSync_Click(object sender, RoutedEventArgs e)
     {
         if (_syncing) return;
         if (_slots.All(s => s.Effect == "")) { OnbSyncStatus.Text = "Every profile is set to “Leave unchanged” — nothing to sync."; return; }
@@ -206,7 +206,7 @@ public partial class MainWindow
 
     /// <summary>Shows what the keyboard reports: battery indicator, power settings, onboard profiles.</summary>
     // ---- battery indicator lights ------------------------------------------------------------------
-    async void IndicatorSetup_Click(object sender, RoutedEventArgs e)
+    internal async void IndicatorSetup_Click(object sender, RoutedEventArgs e)
     {
         FlushPending();
         new IndicatorSetupWindow(_bridge, _ini) { Owner = this }.ShowDialog();
@@ -218,7 +218,7 @@ public partial class MainWindow
         await RefreshStatus();
     }
 
-    async void IndicatorReset_Click(object sender, RoutedEventArgs e)
+    internal async void IndicatorReset_Click(object sender, RoutedEventArgs e)
     {
         FlushPending();
         try { _ini.Load(); _ini.Set("battery", "indicator_leds", "auto"); _ini.Save(); }

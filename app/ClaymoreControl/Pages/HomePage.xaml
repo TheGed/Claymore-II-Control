@@ -1,0 +1,39 @@
+<UserControl x:Class="ClaymoreControl.Pages.HomePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+      <StackPanel>
+            <Border Style="{StaticResource Card}">
+                <UniformGrid Columns="5">
+                    <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Profile"/><TextBlock x:Name="HomeProfile" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/></StackPanel>
+                    <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Keyboard"/><TextBlock x:Name="HomeConn" FontSize="18" Text="—"/></StackPanel>
+                    <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Numpad"/><TextBlock x:Name="HomeSide" FontSize="18" Text="—"/></StackPanel>
+                    <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Battery"/><TextBlock x:Name="HomeBattery" FontSize="18" Text="—"/></StackPanel>
+                    <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Lighting"/><TextBlock x:Name="HomeMode" FontSize="18" Text="—"/></StackPanel>
+                </UniformGrid>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Who runs the keyboard"/>
+                    <RadioButton x:Name="CtlAppHome" GroupName="ctlHome" Content="Claymore Control" Checked="Control_Changed"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,6" Text="Effects, ripples, OpenRGB sync and fixed keys. Fn + 1…6 switch the app's profiles."/>
+                    <RadioButton x:Name="CtlOnboardHome" GroupName="ctlHome" Content="Onboard memory" Checked="Control_Changed"
+                                 ToolTip="Like the onboard-memory switch of gaming mice. The stored lighting is edited under Profiles → Stored on keyboard."/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0" Text="Only the lighting stored on the keyboard. Fn + 1…6 switch its stored profiles. Macros keep working."/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Profiles on the keyboard"/>
+                    <TextBlock x:Name="OnbInfo" Text="—"/>
+                    <TextBlock Text="Active profile" Margin="0,10,0,4"/>
+                    <WrapPanel x:Name="OnbSwitchPanel"/>
+                    <Button Content="Keyboard check…" Click="KeyboardCheck_Click" HorizontalAlignment="Left" Margin="0,10,0,0"
+                            ToolTip="See live which profile the keyboard reports while you press Fn + 1…6"/>
+
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="The keyboard shows its own stored profile whenever Claymore Control isn't running: before you sign in, in the BIOS, or on another PC."/>
+                </StackPanel>
+            </Border>
+            <TextBlock Style="{StaticResource Hint}" Text="The preview shows what the keyboard displays right now. Click a key to give it a macro."/>
+      </StackPanel>
+</UserControl>

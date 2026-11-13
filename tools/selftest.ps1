@@ -24,7 +24,11 @@ function Ask($msg) {
 }
 function Frame() { $f = Ask 'FRAME'; ($f -split ' ')[2] }
 function Key($hex, $i) { $hex.Substring($i * 6, 6) }
-function SetIni($text) { Set-Content -Path $ini -Value $text -Encoding UTF8; Start-Sleep -Milliseconds 1600 }
+function SetIni($text) {
+    # the bridge may be reading the file at this moment: retry instead of failing the run
+    for ($i = 0; $i -lt 20; $i++) { try { [IO.File]::WriteAllText($ini, $text + "`r`n"); break } catch { Start-Sleep -Milliseconds 100 } }
+    Start-Sleep -Milliseconds 1600
+}
 function Check($name, $ok, $detail) { '{0,-34} {1}  {2}' -f $name, $(if ($ok) { 'PASS' } else { 'FAIL' }), $detail }
 $base = @"
 [keyboard]
@@ -46,7 +50,7 @@ fps = 30
 
 "@
 try {
-    $st = Ask 'STATUS'; Check 'status / version 1.5' ($st -match 'version=1\.5' -and $st -match 'connected=1') ($st -replace '^STATUS ', '').Substring(0, 60)
+    $st = Ask 'STATUS'; Check 'status / version 1.6' ($st -match 'version=1\.6' -and $st -match 'connected=1') ($st -replace '^STATUS ', '').Substring(0, 60)
     $origProfile = [int](([regex]'profile=(\d+)').Match($st).Groups[1].Value)
 
     # effects
@@ -83,6 +87,15 @@ try {
     [void](Ask 'ONBOARD SWITCH 1'); Start-Sleep -Milliseconds 1800; $f1 = Frame
     [void](Ask 'ONBOARD SWITCH 2'); Start-Sleep -Milliseconds 1800; $f2 = Frame; $st2 = Ask 'STATUS'
     Check 'profile 1 / 2 lighting' ((Key $f1 20) -eq '0A0B0C' -and (Key $f2 20) -eq '0D0E0F') "p1=$(Key $f1 20) p2=$(Key $f2 20) slot=$(([regex]'slot=(\d+)').Match($st2).Groups[1].Value)"
+
+    # v1.6 looks: a profile names its look (Profiles\<name>.ini = lighting + its own fixed keys)
+    $lookFile = "$data\Profiles\zz-selftest-look.ini"; New-Item -ItemType Directory -Force "$data\Profiles" | Out-Null
+    Set-Content $lookFile "[keyboard]`nbase = static`nbase_color = 112244`n[fixed]`nF1 = 00AA00`n[locks]`non = false`n" -Encoding UTF8
+    Set-Content "$slots\2.ini" "[profile]`nname = T2`nlook = zz-selftest-look`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n" -Encoding UTF8
+    Start-Sleep -Milliseconds 1800; $f = Frame
+    Check 'profile uses its look' ((Key $f 20) -eq '112244' -and (Key $f 3) -eq '00AA00') "key=$(Key $f 20) f1=$(Key $f 3)"
+    Set-Content "$slots\2.ini" "[profile]`nname = T2`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n" -Encoding UTF8
+    Remove-Item $lookFile -ErrorAction SilentlyContinue
     Add-Content "$slots\2.ini" "[wheel]`nmode = scroll`n" -Encoding UTF8; Start-Sleep -Milliseconds 1600
     $kw = Ask 'KEYS'; Check 'wheel mode per profile' ($kw -match 'wheel=scroll') ([regex]'wheel=\S+').Match($kw).Value
     if ($origProfile -ge 1) { [void](Ask "ONBOARD SWITCH $origProfile"); Start-Sleep -Milliseconds 800 }
@@ -132,7 +145,7 @@ finally {
     if (-not (Get-ChildItem "$data\Macros" -ErrorAction SilentlyContinue)) { Remove-Item "$data\Macros" -ErrorAction SilentlyContinue }
     Remove-Item $slots -Recurse -Force -ErrorAction SilentlyContinue
     if (Test-Path $slotsBak) { Move-Item $slotsBak $slots }
-    Copy-Item $backup $ini -Force; (Get-Item $ini).LastWriteTime = Get-Date; Remove-Item $backup -ErrorAction SilentlyContinue
+    Copy-Item $backup $ini -Force; try { (Get-Item $ini).LastWriteTime = Get-Date } catch { }; Remove-Item $backup -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 1600
     'restored: ' + ((Ask 'STATUS') -replace '.*(base=\S+).*(app=\S+).*', '$1 $2')
     Get-Content "$data\ClaymoreBridge.log" -Tail 12 | Where-Object { $_ -match 'App rule|error|Fatal|failed' }

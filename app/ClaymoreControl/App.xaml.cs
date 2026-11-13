@@ -24,7 +24,15 @@ public partial class App : Application
         // "--tray" (sign-in entry): only the tray icon, the window opens when you click it
         var w = new MainWindow();
         MainWindow = w;
-        if (!e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase))) w.Show();
+        int shots = Array.FindIndex(e.Args, a => a.Equals("--shots", StringComparison.OrdinalIgnoreCase));
+        if (shots >= 0 && shots + 1 < e.Args.Length)
+        {
+            // developer check: pictures of every page, then exit ("--shots <folder> [theme,theme,…]")
+            string[] themes = shots + 2 < e.Args.Length ? e.Args[shots + 2].Split(',') : new[] { w.CurrentTheme };
+            w.Show();
+            _ = w.SaveShots(e.Args[shots + 1], themes);
+        }
+        else if (!e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase))) w.Show();
         else Dispatcher.BeginInvoke(new Action(ClaymoreControl.MainWindow.TrimMemory), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 }

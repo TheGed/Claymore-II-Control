@@ -90,13 +90,13 @@ public sealed class FirstRunWindow : Window
             StartupManager.TrayAtSignIn = _tray.IsChecked == true;
             if (_tray.IsChecked == true && !_app.CloseToTray) { _app.CloseToTray = true; _app.AskedCloseBehaviour = true; }
 
-            // the look goes into the profile in use (profiles hold the lighting since v1.4)
+            // the profile in use gets the picked look (v1.6: profiles name their look)
             SlotStore.EnsureCreated(_ini);
-            var prof = new IniFile(SlotStore.FileOf(SlotStore.ActiveFromIni(_ini)));
-            if (_looks.SelectedIndex > 0 && _looks.SelectedItem is string look && ProfileStore.Apply(look, prof))
+            if (_looks.SelectedIndex > 0 && _looks.SelectedItem is string look && ProfileStore.Exists(look))
             {
+                LookStore.SetLook(SlotStore.ActiveFromIni(_ini), look);
                 _app.ActiveProfile = look;
-                WantsOpenRgb = prof.Get("keyboard", "base") == "follow";
+                WantsOpenRgb = new IniFile(LookStore.FileOf(look)).Get("keyboard", "base") == "follow";
             }
             _app.Save();
             if (err is not null) MessageBox.Show(this, "Couldn't set up starting with Windows: " + err, "Claymore Control");

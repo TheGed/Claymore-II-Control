@@ -35,7 +35,14 @@ public partial class MainWindow
     string? BuiltInAction(string key) =>
         key.Equals(WheelKey("cycle_key"), StringComparison.OrdinalIgnoreCase) ? "next wheel mode"
         : key.Equals(WheelKey("hold_key"), StringComparison.OrdinalIgnoreCase) ? "hold for the second wheel mode"
+        : MKeyMedia(key) is not null ? "nothing"
         : null;
+
+    /// <summary>M1–M4's own media function (verified wired 2026-11-13); only used when the key is set to "own".</summary>
+    static string? MKeyMedia(string key) => key switch
+    {
+        "M1" => "previous track", "M2" => "next track", "M3" => "play / pause", "M4" => "mute", _ => null
+    };
 
     bool _wheelUiReady;
 
@@ -89,14 +96,14 @@ public partial class MainWindow
         FlushPending();
     }
 
-    void WheelHold_Changed(object sender, SelectionChangedEventArgs e)
+    internal void WheelHold_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_loading || WheelHoldBox.SelectedItem is not ComboBoxItem { Tag: string t }) return;
         Set("wheel", "hold", t);
         FlushPending();
     }
 
-    void WheelKeyBox_Changed(object sender, SelectionChangedEventArgs e)
+    internal void WheelKeyBox_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_loading || sender is not ComboBox { Tag: string which } box || box.SelectedItem is not ComboBoxItem { Tag: string key }) return;
         // one key can't do both jobs
@@ -115,14 +122,14 @@ public partial class MainWindow
         UpdateKeyTips();
     }
 
-    void WheelHintBox_Click(object sender, RoutedEventArgs e)
+    internal void WheelHintBox_Click(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
         Set("wheel", "hint", WheelHintBox.IsChecked == true ? "1" : "0");
         FlushPending();
     }
 
-    void WheelPreset_Changed(object sender, SelectionChangedEventArgs e)
+    internal void WheelPreset_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (WheelPreset.SelectedItem is not ComboBoxItem { Tag: ValueTuple<string, string, string> p }) return;
         var ini = KeysIni();
@@ -133,7 +140,7 @@ public partial class MainWindow
     }
 
     /// <summary>Profiles → Wheel: edit the two directions in the macro editor.</summary>
-    void WheelEditKeys_Click(object sender, RoutedEventArgs e)
+    internal void WheelEditKeys_Click(object sender, RoutedEventArgs e)
     {
         Select("Macros");
         MacroKey.SelectedItem = "Wheel";
@@ -141,5 +148,5 @@ public partial class MainWindow
     }
 
     /// <summary>Macro editor → the wheel's mode and switching settings.</summary>
-    void WheelSettings_Click(object sender, RoutedEventArgs e) => Select("Profiles", "Wheel");
+    internal void WheelSettings_Click(object sender, RoutedEventArgs e) => Select("Macros", "Wheel");
 }

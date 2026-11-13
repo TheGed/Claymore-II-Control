@@ -37,7 +37,7 @@ static class ClaymoreBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568, CONTROL_PORT = 5570;
-    const string VERSION = "1.5";
+    const string VERSION = "1.6";
     static volatile byte[] lastFrame;
     static readonly ushort[] PIDS = { 0x1934, 0x196B };
 
@@ -319,12 +319,14 @@ static class ClaymoreBridge
         var s = cfg;
         string action; int vk;
         if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil || !s.Keys.TryGetValue(name, out action)) return;
+        if (IsOwn(action)) return;                          // "own": its media key is let through (see MKeysTakeOver)
         // its built-in media key is held back (KeyHook), also the keyboard's repeats of it while the M key is held
         long now = DateTime.UtcNow.Ticks;
         Interlocked.Exchange(ref lastMJobTicks, now);
         int mi = Array.IndexOf(SPECIAL_NAMES, name);
         if (mi >= 0 && mi < 4) Interlocked.Exchange(ref mJobHeldSince[mi], down ? now : 0);
         string a = action.Trim();
+        if (a.Equals("none", StringComparison.OrdinalIgnoreCase)) return;          // no job: only its media key is dropped
         if (a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase)) WheelAction(a.Substring(6), down);
         else if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk)) SendVk(vk, !down);
         else if (down) ThreadPool.QueueUserWorkItem(_ => RunAction(a));
@@ -405,8 +407,12 @@ static class ClaymoreBridge
     {
         var s = cfg;
         if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil || DateTime.UtcNow < learnUntil) return false;
-        return s.Keys.ContainsKey("M1") || s.Keys.ContainsKey("M2") || s.Keys.ContainsKey("M3") || s.Keys.ContainsKey("M4");
+        string a;
+        for (int i = 0; i < 4; i++) if (s.Keys.TryGetValue(SPECIAL_NAMES[i], out a) && !IsOwn(a)) return true;
+        return false;
     }
+    /// <summary>"own" = an M key keeps the keyboard's own media function (previous / next / play-pause / mute).</summary>
+    static bool IsOwn(string action) { return action.Trim().Equals("own", StringComparison.OrdinalIgnoreCase); }
 
     static bool WheelTakesOver()
     {
@@ -581,6 +587,7 @@ static class ClaymoreBridge
         string action;
         if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil || DateTime.UtcNow < learnUntil || !s.Keys.TryGetValue(name, out action)) return false;
         string a = action.Trim();
+        if (IsOwn(a)) return false;                       // the keyboard's own media function goes through
         if (a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase)) { WheelPress(a.Substring(6)); return true; }   // no release seen here: hold toggles
         ThreadPool.QueueUserWorkItem(_ => RunAction(a));
         return true;
@@ -639,7 +646,7 @@ static class ClaymoreBridge
             if (sleepCodes.TryGetValue(s.KbSleep, out code)) HidWrite(new byte[] { 0x00, 0x51, 0x38, 0x00, 0x00, code });
             var saveCodes = new Dictionary<string, byte> { { "off", 0x00 }, { "leds_off", 0x01 }, { "dim", 0x02 } };
             if (saveCodes.TryGetValue(s.PowerSaving, out code)) HidWrite(new byte[] { 0x00, 0x51, 0x39, 0x00, 0x00, code });
-            if (s.Indicator == "battery" || s.Indicator == "lighting")
+            if (s.Indicator == "battery" || s.Indicator == "lighting" || s.Indicator == "levels")
                 HidWrite(new byte[] { 0x00, 0x51, 0x0A, 0x00, 0x00, (byte)(s.Indicator == "battery" ? 1 : 0) });
             appliedPower = sig;
             Log("Keyboard settings applied: sleep=" + s.KbSleep + " saving=" + s.PowerSaving + " indicator=" + s.Indicator);
@@ -1095,7 +1102,11 @@ static class ClaymoreBridge
         public string Gauge = "low";                // off | low | always
         public int GaugeLow = 20;
         public string KbSleep = "default", PowerSaving = "default";
-        public string Indicator = "default";       // battery indicator: default | battery | lighting
+        public string Indicator = "default";       // battery indicator: default | battery | lighting | levels (v1.6: the bridge draws the bars per level)
+        public byte[][] BarColors = { new byte[] { 0x3D, 0xDC, 0x84 }, new byte[] { 0x3D, 0xDC, 0x84 }, new byte[] { 0xF5, 0xB9, 0x42 }, new byte[] { 0xFF, 0x4D, 0x4D } };   // [battery] bar_colors: 4 bars, 3, 2, 1
+        public string Look = "";                    // [profile] look in the profile file (v1.6): Profiles\<look>.ini holds the lighting
+        public bool LocksOn;                        // [locks] on (in the look): Caps / Num / Scroll Lock lit while on, beats every layer
+        public byte[] LockColor = { 0xFF, 0xFF, 0xFF };
         public int[] IndicatorLeds;                 // LED ids of the indicator bars, left to right (null = guess)
         public Dictionary<int, byte[]> Fixed = new Dictionary<int, byte[]>();   // key index -> permanent colour ([fixed])
         public string MacroSet = "Default";         // [macros] set: Default = [keys] here, else Macros\<name>.ini
@@ -1126,6 +1137,8 @@ static class ClaymoreBridge
             // the profile's next-mode / hold keys (M3 / M4 unless changed) get their job while they have no macro of their own
             if (WheelCycleKey != "none" && !Keys.ContainsKey(WheelCycleKey)) Keys[WheelCycleKey] = "wheel:cycle";
             if (WheelHoldKey != "none" && WheelHoldKey != WheelCycleKey && !Keys.ContainsKey(WheelHoldKey)) Keys[WheelHoldKey] = "wheel:hold";
+            // user decision 2026-11-13: an M key without a job does nothing; its media function only with "M1 = own"
+            for (int i = 0; i < 4; i++) if (!Keys.ContainsKey(SPECIAL_NAMES[i])) Keys[SPECIAL_NAMES[i]] = "none";
             for (int i = 0; i < SPECIAL_NAMES.Length; i++)
             {
                 string c = (SpecialCodes[i] ?? "").Trim().ToLowerInvariant();
@@ -1269,7 +1282,8 @@ static class ClaymoreBridge
         "; <key> = <action>   (software macros; edit with the app)\r\n" +
         ";   key:Ctrl+Shift+Esc   key:Enter (a single key is a true remap, holding works)\r\n" +
         ";   text:hello           run:notepad.exe          media:playpause|next|prev|stop|mute|volup|voldown\r\n" +
-        ";   disabled\r\n" +
+        ";   disabled             none (M1-M4: do nothing; an M key without an entry does nothing too)\r\n" +
+        ";   own (M1-M4 only: the keyboard's own previous / next / play-pause / mute)\r\n" +
         "; example:  CapsLock = key:Ctrl\r\n";
 
     static byte[] Hex(string s, byte[] fallback)
@@ -1359,6 +1373,21 @@ static class ClaymoreBridge
         catch (Exception e) { watching = false; Log("Settings watcher not available (" + e.Message + "); checking the files every second instead"); }
     }
 
+    static string lastLookPath;
+
+    /// <summary>A look's [battery] own = true: its battery lights replace the PC-wide ones.</summary>
+    static bool LookHasOwnBattery(string path)
+    {
+        string section = "";
+        foreach (string raw in File.ReadAllLines(path))
+        {
+            string line = raw.Trim();
+            if (line.StartsWith("[")) { section = line.Trim('[', ']').Trim().ToLowerInvariant(); continue; }
+            if (section == "battery" && line.Replace(" ", "").Equals("own=true", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
     static void LoadSettings()
     {
         try
@@ -1391,12 +1420,18 @@ static class ClaymoreBridge
                 if (!File.Exists(slotPath)) slotPath = null;                 // no profile files yet (before v1.4): main settings only
                 string sig = Stamp(iniPath).Ticks + "|" + (rule != null ? exe : "") + "|" + slot + "|" + slotPath + (slotPath != null ? Stamp(slotPath).Ticks.ToString() : "") +
                              "|" + legacyProf + (legacyProf != null ? Stamp(legacyProf).Ticks.ToString() : "") +
-                             "|" + lastSetPath + (lastSetPath != null ? Stamp(lastSetPath).Ticks.ToString() : "");
+                             "|" + lastSetPath + (lastSetPath != null ? Stamp(lastSetPath).Ticks.ToString() : "") +
+                             "|" + lastLookPath + (lastLookPath != null ? Stamp(lastLookPath).Ticks.ToString() : "");
                 if (pass == 0 && sig == appliedSig) return;
                 var s = new Settings();
                 ParseIni(iniPath, s, 0);
                 if (s.IniSlot != lastIniSlot) { lastIniSlot = s.IniSlot; if (pass < 3) continue; }
                 if (slotPath != null) ParseIni(slotPath, s, 3);
+                // v1.6: the profile names its look; the look file holds all lighting (and its own fixed keys)
+                string lookPath = s.Look.Length > 0 ? Path.Combine(dir, "Profiles", s.Look + ".ini") : null;
+                if (lookPath != null && !File.Exists(lookPath)) lookPath = null;
+                if (lookPath != lastLookPath) { lastLookPath = lookPath; if (pass < 3) continue; }   // look changed: redo with it in the signature
+                if (lookPath != null) { s.Fixed.Clear(); ParseIni(lookPath, s, LookHasOwnBattery(lookPath) ? 5 : 4); }
                 if (legacyProf != null) ParseIni(legacyProf, s, 1);
                 if (rule != null && rule.Slot == 0 && rule.Macros.Length > 0) s.MacroSet = rule.Macros;
                 string setPath = IsDefaultSet(s.MacroSet) ? null : Path.Combine(dir, "Macros", s.MacroSet + ".ini");
@@ -1436,7 +1471,26 @@ static class ClaymoreBridge
                 int eq = line.IndexOf('='); if (eq < 0) continue;
                 string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
                 if (mode == 2 && section != "keys") continue;
+                if (section == "profile") { if (k == "look" && mode == 3) s.Look = v; continue; }
                 bool lighting = (section == "effect" && k != "fps") || section == "ripple" || (section == "keyboard" && (k == "base" || k == "base_color"));
+                if (mode >= 4)
+                {
+                    // a look: lighting, its fixed keys and lock-key lights; battery lights only when it has its own (mode 5)
+                    bool batteryLights = mode == 5 && section == "battery" && (k == "gauge" || k == "low" || k == "indicator" || k == "bar_colors");
+                    if (!lighting && section != "fixed" && section != "locks" && !batteryLights) continue;
+                }
+                if (section == "locks")
+                {
+                    if (k == "on") s.LocksOn = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1";
+                    else if (k == "color") { byte[] lc = Hex(v, null); if (lc != null) s.LockColor = lc; }
+                    continue;
+                }
+                if (section == "battery" && k == "bar_colors")
+                {
+                    string[] parts = v.Split(',');
+                    for (int bi = 0; bi < 4 && bi < parts.Length; bi++) { byte[] bc = Hex(parts[bi].Trim(), null); if (bc != null) s.BarColors[bi] = bc; }
+                    continue;
+                }
                 if (mode == 1 && !lighting) continue;
                 if (mode == 3 && !lighting && !(section == "macros" && k == "set") && section != "wheel") continue;
                 if (section == "wheel")
@@ -1694,9 +1748,20 @@ static class ClaymoreBridge
             keyRgb[i * 3] = r; keyRgb[i * 3 + 1] = g; keyRgb[i * 3 + 2] = b;
         }
         bool pulsing = DrawBatteryGauge(keyRgb, s, now);
-        // permanent key colours: the last layer, nothing draws over them
+        DrawBatteryBars(keyRgb, s, n);
+        // permanent key colours (the look's fixed keys), then the lock-key lights: nothing draws over those
         foreach (var f in s.Fixed)
             if (f.Key < n) { keyRgb[f.Key * 3] = f.Value[0]; keyRgb[f.Key * 3 + 1] = f.Value[1]; keyRgb[f.Key * 3 + 2] = f.Value[2]; }
+        if (s.LocksOn)
+        {
+            lockState = LockState();
+            for (int li = 0; li < 3; li++)
+            {
+                if ((lockState & (1 << li)) == 0) continue;
+                int ki = LOCK_KEYS[li];
+                if (ki >= 0 && ki < n) { keyRgb[ki * 3] = s.LockColor[0]; keyRgb[ki * 3 + 1] = s.LockColor[1]; keyRgb[ki * 3 + 2] = s.LockColor[2]; }
+            }
+        }
         bool effectAnimates = effect && (s.FxId == FX_HEATMAP ? heatLeft : s.FxId != FX_STATIC && s.FxId != FX_GRADIENT);
         onlyEffectAnimates = effectAnimates && live.Count == 0 && !pulsing;
         return live.Count > 0 || pulsing || effectAnimates;
@@ -1809,6 +1874,34 @@ static class ClaymoreBridge
                 r = s.Color1[0]; g = s.Color1[1]; b = s.Color1[2]; break;
         }
         r = (byte)(r * s.Brightness); g = (byte)(g * s.Brightness); b = (byte)(b * s.Brightness);
+    }
+
+    // ---- v1.6: lock-key lights and battery bars per level ------------------------------------
+    [DllImport("user32.dll")] static extern short GetKeyState(int vk);
+    // built on first use: KEY_NAMES is declared further down, so a static initialiser here would see it as null
+    static int[] lockKeys;
+    static int[] LOCK_KEYS { get { return lockKeys ?? (lockKeys = new[] { Array.IndexOf(KEY_NAMES, "CapsLock"), Array.IndexOf(KEY_NAMES, "NumLock"), Array.IndexOf(KEY_NAMES, "ScrollLock") }); } }
+    static int lockState = -1;
+    /// <summary>Bit 0 = Caps Lock on, 1 = Num Lock, 2 = Scroll Lock (toggle state).</summary>
+    static int LockState()
+    {
+        return ((GetKeyState(0x14) & 1) != 0 ? 1 : 0) | ((GetKeyState(0x90) & 1) != 0 ? 2 : 0) | ((GetKeyState(0x91) & 1) != 0 ? 4 : 0);
+    }
+
+    /// <summary>[battery] indicator = levels: the 4 stacked bars show the charge, in the colour set for that many bars
+    /// (4 bars above 75 %, 3 above 50 %, 2 above 25 %, else 1 — the keyboard's own steps are unverified). Unlit bars are dark.</summary>
+    static void DrawBatteryBars(byte[] keyRgb, Settings s, int n)
+    {
+        if (s.Indicator != "levels" || battery < 0) return;
+        int lit = battery > 75 ? 4 : battery > 50 ? 3 : battery > 25 ? 2 : 1;
+        byte[] c = s.BarColors[4 - lit];
+        for (int bar = 0; bar < BARS; bar++)
+        {
+            int i = KEY_NAMES.Length + bar;                // Bar1 (bottom) .. Bar4 (top)
+            if (i >= n) break;
+            bool on = bar < lit;
+            keyRgb[i * 3] = on ? c[0] : (byte)0; keyRgb[i * 3 + 1] = on ? c[1] : (byte)0; keyRgb[i * 3 + 2] = on ? c[2] : (byte)0;
+        }
     }
 
     // battery gauge: "always" -> F1..F10 show the level (green/yellow/red); "low" -> Esc pulses red at/below 'low'
@@ -1932,7 +2025,7 @@ static class ClaymoreBridge
             else
             {
                 bool pending = settingsTouched || settingsFailed || activeExe.Length > 0 || pendingExe != activeExe || onboardShow || indTest != null || handBackPending || dirty ||
-                               DateTime.UtcNow < watchdogUntil || activeProfile != loadedKbSlot;
+                               DateTime.UtcNow < watchdogUntil || activeProfile != loadedKbSlot || cfg.LocksOn;
                 // no frames go out while the keyboard shows its own lighting or isn't connected: nothing is "due" then
                 bool sending = ctrl != null && !((onboardShow || onboardMode) && !(blackout && !blackShown));
                 double due = sending ? 1000 - (now - lastSend).TotalMilliseconds : 1000;
@@ -2004,6 +2097,7 @@ static class ClaymoreBridge
                 }
             }
             if (sideChanged) { sideChanged = false; dirty = true; }
+            if (cfg.LocksOn && LockState() != lockState) dirty = true;   // a lock key was toggled: redraw its light
             if (onboardShow && DateTime.UtcNow > onboardShowUntil) { onboardShow = false; dirty = true; resendFrame = true; Log("Our lighting resumed"); }
             if (indTest != null && DateTime.UtcNow > indTestUntil) { indTest = null; dirty = true; }
             bool wantOnboard = cfg.Control == "onboard";

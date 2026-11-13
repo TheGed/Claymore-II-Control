@@ -201,6 +201,62 @@ looked at it yet**. Check every page in both themes before merging.
 - Not done from the mockups: one combined "lighting comes from" switch (app effect / OpenRGB / onboard memory are
   still two settings), the layers card, the tray icon moving into the bridge.
 
+## 5e. v1.6 rebuild, step 1: app shell (2026-11-13)
+
+Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\Proto.dc.html`.
+- **Pages are UserControls** in `app/ClaymoreControl/Pages/` (Home, Profiles, Lighting, Keys (x:Name `MacrosPage`,
+  nav tag `Macros`), Apps, Device, Settings). In step 1 they only hold the old controls, regrouped; the logic is
+  still in `MainWindow*.cs`:
+  - `MainWindow.Controls.cs` (GENERATED) forwards every named control (`EffectBox => LightingPage.EffectBox`).
+  - Each page's `.xaml.cs` forwards its events to `MainWindow.Instance` (handlers are `internal`), but only once
+    `MainWindow.Ready` is set (after `InitializeComponent`): events raised while the pages are being built are
+    dropped, `LoadValues` fills the controls afterwards.
+  - When a page gets its own logic (steps 3–8), move its handlers into the page and delete its forwards.
+- **Shell** (`MainWindow.xaml` + `MainWindow.Shell.cs`): one `Nav` ListBox and one `StatusCard`, moved by
+  `ApplyNavPlacement` into the side rail or the top bar (`AppSettings.Nav`). Page header = `PageTitle`,
+  `PageSubtitle` (`SubtitleOf`), `HeaderProfiles` (slot 6 reads **Default**: `SlotStore.Tag/Label/DefaultName`).
+  `PreviewCard` (old map) shows on Home, Profiles, Lighting, Keys. `TabsOf(page)` / `CurrentTab` / `Select(page, tab)`.
+  Painting fixed colours now belongs to Lighting › Fixed keys (`Painting` checks `_page == "Lighting"`).
+- **Themes** (`Services/ThemeManager.cs`): palettes from the mockup + Windows (follows app mode and accent,
+  re-applied on `UserPreferenceChanged`). Our XAML uses `BgBrush, PanelBrush, SurfBrush, Surf2Brush, LineBrush,
+  TextBrush, MutedBrush, AccentBrush, AccentInkBrush` (DynamicResource). Fluent controls: `ThemeMode` Light/Dark +
+  overridden `SystemColors.AccentColor*Key` resources and Fluent's accent brushes (also inside its merged
+  dictionaries). Fluent controls already drawn keep the old accent after a live switch (header buttons are rebuilt).
+  The window background is on the root Grid (Fluent draws the backdrop behind `Window.Background`).
+- Tab styles: `TabUnderline / TabPills / TabSegmented` in `App.xaml`, made the implicit `TabItem` style.
+- Settings › Appearance: theme tiles, accent (theme / Windows / lighting — lighting = theme accent until looks exist),
+  page list side/top, tab style, keyboard look (stored only; used by the step-2 map). All in `app.json`.
+- **`ClaymoreControl.exe --shots <folder> [theme,theme]`** saves a PNG of every page per theme and exits: use it to
+  look at the UI without screen access (close the running app first: single instance).
+- `tools/selftest.ps1` `SetIni` retries while the bridge reads the file (was flaky).
+
+## 5f. v1.6 steps 2–3 + extras: keyboard map, looks, backup (2026-11-13, branch `v1.6`)
+
+- **Map** (`MainWindow.Map.cs`): key styles glow / real / fill / outline / minimal (`AppSettings.KeyStyle`), key font
+  Oxanium (`Fonts/`, SIL OFL), map brushes `MapBedBrush, MapCapBrush, MapInkBrush, MapEdgeBrush` (light grey in light
+  themes). Logo from `asus-rog-1-logo.svg` (`Services/RogLogo.cs`) drawn as two clipped halves = LogoLeft / LogoRight
+  (**which half is which LED: unverified**), no border. Wheel: knurled roller, hand cursor, hover glow, mode badge
+  (`UpdateWheelBadge`), click → Keys › Wheel.
+- **Looks** (`Services/LookStore.cs`, `MainWindow.Looks.cs`): `Profiles\<name>.ini` holds ALL lighting: effect,
+  colours, ripples, `[keyboard] base`, `[fixed]`, `[locks] on/color`, and battery lights only with `[battery] own = true`.
+  A profile names it: `Slots\<n>.ini [profile] look`. `FileFor(section,key)` routes every setting: look keys →
+  `_lookIni` (the look being edited, `EditLook`), profile keys (look, macro set, wheel) → `_slotIni`, rest → `_ini`.
+  Editing a look changes every profile using it (`LookStore.UsedBy`). Delete is blocked while a profile uses it.
+  `LookStore.Migrate` (first v1.6 start): each profile's old lighting becomes "<profile name> look" (identical lighting
+  shared), main `[fixed]` copied into each look and removed from the main file, backup `ClaymoreBridge.ini.v15-backup`.
+  Old slot files keep their lighting keys (ignored once a look is named; the bridge falls back to them without a look).
+- **Bridge**: ParseIni mode 3 reads `[profile] look`; mode 4 = look, 5 = look with its own battery lights. Layers:
+  gauge → battery bars (`[battery] indicator = levels`, `bar_colors` = 4,3,2,1 bars) → fixed keys → lock-key lights
+  (`GetKeyState`, loop polls 4×/s while `[locks] on`). `LOCK_KEYS` is a lazy property (KEY_NAMES is declared later:
+  a static initialiser crashed the bridge). Level steps 75/50/25 % and "levels" = keyboard mode 0 are **unverified**.
+- **Profiles page**: `ProfileLookBox` picks the active profile's look (`ApplyLook`), "Edit look" → Lighting › Looks.
+- **Settings › Backup** (`MainWindow.Backup.cs`): zip of ClaymoreBridge.ini, Apps.ini, Onboard.ini, app.json,
+  Profiles/Slots/Macros `*.ini`. Restore accepts only those names, saves `Backups\auto-*.zip` first.
+- Not done yet (deferred): Keys › Groups (placeholder), game profiles, per-part backup checkboxes, Home cards redesign,
+  "Sync a look the keyboard can't store → closest built-in + note" (the old "Closest match" button still exists).
+- Tests: selftest `profile uses its look`; uitest checks looks/lock controls, `ProfileLookBox`, reads the effect and
+  fixed keys from the active look (`LookText`), and backs up/restores `Profiles\` too.
+
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 
 Goal (ROADMAP): someone else can install it from GitHub. Release builds, README with screenshots, licence,
