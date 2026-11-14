@@ -9,6 +9,7 @@ public partial class DevicePage : UserControl
     public DevicePage() { InitializeComponent(); }
 
     void Check_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Check_Click(sender, e); }
+    void BatteryLights_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BatteryLights_Click(sender, e); }
     void Combo_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Combo_Changed(sender, e); }
     void KeyboardCheck_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.KeyboardCheck_Click(sender, e); }
     void Labels_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Labels_Changed(sender, e); }

@@ -87,7 +87,7 @@
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="OpenRGB"/>
                     <TextBlock x:Name="OrgbStatus" TextWrapping="Wrap" Text="Checking…"/>
                     <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                               Text="Adds the keyboard to your OpenRGB as “ASUS ROG Claymore II” (an E1.31 device, 21 x 7 grid). Then pick effects for it in OpenRGB — or put it in a Visual Map with the rest of your PC. Nothing else in OpenRGB is changed."/>
+                               Text="Adds the keyboard to OpenRGB as “ASUS ROG Claymore II” (E1.31, 21 x 7). Then give it effects or a Visual Map there."/>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <Button x:Name="OrgbAdd" Content="Add keyboard to OpenRGB" Click="OrgbAdd_Click" Style="{DynamicResource AccentButtonStyle}"/>
                         <Button x:Name="OrgbRemove" Content="Remove from OpenRGB" Click="OrgbRemove_Click" Margin="8,0,0,0"/>

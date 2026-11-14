@@ -120,7 +120,51 @@ public partial class MainWindow
         StatusBatteryFill.Background = s.Battery is >= 0 and <= 20 ? Brushes.IndianRed : ok;
     }
 
-    void StatusCard_Click(object sender, MouseButtonEventArgs e) => Select("Device", "Battery");
+    void StatusCard_Click(object sender, MouseButtonEventArgs e) => Select("Device", "Overview");
+
+    // ---- developer check: "--fitcheck <file> [width]" lists every wrapping text on every page / tab and exits ----
+    internal async Task FitCheck(string file, double width)
+    {
+        if (width > 0) { MinWidth = 0; Width = width; }
+        await Task.Delay(1500);
+        var lines = new List<string>();
+        double worst = 0;
+        foreach (ListBoxItem it in Nav.Items)
+        {
+            Nav.SelectedItem = it;
+            var tabs = TabsOf((string)it.Tag);
+            var tabItems = tabs is null ? new List<TabItem?> { null } : tabs.Items.Cast<TabItem?>().ToList();
+            foreach (var t in tabItems)
+            {
+                if (t is not null) tabs!.SelectedItem = t;
+                await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                await Task.Delay(300);
+                foreach (var tb in Descendants<TextBlock>(this))
+                {
+                    if (!tb.IsVisible || tb.TextWrapping == TextWrapping.NoWrap || !double.IsInfinity(tb.MaxWidth) || string.IsNullOrWhiteSpace(tb.Text)) continue;
+                    var ft = new FormattedText(tb.Text, System.Globalization.CultureInfo.CurrentUICulture, tb.FlowDirection,
+                        new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch), tb.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                    double need = ft.WidthIncludingTrailingWhitespace + tb.Padding.Left + tb.Padding.Right, slack = need - tb.ActualWidth;
+                    if (slack <= 0.5) continue;
+                    worst = Math.Max(worst, slack);
+                    lines.Add($"{it.Tag}/{t?.Tag}	actual {tb.ActualWidth:F0}	need {need:F0}	+{slack:F0}	{(tb.Text.Length > 70 ? tb.Text[..70] + "…" : tb.Text)}");
+                }
+            }
+        }
+        lines.Insert(0, $"window {ActualWidth:F0} x {ActualHeight:F0}; widest extra {worst:F0}");
+        System.IO.File.WriteAllLines(file, lines);
+        Application.Current.Shutdown();
+    }
+
+    static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = VisualTreeHelper.GetChild(root, i);
+            if (c is T t) yield return t;
+            foreach (var d in Descendants<T>(c)) yield return d;
+        }
+    }
 
     // ---- developer check: "--shots <folder>" saves a picture of every page (and theme) and exits -------
     internal async Task SaveShots(string dir, string[] themes)

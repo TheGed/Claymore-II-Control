@@ -189,7 +189,7 @@ Written without seeing the app: it compiles and `tools/uitest.ps1`'s ids and nam
 looked at it yet**. Check every page in both themes before merging.
 
 - Preview keys (`BuildKeys` / `KeyFace`): a dark keycap; the light is a tint plus a strip along the bottom edge, both
-  using the key's brush, so `RefreshFrame` still only sets `brush.Color`. `_keyDots` = a white dot per key with a
+  using the key's brush, so `RefreshFrame` still only sets `brush.Color`. `_keyDots` (replaced by badges in v1.8, see 5j) = a white dot per key with a
   macro (set in `UpdateKeyTips`). The preview card is always dark.
 - `HeaderProfiles` (page header, every page): six toggle buttons built in `UpdateHeaderProfiles()`, called from
   `LoadProfiles` and `UseSlot`. `ProfileBox` on the Profiles page stays.
@@ -333,6 +333,34 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   runs. Start with Windows in a portable copy makes a task pointing at that folder.
 - Testing tip: `Start-Process -Wait` on Setup.exe hangs, because it waits for the bridge Setup starts; wait for the
   bridge process instead.
+
+## 5j. v1.8 map badges, Groups tab, Device overview, window size (2026-11-14)
+
+- **Badges** (`MainWindow.Map.cs`, user choice in ROADMAP v1.8): `_badges` (key name → `(fix, mac)` Borders, 14 x 14,
+  radius 4, 1.5 px `MapBedBrush` edge, `IsHitTestVisible = false`), made by `AddBadges` while `DrawMap` draws the live
+  map, **inside the cap on the bottom edge**: lock bottom-left (`Segoe Fluent Icons` U+E72E, MDL2 fallback), M
+  bottom-right. Added to the canvas after all keys. `ShowFixedBadge` (from `ResetKeyBorders`) fills the lock with the
+  fixed colour (glyph black/white by luminance); `UpdateKeyTips` shows the M from `[keys]`. `MakeRoomForBadge` moves
+  the Glow strip's ends (`_lightMarks`, margins 19 px) and hides the Minimal dot under a lock (`_hasFix`). M1–M4 tiles
+  get badges in `BuildSpecialKeys`. Logo / bars: none. Theme / skin changes rebuild everything (`BuildKeys`).
+- **Fill skin** labels are always white (`KeyFace`).
+- **Keys › Groups** (`MainWindow.Groups.cs`, host `GroupsHost` in KeysPage.xaml): chips from `Groups()` (KeyPopup),
+  selection = the shared `_sel` (accent outline), `_groupMode` drops it when the tab is left (`GroupsShown` from
+  `PageShown`). `Key_Click` → `GroupKeyClick` while the tab is open. Colours go to the active profile's look
+  (`EditActiveLook`). Rename = delete + save in `Groups.ini`.
+- **Device › Overview** (`MainWindow.Device.cs`): Battery + Power in one tab. `BuildBatteryMini` puts
+  `BuildLogoAndBars(canvas, "right", live:false)` in a Viewbox — the look-only copy shares the real map's brushes, so
+  it's live; rebuilt at the end of `BuildKeys`. `UpdateTimers` keeps the frame timer running on this tab
+  (`OnDeviceOverview`). `UpdateBatteryShows` writes the two lines. uitest checks tabs Overview / Layout & checks.
+- **Apps empty state**: `AppEmpty` panel in AppsPage.xaml, toggled in `LoadApps` (hides hint, Rules title, list, AppNow).
+- **Window size**: XAML 1360 x 880, Min 1300 x 640, clamped to `SystemParameters.WorkArea` in the constructor.
+  **Developer check `--fitcheck <file> [width]`** (`MainWindow.Shell.cs`): visits every page / tab, lists each visible
+  wrapping TextBlock (no MaxWidth) whose one-line width (FormattedText) is wider than its space, and the widest extra.
+  Run it after adding text: at 1300 it must report "widest extra 0". Keep hints short (≈ 950 px content width).
+- Screenshot recipe without touching the user's data: copy `%LOCALAPPDATA%\ClaymoreIIControl` (no logs) to a temp
+  folder, edit the copy (static look, demo macros, `KeyStyle`), stop app + bridge, start the installed bridge with
+  `CLAYMORE_DATA=<copy>`, run `tools/screenshots.ps1` (or the app's `--shots <dir> theme:skin,…`), then stop both and
+  restart the real bridge + `--tray` app without the variable.
 
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 

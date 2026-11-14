@@ -37,6 +37,11 @@ public partial class MainWindow : Window
     {
         Instance = this;
         InitializeComponent();
+        // v1.8 (user): the window opens big enough that no text wraps, and can't shrink below that (MinWidth = the
+        // narrowest width without wraps, checked with --fitcheck) — except on screens smaller than that
+        var work = SystemParameters.WorkArea;
+        MinWidth = Math.Min(MinWidth, work.Width); Width = Math.Min(Width, work.Width);
+        MinHeight = Math.Min(MinHeight, work.Height); Height = Math.Min(Height, work.Height);
         Ready = true;
         InitShell();
         try { ProfileStore.EnsureStarters(); } catch { }
@@ -72,7 +77,7 @@ public partial class MainWindow : Window
     void UpdateTimers()
     {
         bool visible = IsVisible && WindowState != WindowState.Minimized;
-        bool preview = visible && PreviewCard.Visibility == Visibility.Visible;
+        bool preview = visible && (PreviewCard.Visibility == Visibility.Visible || OnDeviceOverview);   // Device › Overview shows live bars
         if (preview) _frameTimer.Start(); else _frameTimer.Stop();
         if (visible) _statusTimer.Start(); else _statusTimer.Stop();
     }
@@ -158,6 +163,7 @@ public partial class MainWindow : Window
         if (Painting && !_specialTiles.ContainsKey(name)) return;   // painting fixed colours (handled on mouse down)
         if (Painting) StopPainting();
         if (_page is "Lighting" or "Home" or "Profiles") { KeyPopupClick(name, (FrameworkElement)sender); return; }   // MainWindow.KeyPopup.cs
+        if (OnGroupsTab) { GroupKeyClick(name); return; }                                                         // MainWindow.Groups.cs
         if (name == "Wheel") { Select("Macros", "Wheel"); return; }
         if (_page != "Macros") { Select("Macros"); }
         if (MacroKey.Items.Contains(name)) { MacroKey.SelectedItem = name; ShowMacro(); }
@@ -195,6 +201,8 @@ public partial class MainWindow : Window
             ? Visibility.Visible : Visibility.Collapsed;
         if (!OnFixedKeys) StopPainting();
         CloseKeyPopup();
+        GroupsShown();
+        if (OnDeviceOverview) UpdateBatteryShows();
         if (OnTab("Looks") && SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
         UpdateTimers();
     }
@@ -672,9 +680,12 @@ public partial class MainWindow : Window
             return $"{label}\n" + KeyDoes(keys, name) + fix + "\nClick to edit";
         }
         foreach (var (_, (b, _)) in _keys) if (b.Tag is string n && !KeyboardLayout.LightOnly.Contains(n)) b.ToolTip = Tip(n);
-        // a dot on every key that has a macro or remap, so the preview shows at a glance what is assigned
-        foreach (var (n, dot) in _keyDots)
-            dot.Visibility = (keys.Get("keys", n) ?? "").Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        // an "M" badge on every key with a macro or remap (M1-M4 also for "Keyboard's own"): what is assigned, at a glance
+        foreach (var (n, bd) in _badges)
+        {
+            bd.mac.Visibility = (keys.Get("keys", n) ?? "").Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            MakeRoomForBadge(n);
+        }
         foreach (var (n, b) in _specialTiles) b.ToolTip = Tip(n);
         UpdateWheelBadge();
     }
@@ -850,7 +861,7 @@ public partial class MainWindow : Window
                        : exe is null ? "" : "found automatically";
             OrgbHint.Text = exe is null
                 ? "OpenRGB wasn't found. Click Browse… and pick OpenRGB.exe."
-                : $"Program {src}. “Open OpenRGB” brings an OpenRGB window that is already running to the front; otherwise it starts this program with the profile above, so you always get your own setup.";
+                : $"Program {src}. “Open OpenRGB” shows a running OpenRGB, or starts it with the profile above.";
         }
         finally { _loading = was; }
     }

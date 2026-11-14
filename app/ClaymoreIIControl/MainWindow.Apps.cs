@@ -13,7 +13,6 @@ public partial class MainWindow
 {
     // ---- fixed key colours ([fixed] in the bridge settings: <key> = RRGGBB) ---------------------------
     readonly Dictionary<string, string> _fixed = new(StringComparer.OrdinalIgnoreCase);
-    static readonly Brush FixedBorder = new SolidColorBrush(Color.FromRgb(255, 200, 60));
 
     bool OnFixedKeys => _page == "Lighting" && CurrentTab == "Fixed";
     bool Painting => OnFixedKeys && (PaintToggle.IsChecked == true || EraseToggle.IsChecked == true);
@@ -28,18 +27,19 @@ public partial class MainWindow
     }
 
     void ShowPaintInfo() =>
-        PaintInfo.Text = _fixed.Count == 0 ? "No fixed keys yet." : $"{_fixed.Count} fixed key(s) — marked with a gold border in the preview.";
+        PaintInfo.Text = _fixed.Count == 0 ? "No fixed keys yet." : $"{_fixed.Count} fixed key(s) — marked with a lock badge in their colour on the map.";
 
-    /// <summary>Normal thin border on every key; gold on keys with a fixed colour.</summary>
+    /// <summary>Normal thin border on every key; keys with a fixed colour get a lock badge in that colour (the battery
+    /// bars and the logo show their colour themselves and get no badge).</summary>
     void ResetKeyBorders()
     {
         foreach (var (i, (b, _)) in _keys)
         {
-            bool fix = _fixed.ContainsKey(KeyboardLayout.LightName(i));
             if (b.Tag is "LogoLeft" or "LogoRight") { b.BorderBrush = Brushes.Transparent; continue; }    // the logo never gets a box
-            b.BorderBrush = fix ? FixedBorder : MapEdge;
-            b.BorderThickness = new Thickness(fix ? 2 : 1);
+            b.BorderBrush = MapEdge;
+            b.BorderThickness = new Thickness(1);
         }
+        foreach (var n in _badges.Keys) ShowFixedBadge(n, _fixed.GetValueOrDefault(n));
         foreach (var b in _specialTiles.Values) { b.BorderBrush = MapEdge; b.BorderThickness = new Thickness(1); }
         // keys picked for the key popup: an accent outline over everything else
         foreach (var n in _sel)
@@ -235,6 +235,11 @@ public partial class MainWindow
                     : $"{r.Exe}   →   old rule (look: {(r.Profile.Length > 0 ? r.Profile : "normal")}, macros: {(r.Macros.Length > 0 ? r.Macros : "normal")}) — pick a profile and save"
             });
         if (selExe is not null) AppList.SelectedItem = AppList.Items.Cast<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == selExe);
+        // no rules yet: an invitation instead of the hint and an empty grey list (user, v1.8)
+        bool none = rules.Count == 0;
+        var ap = AppsPage;
+        ap.AppEmpty.Visibility = none ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var e in new FrameworkElement[] { ap.AppIntroHint, ap.AppRulesTitle, AppList, AppNow }) e.Visibility = none ? Visibility.Collapsed : Visibility.Visible;
         if (_last is not null) ShowAppNow(_last);
     }
 

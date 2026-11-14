@@ -37,7 +37,7 @@ static class ClaymoreIIBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568, CONTROL_PORT = 5570;
-    const string VERSION = "1.7";
+    const string VERSION = "1.8";
     static volatile byte[] lastFrame;
     static readonly ushort[] PIDS = { 0x1934, 0x196B };
 

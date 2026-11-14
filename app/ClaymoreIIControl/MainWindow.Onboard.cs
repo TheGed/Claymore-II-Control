@@ -238,8 +238,8 @@ public partial class MainWindow
         {
             string idle = s.Idle switch { 0 => "1 minute", 1 => "2 minutes", 2 => "3 minutes", 3 => "5 minutes", 4 => "10 minutes", 255 => "never", _ => "code " + s.Idle };
             string saving = s.Saving switch { 0 => "off", 1 => "lights off", 2 => "dim the lights", _ => "code " + s.Saving };
-            KbPowerNow.Text = $"The keyboard reports: sleep after {idle} · power saving {saving}" +
-                              (s.LowLevel is > 0 and <= 100 ? $" · low-battery warning at {s.LowLevel}%" : "");
+            KbPowerNow.Text = $"Keyboard reports: sleep {idle} · saving {saving}" +
+                              (s.LowLevel is > 0 and <= 100 ? $" · low at {s.LowLevel}%" : "");
         }
         else KbPowerNow.Text = ok ? "Waiting for the keyboard to report its settings…" : "";
 

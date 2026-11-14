@@ -2,8 +2,16 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
       <StackPanel>
-            <TextBlock Style="{StaticResource Hint}" Text="Switch to another profile while a game or program is in front, and back when you leave it. Only the programs listed here are watched; nothing is logged."/>
+            <TextBlock x:Name="AppIntroHint" Style="{StaticResource Hint}" Text="Switch to another profile while a game or program is in front, and back when you leave it. Only the programs listed here are watched; nothing is logged."/>
             <Border Style="{StaticResource Card}" Margin="0,8,0,12">
+                <StackPanel>
+                <!-- empty state (user, v1.8 mockup 3A): shown instead of the hint and the empty rules list until the first rule exists -->
+                <StackPanel x:Name="AppEmpty" HorizontalAlignment="Center" Margin="0,6,0,18" Visibility="Collapsed">
+                    <TextBlock Text="&#xE7FC;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="30" HorizontalAlignment="Center" Foreground="{DynamicResource AccentBrush}"/>
+                    <TextBlock Text="Switch profiles by game" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                    <TextBlock Style="{StaticResource Hint}" TextAlignment="Center" HorizontalAlignment="Center" MaxWidth="520" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="Pick a game or program below. While it is in front, the keyboard uses the profile you choose, and goes back when you leave it. Only the programs listed here are watched; nothing is logged."/>
+                </StackPanel>
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
@@ -21,8 +29,9 @@
                         <TextBlock x:Name="AppMsg" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                     </StackPanel>
                 </Grid>
+                </StackPanel>
             </Border>
-            <TextBlock Style="{StaticResource SectionTitle}" Text="Rules"/>
+            <TextBlock x:Name="AppRulesTitle" Style="{StaticResource SectionTitle}" Text="Rules"/>
             <ListBox x:Name="AppList" MinHeight="80" SelectionChanged="AppList_Changed"/>
             <TextBlock x:Name="AppNow" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
             <TextBlock Style="{StaticResource Hint}" Text="A profile's lighting and wheel are set on the Profiles page, its macro set on Keys &amp; macros. Fixed key colours stay the same in every program."/>

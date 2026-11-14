@@ -75,7 +75,8 @@
         </TabItem>
         <TabItem Header="Groups" Tag="Groups">
           <StackPanel Margin="0,12,0,0">
-            <Border Style="{StaticResource Card}"><TextBlock Style="{StaticResource Hint}" Margin="0" Text="Key groups come in step 5 of the v1.6 rebuild."/></Border>
+            <!-- filled by MainWindow.Groups.cs (v1.8) -->
+            <Border Style="{StaticResource Card}"><StackPanel x:Name="GroupsHost"/></Border>
           </StackPanel>
         </TabItem>
         <TabItem Header="Macro sets" Tag="Sets">

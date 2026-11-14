@@ -75,7 +75,7 @@ try {
     Page $win 'Profiles'; foreach ($t in 'Profiles', 'Stored on keyboard') { Tab $win $t }
     Page $win 'Lighting'; foreach ($t in 'Looks', 'Fixed keys', 'Battery lights') { Tab $win $t }
     Page $win 'Keys'; foreach ($t in 'Keys', 'Groups', 'Macro sets', 'Wheel') { Tab $win $t }
-    Page $win 'Device'; foreach ($t in 'Battery', 'Power', 'Layout & checks') { Tab $win $t }
+    Page $win 'Device'; foreach ($t in 'Overview', 'Layout & checks') { Tab $win $t }
     $p.Refresh()
     Check 'all 7 pages + tabs open' (-not $p.HasExited -and (ById $win 'OnbInfo') -eq $null) ''
     Page $win 'Home'

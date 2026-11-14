@@ -47,6 +47,12 @@ public partial class App : Application
             w.Show();
             _ = w.SaveShots(e.Args[shots + 1], themes);
         }
+        else if (Array.FindIndex(e.Args, a => a.Equals("--fitcheck", StringComparison.OrdinalIgnoreCase)) is int fc and >= 0 && fc + 1 < e.Args.Length)
+        {
+            // developer check: which texts wrap on which page at a window width ("--fitcheck <file> [width]")
+            w.Show();
+            _ = w.FitCheck(e.Args[fc + 1], fc + 2 < e.Args.Length && double.TryParse(e.Args[fc + 2], out var fw) ? fw : 0);
+        }
         else if (!e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase))) w.Show();
         else Dispatcher.BeginInvoke(new Action(ClaymoreIIControl.MainWindow.TrimMemory), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }

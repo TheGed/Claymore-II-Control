@@ -14,11 +14,14 @@ public partial class MainWindow
 {
     const double PreviewTop = 40;                 // strip above the keys for the logo, the bars and the wheel
     readonly Dictionary<string, Border> _specialTiles = new();
-    /// <summary>Small white dots on the keys that have a macro or remap (key name -> dot); see UpdateKeyTips.</summary>
-    readonly Dictionary<string, UIElement> _keyDots = new();
+    /// <summary>Corner badges per key (v1.8, user choice "key colour + neutral M"): a lock badge bottom-right filled
+    /// with the key's fixed colour (ResetKeyBorders) and a neutral "M" badge top-right for a macro or remap
+    /// (UpdateKeyTips). They sit on the map canvas above every key, so no key skin can hide them; not clickable.</summary>
+    readonly Dictionary<string, (Border fix, Border mac)> _badges = new();
+    /// <summary>Glow strip / Minimal dot per key (first piece only), moved aside for the lock badge.</summary>
+    readonly Dictionary<string, FrameworkElement> _lightMarks = new();
     TextBlock? _wheelBadge;
-
-    static readonly Brush DotFill = Frozen(Colors.White), DotEdge = Frozen(Color.FromArgb(0xB0, 0, 0, 0));
+    static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
     // map colours follow the theme (ThemeManager: Map*Brush); read when the keys are built
     Brush KeyCap => (Brush)FindResource("MapCapBrush");
     Brush KeyLabel => (Brush)FindResource("MapInkBrush");
@@ -33,11 +36,12 @@ public partial class MainWindow
     {
         _side = side;
         KeyCanvas.Children.Clear();
-        _keys.Clear(); _keyDots.Clear();
+        _keys.Clear(); _badges.Clear(); _lightMarks.Clear(); _hasFix.Clear();
         DrawMap(KeyCanvas, side, true);
         ResetKeyBorders();
         UpdateKeyTips();
         KeySkinsChanged();
+        BuildBatteryMini();      // Device › Overview's logo + bars share the new brushes
     }
 
     /// <summary>Draws the keyboard map onto <paramref name="c"/> (900 x 300). live = the real map (keys registered in
@@ -46,6 +50,7 @@ public partial class MainWindow
     /// lighting too), nothing clickable, nothing registered. Copies must be drawn after the real map.</summary>
     void DrawMap(Canvas c, string side, bool live)
     {
+        var badges = new List<UIElement>();
         foreach (var k in KeyboardLayout.Keys(side, _iso))
         {
             // a key drawn in two pieces (ISO Enter) shares one brush
@@ -66,7 +71,10 @@ public partial class MainWindow
             Canvas.SetLeft(b, k.X * Unit + 2); Canvas.SetTop(b, k.Y * Unit + 2 + PreviewTop);
             c.Children.Add(b);
             if (live && k.Index >= 0) _keys.TryAdd(k.Index, (b, brush));
+            if (live && !_badges.ContainsKey(k.Name))       // a key drawn in two pieces (ISO Enter) gets one pair
+                AddBadges(badges, k.Name, k.X * Unit + 2, k.Y * Unit + 2 + PreviewTop, b.Width, b.Height);
         }
+        foreach (var e in badges) c.Children.Add(e);     // after all keys, so a badge is never under a neighbour
         BuildLogoAndBars(c, side, live);
         BuildSpecialKeys(c, side, live);
     }
@@ -92,14 +100,16 @@ public partial class MainWindow
         switch (KeyStyle)
         {
             case "fill":
-                label.FontWeight = FontWeights.SemiBold;
+                label.FontWeight = FontWeights.SemiBold; label.Foreground = Brushes.White;      // white in every theme (user, v1.8)
                 label.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 3, ShadowDepth = 0, Opacity = 0.9 };
                 break;
             case "outline":
                 g.Children.Add(new Rectangle { Stroke = light, StrokeThickness = 1.6, RadiusX = 4, RadiusY = 4 });
                 break;
             case "minimal":
-                g.Children.Add(new Ellipse { Fill = light, Width = 6, Height = 6, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(6, 0, 0, 6) });
+                var dot = new Ellipse { Fill = light, Width = 6, Height = 6, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(6, 0, 0, 6) };
+                g.Children.Add(dot);
+                if (live) _lightMarks.TryAdd(name, dot);
                 break;
             case "real":
                 // the light shines through the legend and leaks out under the cap (a glow band at the bottom edge)
@@ -110,22 +120,66 @@ public partial class MainWindow
                 break;
             default:      // glow: a tint plus a bright strip along the bottom edge, so the lettering stays readable
                 g.Children.Add(new Rectangle { Fill = light, Opacity = 0.30, RadiusX = 4, RadiusY = 4 });
-                g.Children.Add(new Rectangle { Fill = light, Height = 4, RadiusX = 2, RadiusY = 2, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(3, 0, 3, 2) });
+                var strip = new Rectangle { Fill = light, Height = 4, RadiusX = 2, RadiusY = 2, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(3, 0, 3, 2) };
+                g.Children.Add(strip);
+                if (live) _lightMarks.TryAdd(name, strip);
                 break;
         }
         g.Children.Add(label);
-        if (live && !_keyDots.ContainsKey(name))     // a key drawn in two pieces (ISO Enter) gets one dot
-        {
-            var dot = new Ellipse
-            {
-                Width = 7, Height = 7, Fill = DotFill, Stroke = DotEdge, StrokeThickness = 1, Visibility = Visibility.Collapsed,
-                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 4, 0)
-            };
-            g.Children.Add(dot);
-            _keyDots[name] = dot;
-        }
         return g;
     }
+
+    /// <summary>Creates the (hidden) badge pair for a key whose cap is at (x, y) with size w x h, inside the cap on
+    /// opposite bottom corners (user, v1.8): fixed colour bottom-left, macro bottom-right. The label (top-left) stays
+    /// free; the skins' light dot / strip make room while a badge shows (MakeRoomForBadge). Inside the cap, so badges of
+    /// neighbouring keys never touch.</summary>
+    void AddBadges(List<UIElement> into, string name, double x, double y, double w, double h)
+    {
+        var bed = (Brush)FindResource("MapBedBrush");
+        Border Badge(UIElement child, double left, double top)
+        {
+            var b = new Border
+            {
+                Width = 14, Height = 14, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1.5),
+                BorderBrush = bed, Child = child, IsHitTestVisible = false, Visibility = Visibility.Collapsed
+            };
+            Canvas.SetLeft(b, left); Canvas.SetTop(b, top);
+            into.Add(b);
+            return b;
+        }
+        var ink = ((SolidColorBrush)KeyLabel).Color;
+        var fix = Badge(new TextBlock { Text = "\uE72E", FontFamily = IconFont, FontSize = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                        x + 2, y + h - 16);
+        var mac = Badge(new TextBlock { Text = "M", FontFamily = KeyFont, FontSize = 8.5, FontWeight = FontWeights.Bold, Foreground = bed,
+                                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -1, 0, 0) },
+                        x + w - 16, y + h - 16);
+        mac.Background = Frozen(Color.FromRgb(ink.R, ink.G, ink.B));      // opaque ink (the dark theme's ink is slightly see-through)
+        _badges[name] = (fix, mac);
+    }
+
+    /// <summary>Shows the lock badge in the key's fixed colour (lock glyph black or white, whichever reads) or hides it.</summary>
+    void ShowFixedBadge(string name, string? hex)
+    {
+        if (!_badges.TryGetValue(name, out var bd)) return;
+        _hasFix[name] = hex is { Length: 6 };
+        MakeRoomForBadge(name);
+        if (hex is null || hex.Length != 6) { bd.fix.Visibility = Visibility.Collapsed; return; }
+        var c = Color.FromRgb(Convert.ToByte(hex[..2], 16), Convert.ToByte(hex[2..4], 16), Convert.ToByte(hex[4..], 16));
+        bd.fix.Background = Frozen(c);
+        ((TextBlock)bd.fix.Child).Foreground = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255 > 0.6 ? Frozen(Color.FromRgb(0x11, 0x11, 0x11)) : Brushes.White;
+        bd.fix.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>The skin's own light mark (Glow strip, Minimal dot) gives way to the badges: the strip runs between
+    /// them, the dot (bottom-left) hides under a lock badge (the badge shows the colour instead).</summary>
+    void MakeRoomForBadge(string name)
+    {
+        if (!_lightMarks.TryGetValue(name, out var m)) return;
+        bool fix = _hasFix.GetValueOrDefault(name), mac = _badges.TryGetValue(name, out var bd) && bd.mac.Visibility == Visibility.Visible;
+        if (m is Ellipse) m.Visibility = fix ? Visibility.Hidden : Visibility.Visible;
+        else m.Margin = new Thickness(fix ? 19 : 3, 0, mac ? 19 : 3, 2);
+    }
+    readonly Dictionary<string, bool> _hasFix = new();
 
     /// <summary>Top-left of the main keyboard: the ROG logo (key-table entries 0 = LogoLeft and 1 = LogoRight, drawn as
     /// the left and right half of the logo — which LED lights which half is unverified) and the 4 battery-indicator
@@ -199,6 +253,12 @@ public partial class MainWindow
             if (live) { b.Cursor = Cursors.Hand; b.MouseLeftButtonUp += Key_Click; _specialTiles[name] = b; }
             Canvas.SetLeft(b, x); Canvas.SetTop(b, y);
             c.Children.Add(b);
+            if (live && name.StartsWith('M'))      // M1–M4: the macro badge (no light, so never a lock badge)
+            {
+                var list = new List<UIElement>();
+                AddBadges(list, name, x, y, w, h);
+                foreach (var e in list) c.Children.Add(e);
+            }
             return b;
         }
         // the roller: fine vertical ridges between two end caps, a badge with the current mode on top

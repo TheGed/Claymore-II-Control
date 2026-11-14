@@ -373,6 +373,48 @@ reliably (also after sleep and with the dongle); look switch on Fn + 1…5 / Def
   - **Queued for when the new battery arrives (user ordered one):** everything on the 2.4 GHz dongle (0B05:196B) —
     lock-key lights, M keys, wheel, battery bars — plus the 3 / 2 / 1 battery bar levels.
 
+### v1.8 — map markers and UI polish (started 2026-11-13)
+Goals (user, 2026-11-13). Mockups first; the user picks every design.
+1. **Main: better markers on the keyboard map** for keys with a **fixed colour** (today a gold border,
+   `ResetKeyBorders`) and keys with a **macro or remap** (today a small white dot, `_keyDots` / `UpdateKeyTips`).
+   They must read well in all five key skins (Glow / Real / Fill / Outline / Minimal) and in every theme (light and
+   dark). Known problems today: the gold border clashes with the Outline skin's coloured outline and with yellow light
+   in Fill; the white dot disappears on white light in Fill and looks like Minimal's light dot; M1–M4 never show a dot.
+2. **Other UI optimizations** so the app looks good — proposed by Claude, mockups, the user picks.
+3. **Some deferred roadmap goals** — the user picks which. Candidates: Keys › Groups tab (key groups exist since
+   v1.7), game profiles, editable Home cards, per-part backup / restore, "sync a look the keyboard can't store →
+   closest built-in + note", the "lighting" accent colour option (still falls back to the theme accent), remove or
+   reuse the unused `DrawMap(…, live:false)`, a GitHub Release with the v1.7 installer + portable zip (publishing:
+   ask first). Waiting for hardware: dongle tests, battery bars at 3/2/1, charge-limit research (new battery).
+
+**Markers — decided (user, 2026-11-14) and built:** after two mockups (today / badges / corner + tab / colour pin /
+notches, then badge colour schemes) the user picked **badges with scheme 3 "key colour + neutral M"**: a **lock
+badge** filled with the key's fixed colour (lock glyph black or white for contrast) and a neutral **"M" badge** (map
+ink colour) for a macro or remap — "M" because it reads as macro everywhere. Lock icon = the mockup default. First
+built overlapping the key corners; the user saw badges of neighbouring keys overlap (Home's lock on End's M), so
+(user) they now sit **inside the key, across from each other on the bottom edge: lock bottom-left, M bottom-right**
+(top-right hid narrow labels like "PgUp"); the Glow strip runs between them and the Minimal dot hides under a lock
+badge (the badge shows the colour). M1–M4 get the M badge; logo and battery bars get none. Gold border and white dot
+removed. **User to check on the keyboard PC:** badges in their own Minimal skin.
+
+**UI fixes — decided (user, 2026-11-14, mockup with two options each) and built:**
+- **1B Keys › Groups tab:** every group as a chip (+ "New group"); the pick gets the accent outline on the map; map
+  clicks add / take away keys; Colour these keys… / Follow lighting (active profile's look) / Save as group… /
+  Save to "<group>" / Rename… / Delete (own groups). Replaces the stale "comes in step 5" text.
+- **2B Device › Overview:** Battery and Power tabs merged (two columns); "On the keyboard" shows the ROG logo + 4 bars
+  **drawn as on the keyboard / the map, with live colours** (user), plus what the keys show and a link to Lighting ›
+  Battery lights. The status card opens Overview.
+- **3A Apps & games empty state:** an invitation (gamepad icon, "Switch profiles by game", what a rule does) instead
+  of the hint and an empty grey list, until the first rule exists.
+- **4A Fill skin:** labels always white (with the dark shadow), in light themes too.
+- **Window size (user):** opens at 1360 x 880 and can't shrink below 1300 x 640 — 1300 is the narrowest width where
+  no text wraps on any page / tab (measured with the new `--fitcheck`; first wrap at ~1281). Five long hints were
+  shortened so they fit. Smaller screens: clamped to the work area.
+
+**v1.8 released 2026-11-14** (installer + portable zip, tag `v1.8`). selftest 22/22, uitest 26/26.
+Not picked in v1.8 (carry over): game profiles, editable Home cards, per-part backup, sync-closest note, "lighting"
+accent option, GitHub Release with the files (publishing: ask first).
+
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).
 - **Bug (big) [v1.5]:** M1–M4 still run their built-in media functions (mute, play/pause, …) as well as their macro

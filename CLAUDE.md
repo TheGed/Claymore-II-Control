@@ -35,7 +35,9 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   Settings: `%LOCALAPPDATA%\ClaymoreIIControl\ClaymoreIIBridge.ini` (re-read live). Log next to it.
 - `app/ClaymoreIIControl/` — WPF .NET 10 app (Fluent theme). **v1.6 rebuild in progress** (see ROADMAP "v1.6
   decisions", DEVELOPER-MAP 5e): pages are UserControls in `Pages/`, shell in `MainWindow.Shell.cs`, themes in
-  `Services/ThemeManager.cs`, `--shots <folder>` saves page pictures. Old page list (pre-v1.6): Home (live preview), Lighting ("controlled by"
+  `Services/ThemeManager.cs`, `--shots <folder>` saves page pictures, `--fitcheck <file> [width]` lists wrapping texts (v1.8: no text may wrap at the
+  minimum width 1300). v1.8: map badges (lock = fixed colour, M = macro), Keys › Groups (`MainWindow.Groups.cs`), Device ›
+  Overview (`MainWindow.Device.cs`). Old page list (pre-v1.6): Home (live preview), Lighting ("controlled by"
   Claymore II Control / OpenRGB + Add/Remove keyboard in OpenRGB), Ripples, Battery (+ keyboard battery indicator),
   Power (shows the keyboard's settings read back), Onboard memory (`MainWindow.Onboard.cs` + OnboardStore: app is the
   master, 6 slots stored locally, "Sync to keyboard" writes them), Macros (+ macro sets, fixed colour per key),

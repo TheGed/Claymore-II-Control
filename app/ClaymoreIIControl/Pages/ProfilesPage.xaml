@@ -27,7 +27,7 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Edit the profiles"/>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="What this profile shows when Claymore II Control isn't running. The keyboard can only store its own effects. Nothing reaches the keyboard until you press Sync to keyboard."/>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Shown while Claymore II Control isn't running. Only the keyboard's own effects; sent with Sync to keyboard."/>
                     <StackPanel x:Name="OnbSlotRow" Orientation="Horizontal" Margin="0,10,0,0">
                         <TextBlock Text="Profile" Width="110" VerticalAlignment="Center"/>
                         <ComboBox x:Name="OnbSlot" Width="160" SelectionChanged="OnbSlot_Changed"/>
