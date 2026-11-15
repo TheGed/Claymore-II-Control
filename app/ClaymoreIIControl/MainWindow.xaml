@@ -93,9 +93,17 @@
                 </DockPanel>
                 <!-- keyboard map, shared by Home, Profiles, Lighting and Keys & macros; always dark -->
                 <Border x:Name="PreviewCard" Style="{StaticResource Card}" Background="{DynamicResource MapBedBrush}" BorderBrush="{DynamicResource LineBrush}">
-                    <Viewbox Stretch="Uniform" MaxHeight="300">
-                        <Canvas x:Name="KeyCanvas" Width="900" Height="300"/>
-                    </Viewbox>
+                    <Grid>
+                        <Viewbox Stretch="Uniform" MaxHeight="300">
+                            <Canvas x:Name="KeyCanvas" Width="900" Height="300"/>
+                        </Viewbox>
+                        <!-- v1.9: shown while the keyboard reports no numpad (the map then shows the main keys only) -->
+                        <Border x:Name="NoNumpadChip" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Background="{DynamicResource MapCapBrush}" BorderBrush="{DynamicResource MapEdgeBrush}" BorderThickness="1" CornerRadius="6" Padding="10,3"
+                                ToolTip="The numpad is not attached. Attach it on either side and the map follows.">
+                            <TextBlock Text="No numpad" FontSize="12" Foreground="{DynamicResource MapInkBrush}"/>
+                        </Border>
+                    </Grid>
                 </Border>
                 <Grid>
                     <pages:HomePage x:Name="HomePage"/>

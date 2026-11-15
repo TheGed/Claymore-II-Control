@@ -41,6 +41,8 @@ public partial class MainWindow
     internal TextBlock OnbSummary => ProfilesPage.OnbSummary;
     internal Button OnbSyncBtn => ProfilesPage.OnbSyncBtn;
     internal TextBlock OnbSyncStatus => ProfilesPage.OnbSyncStatus;
+    internal TextBlock OnbNote => ProfilesPage.OnbNote;
+    internal Border OnbNoteBox => ProfilesPage.OnbNoteBox;
     internal TabControl LightingTabs => LightingPage.LightingTabs;
     internal Border LightingModeNote => LightingPage.LightingModeNote;
     internal RadioButton SrcEffect => LightingPage.SrcEffect;
@@ -98,8 +100,6 @@ public partial class MainWindow
     internal Slider GaugeLowLevel => LightingPage.GaugeLowLevel;
     internal ComboBox IndicatorBox => LightingPage.IndicatorBox;
     internal TextBlock IndicatorNow => LightingPage.IndicatorNow;
-    internal Button IndicatorReset => LightingPage.IndicatorReset;
-    internal TextBlock IndicatorLedsNow => LightingPage.IndicatorLedsNow;
     internal TabControl KeysTabs => MacrosPage.KeysTabs;
     internal ComboBox MacroKey => MacrosPage.MacroKey;
     internal TextBlock MacroLightNote => MacrosPage.MacroLightNote;
@@ -157,7 +157,6 @@ public partial class MainWindow
     internal ComboBox NumpadSide => DevicePage.NumpadSide;
     internal ComboBox LayoutBox => DevicePage.LayoutBox;
     internal ComboBox LabelsBox => DevicePage.LabelsBox;
-    internal TextBlock SpecialInfo => DevicePage.SpecialInfo;
     internal WrapPanel ThemeList => SettingsPage.ThemeList;
     internal ComboBox AccentBox => SettingsPage.AccentBox;
     internal ComboBox NavSideBox => SettingsPage.NavSideBox;

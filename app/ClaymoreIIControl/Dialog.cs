@@ -9,8 +9,9 @@ namespace ClaymoreIIControl;
 public sealed class Dialog : Window
 {
     int _result = -1;
+    Button? _primaryBtn;
 
-    Dialog(Window? owner, string title, string text, string[] buttons, int primary, bool danger)
+    Dialog(Window? owner, string title, string text, string[] buttons, int primary, bool danger, UIElement? extra = null)
     {
         if (owner is { IsLoaded: true }) { Owner = owner; WindowStartupLocation = WindowStartupLocation.CenterOwner; }
         else WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -18,6 +19,7 @@ public sealed class Dialog : Window
 
         var stack = new StackPanel();
         stack.Children.Add(Ui.Body(text));
+        if (extra is not null) stack.Children.Add(extra);
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 20, 0, 0) };
         for (int i = 0; i < buttons.Length; i++)
         {
@@ -25,6 +27,7 @@ public sealed class Dialog : Window
             var b = new Button { Content = buttons[i], MinWidth = 96, Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(i == 0 ? 0 : 8, 0, 0, 0) };
             if (i == primary)
             {
+                _primaryBtn = b;
                 b.IsDefault = true;
                 if (danger) { b.Background = new SolidColorBrush(Color.FromRgb(0xC4, 0x2B, 0x1C)); b.Foreground = Brushes.White; b.BorderThickness = new Thickness(0); }
                 else if (TryFindResource("AccentButtonStyle") is Style s) b.Style = s;
@@ -50,6 +53,25 @@ public sealed class Dialog : Window
 
     /// <summary>Just a message with one button.</summary>
     public static void Info(Window? owner, string title, string text) => Show(owner, title, text, new[] { "OK" }, 0, false);
+
+    /// <summary>v1.9: a list of check boxes (all ticked) plus <paramref name="action"/> / Cancel. Returns which are
+    /// ticked, or null on Cancel / Esc / close. The action button is off while nothing is ticked.</summary>
+    public static bool[]? Pick(Window? owner, string title, string text, string[] items, string action, bool[]? ticked = null)
+    {
+        var list = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
+        var boxes = items.Select((t, i) => new CheckBox { Content = t, IsChecked = ticked is null || (i < ticked.Length && ticked[i]), Margin = new Thickness(0, 2, 0, 2) }).ToArray();
+        foreach (var b in boxes) list.Children.Add(b);
+        var d = new Dialog(owner, title, text, new[] { action, "Cancel" }, 0, false, list);
+        void Update(object? s, RoutedEventArgs e)
+        {
+            bool any = boxes.Any(b => b.IsChecked == true);
+            if (d._primaryBtn is not null) d._primaryBtn.IsEnabled = any;
+        }
+        foreach (var b in boxes) { b.Checked += Update; b.Unchecked += Update; }
+        d.Loaded += (_, _) => Update(null, new RoutedEventArgs());
+        d.ShowDialog();
+        return d._result == 0 ? boxes.Select(b => b.IsChecked == true).ToArray() : null;
+    }
 
     /// <summary>Two choices plus Cancel: true = <paramref name="first"/>, false = <paramref name="second"/>, null = Cancel / Esc / close.</summary>
     public static bool? Choose(Window? owner, string title, string text, string first, string second) =>

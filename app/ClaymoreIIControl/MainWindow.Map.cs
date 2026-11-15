@@ -35,20 +35,19 @@ public partial class MainWindow
     void BuildKeys(string side)
     {
         _side = side;
+        NoNumpadChip.Visibility = side == "none" ? Visibility.Visible : Visibility.Collapsed;
         KeyCanvas.Children.Clear();
         _keys.Clear(); _badges.Clear(); _lightMarks.Clear(); _hasFix.Clear();
-        DrawMap(KeyCanvas, side, true);
+        DrawMap(KeyCanvas, side);
         ResetKeyBorders();
         UpdateKeyTips();
         KeySkinsChanged();
         BuildBatteryMini();      // Device › Overview's logo + bars share the new brushes
     }
 
-    /// <summary>Draws the keyboard map onto <paramref name="c"/> (900 x 300). live = the real map (keys registered in
-    /// _keys for the frame colours, clicks, tooltips, macro dots). Otherwise a look-only copy for the Settings skin
-    /// tiles: same layout, labels and numpad side, sharing the real map's light brushes (so it shows the live
-    /// lighting too), nothing clickable, nothing registered. Copies must be drawn after the real map.</summary>
-    void DrawMap(Canvas c, string side, bool live)
+    /// <summary>Draws the keyboard map onto <paramref name="c"/> (900 x 300): keys registered in _keys for the frame
+    /// colours, clicks, tooltips, macro dots. (v1.9: the look-only copy mode is gone; nothing used it.)</summary>
+    void DrawMap(Canvas c, string side)
     {
         var badges = new List<UIElement>();
         foreach (var k in KeyboardLayout.Keys(side, _iso))
@@ -59,10 +58,9 @@ public partial class MainWindow
             {
                 Width = k.W * Unit - 4, Height = k.H * Unit - 4, CornerRadius = new CornerRadius(KeyStyle == "real" ? 6 : 5),
                 Background = CapBackground(brush), BorderThickness = new Thickness(1), BorderBrush = CapEdge,
-                Tag = k.Name, Child = KeyFace(k.Name, k.Label, brush, live)
+                Tag = k.Name, Child = KeyFace(k.Name, k.Label, brush)
             };
             if (KeyStyle == "real") b.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 10, ShadowDepth = 0, Opacity = 0.0 };
-            if (live)
             {
                 b.Cursor = Cursors.Hand; b.ToolTip = k.Name;
                 b.MouseLeftButtonUp += Key_Click;
@@ -70,13 +68,13 @@ public partial class MainWindow
             }
             Canvas.SetLeft(b, k.X * Unit + 2); Canvas.SetTop(b, k.Y * Unit + 2 + PreviewTop);
             c.Children.Add(b);
-            if (live && k.Index >= 0) _keys.TryAdd(k.Index, (b, brush));
-            if (live && !_badges.ContainsKey(k.Name))       // a key drawn in two pieces (ISO Enter) gets one pair
+            if (k.Index >= 0) _keys.TryAdd(k.Index, (b, brush));
+            if (!_badges.ContainsKey(k.Name))       // a key drawn in two pieces (ISO Enter) gets one pair
                 AddBadges(badges, k.Name, k.X * Unit + 2, k.Y * Unit + 2 + PreviewTop, b.Width, b.Height);
         }
         foreach (var e in badges) c.Children.Add(e);     // after all keys, so a badge is never under a neighbour
-        BuildLogoAndBars(c, side, live);
-        BuildSpecialKeys(c, side, live);
+        BuildLogoAndBars(c, side, true);
+        BuildSpecialKeys(c, side);
     }
 
     /// <summary>The light brush of key-table entry i (the real map's, so copies follow the live colours).</summary>
@@ -93,7 +91,7 @@ public partial class MainWindow
         _ => KeyCap
     };
 
-    UIElement KeyFace(string name, string text, SolidColorBrush light, bool live = true)
+    UIElement KeyFace(string name, string text, SolidColorBrush light)
     {
         var g = new Grid();
         var label = new TextBlock { Text = text, FontSize = 10, FontFamily = KeyFont, Foreground = KeyLabel, Margin = new Thickness(5, 3, 0, 0) };
@@ -109,7 +107,7 @@ public partial class MainWindow
             case "minimal":
                 var dot = new Ellipse { Fill = light, Width = 6, Height = 6, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(6, 0, 0, 6) };
                 g.Children.Add(dot);
-                if (live) _lightMarks.TryAdd(name, dot);
+                _lightMarks.TryAdd(name, dot);
                 break;
             case "real":
                 // the light shines through the legend and leaks out under the cap (a glow band at the bottom edge)
@@ -122,7 +120,7 @@ public partial class MainWindow
                 g.Children.Add(new Rectangle { Fill = light, Opacity = 0.30, RadiusX = 4, RadiusY = 4 });
                 var strip = new Rectangle { Fill = light, Height = 4, RadiusX = 2, RadiusY = 2, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(3, 0, 3, 2) };
                 g.Children.Add(strip);
-                if (live) _lightMarks.TryAdd(name, strip);
+                _lightMarks.TryAdd(name, strip);
                 break;
         }
         g.Children.Add(label);
@@ -186,7 +184,7 @@ public partial class MainWindow
     /// bars stacked on top of each other (Bar1 at the bottom … Bar4 at the top), rendered by the bridge after the keys.</summary>
     void BuildLogoAndBars(Canvas c, string side, bool live)
     {
-        double left = (side == "left" ? 4.25 : 0) * Unit + 4;
+        double left = (side == "left" ? 4.25 : side == "none" ? KeyboardLayout.NoNumpadShift : 0) * Unit + 4;
         const double LogoW = 62, LogoH = 34;
         var geo = Geometry.Parse(RogLogo.Path);
         geo.Freeze();
@@ -237,9 +235,10 @@ public partial class MainWindow
 
     /// <summary>The numpad's wheel (a knurled roller with a mode badge) and M1–M4 above the numpad, as on the keyboard.
     /// They have no light; a click opens them in Keys &amp; macros.</summary>
-    void BuildSpecialKeys(Canvas c, string side, bool live)
+    void BuildSpecialKeys(Canvas c, string side)
     {
-        if (live) _specialTiles.Clear();
+        _specialTiles.Clear();
+        if (side == "none") return;                    // M1–M4 and the wheel are on the numpad
         double x0 = (side == "left" ? 0 : 18.5) * Unit;
         var fill = KeyCap;
         var label = KeyLabel;
@@ -250,10 +249,10 @@ public partial class MainWindow
                 Width = w, Height = h, CornerRadius = new CornerRadius(r), Background = fill, Tag = name,
                 BorderThickness = new Thickness(1), BorderBrush = CapEdge, Child = child
             };
-            if (live) { b.Cursor = Cursors.Hand; b.MouseLeftButtonUp += Key_Click; _specialTiles[name] = b; }
+            { b.Cursor = Cursors.Hand; b.MouseLeftButtonUp += Key_Click; _specialTiles[name] = b; }
             Canvas.SetLeft(b, x); Canvas.SetTop(b, y);
             c.Children.Add(b);
-            if (live && name.StartsWith('M'))      // M1–M4: the macro badge (no light, so never a lock badge)
+            if (name.StartsWith('M'))      // M1–M4: the macro badge (no light, so never a lock badge)
             {
                 var list = new List<UIElement>();
                 AddBadges(list, name, x, y, w, h);
@@ -270,7 +269,7 @@ public partial class MainWindow
         roller.Children.Add(new Border { Width = 9, HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(5, 2, 2, 5), Background = Frozen(Color.FromRgb(0x2C, 0x30, 0x37)) });
         roller.Children.Add(new Border { Width = 9, HorizontalAlignment = HorizontalAlignment.Right, CornerRadius = new CornerRadius(2, 5, 5, 2), Background = Frozen(Color.FromRgb(0x2C, 0x30, 0x37)) });
         var badge = new TextBlock { FontSize = 9.5, FontFamily = KeyFont, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Text = WheelBadgeText() };
-        if (live) _wheelBadge = badge;
+        _wheelBadge = badge;
         roller.Children.Add(new Border
         {
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(7, 1, 7, 1),
@@ -280,12 +279,12 @@ public partial class MainWindow
         var wheel = Tile("Wheel", roller, x0 + 6, 4, 4 * Unit - 12, 26, 13);
         wheel.Background = Brushes.Transparent;
         // hover: glow in the accent colour, so it reads as clickable
-        if (live) wheel.MouseEnter += (_, _) => { wheel.BorderBrush = (Brush)FindResource("AccentBrush"); wheel.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.9 }; };
-        if (live) wheel.MouseLeave += (_, _) => { wheel.Effect = null; ResetKeyBorders(); };
+        wheel.MouseEnter += (_, _) => { wheel.BorderBrush = (Brush)FindResource("AccentBrush"); wheel.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.9 }; };
+        wheel.MouseLeave += (_, _) => { wheel.Effect = null; ResetKeyBorders(); };
         for (int i = 0; i < 4; i++)
             Tile("M" + (i + 1), new TextBlock { Text = "M" + (i + 1), FontSize = 10, FontFamily = KeyFont, Foreground = label, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
                  x0 + i * Unit + 2, 38, Unit - 4, 54, 4);
-        if (live) UpdateWheelBadge();
+        UpdateWheelBadge();
     }
 
     void UpdateWheelBadge()

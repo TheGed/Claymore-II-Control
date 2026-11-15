@@ -11,7 +11,7 @@ Every command below was checked on a real Claymore II (firmware 30.93.04, wired,
 ## Transport
 - HID interface 1, usage page `0xFF00`, 65-byte output reports: `00` (report id) `cmd sub argLo argHi data…`.
 - Replies come back on the same interface and start with the same `cmd sub`. `FF AA` means the command isn't supported.
-- Usage page `0xFFC0` sends events: `03 81 04 00 side` when the numpad moves. The other reports there are key states;
+- Usage page `0xFFC0` sends events: `03 81 04 00 side` when the numpad moves (side: 00 left, 01 right, FF removed; it bounces between FF and the side for ~1 s while the numpad is attached — verified 2026-11-14, wired). The other reports there are key states;
   they are never logged or stored.
 - **Numpad M1–M4 and wheel (verified 2026-11-12, wired):** report `03` on this interface is a bitmap of the pressed
   keys; each of these sets one bit (byte index / mask after the report id byte 0): M1 19/`08`, M2 19/`10`, M3 18/`04`,
@@ -36,7 +36,7 @@ Every command below was checked on a real Claymore II (firmware 30.93.04, wired,
 ## Queries (read only)
 | Send | Reply (byte index includes the report id) |
 |---|---|
-| `12 00` | [5..8] firmware, little-endian (`04 93 30 00` = 30.93.04) · [9] number of onboard profiles (6) · [10] effect of the active profile · [11] active profile (1..6) · [17] numpad side (00 = left) |
+| `12 00` | [5..8] firmware, little-endian (`04 93 30 00` = 30.93.04) · [9] number of onboard profiles (6) · [10] effect of the active profile · [11] active profile (1..6) · [17] numpad side (00 = left, 01 = right, FF = no numpad — verified 2026-11-14, wired) |
 | `12 01` | [6] battery % · [7] sleep code · [8] power saving · [9] charging (1) · [10] low-battery level % |
 | `12 02` | [6] battery indicator: 0 follows the lighting, 1 shows the battery |
 | `12 12` | layout code |

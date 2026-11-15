@@ -12,6 +12,7 @@ public sealed class OnboardSlot
     public bool Random;                      // random / rainbow colours
     public int Speed = 3, Brightness = 100;  // speed 1 (slow) .. 5 (fast), brightness 0..100
     public string Direction = "right";       // wave: right | left | up | down
+    public string? Note;                     // v1.9: why this is only the closest match ("Stored as Wave: …"); cleared on edit
 }
 
 /// <summary>
@@ -54,6 +55,7 @@ public static class OnboardStore
             if (int.TryParse(ini.Get(sec, "speed"), out int sp)) s.Speed = Math.Clamp(sp, 1, 5);
             if (int.TryParse(ini.Get(sec, "brightness"), out int br)) s.Brightness = Math.Clamp(br, 0, 100);
             s.Direction = ini.Get(sec, "direction") is "left" or "up" or "down" ? ini.Get(sec, "direction")! : "right";
+            s.Note = ini.Get(sec, "note") is { Length: > 0 } n ? n : null;
         }
         return slots;
     }
@@ -74,6 +76,7 @@ public static class OnboardStore
             ini.Set(sec, "speed", s.Speed.ToString());
             ini.Set(sec, "brightness", s.Brightness.ToString());
             ini.Set(sec, "direction", s.Direction);
+            ini.Set(sec, "note", s.Note ?? "");
         }
         ini.Save();
     }

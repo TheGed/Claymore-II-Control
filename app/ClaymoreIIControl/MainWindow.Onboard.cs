@@ -11,7 +11,7 @@ namespace ClaymoreIIControl;
 public partial class MainWindow
 {
     OnboardSlot[] _slots = Array.Empty<OnboardSlot>();
-    bool _onbLoading, _syncing;
+    bool _onbLoading, _syncing, _keepNote;
 
     void LoadOnboard()
     {
@@ -55,6 +55,14 @@ public partial class MainWindow
             UpdateOnbSummary();
         }
         finally { _onbLoading = was; }
+        ShowOnbNote();
+    }
+
+    void ShowOnbNote()
+    {
+        string? n = _slots.Length > 0 ? CurSlot.Note : null;
+        OnbNote.Text = n ?? "";
+        OnbNoteBox.Visibility = n is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     void UpdateOnbOptions()
@@ -81,7 +89,7 @@ public partial class MainWindow
             string fx = OnboardStore.Effects.FirstOrDefault(e => e.Tag == s.Effect).Label ?? "?";
             if (s.Effect == "") return $"{SlotStore.Label(i + 1)}: leave unchanged";
             string col = OnboardStore.HasRandom(s.Effect) && s.Random ? "random colours" : "#" + s.Color1 + (s.Color2 is null ? "" : " + #" + s.Color2);
-            return $"{SlotStore.Label(i + 1)}: {fx}, {col}";
+            return $"{SlotStore.Label(i + 1)}: {fx}, {col}" + (s.Note is null ? "" : " (closest match)");
         });
         OnbSummary.Text = string.Join("\n", lines);
     }
@@ -89,10 +97,12 @@ public partial class MainWindow
     void SaveSlots()
     {
         if (_onbLoading) return;
+        if (!_keepNote && _slots.Length > 0) CurSlot.Note = null;    // edited by hand: no longer "the closest match"
         try { OnboardStore.Save(_slots); OnbSyncStatus.Text = "Changed in the app — not on the keyboard yet."; }
         catch (Exception ex) { OnbSyncStatus.Text = "Couldn't save: " + ex.Message; }
         UpdateOnbOptions();
         UpdateOnbSummary();
+        ShowOnbNote();
     }
 
     internal void OnbSlot_Changed(object sender, SelectionChangedEventArgs e) => ShowSlot();
@@ -145,7 +155,10 @@ public partial class MainWindow
     {
         if (_slots.Length == 0) return;
         FlushPending();
-        var p = new IniFile(SlotStore.FileOf(OnbSlot.SelectedIndex + 1));
+        // v1.9: the lighting is in the profile's look (since v1.6); the slot file only names it
+        var slotIni = new IniFile(SlotStore.FileOf(OnbSlot.SelectedIndex + 1));
+        string? look = slotIni.Get("profile", "look");
+        var p = look is { Length: > 0 } && ProfileStore.Exists(look) ? new IniFile(ProfileStore.FileOf(look)) : slotIni;
         string Get(string sec, string key, string def) => p.Get(sec, key) ?? def;
         double GetD(string sec, string key, double def) =>
             double.TryParse(p.Get(sec, key), NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : def;
@@ -158,6 +171,8 @@ public partial class MainWindow
         s.Brightness = (int)Math.Clamp(GetD("effect", "brightness", 100), 0, 100);
         s.Speed = (int)Math.Clamp(Math.Round(GetD("effect", "speed", 1.0) * 1.5 + 1.5), 1, 5);
         s.Direction = GetB("effect", "reverse", false) ? "left" : "right";
+        // the keyboard's own effects can't show these app effects: take the closest and say so on the slot (user, v1.9)
+        string? missing = null;
         if (bas == "static") { s.Effect = "static"; s.Color1 = Get("keyboard", "base_color", "0040FF").TrimStart('#').ToUpperInvariant(); s.Brightness = 100; }
         else switch (eff)
         {
@@ -165,11 +180,22 @@ public partial class MainWindow
             case "breathing": s.Effect = "breathing"; s.Color1 = c1; break;
             case "cycle": s.Effect = "cycle"; s.Random = true; break;
             case "rainbow": s.Effect = "wave"; s.Random = true; break;
-            default: s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; break;    // two-colour wave, visor
+            case "wave": s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; break;
+            case "gradient": s.Effect = "static"; s.Color1 = c1; missing = "Gradient"; break;
+            case "heatmap": s.Effect = "reactive"; s.Color1 = c1; s.Color2 = c2; missing = "Typing heatmap"; break;
+            case "fire": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; missing = "Fire"; break;
+            case "aurora": s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; missing = "Aurora"; break;
+            default: s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; missing = "Visor"; break;
         }
+        var notes = new List<string>();
+        string label = OnboardStore.Effects.FirstOrDefault(x => x.Tag == s.Effect).Label ?? s.Effect;
+        if (missing is not null) notes.Add($"Stored as {label}: {missing} isn't possible on the keyboard.");
+        if (Get("ripple", "mode", "off") != "off") notes.Add("Key ripples stay in the app.");
+        s.Note = notes.Count > 0 ? string.Join(" ", notes) : null;
+        _keepNote = true;
         ShowSlot();
         SaveSlots();
-        if (eff == "visor" && bas == "effect") OnbSyncStatus.Text = "Visor isn't a keyboard effect — copied as a two-colour wave (closest match).";
+        _keepNote = false;
     }
 
     internal async void OnbSync_Click(object sender, RoutedEventArgs e)
@@ -206,34 +232,10 @@ public partial class MainWindow
 
     /// <summary>Shows what the keyboard reports: battery indicator, power settings, onboard profiles.</summary>
     // ---- battery indicator lights ------------------------------------------------------------------
-    internal async void IndicatorSetup_Click(object sender, RoutedEventArgs e)
-    {
-        FlushPending();
-        new IndicatorSetupWindow(_bridge, _ini) { Owner = this }.ShowDialog();
-        _ini.Load();
-        bool was = _loading; _loading = true;
-        SelectTag(IndicatorBox, Get("battery", "indicator", "default"));
-        _loading = was;
-        await Task.Delay(1200);                              // the bridge re-reads its settings within a second
-        await RefreshStatus();
-    }
-
-    internal async void IndicatorReset_Click(object sender, RoutedEventArgs e)
-    {
-        FlushPending();
-        try { _ini.Load(); _ini.Set("battery", "indicator_leds", "auto"); _ini.Save(); }
-        catch (Exception ex) { StatusText.Text = "Couldn't save settings: " + ex.Message; return; }
-        await Task.Delay(1200);
-        await RefreshStatus();
-    }
-
     void UpdateKeyboardReadback(BridgeStatus s)
     {
         bool ok = s.Reachable && s.Connected;
         IndicatorNow.Text = ok && s.Indicator >= 0 ? "Keyboard now: " + (s.Indicator == 1 ? "shows the battery" : "follows the lighting") : "";
-        bool found = s.IndicatorLeds != "auto";
-        IndicatorReset.IsEnabled = found;
-        IndicatorLedsNow.Text = !s.Reachable ? "" : found ? "Lights found by the test are in use." : "Not tested yet (using a built-in guess).";
         if (ok && s.Idle >= 0)
         {
             string idle = s.Idle switch { 0 => "1 minute", 1 => "2 minutes", 2 => "3 minutes", 3 => "5 minutes", 4 => "10 minutes", 255 => "never", _ => "code " + s.Idle };

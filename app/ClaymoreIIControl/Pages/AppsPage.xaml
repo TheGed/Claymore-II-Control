@@ -21,8 +21,28 @@
                         <Button Content="Browse…" Click="AppBrowse_Click" Margin="8,0,0,0"/>
                     </StackPanel>
                     <TextBlock Grid.Row="1" Text="Profile" VerticalAlignment="Center" Margin="0,8,0,0"/>
-                    <ComboBox x:Name="AppProfile" Grid.Row="1" Grid.Column="1" Width="280" HorizontalAlignment="Left" Margin="0,8,0,0"
+                    <ComboBox x:Name="AppProfile" Grid.Row="1" Grid.Column="1" Width="280" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="AppProfile_Changed"
                               ToolTip="While the program is in front, this profile's lighting and macro set are used. The keyboard's own active profile doesn't change."/>
+                    <!-- v1.9 game profile (user picked mockup 1A): edited right here, app only -->
+                    <StackPanel x:Name="AppOwnPanel" Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" Visibility="Collapsed">
+                        <TextBlock x:Name="AppOwnHint" Style="{StaticResource Hint}"/>
+                        <StackPanel x:Name="AppOwnEdit" Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Text="Look" Width="44" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="AppOwnLook" Width="180" SelectionChanged="AppOwn_Changed" Tag="look"/>
+                            <Button Content="Edit" Margin="6,0,16,0" Click="AppOwnEditLook_Click" ToolTip="Edit this look on the Lighting page"/>
+                            <TextBlock Text="Macros" Width="54" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="AppOwnMacros" Width="150" SelectionChanged="AppOwn_Changed" Tag="macros" Margin="0,0,16,0"/>
+                            <TextBlock Text="Wheel" Width="46" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="AppOwnWheel" Width="130" SelectionChanged="AppOwn_Changed" Tag="wheel">
+                                <ComboBoxItem Tag="volume">Volume</ComboBoxItem>
+                                <ComboBoxItem Tag="scroll">Scroll</ComboBoxItem>
+                                <ComboBoxItem Tag="hscroll">Sideways</ComboBoxItem>
+                                <ComboBoxItem Tag="zoom">Zoom</ComboBoxItem>
+                                <ComboBoxItem Tag="brightness">Brightness</ComboBoxItem>
+                                <ComboBoxItem Tag="macros">Shortcuts</ComboBoxItem>
+                            </ComboBox>
+                        </StackPanel>
+                    </StackPanel>
                     <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0">
                         <Button Content="Save rule" Width="100" Click="AppSave_Click" Style="{DynamicResource AccentButtonStyle}"/>
                         <Button Content="Remove" Width="90" Margin="8,0,0,0" Click="AppRemove_Click"/>

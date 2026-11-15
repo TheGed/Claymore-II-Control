@@ -31,12 +31,16 @@
                     <StackPanel x:Name="OnbSlotRow" Orientation="Horizontal" Margin="0,10,0,0">
                         <TextBlock Text="Profile" Width="110" VerticalAlignment="Center"/>
                         <ComboBox x:Name="OnbSlot" Width="160" SelectionChanged="OnbSlot_Changed"/>
-                        <Button Content="Closest match to its app lighting" Click="OnbCopyLook_Click" Margin="12,0,0,0" ToolTip="Fills in the built-in keyboard effect that comes closest to this profile's lighting in the app (Lighting tab)"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="Effect" Width="110" VerticalAlignment="Center"/>
                         <ComboBox x:Name="OnbEffect" Width="260" SelectionChanged="OnbEdit_Changed"/>
+                        <Button Content="Closest to its look" Click="OnbCopyLook_Click" Margin="12,0,0,0" ToolTip="Fills in the keyboard's own effect that comes closest to this profile's look (its lighting in the app)"/>
                     </StackPanel>
+                    <Border x:Name="OnbNoteBox" Visibility="Collapsed" Background="{DynamicResource SurfBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                            CornerRadius="6" Padding="10,5" Margin="110,8,0,0" HorizontalAlignment="Left">
+                        <TextBlock x:Name="OnbNote" TextWrapping="Wrap"/>
+                    </Border>
                     <StackPanel x:Name="OnbOptions">
                         <CheckBox x:Name="OnbRandom" Content="Random / rainbow colours" Margin="110,8,0,0" Click="OnbEdit_Click"/>
                         <StackPanel x:Name="OnbColours" Orientation="Horizontal" Margin="0,8,0,0">

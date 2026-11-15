@@ -37,7 +37,7 @@ static class ClaymoreIIBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568, CONTROL_PORT = 5570;
-    const string VERSION = "1.8";
+    const string VERSION = "1.9";
     static volatile byte[] lastFrame;
     static readonly ushort[] PIDS = { 0x1934, 0x196B };
 
@@ -51,10 +51,13 @@ static class ClaymoreIIBridge
     // are in no public table (SignalRGB only lists the two logo LEDs, 6 and 14). The bridge renders BARS extra
     // "virtual keys" after the key table (grid row 0, right of the logo) and sends their colours to:
     //   - the ids stored by the app's "Find the indicator lights" test ([battery] indicator_leds = a,b,c,d), or
-    //   - until then, the most likely ids: rows 6 and 7 of the LED matrix (id = column * 8 + row) next to the logo.
-    // UNVERIFIED on the keyboard until that test has been run once - see docs/protocol.md.
+    //   - otherwise the ids that test found on the user's keyboard: 22, 30, 38, 46 (row 6, columns 2-5) - see docs/protocol.md.
+    // The finder (IND commands, IND_GUESS) stays in the bridge; the app no longer shows it (v1.9).
     const int BARS = 4, FRAME_SLOTS = 120;
     static readonly int[] IND_GUESS = { 22, 30, 38, 46, 54, 62, 7, 15, 23, 31, 39, 47 };
+    // Found with the finder on the user's keyboard (2026-11-13, stored as indicator_leds = 22,30,38,46; the user
+    // confirmed all lights were found): bars 1-4 left to right. Used when indicator_leds = auto.
+    static readonly int[] IND_FOUND = { 22, 30, 38, 46 };
     static int[] posLeftAll, posRightAll;
     /// <summary>Grid positions of all rendered lights: the key table followed by the indicator bars.</summary>
     static int[] Positions()
@@ -178,12 +181,17 @@ static class ClaymoreIIBridge
     static bool answerLogged;
     static volatile string side = "right";
     static volatile bool sideChanged;
+    static int sideRaw = -1;
     static readonly object writeLock = new object();
 
     static void SetSide(byte b, string src)
     {
+        // Verified on the keyboard (wired, 2026-11-14): 0x00 = left, 0x01 = right, 0xFF = no numpad. While the numpad is
+        // being attached the value bounces between 0xFF and the side for a second. "none" draws with the right-side
+        // key ids (the main keys then sit where they do with the numpad on the right; lights checked OK by the user).
+        if (b != sideRaw) { Log("Numpad byte 0x" + (sideRaw < 0 ? "--" : sideRaw.ToString("X2")) + " -> 0x" + b.ToString("X2") + " (" + src + ")"); sideRaw = b; }
         if (forcedSide != null) return;
-        string s = b == 0x00 ? "left" : "right";
+        string s = b == 0x00 ? "left" : b == 0xFF ? "none" : "right";
         if (s != side) { Log("Numpad side -> " + s + " (" + src + ", byte 0x" + b.ToString("X2") + ")"); side = s; sideChanged = true; Wake(); }
     }
 
@@ -627,7 +635,18 @@ static class ClaymoreIIBridge
 
     static void QueryBattery()
     {
-        try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); HidWrite(new byte[] { 0x00, 0x12, 0x02 }); } catch (IOException) { }
+        try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); HidWrite(new byte[] { 0x00, 0x12, 0x02 }); queryFailed = null; }
+        catch (IOException e) { LogQueryFailure("Battery query", e); }
+    }
+
+    // Status queries run every few seconds: log a failure once, not every time (a lost keyboard shows up in the frame
+    // writes, which reconnect). Cleared by the next query that works.
+    static string queryFailed;
+    static void LogQueryFailure(string what, IOException e)
+    {
+        string msg = what + " failed: " + e.Message;
+        if (msg == queryFailed) return;
+        queryFailed = msg; Log(msg);
     }
 
     // Keyboard settings (verified against ASUS's own code and read back with 12 01 / 12 02):
@@ -1020,7 +1039,7 @@ static class ClaymoreIIBridge
     static byte[] ioFrame;
     static readonly Action sendFrameJob = () => SendKeys(ioFrame);
 
-    static void QuerySide() { try { HidWrite(new byte[] { 0x00, 0x12 }); } catch (IOException) { } }
+    static void QuerySide() { try { HidWrite(new byte[] { 0x00, 0x12 }); } catch (IOException e) { LogQueryFailure("Numpad side query", e); } }
 
     // colours: one RGB triple per key, in table order
     static void SendKeys(byte[] keyRgb)
@@ -1033,7 +1052,7 @@ static class ClaymoreIIBridge
             data[i * 4] = (byte)keys[i];
             data[i * 4 + 1] = keyRgb[i * 3]; data[i * 4 + 2] = keyRgb[i * 3 + 1]; data[i * 4 + 3] = keyRgb[i * 3 + 2];
         }
-        // indicator bars (see BARS above): the app's finder test, the stored ids, or the guessed ids. When the
+        // indicator bars (see BARS above): the finder test, the stored ids, or the found defaults. When the
         // indicator shows the battery the keyboard draws it itself and ignores these.
         int slot = keys.Length;
         byte[] test = indTest;
@@ -1045,11 +1064,11 @@ static class ClaymoreIIBridge
         {
             int[] ids = cfg.IndicatorLeds;
             bool guess = ids == null;
-            if (guess) ids = IND_GUESS;
+            if (guess) ids = IND_FOUND;
             for (int j = 0; j < ids.Length && slot < FRAME_SLOTS; j++, slot++)
             {
-                // stored ids are in left-to-right order; a guessed id takes the bar of its matrix column
-                int bar = guess ? (ids[j] >> 3) - 2 : ids.Length == 1 ? 0 : (int)Math.Round(j * (BARS - 1) / (double)(ids.Length - 1));
+                // ids are in left-to-right order, one per bar
+                int bar = ids.Length == 1 ? 0 : (int)Math.Round(j * (BARS - 1) / (double)(ids.Length - 1));
                 int src = (keys.Length + Math.Max(0, Math.Min(BARS - 1, bar))) * 3;
                 data[slot * 4] = (byte)ids[j];
                 data[slot * 4 + 1] = keyRgb[src]; data[slot * 4 + 2] = keyRgb[src + 1]; data[slot * 4 + 3] = keyRgb[src + 2];
@@ -1107,7 +1126,7 @@ static class ClaymoreIIBridge
         public string Look = "";                    // [profile] look in the profile file (v1.6): Profiles\<look>.ini holds the lighting
         public bool LocksOn;                        // [locks] on (in the look): Caps / Num / Scroll Lock lit while on, beats every layer
         public byte[] LockColor = { 0xFF, 0xFF, 0xFF };
-        public int[] IndicatorLeds;                 // LED ids of the indicator bars, left to right (null = guess)
+        public int[] IndicatorLeds;                 // LED ids of the indicator bars, left to right (null = IND_FOUND)
         public Dictionary<int, byte[]> Fixed = new Dictionary<int, byte[]>();   // key index -> permanent colour ([fixed])
         public string MacroSet = "Default";         // [macros] set: Default = [keys] here, else Macros\<name>.ini
         public string Control = "app";              // app (Claymore II Control draws the lighting) | onboard (onboard memory only)
@@ -1301,9 +1320,11 @@ static class ClaymoreIIBridge
     // profile's lighting keys and the macro set are laid over the normal settings; nothing is written back.
     // v1.4: a rule names a profile (slot = 1..6: its lighting + macro set). Rules from v1.3 (profile = look name,
     // macros = set name) still work.
-    class AppRule { public string Profile = "", Macros = ""; public int Slot; }
+    // v1.9: own = true -> the rule has its own "game profile" in Games\<exe>.ini (same format as Slots\<n>.ini: look,
+    // macro set, wheel). It is app-only: the keyboard's profile stays as it is.
+    class AppRule { public string Profile = "", Macros = ""; public int Slot; public bool Own; }
     static volatile Dictionary<string, AppRule> rules = new Dictionary<string, AppRule>();
-    static DateTime rulesStamp = DateTime.MinValue;
+    static string rulesStamp = "";
     static volatile string pendingExe = "", activeExe = "";      // matched program names only (lower case), "" = no rule
     static DateTime pendingAt = DateTime.MinValue;
     static string appliedSig = "", lastSetPath = null, loggedRule = "";
@@ -1312,14 +1333,16 @@ static class ClaymoreIIBridge
     static bool rulesLoaded;
     static int frontMiss;
 
-    static DateTime Stamp(string path)
+    // v1.9: write time AND size. A file read while it was still being written (empty or half) can keep the same write
+    // time afterwards, so the finished file was never read again (seen with Apps.ini); the size tells them apart.
+    static string Stamp(string path)
     {
-        try { return File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue; } catch { return DateTime.MinValue; }
+        try { var f = new FileInfo(path); return f.Exists ? f.LastWriteTimeUtc.Ticks + ":" + f.Length : "-"; } catch { return "-"; }
     }
 
     static void LoadRules(string path)
     {
-        DateTime st = Stamp(path);
+        string st = Stamp(path);
         if (rulesLoaded && st == rulesStamp) return;
         rulesLoaded = true; rulesStamp = st;
         var d = new Dictionary<string, AppRule>(StringComparer.OrdinalIgnoreCase);
@@ -1335,6 +1358,7 @@ static class ClaymoreIIBridge
                 string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
                 if (k == "profile") cur.Profile = v; else if (k == "macros") cur.Macros = v;
                 else if (k == "slot") { int sl = ParseInt(v, 0); cur.Slot = sl >= 1 && sl <= 6 ? sl : 0; }
+                else if (k == "own") cur.Own = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1";
             }
         }
         rules = d;
@@ -1412,16 +1436,18 @@ static class ClaymoreIIBridge
             // [profiles] active is used while the keyboard can't tell. A rule for the program in front wins.
             int kb = activeProfile;
             loadedKbSlot = kb;
-            string legacyProf = rule != null && rule.Slot == 0 && rule.Profile.Length > 0 ? Path.Combine(dir, "Profiles", rule.Profile + ".ini") : null;
+            string legacyProf = rule != null && rule.Slot == 0 && !rule.Own && rule.Profile.Length > 0 ? Path.Combine(dir, "Profiles", rule.Profile + ".ini") : null;
+            string gamePath = rule != null && rule.Own ? Path.Combine(dir, "Games", exe + ".ini") : null;
+            if (gamePath != null && !File.Exists(gamePath)) gamePath = null;
             for (int pass = 0; ; pass++)
             {
                 int slot = rule != null && rule.Slot > 0 ? rule.Slot : ctrl != null && kb >= 1 && kb <= 6 ? kb : lastIniSlot;
-                string slotPath = Path.Combine(dir, "Slots", slot + ".ini");
+                string slotPath = gamePath ?? Path.Combine(dir, "Slots", slot + ".ini");
                 if (!File.Exists(slotPath)) slotPath = null;                 // no profile files yet (before v1.4): main settings only
-                string sig = Stamp(iniPath).Ticks + "|" + (rule != null ? exe : "") + "|" + slot + "|" + slotPath + (slotPath != null ? Stamp(slotPath).Ticks.ToString() : "") +
-                             "|" + legacyProf + (legacyProf != null ? Stamp(legacyProf).Ticks.ToString() : "") +
-                             "|" + lastSetPath + (lastSetPath != null ? Stamp(lastSetPath).Ticks.ToString() : "") +
-                             "|" + lastLookPath + (lastLookPath != null ? Stamp(lastLookPath).Ticks.ToString() : "");
+                string sig = Stamp(iniPath) + "|" + (rule != null ? exe : "") + "|" + slot + "|" + slotPath + (slotPath != null ? Stamp(slotPath) : "") +
+                             "|" + legacyProf + (legacyProf != null ? Stamp(legacyProf) : "") +
+                             "|" + lastSetPath + (lastSetPath != null ? Stamp(lastSetPath) : "") +
+                             "|" + lastLookPath + (lastLookPath != null ? Stamp(lastLookPath) : "");
                 if (pass == 0 && sig == appliedSig) return;
                 var s = new Settings();
                 ParseIni(iniPath, s, 0);
@@ -1437,12 +1463,12 @@ static class ClaymoreIIBridge
                 else if (lookPath != null && lookPath != loggedMissingLook) { loggedMissingLook = lookPath; Log("Look \"" + s.Look + "\" not found; using the profile's own lighting until it is back"); }
                 if (lookPath != null && File.Exists(lookPath)) loggedMissingLook = null;
                 if (legacyProf != null) ParseIni(legacyProf, s, 1);
-                if (rule != null && rule.Slot == 0 && rule.Macros.Length > 0) s.MacroSet = rule.Macros;
+                if (rule != null && rule.Slot == 0 && !rule.Own && rule.Macros.Length > 0) s.MacroSet = rule.Macros;
                 string setPath = IsDefaultSet(s.MacroSet) ? null : Path.Combine(dir, "Macros", s.MacroSet + ".ini");
                 if (setPath != lastSetPath) { lastSetPath = setPath; if (pass < 3) continue; }   // the set changed: redo with its file in the signature
                 if (setPath != null) { s.Keys.Clear(); ParseIni(setPath, s, 2); }
                 s.RuleExe = rule != null ? exe : "";
-                s.Slot = slotPath != null ? slot : 0;
+                s.Slot = slotPath != null || gamePath != null ? slot : 0;
                 s.BuildSpecial();
                 appliedSig = sig;
                 cfg = s;
@@ -1451,7 +1477,7 @@ static class ClaymoreIIBridge
                 if (s.RuleExe != loggedRule)
                 {
                     loggedRule = s.RuleExe;
-                    Log(rule == null ? "App rule ended (normal settings)" : "App rule -> " + exe + (rule.Slot > 0 ? " (profile " + rule.Slot + ")" :
+                    Log(rule == null ? "App rule ended (normal settings)" : "App rule -> " + exe + (rule.Own ? " (own game profile" + (gamePath == null ? ", file missing" : "") + ")" : rule.Slot > 0 ? " (profile " + rule.Slot + ")" :
                         " (look " + (rule.Profile.Length > 0 ? rule.Profile : "-") + ", macros " + (rule.Macros.Length > 0 ? rule.Macros : "-") + ")"));
                 }
                 return;
@@ -1953,8 +1979,8 @@ static class ClaymoreIIBridge
             var w = wakeSocket;
             if (w != null) w.SendTo(WAKE, wakeTarget);
         }
-        catch (SocketException) { }
-        catch (ObjectDisposedException) { }
+        catch (SocketException) { }          // the loop wakes within a second anyway
+        catch (ObjectDisposedException) { }  // shutting down
     }
 
     // set whenever the keyboard may show something other than our last frame (reconnect, onboard lighting shown,
@@ -1981,6 +2007,9 @@ static class ClaymoreIIBridge
         byte[] sentFrame = null; object sentSide = null, sentTest = null, sentIds = null;   // what the keyboard shows now
         DateTime lastQuery = DateTime.MinValue, lastSend = DateTime.MinValue, lastIni = DateTime.MinValue, lastBattery = DateTime.MinValue;
         bool animating = false;
+        // While the keyboard is gone the loop doesn't sleep: it waits for the next open try in Socket.Select, so app
+        // commands are still answered and OpenRGB packets don't pile up.
+        DateTime retryAt = DateTime.MinValue;
         while (true)
         {
             DateTime now = DateTime.UtcNow;
@@ -1995,31 +2024,35 @@ static class ClaymoreIIBridge
             {
                 // after a wake Windows often re-plugs the keyboard a few seconds later: drop the old handle, wait,
                 // and for the next 90 s make sure the keyboard really answers after every reconnect
-                reopenKeyboard = false; CloseKeyboard(); watchdogUntil = DateTime.UtcNow.AddSeconds(90); Thread.Sleep(3000);
+                reopenKeyboard = false; CloseKeyboard(); watchdogUntil = DateTime.UtcNow.AddSeconds(90); retryAt = now.AddSeconds(3);
             }
-            if (ctrl == null)
+            if (ctrl == null && now >= retryAt)
             {
                 bool opened = false;
                 try { if (!TimedIo(() => opened = OpenKeyboard(), 3000, "open")) opened = false; } catch (IOException) { opened = false; }
-                if (!opened) { Thread.Sleep(2000); continue; }
-                dirty = true; resendFrame = true; appliedPower = ""; lastQuery = DateTime.MinValue; openedAt = DateTime.UtcNow; answerLogged = false;
-                if (onboardMode) handBackPending = true;     // after a reconnect / wake: make sure the keyboard shows its own lighting
+                now = DateTime.UtcNow;
+                if (!opened) retryAt = now.AddSeconds(2);
+                else
+                {
+                    dirty = true; resendFrame = true; appliedPower = ""; lastQuery = DateTime.MinValue; openedAt = now; answerLogged = false;
+                    if (onboardMode) handBackPending = true;     // after a reconnect / wake: make sure the keyboard shows its own lighting
+                }
             }
-            if (DateTime.UtcNow < watchdogUntil)
+            if (ctrl != null && DateTime.UtcNow < watchdogUntil)
             {
                 double since = (DateTime.UtcNow - openedAt).TotalSeconds;
                 if (lastReply >= openedAt && !answerLogged) { answerLogged = true; Log("Keyboard answered after reconnect (" + since.ToString("0.0") + " s)"); }
                 else if (lastReply < openedAt && since > 3)
                 {
                     Log("Keyboard connected but not answering; reconnecting");
-                    CloseKeyboard(); Thread.Sleep(3000); continue;
+                    CloseKeyboard(); retryAt = now.AddSeconds(3);
                 }
                 else if (lastReply < openedAt && (now - lastQuery).TotalSeconds > 1) { QuerySide(); lastQuery = now; }
             }
             // status query (numpad side, active profile): every 3 s, so switching the profile on the keyboard is picked up
             // quickly (UNVERIFIED whether the keyboard also sends an event for that; the learn window shows it)
-            if ((now - lastQuery).TotalSeconds > 3) { QuerySide(); lastQuery = now; }
-            if ((now - lastBattery).TotalSeconds > 30) { QueryBattery(); lastBattery = now; }
+            if (ctrl != null && (now - lastQuery).TotalSeconds > 3) { QuerySide(); lastQuery = now; }
+            if (ctrl != null && (now - lastBattery).TotalSeconds > 30) { QueryBattery(); lastBattery = now; }
 
             list.Clear(); list.Add(e131); list.Add(control);
             // Wait: one frame time while animating. Otherwise until the next once-a-second frame is due - other threads
@@ -2035,6 +2068,7 @@ static class ClaymoreIIBridge
                 double due = sending ? 1000 - (now - lastSend).TotalMilliseconds : 1000;
                 waitUs = (int)Math.Max(20, Math.Min(pending ? 250 : 1000, due + 5)) * 1000;
             }
+            if (ctrl == null) waitUs = (int)Math.Max(20000, Math.Min(waitUs, (retryAt - now).TotalMilliseconds * 1000));
             Socket.Select(list, null, null, waitUs);
             Interlocked.Exchange(ref wakeSent, 0);
             foreach (var sock in list)
@@ -2069,9 +2103,12 @@ static class ClaymoreIIBridge
 
                     // app requests: STATUS, FRAME, ONBOARD ... Replies go back to the sender (localhost only).
                     string req = System.Text.Encoding.ASCII.GetString(buf, 0, len).Trim();
+                    // only this Windows user may give orders: every request starts with the key from control.key
+                    if (controlKey == null || !req.StartsWith(controlKey + " ", StringComparison.Ordinal)) continue;
+                    req = req.Substring(controlKey.Length + 1).Trim();
                     string reply = null;
                     if (req == "STATUS")
-                        reply = "STATUS connected=" + (ctrl != null ? 1 : 0) + " side=" + side + " battery=" + battery +
+                        reply = "STATUS connected=" + (ctrl != null ? 1 : 0) + " side=" + side + " sideraw=" + sideRaw + " battery=" + battery +
                                 " state=" + batteryState + " blackout=" + (blackout ? 1 : 0) + " version=" + VERSION +
                                 " sync=" + ((DateTime.UtcNow - lastGridTime).TotalSeconds < 3 ? 1 : 0) + " base=" + cfg.Base +
                                 " fw=" + (firmware.Length > 0 ? firmware : "-") + " profiles=" + profileCount + " profile=" + activeProfile +
@@ -2097,7 +2134,7 @@ static class ClaymoreIIBridge
                         if (f != null) foreach (byte x in f) sb.Append(x.ToString("X2"));
                         reply = sb.ToString();
                     }
-                    if (reply != null) { var rb = System.Text.Encoding.ASCII.GetBytes(reply); try { control.SendTo(rb, ep); } catch (SocketException) { } }
+                    if (reply != null) { var rb = System.Text.Encoding.ASCII.GetBytes(reply); try { control.SendTo(rb, ep); } catch (SocketException) { /* the asker is gone */ } }
                 }
             }
             if (sideChanged) { sideChanged = false; dirty = true; }
@@ -2110,6 +2147,7 @@ static class ClaymoreIIBridge
                 onboardMode = wantOnboard; dirty = true; resendFrame = true; handBackPending = wantOnboard;
                 Log(wantOnboard ? "Onboard-memory mode: the keyboard shows its own profiles" : "App control: Claymore II Control draws the lighting");
             }
+            if (ctrl == null) continue;                    // no keyboard: nothing to draw until the next open try
             if (handBackPending && activeProfile >= 1 && !blackout) handBackPending = !HandBack();
             // the keyboard shows its onboard effect; a blackout still sends its one black frame
             if ((onboardShow || onboardMode) && !(blackout && !blackShown)) { dirty = false; animating = false; loopAnimating = false; continue; }
@@ -2133,7 +2171,7 @@ static class ClaymoreIIBridge
             try
             {
                 ioFrame = rgb;
-                if (!TimedIo(sendFrameJob, 1500, "write")) { dirty = true; CloseKeyboard(); Thread.Sleep(1000); continue; }
+                if (!TimedIo(sendFrameJob, 1500, "write")) { dirty = true; CloseKeyboard(); retryAt = DateTime.UtcNow.AddSeconds(1); continue; }
                 lastSend = now;
                 if (blackout) { blackShown = true; blackSent.Set(); }
                 if (sentFrame == null || sentFrame.Length != rgb.Length) sentFrame = new byte[rgb.Length];
@@ -2401,6 +2439,33 @@ static class ClaymoreIIBridge
     // ---- logging / entry --------------------------------------------------------------------
     static string logPath;
     static readonly object logLock = new object();
+    // The control port listens on 127.0.0.1, which every Windows user on this PC can reach. A fresh random key is
+    // written at every start to control.key in the data folder (readable by this user only); the app and the test
+    // scripts put it in front of every request, and requests without it are ignored.
+    static string keyPath, controlKey;
+    static void WriteControlKey()
+    {
+        var bytes = new byte[16];
+        using (var rng = new System.Security.Cryptography.RNGCryptoServiceProvider()) rng.GetBytes(bytes);
+        string key = BitConverter.ToString(bytes).Replace("-", "");
+        try
+        {
+            var sec = new System.Security.AccessControl.FileSecurity();
+            sec.SetAccessRuleProtection(true, false);                 // no inherited rules: this user only
+            sec.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(
+                System.Security.Principal.WindowsIdentity.GetCurrent().User,
+                System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+            if (File.Exists(keyPath)) File.Delete(keyPath);
+            using (var f = File.Create(keyPath, 64, FileOptions.None, sec))
+            {
+                var b = System.Text.Encoding.ASCII.GetBytes(key);
+                f.Write(b, 0, b.Length);
+            }
+            controlKey = key;
+        }
+        catch (Exception e) { Log("Could not write control.key (" + e.Message + "); the app can't control the bridge"); }
+    }
+
     static void Log(string msg)
     {
         lock (logLock)
@@ -2415,7 +2480,7 @@ static class ClaymoreIIBridge
                 }
                 File.AppendAllText(logPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + msg + Environment.NewLine);
             }
-            catch { }
+            catch { }   // nowhere left to report a failing log
         }
     }
 
@@ -2543,7 +2608,7 @@ static class ClaymoreIIBridge
                         "\r\nThey were copied from this folder on " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") +
                         ". This folder is only a safety copy now and can be deleted.\r\n");
                 }
-                catch { }
+                catch { }   // only a courtesy note; the log isn't open yet at this point
             }
             catch (Exception e)
             {
@@ -2595,6 +2660,7 @@ static class ClaymoreIIBridge
         try { Directory.CreateDirectory(dir); } catch { }
         iniPath = Path.Combine(dir, "ClaymoreIIBridge.ini");
         logPath = Path.Combine(dir, "ClaymoreIIBridge.log");
+        keyPath = Path.Combine(dir, "control.key");
         if (test) return Test();
 
         bool created;
@@ -2603,6 +2669,7 @@ static class ClaymoreIIBridge
             if (!created) { Log("Another instance is already running; exiting"); return 0; }
             try
             {
+                WriteControlKey();
                 LoadSettings();
                 WatchSettings();
                 // key hook in this process (ripples + macros); keyboard/effects loop on a worker thread

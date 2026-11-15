@@ -20,7 +20,7 @@ public static class ProfileStore
     };
 
     public static string Dir => Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "Profiles");
-    static string FileOf(string name) => Path.Combine(Dir, name + ".ini");
+    public static string FileOf(string name) => Path.Combine(Dir, name + ".ini");
 
     public static List<string> List()
     {

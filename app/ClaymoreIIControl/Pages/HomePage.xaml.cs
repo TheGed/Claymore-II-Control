@@ -10,4 +10,10 @@ public partial class HomePage : UserControl
 
     void Control_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Control_Changed(sender, e); }
     void KeyboardCheck_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.KeyboardCheck_Click(sender, e); }
+    void HomeEdit_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeEdit_Click(sender, e); }
+    void HomeReset_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeReset_Click(sender, e); }
+    void HomeAdd_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeAdd_Click(sender, e); }
+    void HomeEditLook_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeEditLook_Click(sender, e); }
+    void HomeDevice_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeDevice_Click(sender, e); }
+    void HomeQuickPick_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeQuickPick_Click(sender, e); }
 }

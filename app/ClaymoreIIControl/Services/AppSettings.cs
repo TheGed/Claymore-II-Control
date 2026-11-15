@@ -26,13 +26,19 @@ public sealed class AppSettings
     /// <summary>windows | graphite | midnight | ember | aurora | paper | mono</summary>
     public string Theme { get; set; } = "windows";
     /// <summary>theme | windows | lighting</summary>
-    public string Accent { get; set; } = "theme";
+    string _accent = "theme";
+    /// <summary>theme | windows ("lighting" from v1.6–1.8 is read as theme)</summary>
+    public string Accent { get => _accent; set => _accent = value == "windows" ? "windows" : "theme"; }
     /// <summary>side | top (where the page list sits)</summary>
     public string Nav { get; set; } = "side";
     /// <summary>underline | pills | segmented</summary>
     public string TabStyle { get; set; } = "underline";
     /// <summary>glow | real | fill | outline | minimal (keyboard map)</summary>
     public string KeyStyle { get; set; } = "glow";
+    /// <summary>v1.9 Home cards in order, "id:S|M|L" (ids: status, control, profiles, look, battery, quick); null = standard</summary>
+    public string? HomeCards { get; set; }
+    /// <summary>v1.9 switches on the Home "Quick switches" card (ripples, locks, macros, openrgb, battery); null = standard</summary>
+    public string? QuickSwitches { get; set; }
 
     // next to the bridge settings, so CLAYMORE_DATA moves both
     static string FilePath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(BridgeIniPath())!, "app.json");

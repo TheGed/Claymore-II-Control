@@ -107,10 +107,7 @@
                     <WrapPanel>
                         <Button Content="Keyboard check…" Click="KeyboardCheck_Click" Margin="0,0,8,8"
                                 ToolTip="See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised"/>
-                        <Button Content="Learn the numpad keys (M1–M4, wheel)…" Click="LearnKeys_Click" Margin="0,0,8,8"
-                                ToolTip="Only needed if M1–M4 or the wheel don't respond: press each once so Claymore II Control can recognise them."/>
                     </WrapPanel>
-                    <TextBlock x:Name="SpecialInfo" Style="{StaticResource Hint}" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
           </StackPanel>

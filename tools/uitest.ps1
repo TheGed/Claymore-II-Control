@@ -15,10 +15,12 @@ $slots = "$data\Slots"; $slotsBak = "$data\Slots.uitest-backup"
 if (Test-Path $slots) { Remove-Item $slotsBak -Recurse -Force -ErrorAction SilentlyContinue; Copy-Item $slots $slotsBak -Recurse }
 $looks = "$data\Profiles"; $looksBak = "$data\Profiles.uitest-backup"     # v1.6 looks (all lighting)
 if (Test-Path $looks) { Remove-Item $looksBak -Recurse -Force -ErrorAction SilentlyContinue; Copy-Item $looks $looksBak -Recurse }
+# v1.9: the new checks touch these too (app rules, Home layout, stored keyboard profiles, groups); put back at the end
+$keep = @(@('Apps.ini', 'app.json', 'Onboard.ini', 'Groups.ini') | ForEach-Object { $f = "$data\$_"; if (Test-Path $f) { Copy-Item $f "$f.uitest-backup" -Force; $f } })
 function Ask($msg) {
     $u = New-Object System.Net.Sockets.UdpClient(0); $u.Client.ReceiveTimeout = 1500
     $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, 5570)
-    $b = [Text.Encoding]::ASCII.GetBytes($msg); [void]$u.Send($b, $b.Length, $ep)
+    $b = [Text.Encoding]::ASCII.GetBytes((Get-Content "$data\control.key" -Raw).Trim() + " " + $msg); [void]$u.Send($b, $b.Length, $ep)
     $r = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
     try { [Text.Encoding]::ASCII.GetString($u.Receive([ref]$r)) } catch { 'no reply' } finally { $u.Close() }
 }
@@ -119,7 +121,7 @@ try {
     if ((Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Current.ToggleState -eq 'On') { (Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle(); Start-Sleep -Milliseconds 800 }
     (Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle(); Start-Sleep -Milliseconds 1800
     $u = New-Object System.Net.Sockets.UdpClient(0); $u.Client.ReceiveTimeout = 1500
-    $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, 5570); $b = [Text.Encoding]::ASCII.GetBytes('FRAME'); [void]$u.Send($b, $b.Length, $ep)
+    $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, 5570); $b = [Text.Encoding]::ASCII.GetBytes((Get-Content "$data\control.key" -Raw).Trim() + " FRAME"); [void]$u.Send($b, $b.Length, $ep)
     $r = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0); $f = ([Text.Encoding]::ASCII.GetString($u.Receive([ref]$r)) -split ' ')[2]; $u.Close()
     $m = [regex]::Match((LookText), '(?m)^F9 = ([0-9A-F]{6})')
     Check 'macro editor: fixed colour on' ($m.Success -and $f.Substring(11 * 6, 6) -eq $m.Groups[1].Value) "ini F9=$($m.Groups[1].Value) keyboard F9=$($f.Substring(66, 6))"
@@ -159,11 +161,122 @@ try {
     $apps = if (Test-Path "$data\Apps.ini") { Get-Content "$data\Apps.ini" -Raw } else { '' }
     Check 'app rule removed' (-not ($apps -match 'selftest')) ''
 
-    # Keyboard: battery indicator test, learn button
+    # ---- v1.9 Home cards (user picked 2A): edit mode, move a card, reset
+    Page $win 'Home'
+    Click (ByName $win 'Edit Home')
+    $tools = @($win.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.AndCondition(
+        (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, '↓')),
+        (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button))))))
+    Check 'home: edit tools on the cards' ($tools.Count -ge 3 -and (ByName $win 'Done') -ne $null -and (ByName $win '+ Add card') -ne $null) "down arrows=$($tools.Count)"
+    Click $tools[0]
+    $aj = Get-Content "$data\app.json" -Raw
+    Check 'home: card order saved' ($aj -match '"HomeCards":"profiles:M,status:L') ([regex]'"HomeCards":"[^"]*"').Match($aj).Value
+    Click (ByName $win 'Reset'); Click (ByName $win 'Done')
+    $aj = Get-Content "$data\app.json" -Raw
+    Check 'home: reset + done' ($aj -match '"HomeCards":null' -and (ByName $win 'Edit Home') -ne $null -and (ByName $win 'Quick switches') -ne $null) ''
+
+    # ---- v1.9 game profile (user picked 1A): own profile for a rule, edited in the rule
+    Page $win 'Apps'
+    $box = ById $win 'AppExe'
+    (Pat $box ([System.Windows.Automation.ValuePattern]::Pattern)).SetValue('SelfTest Game'); Start-Sleep -Milliseconds 300
+    SelectItem (ById $win 'AppProfile') 'Own profile for this program'
+    Click (ByName $win 'Save rule')
+    $apps = if (Test-Path "$data\Apps.ini") { Get-Content "$data\Apps.ini" -Raw } else { '' }
+    $gf = "$data\Games\selftest game.exe.ini"
+    $g = if (Test-Path $gf) { Get-Content $gf -Raw } else { '' }
+    $gl = ([regex]'(?m)^look = (.+)$').Match($g).Groups[1].Value.Trim()
+    Check 'game profile made' ($apps -match 'own = true' -and $gl -and (Test-Path "$looks\$gl.ini")) "look=$gl msg=$((ById $win 'AppMsg').Current.Name)"
+    SelectItem (ById $win 'AppOwnWheel') 'Scroll'
+    $g = Get-Content $gf -Raw
+    Check 'game profile edited in the rule' ($g -match '(?m)^mode = scroll') ''
+    Click (ByName $win 'Remove')
+    Check 'game profile removed with its rule' (-not (Test-Path $gf)) ''
+
+    # ---- v1.9 sync note (user picked 4A): closest effect + note on the stored profile
+    Page $win 'Profiles'; Tab $win 'Stored on keyboard'
+    Click (ByName $win 'Closest to its look')
+    $n = ([regex]'profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; if (-not $n -or $n -eq '-1') { $n = 1 }
+    $onb = Get-Content "$data\Onboard.ini" -Raw
+    $sec = ([regex]"(?s)\[slot$n\](.*?)(\r?\n\[|$)").Match($onb).Groups[1].Value
+    $fx = ([regex]'(?m)^effect = (.*)$').Match($sec).Groups[1].Value.Trim(); $note = ([regex]'(?m)^note = (.*)$').Match($sec).Groups[1].Value.Trim()
+    $shown = ById $win 'OnbNote'
+    $noteOnScreen = $shown -and -not $shown.Current.IsOffscreen -and $shown.Current.Name -ne ''
+    Check 'closest effect + note' ($fx -and (($note -ne '') -eq $noteOnScreen)) "effect=$fx note=$note"
+
+    # ---- v1.9 restore with parts (user picked 3B): back up, then restore only the main settings
+    Page $win 'Settings'
+    $zip = "$env:TEMP\claymore-uitest-backup.zip"; Remove-Item $zip -ErrorAction SilentlyContinue
+    function FileDialog() {
+        foreach ($i in 1..20) {
+            Start-Sleep -Milliseconds 300
+            $d = $AE::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.AndCondition(
+                (New-Object System.Windows.Automation.PropertyCondition($AE::ClassNameProperty, '#32770')),
+                (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $p.Id)))))
+            if (-not $d) { $d = $win.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::ClassNameProperty, '#32770'))) }   # owned: under the app window
+            if ($d) { return $d }
+        }
+        throw 'file dialog did not open'
+    }
+    # the file name box of the Windows file dialog is a native control: fill it and press Save / Open with window
+    # messages (no real keyboard or mouse input)
+    Add-Type -Namespace W -Name Dlg -MemberDefinition @'
+[DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, EnumProc f, IntPtr l);
+delegate bool EnumProc(IntPtr h, IntPtr l);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+[DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr h);
+[DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr h);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, string l);
+[DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, int m, IntPtr w, IntPtr l);
+static string Cls(IntPtr h) { var sb = new System.Text.StringBuilder(64); GetClassName(h, sb, 64); return sb.ToString(); }
+public static bool Fill(IntPtr dlg, string path)
+{
+    IntPtr edit = IntPtr.Zero, ok = IntPtr.Zero;
+    EnumChildWindows(dlg, (h, l) =>
+    {
+        string c = Cls(h);
+        if (c == "Edit" && edit == IntPtr.Zero)
+            for (IntPtr a = h; a != IntPtr.Zero && a != dlg; a = GetParent(a)) { int id = GetDlgCtrlID(a); if (id == 1001 || id == 1148) { edit = h; break; } }
+        if (c == "Button" && GetDlgCtrlID(h) == 1) ok = h;
+        return true;
+    }, IntPtr.Zero);
+    if (edit == IntPtr.Zero || ok == IntPtr.Zero) return false;
+    SendMessage(edit, 0x000C, IntPtr.Zero, path);          // WM_SETTEXT
+    PostMessage(ok, 0x00F5, IntPtr.Zero, IntPtr.Zero);     // BM_CLICK
+    return true;
+}
+'@
+    function FillDialog($d, $path) {
+        if (-not [W.Dlg]::Fill([IntPtr]$d.Current.NativeWindowHandle, $path)) { throw 'file name box not found' }
+        Start-Sleep -Milliseconds 1200
+    }
+    Click (ByName $win 'Back up settings…'); FillDialog (FileDialog) $zip
+    Check 'backup written' (Test-Path $zip) "info=$((ById $win 'BackupInfo').Current.Name)"
+    $before = @(Get-ChildItem "$data\Backups\auto-*.zip" -ErrorAction SilentlyContinue | ForEach-Object Name)
+    Click (ByName $win 'Restore…'); FillDialog (FileDialog) $zip
+    $pick = $null
+    foreach ($i in 1..20) {
+        Start-Sleep -Milliseconds 300
+        $pick = $AE::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.AndCondition(
+            (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'Restore settings')),
+            (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $p.Id)))))
+        if (-not $pick) { $pick = ByName $win 'Restore settings' }
+        if ($pick) { break }
+    }
+    $boxes = @($pick.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::CheckBox))))
+    foreach ($b in $boxes) { if ($b.Current.Name -notlike 'Main settings*') { (Pat $b ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle() } }
+    Click ($pick.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'Restore'))))
+    Start-Sleep -Milliseconds 800
+    $info = (ById $win 'BackupInfo').Current.Name
+    Check 'restore asks for parts, takes only those' ($boxes.Count -ge 4 -and $info -eq 'Restored: main settings.') "parts=$($boxes.Count) info=$info"
+    Remove-Item $zip -ErrorAction SilentlyContinue
+    Get-ChildItem "$data\Backups\auto-*.zip" -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Name } | Remove-Item
+
+    # v1.9: the light finder and the key learner are no longer in the app; the keyboard check stays
     Page $win 'Device'; Tab $win 'Layout & checks'
-    Check 'learn button' ((ByName $win 'Learn the numpad keys (M1–M4, wheel)…') -ne $null) "$((ById $win 'SpecialInfo').Current.Name)"
+    Check 'learn button gone' ((ByName $win 'Learn the numpad keys (M1–M4, wheel)…') -eq $null) ''
+    Check 'keyboard check button' ((ByName $win 'Keyboard check…') -ne $null) ''
     Page $win 'Lighting'; Tab $win 'Battery lights'
-    Check 'indicator test button' (($win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like 'Find the indicator*' }) -ne $null) (ById $win 'IndicatorLedsNow').Current.Name
+    Check 'indicator finder gone' ((($win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like 'Find the indicator*' }) -eq $null)) ''
     $p.Refresh(); Check 'app still running' (-not $p.HasExited) ''
 }
 catch { "ERROR: $($_.Exception.Message)  (line $($_.InvocationInfo.ScriptLineNumber))" }
@@ -171,10 +284,23 @@ finally {
     Get-Process ClaymoreIIControl -ErrorAction SilentlyContinue | Stop-Process -Force
     Start-Sleep -Milliseconds 500
     Remove-Item "$data\Apps.ini" -ErrorAction SilentlyContinue
-    Copy-Item $backup $ini -Force; (Get-Item $ini).LastWriteTime = Get-Date; Remove-Item $backup -ErrorAction SilentlyContinue
-    Remove-Item $slots -Recurse -Force -ErrorAction SilentlyContinue    # no profiles before the test: the app recreates them from the restored settings
-    if (Test-Path $slotsBak) { Move-Item $slotsBak $slots; Get-ChildItem $slots | % { try { $_.LastWriteTime = Get-Date } catch { } } }
-    if (Test-Path $looksBak) { Remove-Item $looks -Recurse -Force -ErrorAction SilentlyContinue; Move-Item $looksBak $looks; Get-ChildItem $looks | % { try { $_.LastWriteTime = Get-Date } catch { } } }
+    # v1.9: the bridge may be reading a file for a moment: retry the time stamp, never stop the clean-up over it
+    function Touch($f) { for ($i = 0; $i -lt 20; $i++) { try { (Get-Item $f).LastWriteTime = Get-Date; return } catch { Start-Sleep -Milliseconds 150 } } }
+    foreach ($f in $keep) { if (Test-Path "$f.uitest-backup") { Move-Item "$f.uitest-backup" $f -Force; Touch $f } }
+    Remove-Item "$data\Games\selftest game.exe.ini" -ErrorAction SilentlyContinue
+    if (-not (Get-ChildItem "$data\Games" -ErrorAction SilentlyContinue)) { Remove-Item "$data\Games" -ErrorAction SilentlyContinue }
+    Copy-Item $backup $ini -Force; Touch $ini; Remove-Item $backup -ErrorAction SilentlyContinue
+    # no profiles before the test: the app recreates them from the restored settings. v1.9: retry while the bridge holds a
+    # file, and never move a backup INTO a left-over folder
+    function PutBack($dir, $bak) {
+        for ($i = 0; $i -lt 20 -and (Test-Path $dir); $i++) { Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue; if (Test-Path $dir) { Start-Sleep -Milliseconds 150 } }
+        if (Test-Path $bak) {
+            if (Test-Path $dir) { Get-ChildItem $bak | Move-Item -Destination $dir -Force; Remove-Item $bak -Recurse -Force } else { Move-Item $bak $dir }
+            Get-ChildItem $dir | % { try { $_.LastWriteTime = Get-Date } catch { } }
+        }
+    }
+    PutBack $slots $slotsBak
+    if (Test-Path $looksBak) { PutBack $looks $looksBak }
     Start-Process $exe -ArgumentList '--tray' -WorkingDirectory (Split-Path $exe)
     'settings restored, app back in the tray'
 }

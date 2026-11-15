@@ -362,6 +362,43 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   `CLAYMORE_DATA=<copy>`, run `tools/screenshots.ps1` (or the app's `--shots <dir> theme:skin,…`), then stop both and
   restart the real bridge + `--tray` app without the variable.
 
+## 5k. v1.9 bridge cleanup, control key, no-numpad map, UI picks (2026-11-14/15, released)
+
+- **Control key:** at every start the bridge writes a random 32-hex key to `control.key` in its data folder
+  (`WriteControlKey`, file ACL = this user only, no inherited rules). Every control-port request must be
+  `<key> <command>`; others are ignored (the 1-byte `Wake()` datagram excepted). App: `BridgeClient.ControlKey()` reads
+  the file per request (own data folder first, then `%LOCALAPPDATA%\ClaymoreIIControl` — so a `CLAYMORE_DATA` run
+  still reaches the normal bridge). `tools/selftest.ps1` / `uitest.ps1` read `$data\control.key`. A manual
+  `ONBOARD SWITCH 1` after selftest needs the key too.
+- **No sleeping while reconnecting:** `BridgeLoop` keeps `retryAt`; with no keyboard it waits in `Socket.Select` until
+  the next open try (control + E1.31 still served) and `continue`s before drawing. The old `Thread.Sleep(1000/2000/3000)`
+  calls on the reconnect paths are gone.
+- **Status queries:** `QueryBattery` / `QuerySide` failures go to the log once (`LogQueryFailure`, cleared on success).
+  The remaining empty catches have a comment saying why.
+- **Numpad side (verified wired 2026-11-14):** byte 0x00 left, 0x01 right, 0xFF removed (bounces FF ↔ side ~1 s while
+  attaching). `SetSide` logs every raw change (`sideRaw`, also `sideraw=` in STATUS) and maps FF → `"none"`; "none"
+  draws with the right-side key ids. App: `KeyboardLayout.Keys(side:"none")` skips numpad keys and shifts the main keys
+  by `NoNumpadShift` (2.125 units, centred); logo/bars follow, `BuildSpecialKeys` draws no M keys / wheel;
+  `NoNumpadChip` (top-right of the map card) shows; Home says "Not attached" (user's option C, checked live).
+- **Indicator bars default:** `indicator_leds = auto` now means `IND_FOUND` = 22, 30, 38, 46 (found by the finder on
+  the user's keyboard). The finder (`IND`) and learner (`LEARN`) stay in the bridge but their app windows
+  (`IndicatorSetupWindow`, `LearnKeysWindow`) and buttons were removed (user).
+- **Game profiles (1A):** `Apps.ini [exe] slot = 0, own = true`; the profile is `Games\<exe>.ini`, same format as
+  `Slots\<n>.ini`. Bridge: `AppRule.Own` → `LoadSettings` uses the game file as `slotPath` (rule's own look/macros
+  ignored). App: `RuleStores.GameStore` (Create copies the current slot + its look as "<Exe> look", Delete),
+  `MainWindow.Apps.cs` `ShowOwnPanel` / `AppOwn_Changed` / `AppOwnEditLook_Click`, `AppsPage.xaml` `AppOwnPanel`.
+- **Editable Home (2A):** `MainWindow.Home.cs`. Cards live hidden in `HomeCardStore` and are placed into `HomeGrid`
+  (3 columns, S = 1, M = 2, L = 3) by `BuildHome` from `AppSettings.HomeCards` ("status:L,profiles:M,…");
+  `QuickSwitches` picks the quick-switch list; toggles write the bridge .ini via `TrayWrite`.
+- **Restore parts (3B):** `Dialog.Pick` (tick list); `MainWindow.Backup.cs` `BackupPart` list maps zip entries to
+  parts; backup always writes everything (`Games` added).
+- **Sync note (4A):** `OnboardSlot.Note` (`note` in `Onboard.ini`); `OnbCopyLook_Click` maps the slot's look effect
+  to the nearest stored effect; manual edits clear the note.
+- **Bridge file stamps:** `Stamp()` = write time + size (a file read mid-write kept the same time before).
+- **Tests:** both scripts back up and restore `Apps.ini` / `app.json` / `Onboard.ini` / `Groups.ini`, retry while
+  the bridge holds a file, and never move a backup into a left-over folder. uitest fills the Windows file dialog
+  with window messages (`W.Dlg.Fill`: WM_SETTEXT + BM_CLICK), no real input.
+
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 
 Goal (ROADMAP): someone else can install it from GitHub. Release builds, README with screenshots, licence,

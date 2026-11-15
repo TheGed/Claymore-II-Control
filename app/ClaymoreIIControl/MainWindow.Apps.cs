@@ -221,8 +221,12 @@ public partial class MainWindow
         string? selExe = (AppList.SelectedItem as ListBoxItem)?.Tag as string;
         int sel = AppProfile.SelectedIndex;
         AppProfile.Items.Clear();
+        bool was = _loading; _loading = true;
         for (int n = 1; n <= SlotStore.Count; n++) AppProfile.Items.Add(new ComboBoxItem { Tag = n.ToString(), Content = SlotStore.Label(n) });
+        AppProfile.Items.Add(new ComboBoxItem { Tag = "own", Content = "Own profile for this program" });
         AppProfile.SelectedIndex = sel >= 0 ? sel : 0;
+        _loading = was;
+        ShowOwnPanel();
 
         AppList.Items.Clear();
         List<AppRule> rules;
@@ -231,7 +235,8 @@ public partial class MainWindow
             AppList.Items.Add(new ListBoxItem
             {
                 Tag = r.Exe,
-                Content = r.Slot > 0 ? $"{r.Exe}   →   {SlotStore.Label(r.Slot)}"
+                Content = r.Own ? $"{r.Exe}   →   own profile (look: {new IniFile(GameStore.FileOf(r.Exe)).Get("profile", "look") ?? "?"})"
+                    : r.Slot > 0 ? $"{r.Exe}   →   {SlotStore.Label(r.Slot)}"
                     : $"{r.Exe}   →   old rule (look: {(r.Profile.Length > 0 ? r.Profile : "normal")}, macros: {(r.Macros.Length > 0 ? r.Macros : "normal")}) — pick a profile and save"
             });
         if (selExe is not null) AppList.SelectedItem = AppList.Items.Cast<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == selExe);
@@ -252,8 +257,10 @@ public partial class MainWindow
         var r = AppRuleStore.List().FirstOrDefault(x => x.Exe == exe);
         if (r is null) return;
         AppExe.Text = r.Exe;
-        if (r.Slot > 0) SelectTag(AppProfile, r.Slot.ToString());
-        AppMsg.Text = r.Slot > 0 ? "" : "This rule is from an older version: pick a profile and press Save rule.";
+        if (r.Own) SelectTag(AppProfile, "own");
+        else if (r.Slot > 0) SelectTag(AppProfile, r.Slot.ToString());
+        AppMsg.Text = r.Slot > 0 || r.Own ? "" : "This rule is from an older version: pick a profile and press Save rule.";
+        ShowOwnPanel();
     }
 
     /// <summary>Fills the program list with what is running now (programs that have a window).</summary>
@@ -282,6 +289,23 @@ public partial class MainWindow
     internal void AppSave_Click(object sender, RoutedEventArgs e)
     {
         if (AppRuleStore.Normalise(AppExe.Text) is not { } exe) { AppMsg.Text = "Pick a program first (for example game.exe)."; return; }
+        FlushPending();
+        if ((AppProfile.SelectedItem as ComboBoxItem)?.Tag as string == "own")
+        {
+            // v1.9 game profile: made on the first save, as a copy of the active profile (and of its look)
+            string? made = null;
+            try
+            {
+                if (!GameStore.Exists(exe)) made = GameStore.Create(exe, _slot);
+                AppRuleStore.Save(new AppRule(exe, 0, Own: true));
+            }
+            catch (Exception ex) { AppMsg.Text = "Couldn't save: " + ex.Message; return; }
+            AppExe.Text = exe;
+            AppMsg.Text = made is not null ? $"Saved. Own profile made from {SlotStore.Label(_slot)}, with the look “{made}”." : $"Saved. {exe} uses its own profile.";
+            FillLooks();
+            LoadApps();
+            return;
+        }
         if (!int.TryParse((AppProfile.SelectedItem as ComboBoxItem)?.Tag as string, out int slot)) { AppMsg.Text = "Choose a profile for this program."; return; }
         try { AppRuleStore.Save(new AppRule(exe, slot)); }
         catch (Exception ex) { AppMsg.Text = "Couldn't save: " + ex.Message; return; }
@@ -293,8 +317,60 @@ public partial class MainWindow
     internal void AppRemove_Click(object sender, RoutedEventArgs e)
     {
         if (AppRuleStore.Normalise(AppExe.Text) is not { } exe) return;
-        try { AppRuleStore.Remove(exe); } catch (Exception ex) { AppMsg.Text = "Couldn't remove: " + ex.Message; return; }
-        AppMsg.Text = $"Removed the rule for {exe}.";
+        bool own = GameStore.Exists(exe);
+        try { AppRuleStore.Remove(exe); GameStore.Delete(exe); } catch (Exception ex) { AppMsg.Text = "Couldn't remove: " + ex.Message; return; }
+        AppMsg.Text = $"Removed the rule for {exe}." + (own ? " Its look stays in your looks." : "");
         LoadApps();
+    }
+
+    // ---- v1.9 game profiles: the rule's own look / macro set / wheel, saved straight to Games\<exe>.ini -------
+    void ShowOwnPanel()
+    {
+        var ap = AppsPage;
+        bool own = (AppProfile.SelectedItem as ComboBoxItem)?.Tag as string == "own";
+        ap.AppOwnPanel.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
+        if (!own) return;
+        string? exe = AppRuleStore.Normalise(AppExe.Text);
+        bool exists = exe is not null && GameStore.Exists(exe) && AppRuleStore.List().Any(r => r.Exe == exe && r.Own);
+        ap.AppOwnEdit.Visibility = exists ? Visibility.Visible : Visibility.Collapsed;
+        ap.AppOwnHint.Text = exists ? "Only in the app, never stored on the keyboard. Changes here are saved at once."
+                                    : $"Save rule makes it as a copy of {SlotStore.Label(_slot)} and its look; then edit it here.";
+        if (!exists) return;
+        var g = new IniFile(GameStore.FileOf(exe!));
+        bool was = _loading; _loading = true;
+        ap.AppOwnLook.Items.Clear();
+        foreach (var n in ProfileStore.List()) ap.AppOwnLook.Items.Add(new ComboBoxItem { Content = n, Tag = n });
+        SelectTag(ap.AppOwnLook, g.Get("profile", "look") ?? "");
+        ap.AppOwnMacros.Items.Clear();
+        foreach (var n in MacroSetStore.List()) ap.AppOwnMacros.Items.Add(new ComboBoxItem { Content = n, Tag = n });
+        string set = g.Get("macros", "set") ?? MacroSetStore.Default;
+        SelectTag(ap.AppOwnMacros, MacroSetStore.Exists(set) ? set : MacroSetStore.Default);
+        SelectTag(ap.AppOwnWheel, g.Get("wheel", "mode") ?? "volume");
+        _loading = was;
+    }
+
+    internal void AppProfile_Changed(object sender, SelectionChangedEventArgs e) { if (!_loading) ShowOwnPanel(); }
+
+    internal void AppOwn_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || sender is not ComboBox { Tag: string what } box || box.SelectedItem is not ComboBoxItem { Tag: string v }) return;
+        if (AppRuleStore.Normalise(AppExe.Text) is not { } exe || !GameStore.Exists(exe)) return;
+        try
+        {
+            var g = new IniFile(GameStore.FileOf(exe));
+            if (what == "look") g.Set("profile", "look", v); else if (what == "macros") g.Set("macros", "set", v); else g.Set("wheel", "mode", v);
+            g.Save();
+            AppMsg.Text = "Saved.";
+        }
+        catch (Exception ex) { AppMsg.Text = "Couldn't save: " + ex.Message; }
+        if (what == "look") LoadApps();
+    }
+
+    internal void AppOwnEditLook_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppsPage.AppOwnLook.SelectedItem is not ComboBoxItem { Tag: string look }) return;
+        FlushPending();
+        EditLook(look); LoadValues();
+        Select("Lighting", "Looks");
     }
 }

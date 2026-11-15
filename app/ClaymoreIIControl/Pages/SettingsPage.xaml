@@ -40,7 +40,6 @@
                         <ComboBox x:Name="AccentBox" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Appearance_Changed" Tag="accent">
                             <ComboBoxItem Tag="theme">From the theme</ComboBoxItem>
                             <ComboBoxItem Tag="windows">Windows accent</ComboBoxItem>
-                            <ComboBoxItem Tag="lighting">From the lighting</ComboBoxItem>
                         </ComboBox>
                         <TextBlock Grid.Row="1" Style="{StaticResource RowLabel}" Text="Page list"/>
                         <ComboBox x:Name="NavSideBox" Grid.Row="1" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Appearance_Changed" Tag="nav">

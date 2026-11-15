@@ -196,12 +196,6 @@
                         <TextBlock Text="2" VerticalAlignment="Center" Margin="0,0,6,0"/><Button x:Name="Bar2Btn" Tag="2" Width="48" Height="26" Click="BarColor_Click" Margin="0,0,14,0"/>
                         <TextBlock Text="1" VerticalAlignment="Center" Margin="0,0,6,0"/><Button x:Name="Bar1Btn" Tag="3" Width="48" Height="26" Click="BarColor_Click"/>
                     </WrapPanel>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,12,0,0" Text="The indicator is the logo and the light bars at the top-left. If they keep one colour while set to “Follows the lighting”, run this short test once:"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <Button Content="Find the indicator lights…" Click="IndicatorSetup_Click"/>
-                        <Button x:Name="IndicatorReset" Content="Forget" Margin="8,0,0,0" Click="IndicatorReset_Click" ToolTip="Forget the lights found by the test and go back to the built-in guess"/>
-                        <TextBlock x:Name="IndicatorLedsNow" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                    </StackPanel>
                 </StackPanel>
             </Border>
           </StackPanel>

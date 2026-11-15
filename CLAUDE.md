@@ -24,7 +24,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   macros/remap (low-level keyboard hook), battery gauge, black on sleep/shutdown, wake recovery with I/O time limits,
   fixed key colours (`[fixed]`), macro sets (`[macros] set`, files in `Macros`), app rules (`Apps.ini`, foreground-window
   event hook: a rule lays a lighting profile + macro set over the settings while its program is in front).
-  Ports (127.0.0.1 only): 5568 E1.31 in (OpenRGB sync), 5570 control for the app (`STATUS`, `FRAME`,
+  Ports (127.0.0.1 only): 5568 E1.31 in (OpenRGB sync), 5570 control for the app (v1.9: every request starts with the key from `control.key`; `STATUS`, `FRAME`,
   `ONBOARD SYNC | SWITCH n | SHOW 1|0`, `IND ROUND n | SHOW ids | OFF` = indicator-light finder,
   `LEARN ON|GET|OFF` = numpad-key learner, `PAUSE 1|0` = macros off while recording, `KEYS` = counts for the
   Keyboard check window). `[keyboard] control = app|onboard`: onboard = the bridge hands the lighting to the keyboard's
@@ -60,7 +60,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 
 ## Keyboard protocol (re-implemented from SignalRGB's public plugin)
 HID interface 1, usage page 0xFF00, 65-byte reports `00 C0 81 (0x90-0x0F*n) 00` + 15 x (key, R, G, B), 8 packets.
-Numpad side: status query `00 12` reply byte 17 (0x00 = left); events `03 81 04 00 side` on usage page 0xFFC0.
+Numpad side: status query `00 12` reply byte 17 (0x00 left, 0x01 right, 0xFF no numpad — verified); events `03 81 04 00 side` on usage page 0xFFC0.
 Battery: `00 12 01` reply byte 6 = %. Same direct protocol as OpenRGB's ASUS Aura keyboard driver.
 Battery indicator = logo + light bars at the top-left of the keyboard; their LED ids are still unverified
 (`[battery] indicator_leds`, found with the app's "Find the indicator lights" test — see `docs/protocol.md`).

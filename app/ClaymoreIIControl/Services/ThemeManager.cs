@@ -39,9 +39,9 @@ public static class ThemeManager
 
     static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
 
-    /// <summary>Applies a theme. accent = "theme" | "windows" | "lighting" (lighting falls back to the theme's accent
-    /// until a look's colour is passed in <paramref name="lightingAccent"/>).</summary>
-    public static void Apply(string id, string accent, Color? lightingAccent = null)
+    /// <summary>Applies a theme. accent = "theme" | "windows" (v1.9: the unfinished "lighting" choice was removed by
+    /// the user; an old "lighting" setting reads as "theme").</summary>
+    public static void Apply(string id, string accent)
     {
         var p = Get(id);
         if (id == "windows" && WindowsUsesLight()) p = WindowsLight;
@@ -49,7 +49,6 @@ public static class ThemeManager
         Color acc = accent switch
         {
             "windows" => SystemColors.AccentColor,
-            "lighting" when lightingAccent is { } l => l,
             _ => id == "windows" ? SystemColors.AccentColor : C(p.Accent)
         };
         // pick readable text on the accent

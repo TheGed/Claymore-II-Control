@@ -12,8 +12,6 @@ public partial class LightingPage : UserControl
     void Combo_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Combo_Changed(sender, e); }
     void Effect_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Effect_Changed(sender, e); }
     void Gauge_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Gauge_Changed(sender, e); }
-    void IndicatorReset_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.IndicatorReset_Click(sender, e); }
-    void IndicatorSetup_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.IndicatorSetup_Click(sender, e); }
     void LookDelete_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LookDelete_Click(sender, e); }
     void LookUse_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LookUse_Click(sender, e); }
     void LookNew_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LookNew_Click(sender, e); }

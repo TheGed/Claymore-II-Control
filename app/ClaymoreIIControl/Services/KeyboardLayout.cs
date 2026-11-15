@@ -217,8 +217,12 @@ public static class KeyboardLayout
         catch { return null; }
     }
 
-    /// <summary>Key rectangles for the given numpad side ("left" or "right") and layout. A key can have
+    /// <summary>Key rectangles for the given numpad side ("left", "right" or "none" = numpad removed: main keys only,
+    /// centred) and layout. A key can have
     /// more than one rectangle (the ISO Enter).</summary>
+    /// <summary>Key units the main keys move right when the numpad is removed (half the numpad's width).</summary>
+    public const double NoNumpadShift = 2.125;
+
     public static IReadOnlyList<KeyRect> Keys(string side, bool iso)
     {
         var list = new List<KeyRect>();
@@ -226,7 +230,9 @@ public static class KeyboardLayout
         foreach (var (n, x, y, w, h) in Build(iso))
         {
             double xx = x;
+            if (side == "none" && IsNumpad(n)) continue;
             if (side == "left") xx = IsNumpad(n) ? x - 18.5 : x + 4.25;
+            else if (side == "none") xx = x + NoNumpadShift;
             int idx = Array.IndexOf(Names, n);
             if (!labels.TryGetValue(n, out var label)) labels[n] = label = Label(n);
             list.Add(new KeyRect(idx, n, list.Any(k => k.Index == idx) ? "" : label, xx, y, w, h));

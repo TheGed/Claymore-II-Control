@@ -58,6 +58,7 @@ public partial class MainWindow : Window
         PreviewKeyDown += Window_PreviewKeyDown;
         PreviewKeyUp += Window_PreviewKeyUp;
         LoadValues();
+        BuildHome();
         _frameTimer.Tick += async (_, _) => await RefreshFrame();
         _statusTimer.Tick += async (_, _) => await RefreshStatus();
         _saveTimer.Tick += (_, _) => FlushPending();
@@ -132,7 +133,7 @@ public partial class MainWindow : Window
         }
         StatusText.Text = s.Connected ? $"bridge {s.Version}" : "";
         HomeConn.Text = s.Connected ? "Connected" : "Not found";
-        HomeSide.Text = s.Side == "left" ? "Left" : "Right";
+        HomeSide.Text = s.Side switch { "left" => "Left", "none" => "Not attached", _ => "Right" };
         HomeBattery.Text = s.Battery >= 0 ? $"{s.Battery}%" : "Not reported";
         // the keyboard's profile was switched (with its own key, or elsewhere): follow it
         if (s.Connected && s.Profile is >= 1 and <= SlotStore.Count && s.Profile != _slot && s.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil)
@@ -155,6 +156,7 @@ public partial class MainWindow : Window
         BatState.Text = s.Battery < 0
             ? "The keyboard hasn't reported a level (wired mode may not report one)."
             : (s.BatteryState == 1 ? "Charging (as reported by the keyboard)" : "On battery");
+        if (_page == "Home") UpdateHomeCards();
     }
 
     void Key_Click(object sender, MouseButtonEventArgs e)
@@ -338,11 +340,10 @@ public partial class MainWindow : Window
             LoadMacroSets();
             LoadOnboard();
             MacrosEnabled.IsChecked = GetB("macros", "enabled", true);
-            int learned = KeyboardLayout.SpecialKeys.Count(k => (_ini.Get("special", k.Name) ?? "").Length > 0);
-            SpecialInfo.Text = learned > 0 ? $"using learned codes for {learned} key(s)" : "built in — learning is only needed if the keys don't respond";
             (_app.CloseToTray ? CloseTray : CloseExit).IsChecked = true;
             LoadStartup();
             UpdateLightingCards();
+            UpdateHomeCards();
         }
         finally { _loading = false; }
     }
@@ -695,12 +696,6 @@ public partial class MainWindow : Window
         FlushPending();
         new KeyboardCheckWindow(_bridge, k => KeysIni().Get("keys", k)) { Owner = this }.ShowDialog();
         _ = RefreshStatus();
-    }
-
-    internal void LearnKeys_Click(object sender, RoutedEventArgs e)
-    {
-        FlushPending();
-        if (new LearnKeysWindow(_bridge, _ini) { Owner = this }.ShowDialog() == true) LoadValues();
     }
 
     // ---- recording a key / combination for "Remap to key / combo" -------------------------------------

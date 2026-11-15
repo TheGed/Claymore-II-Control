@@ -12,18 +12,24 @@ $ErrorActionPreference = 'Stop'
 $data = "$env:LOCALAPPDATA\ClaymoreIIControl"
 $ini = "$data\ClaymoreIIBridge.ini"
 $backup = "$ini.selftest-backup"; Copy-Item $ini $backup -Force
+if (Test-Path "$data\Apps.ini") { Copy-Item "$data\Apps.ini" "$data\Apps.ini.selftest-backup" -Force }   # v1.9: the user's app rules come back at the end
 # profile files (v1.4) would lay their lighting over the test settings: move them aside, put them back at the end
 $slots = "$data\Slots"; $slotsBak = "$data\Slots.selftest-backup"
 if (Test-Path $slots) { Remove-Item $slotsBak -Recurse -Force -ErrorAction SilentlyContinue; Move-Item $slots $slotsBak }
 function Ask($msg) {
     $u = New-Object System.Net.Sockets.UdpClient(0); $u.Client.ReceiveTimeout = 1500
     $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, 5570)
-    $b = [Text.Encoding]::ASCII.GetBytes($msg); [void]$u.Send($b, $b.Length, $ep)
+    $b = [Text.Encoding]::ASCII.GetBytes((Get-Content "$data\control.key" -Raw).Trim() + " " + $msg); [void]$u.Send($b, $b.Length, $ep)
     $r = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
     try { [Text.Encoding]::ASCII.GetString($u.Receive([ref]$r)) } catch { 'no reply' } finally { $u.Close() }
 }
 function Frame() { $f = Ask 'FRAME'; ($f -split ' ')[2] }
 function Key($hex, $i) { $hex.Substring($i * 6, 6) }
+# write a test file; the bridge may be reading it at this moment, so retry instead of failing the run (v1.9)
+function Put($path, $text) {
+    for ($i = 0; $i -lt 30; $i++) { try { [IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding $true)); return } catch { Start-Sleep -Milliseconds 100 } }
+    throw "couldn't write $path"
+}
 function SetIni($text) {
     # the bridge may be reading the file at this moment: retry instead of failing the run
     for ($i = 0; $i -lt 20; $i++) { try { [IO.File]::WriteAllText($ini, $text + "`r`n"); break } catch { Start-Sleep -Milliseconds 100 } }
@@ -83,8 +89,8 @@ try {
 
     # profiles: Slots\<n>.ini lighting follows the keyboard's active profile; a rule can pick a profile
     New-Item -ItemType Directory -Force $slots | Out-Null
-    Set-Content "$slots\1.ini" "[profile]`nname = T1`n[keyboard]`nbase = static`nbase_color = 0A0B0C`n[macros]`nset = Default`n" -Encoding UTF8
-    Set-Content "$slots\2.ini" "[profile]`nname = T2`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n" -Encoding UTF8
+    Put "$slots\1.ini" "[profile]`nname = T1`n[keyboard]`nbase = static`nbase_color = 0A0B0C`n[macros]`nset = Default`n"
+    Put "$slots\2.ini" "[profile]`nname = T2`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n"
     SetIni ($base + "name = static`n")
     [void](Ask 'ONBOARD SWITCH 1'); Start-Sleep -Milliseconds 1800; $f1 = Frame
     [void](Ask 'ONBOARD SWITCH 2'); Start-Sleep -Milliseconds 1800; $f2 = Frame; $st2 = Ask 'STATUS'
@@ -92,18 +98,18 @@ try {
 
     # v1.6 looks: a profile names its look (Profiles\<name>.ini = lighting + its own fixed keys)
     $lookFile = "$data\Profiles\zz-selftest-look.ini"; New-Item -ItemType Directory -Force "$data\Profiles" | Out-Null
-    Set-Content $lookFile "[keyboard]`nbase = static`nbase_color = 112244`n[fixed]`nF1 = 00AA00`n[locks]`non = false`n" -Encoding UTF8
-    Set-Content "$slots\2.ini" "[profile]`nname = T2`nlook = zz-selftest-look`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n" -Encoding UTF8
+    Put $lookFile "[keyboard]`nbase = static`nbase_color = 112244`n[fixed]`nF1 = 00AA00`n[locks]`non = false`n"
+    Put "$slots\2.ini" "[profile]`nname = T2`nlook = zz-selftest-look`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n"
     Start-Sleep -Milliseconds 1800; $f = Frame
     Check 'profile uses its look' ((Key $f 20) -eq '112244' -and (Key $f 3) -eq '00AA00') "key=$(Key $f 20) f1=$(Key $f 3)"
     # the look file goes missing for a moment (backup restore): the profile's own lighting meanwhile, and the look's
     # changes are picked up again once it is back (v1.7 bug: the bridge ignored the look until another file changed)
     Move-Item $lookFile "$lookFile.away"; Start-Sleep -Milliseconds 1800; $fGone = Frame
     Move-Item "$lookFile.away" $lookFile; Start-Sleep -Milliseconds 1800
-    Set-Content $lookFile "[keyboard]`nbase = static`nbase_color = 112244`n[fixed]`nF1 = 00AA00`nEsc = 7A1F33`n[locks]`non = false`n" -Encoding UTF8
+    Put $lookFile "[keyboard]`nbase = static`nbase_color = 112244`n[fixed]`nF1 = 00AA00`nEsc = 7A1F33`n[locks]`non = false`n"
     Start-Sleep -Milliseconds 1800; $f = Frame
     Check 'look back after going missing' ((Key $fGone 20) -eq '0D0E0F' -and (Key $f 2) -eq '7A1F33') "gone=$(Key $fGone 20) esc=$(Key $f 2)"
-    Set-Content "$slots\2.ini" "[profile]`nname = T2`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n" -Encoding UTF8
+    Put "$slots\2.ini" "[profile]`nname = T2`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n"
     Remove-Item $lookFile -ErrorAction SilentlyContinue
     Add-Content "$slots\2.ini" "[wheel]`nmode = scroll`n" -Encoding UTF8; Start-Sleep -Milliseconds 1600
     $kw = Ask 'KEYS'; Check 'wheel mode per profile' ($kw -match 'wheel=scroll') ([regex]'wheel=\S+').Match($kw).Value
@@ -127,8 +133,8 @@ try {
 
     # app rule: lighting profile + macro set while charmap.exe is in front
     New-Item -ItemType Directory -Force "$data\Macros" | Out-Null
-    Set-Content "$data\Macros\_selftest.ini" "[keys]`n" -Encoding UTF8
-    Set-Content "$data\Apps.ini" "[charmap.exe]`nprofile = Warm white`nmacros = _selftest`n" -Encoding UTF8   # a rule as v1.3 wrote it
+    Put "$data\Macros\_selftest.ini" "[keys]`n"
+    Put "$data\Apps.ini" "[charmap.exe]`nprofile = Warm white`nmacros = _selftest`n"   # a rule as v1.3 wrote it
     SetIni ($base + "name = static`n")
     $before = Frame
     $p = Start-Process charmap.exe -PassThru; Start-Sleep -Milliseconds 1200
@@ -145,15 +151,37 @@ try {
     $st = Ask 'STATUS'; $after = Frame
     Check 'app rule switches back' ($st -match 'app=-' -and (Key $after 20) -eq (Key $before 20)) "app=$(([regex]'app=(\S+)').Match($st).Groups[1].Value) key=$(Key $after 20)"
 
+    # v1.9 game profile: a rule with its own profile (Games\<exe>.ini naming a look), app only
+    New-Item -ItemType Directory -Force "$data\Games" | Out-Null
+    Put "$data\Profiles\_selftest game.ini" "[keyboard]`nbase = static`nbase_color = 123ABC`n"
+    Put "$data\Games\charmap.exe.ini" "[profile]`nname = Charmap`nlook = _selftest game`n"
+    Put "$data\Apps.ini" "[charmap.exe]`nslot = 0`nown = true`n"
+    Start-Sleep -Milliseconds 1600
+    $p = Start-Process charmap.exe -PassThru; Start-Sleep -Milliseconds 1200
+    [W.F]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [W.F]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+    $p.Refresh(); [void][W.F]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep -Milliseconds 2500
+    $st = Ask 'STATUS'; $during = Frame
+    Check 'game profile switches on' ($st -match 'app=charmap\.exe' -and (Key $during 20) -eq '123ABC') "app=$(([regex]'app=(\S+)').Match($st).Groups[1].Value) key=$(Key $during 20)"
+    Stop-Process -Id $p.Id -Force; Start-Sleep -Milliseconds 4500
+    $st = Ask 'STATUS'; $after = Frame
+    Check 'game profile switches back' ($st -match 'app=-' -and (Key $after 20) -eq (Key $before 20)) "key=$(Key $after 20)"
+
     # indicator finder still answers
     $r = Ask 'IND ROUND 0'; [void](Ask 'IND OFF'); Check 'indicator finder' ($r -match '^IND ids=') $r
 }
 finally {
     Get-Process charmap -ErrorAction SilentlyContinue | Stop-Process -Force
-    Remove-Item "$data\Apps.ini", "$data\Macros\_selftest.ini" -ErrorAction SilentlyContinue
+    Remove-Item "$data\Apps.ini", "$data\Macros\_selftest.ini", "$data\Games\charmap.exe.ini", "$data\Profiles\_selftest game.ini" -ErrorAction SilentlyContinue
+    if (Test-Path "$data\Apps.ini.selftest-backup") { Move-Item "$data\Apps.ini.selftest-backup" "$data\Apps.ini" -Force }
+    if (-not (Get-ChildItem "$data\Games" -ErrorAction SilentlyContinue)) { Remove-Item "$data\Games" -ErrorAction SilentlyContinue }
     if (-not (Get-ChildItem "$data\Macros" -ErrorAction SilentlyContinue)) { Remove-Item "$data\Macros" -ErrorAction SilentlyContinue }
-    Remove-Item $slots -Recurse -Force -ErrorAction SilentlyContinue
-    if (Test-Path $slotsBak) { Move-Item $slotsBak $slots }
+    Remove-Item "$data\Profiles\zz-selftest-look.ini", "$data\Profiles\zz-selftest-look.ini.away" -ErrorAction SilentlyContinue
+    # v1.9: the bridge may hold a test file open for a moment: retry, and never move the backup INTO a left-over folder
+    for ($i = 0; $i -lt 20 -and (Test-Path $slots); $i++) { Remove-Item $slots -Recurse -Force -ErrorAction SilentlyContinue; if (Test-Path $slots) { Start-Sleep -Milliseconds 150 } }
+    if (Test-Path $slotsBak) {
+        if (Test-Path $slots) { Get-ChildItem $slotsBak | Move-Item -Destination $slots -Force; Remove-Item $slotsBak -Recurse -Force }
+        else { Move-Item $slotsBak $slots }
+    }
     Copy-Item $backup $ini -Force; try { (Get-Item $ini).LastWriteTime = Get-Date } catch { }; Remove-Item $backup -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 1600
     'restored: ' + ((Ask 'STATUS') -replace '.*(base=\S+).*(app=\S+).*', '$1 $2')

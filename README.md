@@ -12,7 +12,7 @@ profiles, battery and power, and the detachable numpad. It runs on its own and, 
   settings.
 - **Private.** Key presses are used only on this PC, for ripples and macros. Nothing is logged or sent anywhere.
 
-Version 1.8.
+Version 1.9.
 
 > Unofficial. Not affiliated with ASUS or the OpenRGB project.
 
@@ -30,7 +30,7 @@ Version 1.8.
 
 You need Windows 10 or 11 (x64). Nothing else: the installer and the portable zip bring their own .NET.
 
-**Installer: `ClaymoreIIControl-1.8-Setup.exe`** (recommended)
+**Installer: `ClaymoreIIControl-1.9-Setup.exe`** (recommended)
 
 1. Choose **Install for me only** (the default: no admin rights, goes to `%LOCALAPPDATA%\Programs\ClaymoreIIControl`) or
    **for all users** (Program Files; Windows asks for admin once). You can change the folder.
@@ -42,7 +42,7 @@ To update, run the newer Setup.exe. Your settings and your Start-with-Windows ch
 To uninstall, use **Windows Settings › Apps › Installed apps › Claymore II Control**. It asks whether to delete your
 settings too (by default it keeps them).
 
-**Portable: `ClaymoreIIControl-1.8-Portable.zip`** (nothing installed)
+**Portable: `ClaymoreIIControl-1.9-Portable.zip`** (nothing installed)
 
 Unzip it anywhere and run `ClaymoreIIControl.exe`. Everything is kept in the `Data` folder next to it, so you can move
 or copy the folder. **Settings › Start with Windows** adds a sign-in task that points at that folder. Turn it off
@@ -94,6 +94,9 @@ choose **who runs the keyboard**:
 - **Onboard memory**: the keyboard shows only the lighting stored on it, and Fn + 1…5 / Default switch its stored
   profiles. Macros keep working.
 
+**Edit Home** lets you arrange the cards: make each one small, medium or large, move or remove it, add cards back,
+choose which quick switches you see, or reset to the standard layout.
+
 ### Profiles
 
 ![Profiles: each profile picks a look, a macro set and a wheel mode](docs/screenshots/profiles.png)
@@ -112,7 +115,8 @@ keyboard within a few seconds.
 BIOS or on another PC. It offers the keyboard's built-in effects (static, breathing, colour cycle, reactive, wave,
 ripple, starry night, current, rain drop) with their colours, speed, brightness and direction. **Sync to keyboard**
 writes them into the keyboard's memory. The keyboard can't report what it has stored, so changes go one way, from the
-app to the keyboard.
+app to the keyboard. **Closest to its look** picks the nearest effect the keyboard can store for that profile's look
+and leaves a note on the slot when the look itself can't be stored (for example a gradient).
 
 ### Lighting
 
@@ -176,6 +180,10 @@ Rules that switch to another profile while a game or program is in front, and ba
 program, type its file name (for example `game.exe`) or browse for it. Only the listed programs are watched. Windows
 tells the app when the front window changes, so there is no constant checking and nothing is logged.
 
+A rule can use one of the six profiles or **its own profile**: a copy of the current profile with its own look, macro
+set and wheel mode, edited right in the rule. Own profiles live in the app only; the keyboard's stored profiles don't
+change.
+
 ### Device
 
 ![Device › Overview: battery, how it is shown on the keyboard, and power](docs/screenshots/device.png)
@@ -184,8 +192,8 @@ tells the app when the front window changes, so there is no constant checking an
   drawn as on the keyboard with their live colours, and what the keys show. Next to it, power: turn the lights black when the PC sleeps, shuts down, or while nobody is looking (PC locked or screen
   off), and the keyboard's own sleep timer and power saving (wireless), which are stored in the keyboard itself.
 - **Layout & checks:** numpad side (automatic, left or right), ISO or ANSI, key labels. **Keyboard check…** shows live
-  whether Fn + 1…5 / Default, M1–M4 and the wheel are recognised. **Learn the numpad keys…** is only needed if your
-  keyboard sends other codes for M1–M4 and the wheel than the built-in ones.
+  whether Fn + 1…5 / Default, M1–M4 and the wheel are recognised. With the numpad removed, the map shows the main
+  keys only.
 
 ### Settings
 
@@ -198,8 +206,8 @@ tells the app when the front window changes, so there is no constant checking an
   profile, effect and onboard profile, turns OpenRGB sync and ripples on or off, and opens the window.
 - **Start keyboard lighting with Windows:** see [Start with Windows](#start-with-windows).
 - **OpenRGB:** which OpenRGB.exe to use and which profile it starts with (see below).
-- **Backup:** one zip with everything (looks, profiles, macro sets, app rules, settings). **Restore** saves an
-  automatic backup of your current settings first.
+- **Backup:** one zip with everything (looks, profiles, macro sets, app rules, settings). **Restore** asks which
+  parts to take and saves an automatic backup of your current settings first.
 - **Run first-time setup** again: layout, numpad side, start with Windows, tray icon, starting look.
 
 ## Using it with OpenRGB
@@ -248,6 +256,7 @@ picks up changes within a second. You can edit them by hand, but every setting i
 | `ClaymoreIIBridge.ini` | PC-wide settings: who runs the keyboard, layout, numpad side, power, battery lights, macros (`[keys]`), numpad key codes |
 | `Profiles\<look>.ini` | One look: lighting, ripples, fixed keys, lock-key lights, optionally its own battery lights |
 | `Slots\1.ini` … `6.ini` | The six profiles: name, look, macro set, wheel mode (6 = Default) |
+| `Games\<program>.ini` | An app rule's own profile (same format as a profile in `Slots`) |
 | `Macros\<set>.ini` | Macro sets other than Default |
 | `Apps.ini`, `Groups.ini`, `Onboard.ini` | App rules, your key groups, the lighting stored on the keyboard |
 

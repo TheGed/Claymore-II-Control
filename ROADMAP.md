@@ -301,7 +301,7 @@ leftovers above.
 themes, keyboard map (5 key styles, ROG logo halves, clickable wheel, light-grey map in light themes), looks (all
 lighting incl. fixed keys + lock-key lights, own battery lights, migration), battery bars per level, Profiles › look
 picker, Settings › backup/restore. Deferred: Keys › Groups, game profiles, Home cards, per-part backup, sync-closest note.
-Light/dark accent for the "lighting" accent option still falls back to the theme accent.
+Light/dark accent for the "lighting" accent option still falls back to the theme accent (v1.9: the option was removed, user).
 **Keyboard tests queued (unverified):** which logo half is LogoLeft/LogoRight; battery bars per level (75/50/25 %
 steps, bar 1 = bottom, does the keyboard draw its own bars over "levels"?); lock-key lights follow Caps/Num/Scroll
 reliably (also after sleep and with the dongle); look switch on Fn + 1…5 / Default shows the right look.
@@ -414,6 +414,57 @@ removed. **User to check on the keyboard PC:** badges in their own Minimal skin.
 **v1.8 released 2026-11-14** (installer + portable zip, tag `v1.8`). selftest 22/22, uitest 26/26.
 Not picked in v1.8 (carry over): game profiles, editable Home cards, per-part backup, sync-closest note, "lighting"
 accent option, GitHub Release with the files (publishing: ask first).
+
+### v1.9 (started 2026-11-14)
+Goals (user, 2026-11-14). Mockups first for any UI work.
+- **App:** game profiles; editable Home cards; per-part backup / restore; syncing a look the keyboard can't store →
+  closest built-in effect + a note; ~~the "lighting" accent colour option~~ **removed instead (user, 2026-11-15)**; remove the unused `DrawMap(…, live:false)`.
+- **Bridge (review leftovers):** log the empty `catch` blocks; no 1–3 s sleep while reconnecting (needs a keyboard
+  test); lighter bridge (control port, key hook only when needed, fewer status queries, smaller frames — the
+  frame parts need keyboard tests).
+- **Remove the finder tools (user):** all lights and keys are found, so the indicator-light finder and the numpad-key
+  learner are no longer needed — **taken out of the UI only; the bridge keeps its `IND` / `LEARN` commands** (user).
+  The bridge's key hook stays (ripples + macros need it).
+- **Order (user):** bridge cleanup first, then the UI work (mockups), then README / research / release.
+- **Numpad positions + no numpad (user, 2026-11-14: focus on this):** tested with the user on the keyboard (wired):
+  status/event byte 0x00 = left, 0x01 = right, **0xFF = removed**; lights OK in all three. The bridge used to treat
+  "removed" as right; now it reports `none`. App (mockup, user picked option C): the map shows the main keys only,
+  centred, with a "No numpad" chip; Home says "Not attached". **Checked live by the user.** Still to test: the same
+  with the dongle.
+
+**Built so far (2026-11-14):** empty catches logged / explained; no sleep while reconnecting; control port only for
+this Windows user (`control.key`, user asked for it); finder + learner gone from the UI; indicator bars default to the
+found ids 22, 30, 38, 46; numpad left / right / none. Key hook left as it is (already idle when ripples + macros are
+off). Status query stays every 3 s (whether the keyboard sends an event for Fn + number is unverified).
+**UI picks built (2026-11-15, user picked "1A 2A 3B 4A" from the mockups; all checked by `tools/uitest.ps1`):**
+- **1A game profiles:** an app rule can pick "Own profile for this program" — on first save it copies the current
+  profile into `Games\<exe>.ini` with its own look ("<Exe> look"); look, macro set and wheel mode are edited right in
+  the rule. App only: the keyboard's stored slot stays as it is. Removing the rule deletes the game file, the look stays.
+- **2A editable Home:** "Edit Home" → each card gets S / M / L, move up / down, remove; "+ Add card", "Reset", and the
+  quick switches card lets the user choose which switches it shows (ripples, lock keys, macros, OpenRGB, battery bars).
+- **3B backup / restore:** backup is always everything (now incl. `Games`); restore asks which parts to take.
+- **4A sync note:** Profiles › Stored on the keyboard › "Closest to its look" picks the nearest effect the keyboard can
+  store and keeps a note on the slot ("Stored as Static: Gradient isn't possible on the keyboard."). On the keyboard
+  itself this is **unverified** until the user syncs one.
+- `DrawMap(…, live:false)` removed. Bridge reloads a file when its time **or size** changes (a file read mid-write
+  could keep the old stamp).
+- **Released as v1.9 (2026-11-15).** Not done in v1.9 (moved on): README comparison table (needs the user),
+  publishing + wake research, dongle tests.
+
+- **README:** a comparison table "Claymore II Control vs Armoury Crate" (ticks / crosses + a short explanation); ask
+  the user where Armoury Crate's abilities are unsure — the user knows them.
+- **Research:** publishing (trademarks, licences, warranty wording, key-hook privacy; repo stays private); keyboard
+  reconnect after sleep without "Allow this device to wake the computer" (no admin).
+- **Release:** GitHub Release v1.8 with the installer + portable zip — **done 2026-11-14** (user asked).
+- **Not wanted (user):** tray menu in the bridge — the app uses ~9.5 MB in the background, the bridge ~11 MB, the open
+  app up to ~65 MB; that's fine.
+- **Later (after v1.9):** firmware updates from the app — ASUS posts separate firmware installers for this keyboard
+  on its forums; check for an update and run the installer. Firmware is only installed when the user decides.
+
+Keyboard checks still queued (user at the keyboard): badges in the user's Minimal skin, Groups tab + Device
+overview on the user's PC; dongle (lock-key lights, M keys, wheel, battery bars); battery bars at 3/2/1 and
+charge-limit research (new battery); M1/M2 "Nothing" and "Keyboard's own"; Fn-row media keys; migration check;
+fresh-install wizard pages.
 
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).

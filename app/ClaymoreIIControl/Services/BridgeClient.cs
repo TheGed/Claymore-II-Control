@@ -38,7 +38,9 @@ public sealed class BridgeClient : IDisposable
         try
         {
             while (_udp.Available > 0) _udp.Receive(ref Unsafe.Any);   // drop stale replies
-            byte[] b = Encoding.ASCII.GetBytes(request);
+            string? key = ControlKey();
+            if (key is null) return null;                                // bridge not started yet (or an old one)
+            byte[] b = Encoding.ASCII.GetBytes(key + " " + request);
             await _udp.SendAsync(b, b.Length, _bridge);
             using var cts = new CancellationTokenSource(timeoutMs);
             var r = await _udp.ReceiveAsync(cts.Token);
@@ -46,6 +48,17 @@ public sealed class BridgeClient : IDisposable
         }
         catch (Exception) { return null; }
         finally { _gate.Release(); }
+    }
+
+    /// <summary>The bridge writes a new key to control.key at every start; requests without it are ignored. A run with
+    /// CLAYMORE_DATA pointing elsewhere (screenshots) falls back to the normal folder's key.</summary>
+    static string? ControlKey()
+    {
+        string own = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "control.key");
+        string std = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaymoreIIControl", "control.key");
+        foreach (var path in new[] { own, std })
+            try { if (System.IO.File.Exists(path)) return System.IO.File.ReadAllText(path).Trim(); } catch { }
+        return null;
     }
 
     static class Unsafe { public static IPEndPoint Any = new(IPAddress.Any, 0); }
@@ -72,10 +85,7 @@ public sealed class BridgeClient : IDisposable
     /// <summary>Onboard memory: "SYNC", "SWITCH n" or "SHOW 1|0". Returns the bridge's reply, or null.</summary>
     public Task<string?> OnboardAsync(string command) => RequestAsync("ONBOARD " + command, 800, wait: true);
 
-    /// <summary>Indicator-light finder: "ROUND n [found ids]", "SHOW ids" or "OFF". Returns the bridge's reply, or null.</summary>
-    public Task<string?> IndAsync(string command) => RequestAsync("IND " + command, 800, wait: true);
-
-    /// <summary>Any other control command ("PAUSE 1|0", "LEARN ON|GET|OFF"). Returns the bridge's reply, or null.</summary>
+    /// <summary>Any other control command ("PAUSE 1|0", "KEYS"). Returns the bridge's reply, or null.</summary>
     public Task<string?> CommandAsync(string command) => RequestAsync(command, 800, wait: true);
 
     /// <summary>Current colours in key-table order (R,G,B per key), followed by the indicator bars; or null.</summary>
