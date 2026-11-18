@@ -60,6 +60,7 @@ public partial class MainWindow : Window
         PreviewKeyUp += Window_PreviewKeyUp;
         LoadValues();
         BuildHome();
+        InitFocus();                // MainWindow.Focus.cs
         _frameTimer.Tick += async (_, _) => await RefreshFrame();
         _statusTimer.Tick += async (_, _) => await RefreshStatus();
         _saveTimer.Tick += (_, _) => FlushPending();
@@ -195,11 +196,12 @@ public partial class MainWindow : Window
         string c = System.Windows.Automation.AutomationProperties.GetName(item);
         PageTitle.Text = c.Length > 0 ? c : page;
         foreach (var (p, el) in new (string, FrameworkElement)[] { ("Home", HomePage), ("Profiles", ProfilesPage), ("Macros", MacrosPage),
-                 ("Lighting", LightingPage), ("Apps", AppsPage), ("Device", DevicePage), ("Settings", SettingsPage) })
+                 ("Lighting", LightingPage), ("Apps", AppsPage), ("Focus", FocusPage), ("Device", DevicePage), ("Settings", SettingsPage) })
             el.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         if (page == "Macros") RefreshMacroList();
         if (page == "Apps") LoadApps();
         if (page == "Home") _ = RefreshStatus();
+        if (page == "Focus") ShowFocusLog();
         PageSubtitle.Text = SubtitleOf(page);
         PageShown();
     }
@@ -227,7 +229,7 @@ public partial class MainWindow : Window
             _ => 300
         };
         MapLookBtn.Visibility = _page == "Settings" ? Visibility.Collapsed : Visibility.Visible;
-        HeaderProfileBar.Visibility = _page is "Profiles" or "Apps" or "Settings" ? Visibility.Collapsed : Visibility.Visible;
+        HeaderProfileBar.Visibility = _page is "Profiles" or "Apps" or "Focus" or "Settings" ? Visibility.Collapsed : Visibility.Visible;
         if (_page == "Profiles") BuildProfileCards();
         if (!OnFixedKeys) StopPainting();
         CloseKeyPopup();
@@ -581,6 +583,7 @@ public partial class MainWindow : Window
         // v1.9.2 (mockup 2): rows in words ("PageDown → remapped to Tab"), the key name in the Tag
         foreach (var (k, v) in KeysIni().Entries("keys"))
             MacroList.Items.Add(new ListBoxItem { Tag = k, Content = $"{KeyWord(k)}  →  {DescribeAction(v)}", ToolTip = $"{k} = {v}" });
+        _focusKeyCheck = 0;         // a key may have got (or lost) the "Focus timer" job
         MacrosPage.MacroListEmpty.Visibility = MacroList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateKeyTips();
     }
@@ -605,6 +608,7 @@ public partial class MainWindow : Window
                 "mute" => "mute", "volup" => "volume up", "voldown" => "volume down", _ => v
             },
             "wheel" => "wheel: " + v,
+            "focus" => "focus timer: " + v switch { "skip" => "skip", "stop" => "stop", _ => "start / pause" },
             "disabled" => "turned off",
             "own" => "keyboard's own function",
             "default" => "default",
@@ -664,6 +668,7 @@ public partial class MainWindow : Window
         SelectTag(MacroType, type);
         MacroValue.Text = _shownValue;
         if (type == "media") SelectTag(MacroMedia, MacroValue.Text);
+        if (type == "focus") SelectTag(MacroFocus, MacroValue.Text.ToLowerInvariant());
         if (type == "wheel") { InitWheelUi(); SelectTag(MacroWheelAct, MacroValue.Text.ToLowerInvariant()); }
         MacroType_Changed(MacroType, null!);           // refresh the hint (M3 / M4 have a built-in job)
         BuildMacroChips();
@@ -703,7 +708,7 @@ public partial class MainWindow : Window
                 string label = tag switch
                 {
                     "default" => full.StartsWith("Nothing") ? "Nothing" : "Default", "own" => "Keyboard's own", "key" => "Key or shortcut",
-                    "text" => "Text", "run" => "Open", "media" => "Media", "wheel" => "Wheel", "disabled" => "Off", _ => full
+                    "text" => "Text", "run" => "Open", "media" => "Media", "wheel" => "Wheel", "focus" => "Focus timer", "disabled" => "Off", _ => full
                 };
                 var chip = new ListBoxItem { Content = label, Tag = it, ToolTip = full };
                 System.Windows.Automation.AutomationProperties.SetName(chip, full);
@@ -727,12 +732,13 @@ public partial class MainWindow : Window
         string t = (MacroType.SelectedItem as ComboBoxItem)?.Tag as string ?? "key";
         // another type picked: the value box shows the saved value of that type, or nothing (not the old type's text)
         if (e is not null && t is "key" or "text" or "run") MacroValue.Text = t == _shownType ? _shownValue : "";
-        MacroValue.Visibility = t is "media" or "disabled" or "default" or "own" or "wheel" ? Visibility.Collapsed : Visibility.Visible;
+        MacroValue.Visibility = t is "media" or "focus" or "disabled" or "default" or "own" or "wheel" ? Visibility.Collapsed : Visibility.Visible;
         if (MacroWheelAct is not null) MacroWheelAct.Visibility = t == "wheel" ? Visibility.Visible : Visibility.Collapsed;
         if (t == "wheel") InitWheelUi();
         MacroRecord.Visibility = MacroPick.Visibility = t == "key" ? Visibility.Visible : Visibility.Collapsed;
         if (t != "key") StopRecording();
         MacroMedia.Visibility = t == "media" ? Visibility.Visible : Visibility.Collapsed;
+        if (MacroFocus is not null) MacroFocus.Visibility = t == "focus" ? Visibility.Visible : Visibility.Collapsed;
         MacroValueHint.Text = t switch
         {
             "key" => "",
@@ -742,6 +748,7 @@ public partial class MainWindow : Window
                 ? (b == "nothing" ? "the key does nothing (Save removes a macro)" : $"built in: {b} (Save removes a macro)")
                 : "no macro: the key works normally (Save removes a macro)",
             "own" => "the keyboard's built-in media function",
+            "focus" => "works the timer on the Focus page",
             "wheel" => "next mode / hold use the wheel's settings (Key: Wheel)",
             _ => ""
         };
@@ -912,6 +919,7 @@ public partial class MainWindow : Window
             "own" => "own",
             "media" => "media:" + ((MacroMedia.SelectedItem as ComboBoxItem)?.Tag as string ?? "playpause"),
             "wheel" => "wheel:" + ((MacroWheelAct.SelectedItem as ComboBoxItem)?.Tag as string ?? "cycle"),
+            "focus" => "focus:" + ((MacroFocus.SelectedItem as ComboBoxItem)?.Tag as string ?? "toggle"),
             _ => $"{t}:{MacroValue.Text.Trim()}"
         };
         if (t is "key" or "text" or "run" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = "Enter a value"; return; }
@@ -1135,6 +1143,8 @@ public partial class MainWindow : Window
             if (rip != "off") { _app.LastRippleMode = rip; _app.Save(); }
             TrayWrite(("ripple", "mode", rip == "off" ? (_app.LastRippleMode is "color" ? "color" : "auto") : "off"));
         }) { Checked = rip != "off" });
+
+        menu.Items.Add(FocusTrayMenu());       // MainWindow.Focus.cs
 
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) =>

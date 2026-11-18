@@ -93,6 +93,15 @@ try {
     SetIni ($base + "name = static`n[fixed]`nBar1 = 112233`nBar4 = 445566`n")
     $f = Frame; Check 'fixed colour on indicator bars' ((Key $f 108) -eq '112233' -and (Key $f 111) -eq '445566') "bar1=$(Key $f 108) bar4=$(Key $f 111)"
 
+    # v1.9.4 focus timer: F1..F12 show the time left (600 of 1500 s = 5 keys red, the rest black); FLASH lights Esc
+    SetIni ($base + "name = static`n")
+    [void](Ask 'FOCUS focus 600 1500 0'); Start-Sleep -Milliseconds 300; $f = Frame
+    Check 'focus timer on the F-row' ((Key $f 3) -eq 'FF1818' -and (Key $f 7) -eq 'FF1818' -and (Key $f 8) -eq '000000' -and (Key $f 14) -eq '000000') "f1=$(Key $f 3) f5=$(Key $f 7) f6=$(Key $f 8) f12=$(Key $f 14)"
+    $r = Ask 'FOCUS OFF'; Start-Sleep -Milliseconds 300; $f = Frame
+    Check 'focus timer off again' ($r -match 'toggles=\d+' -and (Key $f 8) -ne '000000') "reply=$r f6=$(Key $f 8)"
+    [void](Ask 'FLASH esc 00FF00'); Start-Sleep -Milliseconds 100; $f = Frame
+    Check 'flash a light (Esc)' ((Key $f 2) -eq '00FF00') "esc=$(Key $f 2)"
+    Start-Sleep -Milliseconds 2000
     # profiles: Slots\<n>.ini lighting follows the keyboard's active profile; a rule can pick a profile.
     # These switch the keyboard's own profile, so they need it awake (asleep on the dongle it reports profile=0).
     $kbAwake = $st -match ' profile=[1-6]'

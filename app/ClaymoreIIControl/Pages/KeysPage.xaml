@@ -50,6 +50,7 @@
                             <ComboBoxItem Tag="run">Open a program, file or website</ComboBoxItem>
                             <ComboBoxItem Tag="media">Media key</ComboBoxItem>
                             <ComboBoxItem Tag="wheel">Wheel control</ComboBoxItem>
+                            <ComboBoxItem Tag="focus">Focus timer</ComboBoxItem>
                             <ComboBoxItem Tag="disabled">Disable key</ComboBoxItem>
                         </ComboBox>
                         <TextBlock x:Name="MacroValueLabel" Grid.Row="3" Text="Value" VerticalAlignment="Center" Margin="0,8,0,0"/>
@@ -69,6 +70,11 @@
                                 <ComboBoxItem Tag="voldown">Volume down</ComboBoxItem>
                             </ComboBox>
                             <ComboBox x:Name="MacroWheelAct" Width="280" Visibility="Collapsed"/>
+                            <ComboBox x:Name="MacroFocus" Width="200" Visibility="Collapsed" AutomationProperties.Name="Focus timer job">
+                                <ComboBoxItem Tag="toggle">Start / pause</ComboBoxItem>
+                                <ComboBoxItem Tag="skip">Skip to the next</ComboBoxItem>
+                                <ComboBoxItem Tag="stop">Stop</ComboBoxItem>
+                            </ComboBox>
                             <TextBlock x:Name="MacroValueHint" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                         </WrapPanel>
                         <TextBlock x:Name="MacroColourLabel" Grid.Row="4" Text="Key colour" VerticalAlignment="Center" Margin="0,8,0,0"/>

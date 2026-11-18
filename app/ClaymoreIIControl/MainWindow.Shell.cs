@@ -62,6 +62,7 @@ public partial class MainWindow
         "Lighting" => "Lighting presets, per-key colours and battery lights",
         "Macros" => "What the keys do",
         "Apps" => "Profiles that switch with the program in front",
+        "Focus" => "A Pomodoro timer on the F-row: focus, short breaks, long breaks",
         "Device" => "ROG Claymore II: battery, power, layout and checks",
         "Settings" => "The app itself: appearance, startup, backup",
         _ => ""

@@ -341,6 +341,13 @@ public static bool Fill(IntPtr dlg, string path)
     Check 'learn button gone' ((ByName $win 'Learn the numpad keys (M1–M4, wheel)…') -eq $null) ''
     Tab $win 'Overview'   # v1.9.4: the keyboard check sits under Battery on Overview
     Check 'keyboard check button' ((ByName $win 'Keyboard check…') -ne $null) ''
+    # v1.9.4 focus timer: Start draws the F-row (F1 red), Stop clears it; a stop at once isn't logged
+    Page $win 'Focus'
+    Click (ByName $win 'Start'); Start-Sleep -Milliseconds 1800
+    $fr = ((Ask 'FRAME') -split ' ')[2]; $f1 = $fr.Substring(3 * 6, 6)
+    Click (ByName $win 'Stop'); Start-Sleep -Milliseconds 1800
+    $fr2 = ((Ask 'FRAME') -split ' ')[2]
+    Check 'focus timer start / stop' ($f1 -eq 'FF1818' -and $fr2.Substring(3 * 6, 6) -ne 'FF1818') "f1 while running=$f1 after=$($fr2.Substring(18, 6))"
     Page $win 'Lighting'; Tab $win 'Battery lights'
     Check 'indicator finder gone' ((($win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like 'Find the indicator*' }) -eq $null)) ''
     $p.Refresh(); Check 'app still running' (-not $p.HasExited) ''

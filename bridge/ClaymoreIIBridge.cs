@@ -697,7 +697,14 @@ static class ClaymoreIIBridge
     static volatile string onboardState = "idle";       // idle | syncing | done | error:<text>
     static volatile bool onboardShow;                    // pause our lighting so the onboard effect is visible
     static DateTime onboardShowUntil;
-    static DateTime releasedUntil = DateTime.MinValue;       // v1.9.4: RELEASE 1 = keyboard closed for ASUS's firmware updater                    // the app renews SHOW while its Onboard page is open
+    static DateTime releasedUntil = DateTime.MinValue;
+    // v1.9.4 focus timer (Pomodoro): the app runs the timer and sends FOCUS <phase> <left s> <total s> <paused> every few
+    // seconds; the bridge draws the F-row countdown on top of the lighting (gone 15 s after the last FOCUS). FLASH <target>
+    // <RRGGBB> flashes a light three times (target: esc | logo | bars | frow | all).
+    static string focusPhase = ""; static double focusLeft, focusTotal; static bool focusPaused;
+    static DateTime focusStamp, focusUntil;
+    static int focusToggles, focusSkips, focusStops;          // presses of a "focus:" key job, read by the app
+    static string flashTarget = ""; static byte[] flashColor; static DateTime flashStart;       // v1.9.4: RELEASE 1 = keyboard closed for ASUS's firmware updater                    // the app renews SHOW while its Onboard page is open
     static readonly string[] FX_NAMES = { "static", "breathing", "cycle", "reactive", "wave", "ripple", "starry", "quicksand", "current", "raindrop" };
     // speed presets per effect (slow -> fast), from ASUS's code; static has none
     static readonly int[][] FX_SPEEDS = {
@@ -1825,9 +1832,86 @@ static class ClaymoreIIBridge
                 if (ki >= 0 && ki < n) { keyRgb[ki * 3] = s.LockColor[0]; keyRgb[ki * 3 + 1] = s.LockColor[1]; keyRgb[ki * 3 + 2] = s.LockColor[2]; }
             }
         }
+        bool focusMoves = DrawFocus(keyRgb, n, now), flashing = DrawFlash(keyRgb, n, now);
         bool effectAnimates = effect && (s.FxId == FX_HEATMAP ? heatLeft : s.FxId != FX_STATIC && s.FxId != FX_GRADIENT);
-        onlyEffectAnimates = effectAnimates && live.Count == 0 && !pulsing;
-        return live.Count > 0 || pulsing || effectAnimates;
+        onlyEffectAnimates = effectAnimates && live.Count == 0 && !pulsing && !focusMoves && !flashing;
+        return live.Count > 0 || pulsing || effectAnimates || focusMoves || flashing;
+    }
+
+    // ---- v1.9.4 focus timer and flash overlays ----------------------------------------------------
+    static int KeyIdx(string name) { return Array.FindIndex(KEY_NAMES, k => k.Equals(name, StringComparison.OrdinalIgnoreCase)); }
+    static readonly string[] FROW = { "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12" };
+
+    static void Put(byte[] rgb, int i, int n, byte r, byte g, byte b) { if (i >= 0 && i < n) { rgb[i * 3] = r; rgb[i * 3 + 1] = g; rgb[i * 3 + 2] = b; } }
+
+    /// <summary>F1..F12 lit for the time left (F12 goes out first), red focus / green break / blue long break; the last
+    /// minute pulses. Returns true while it needs frames faster than once a second (pulsing).</summary>
+    static bool DrawFocus(byte[] rgb, int n, DateTime now)
+    {
+        if (focusPhase.Length == 0 || now > focusUntil || focusTotal <= 0) return false;
+        double left = focusPaused ? focusLeft : Math.Max(0, focusLeft - (now - focusStamp).TotalSeconds);
+        byte r = 0, g = 0, b = 0;
+        if (focusPhase == "focus") { r = 255; g = 24; b = 24; }
+        else if (focusPhase == "long") { r = 24; g = 90; b = 255; }
+        else { r = 24; g = 220; b = 60; }
+        int lit = (int)Math.Ceiling(12 * left / focusTotal);
+        bool pulse = !focusPaused && left <= 60 && left > 0;
+        double k = pulse ? 0.35 + 0.65 * (0.5 + 0.5 * Math.Cos((now - startTime).TotalSeconds * Math.PI * 2)) : focusPaused ? 0.45 : 1;
+        for (int i = 0; i < 12; i++)
+        {
+            int idx = KeyIdx(FROW[i]);
+            if (i < lit) Put(rgb, idx, n, (byte)(r * k), (byte)(g * k), (byte)(b * k)); else Put(rgb, idx, n, 0, 0, 0);
+        }
+        return pulse;
+    }
+
+    /// <summary>Three flashes (300 ms on, 300 ms off) of the chosen light.</summary>
+    static bool DrawFlash(byte[] rgb, int n, DateTime now)
+    {
+        var c = flashColor;
+        if (flashTarget.Length == 0 || c == null) return false;
+        double t = (now - flashStart).TotalMilliseconds;
+        if (t > 1800) { flashTarget = ""; return false; }
+        bool on = ((int)(t / 300)) % 2 == 0;
+        byte r = on ? c[0] : (byte)0, g = on ? c[1] : (byte)0, b = on ? c[2] : (byte)0;
+        switch (flashTarget)
+        {
+            case "esc": Put(rgb, KeyIdx("Esc"), n, r, g, b); break;
+            case "logo": Put(rgb, KeyIdx("LogoLeft"), n, r, g, b); Put(rgb, KeyIdx("LogoRight"), n, r, g, b); break;
+            case "bars": for (int i = 0; i < BARS; i++) Put(rgb, KEY_NAMES.Length + i, n, r, g, b); break;
+            case "frow": foreach (var k in FROW) Put(rgb, KeyIdx(k), n, r, g, b); break;
+            case "all": for (int i = 0; i < n; i++) Put(rgb, i, n, r, g, b); break;
+        }
+        return true;
+    }
+
+    static string FocusCommand(string req)
+    {
+        // FOCUS OFF | FOCUS POLL | FOCUS <focus|break|long> <left s> <total s> <paused 0|1>; the reply carries the key-job counts
+        var p = req.Split(' ');
+        if (p.Length >= 2 && p[1] == "OFF") { focusPhase = ""; dirty = true; }
+        else if (p.Length >= 5)
+        {
+            double l, t;
+            if (double.TryParse(p[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out l) &&
+                double.TryParse(p[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t))
+            {
+                focusPhase = p[1] == "focus" || p[1] == "long" ? p[1] : "break"; focusLeft = l; focusTotal = t; focusPaused = p[4] == "1";
+                focusStamp = DateTime.UtcNow; focusUntil = focusStamp.AddSeconds(15); dirty = true;
+            }
+        }
+        return "FOCUS toggles=" + focusToggles + " skips=" + focusSkips + " stops=" + focusStops;
+    }
+
+    static string FlashCommand(string req)
+    {
+        var p = req.Split(' ');
+        if (p.Length < 3) return "FLASH error=usage";
+        byte[] c = Hex(p[2], null);
+        string t = p[1].ToLowerInvariant();
+        if (c == null || Array.IndexOf(new[] { "esc", "logo", "bars", "frow", "all" }, t) < 0) return "FLASH error=bad_args";
+        flashColor = c; flashStart = DateTime.UtcNow; flashTarget = t; dirty = true;
+        return "FLASH ok";
     }
 
     // ---- built-in effects (standalone mode) -------------------------------------------------
@@ -2177,6 +2261,8 @@ static class ClaymoreIIBridge
                         else if (releasedUntil != DateTime.MinValue) { releasedUntil = DateTime.MinValue; retryAt = DateTime.UtcNow; Log("Keyboard taken back after the firmware update"); }
                         reply = "RELEASE ok";
                     }
+                    else if (req.StartsWith("FOCUS")) reply = FocusCommand(req);
+                    else if (req.StartsWith("FLASH")) reply = FlashCommand(req);
                     else if (req.StartsWith("ONBOARD")) reply = OnboardCommand(req);
                     else if (req.StartsWith("IND")) reply = IndCommand(req);
                     else if (req == "FRAME")
@@ -2372,6 +2458,8 @@ static class ClaymoreIIBridge
             int colon = action.IndexOf(':');
             string kind = (colon < 0 ? action : action.Substring(0, colon)).Trim().ToLowerInvariant();
             string arg = colon < 0 ? "" : action.Substring(colon + 1).Trim();
+            // v1.9.4: "focus:toggle|skip|stop" = a key job for the app's focus timer; the app reads the count
+            if (kind == "focus") { if (arg == "skip") Interlocked.Increment(ref focusSkips); else if (arg == "stop") Interlocked.Increment(ref focusStops); else Interlocked.Increment(ref focusToggles); return; }
             var list = new List<INPUT>();
             if (kind == "key" || kind == "media")
             {

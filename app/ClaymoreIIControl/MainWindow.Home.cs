@@ -25,7 +25,7 @@ public partial class MainWindow
     Dictionary<string, Border> HomeCardMap() => new()
     {
         ["status"] = HP.CardStatus, ["control"] = HP.CardControl, ["profiles"] = HP.CardProfiles,
-        ["look"] = HP.CardLook, ["battery"] = HP.CardBattery, ["quick"] = HP.CardQuick, ["map"] = HP.CardMap,
+        ["look"] = HP.CardLook, ["battery"] = HP.CardBattery, ["quick"] = HP.CardQuick, ["map"] = HP.CardMap, ["focus"] = HP.CardFocus,
     };
 
     bool HomeHasMap => _homeCards.Any(c => c.Id == "map");

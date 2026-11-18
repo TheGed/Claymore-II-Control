@@ -53,6 +53,9 @@
             <ListBoxItem Tag="Apps" AutomationProperties.Name="Apps &amp; games">
                 <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE7FC;"/><TextBlock Text="Apps &amp; games" VerticalAlignment="Center"/></StackPanel>
             </ListBoxItem>
+            <ListBoxItem Tag="Focus" AutomationProperties.Name="Focus">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE916;"/><TextBlock Text="Focus" VerticalAlignment="Center"/></StackPanel>
+            </ListBoxItem>
             <ListBoxItem Tag="Device" AutomationProperties.Name="Device">
                 <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE772;"/><TextBlock Text="Device" VerticalAlignment="Center"/></StackPanel>
             </ListBoxItem>
@@ -120,6 +123,7 @@
                     <pages:LightingPage x:Name="LightingPage" Visibility="Collapsed"/>
                     <pages:KeysPage x:Name="MacrosPage" Visibility="Collapsed"/>
                     <pages:AppsPage x:Name="AppsPage" Visibility="Collapsed"/>
+                    <pages:FocusPage x:Name="FocusPage" Visibility="Collapsed"/>
                     <pages:DevicePage x:Name="DevicePage" Visibility="Collapsed"/>
                     <pages:SettingsPage x:Name="SettingsPage" Visibility="Collapsed"/>
                 </Grid>

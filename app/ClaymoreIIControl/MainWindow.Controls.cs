@@ -121,6 +121,7 @@ public partial class MainWindow
     internal ComboBox MacroPick => MacrosPage.MacroPick;
     internal ComboBox MacroMedia => MacrosPage.MacroMedia;
     internal ComboBox MacroWheelAct => MacrosPage.MacroWheelAct;
+    internal ComboBox MacroFocus => MacrosPage.MacroFocus;
     internal TextBlock MacroValueHint => MacrosPage.MacroValueHint;
     internal TextBlock MacroColourLabel => MacrosPage.MacroColourLabel;
     internal StackPanel MacroColourRow => MacrosPage.MacroColourRow;

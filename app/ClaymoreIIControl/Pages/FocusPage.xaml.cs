@@ -1,0 +1,22 @@
+using System.Windows;
+using System.Windows.Controls;
+
+namespace ClaymoreIIControl.Pages;
+
+/// <summary>v1.9.4 focus timer page; its logic lives in MainWindow.Focus.cs (handlers forward there).</summary>
+public partial class FocusPage : UserControl
+{
+    public FocusPage() { InitializeComponent(); }
+
+    void FocusStart_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusToggle(); }
+    void FocusSkip_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSkip(); }
+    void FocusStop_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusStop(); }
+    void FocusNum_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusNum_Changed(sender); }
+    void FocusNumSel_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusNum_Changed(sender); }
+    void FocusSwitch_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSwitch_Click(sender); }
+    void FlashLight_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FlashLight_Changed(sender); }
+    void FocusTryFlash_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusTryFlash(); }
+    void FocusDefaults_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusDefaults(); }
+    void FocusOpenLog_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusOpenLog(); }
+    void FocusClearLog_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusClearLog(); }
+}

@@ -52,6 +52,20 @@ public sealed class AppSettings
     /// <summary>v1.9.2: charging / charged / low badge on the tray icon</summary>
     public bool TrayBatteryIcon { get; set; } = true;
 
+    // v1.9.4 focus timer (Pomodoro; user, 2026-11-18): classic defaults, every time changeable
+    public int FocusMin { get; set; } = 25;
+    public int ShortBreakMin { get; set; } = 5;
+    public int LongBreakMin { get; set; } = 15;
+    public int LongBreakEvery { get; set; } = 4;
+    public bool FocusAutoNext { get; set; }
+    public bool FocusFRow { get; set; } = true;
+    public bool FocusNotify { get; set; } = true;
+    public bool FocusLog { get; set; } = true;
+    /// <summary>Which light flashes when a focus session or break ends: esc | logo | bars | frow | all | off (user: default Esc).</summary>
+    public string FocusFlash { get; set; } = "esc";
+    /// <summary>For the Windows-notification flash (waits for code signing, v2.0); user default: the ROG logo.</summary>
+    public string NotifyFlash { get; set; } = "logo";
+
     // next to the bridge settings, so CLAYMORE_DATA moves both
     static string FilePath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(BridgeIniPath())!, "app.json");
 

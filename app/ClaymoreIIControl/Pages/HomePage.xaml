@@ -85,6 +85,22 @@
                     <StackPanel x:Name="HomeQuickList"/>
                 </StackPanel>
             </Border>
+            <!-- v1.9.4 focus timer card (MainWindow.Focus.cs); not in the standard layout, added with "+ Add card" -->
+            <Border x:Name="CardFocus" Style="{StaticResource Card}" Tag="Focus timer">
+                <StackPanel>
+                    <DockPanel>
+                        <TextBlock x:Name="HomeFocusSession" DockPanel.Dock="Right" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Focus timer"/>
+                    </DockPanel>
+                    <TextBlock x:Name="HomeFocusTime" FontSize="30" FontWeight="SemiBold" Margin="0,6,0,0" Text="25:00"/>
+                    <TextBlock x:Name="HomeFocusPhase" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button x:Name="HomeFocusStart" Content="Start" Width="80" Click="HomeFocusStart_Click"/>
+                        <Button Content="Skip" Margin="8,0,0,0" Click="HomeFocusSkip_Click"/>
+                        <Button Content="Stop" Margin="8,0,0,0" Click="HomeFocusStop_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
             </StackPanel>
       </StackPanel>
 </UserControl>
