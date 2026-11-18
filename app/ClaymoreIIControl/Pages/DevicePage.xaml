@@ -11,18 +11,24 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Battery"/>
                     <TextBlock x:Name="BatBig" FontSize="40" FontWeight="SemiBold" Text="—"/>
-                    <ProgressBar x:Name="BatBar" Height="8" Maximum="100" Margin="0,8,0,0"/>
+                    <!-- v1.9.2 (UX review): a visible track behind the level, coloured by level (MainWindow.xaml.cs RefreshStatus) -->
+                    <Border Height="8" Margin="0,8,0,0" CornerRadius="4" Background="{DynamicResource LineBrush}">
+                        <ProgressBar x:Name="BatBar" Height="8" Maximum="100" Background="Transparent" BorderThickness="0"/>
+                    </Border>
                     <TextBlock x:Name="BatState" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,18,0,8" Text="How the battery is shown"/>
+                    <!-- v1.9.2 (user mockup A): voltage + estimate under the keyboard's own number -->
+                    <TextBlock x:Name="BatVolt" Margin="0,6,0,0" ToolTip="Read from the keyboard's battery report. The estimate uses a typical Li-ion curve; the voltage reading itself is not yet confirmed."/>
+                    <TextBlock x:Name="BatVoltHint" Style="{StaticResource Hint}" FontSize="12" Text="Estimate from the voltage (unverified)"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,18,0,8" Text="Battery display"/>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                        <TextBlock Style="{StaticResource Hint}" Text="On the keyboard" VerticalAlignment="Center"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Indicator bars" VerticalAlignment="Center"/>
                         <DockPanel Grid.Column="1">
                             <Border x:Name="BatMiniHost" DockPanel.Dock="Left" CornerRadius="6" Padding="8,4" Background="{DynamicResource MapBedBrush}" ToolTip="The ROG logo and the 4 battery bars, as the keyboard shows them now"/>
                             <TextBlock x:Name="BatShowsBars" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </DockPanel>
-                        <TextBlock Grid.Row="1" Style="{StaticResource Hint}" Text="On the keys" VerticalAlignment="Center" Margin="0,10,0,0"/>
+                        <TextBlock Grid.Row="1" Style="{StaticResource Hint}" Text="Gauge on keys" VerticalAlignment="Center" Margin="0,10,0,0"/>
                         <TextBlock Grid.Row="1" Grid.Column="1" x:Name="BatShowsKeys" VerticalAlignment="Center" Margin="0,10,0,0"/>
                         <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,10,0,0">
                             <Hyperlink Click="BatteryLights_Click">Change the battery lights</Hyperlink>
@@ -33,20 +39,20 @@
             <StackPanel Grid.Column="2">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Turn the lights black"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Turn lights off"/>
                     <CheckBox x:Name="BlackSleep" Content="When the PC sleeps" Click="Check_Click" Tag="power:black_on_sleep"/>
                     <CheckBox x:Name="BlackShutdown" Content="When the PC shuts down or you sign out" Click="Check_Click" Tag="power:black_on_shutdown" Margin="0,6,0,0"/>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,8" Text="While nobody is looking"/>
-                    <CheckBox x:Name="PauseLocked" Content="Let effects stand still while the PC is locked or the screen is off" Click="Check_Click" Tag="power:pause_locked"
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,8" Text="When idle"/>
+                    <CheckBox x:Name="PauseLocked" Content="Pause effects when the PC is locked or the screen is off" Click="Check_Click" Tag="power:pause_locked"
                               ToolTip="Uses less CPU. Ripples and the low-battery warning still play."/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard power (wireless)"/>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Stored in the keyboard. Default keeps its own setting."/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Power (wireless)"/>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Stored in the keyboard. Default = the keyboard's own setting."/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Sleep after" Width="120" VerticalAlignment="Center"/>
+                        <TextBlock Text="Sleep timer" Width="120" VerticalAlignment="Center"/>
                         <ComboBox x:Name="KbSleep" Width="160" SelectionChanged="Combo_Changed" Tag="power:keyboard_sleep">
                             <ComboBoxItem Tag="default">Default</ComboBoxItem>
                             <ComboBoxItem Tag="1">1 minute</ComboBoxItem>
@@ -62,7 +68,7 @@
                         <ComboBox x:Name="KbSaving" Width="160" SelectionChanged="Combo_Changed" Tag="power:power_saving">
                             <ComboBoxItem Tag="default">Default</ComboBoxItem>
                             <ComboBoxItem Tag="off">Off</ComboBoxItem>
-                            <ComboBoxItem Tag="dim">Dim the lights</ComboBoxItem>
+                            <ComboBoxItem Tag="dim">Dim lights</ComboBoxItem>
                             <ComboBoxItem Tag="leds_off">Lights off</ComboBoxItem>
                         </ComboBox>
                     </StackPanel>
@@ -76,7 +82,7 @@
           <StackPanel Margin="0,12,0,0">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Layout"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard layout"/>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Numpad side" Width="120" VerticalAlignment="Center"/>
                         <ComboBox x:Name="NumpadSide" Width="200" SelectionChanged="Combo_Changed" Tag="keyboard:numpad">
@@ -86,7 +92,7 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Layout" Width="120" VerticalAlignment="Center"/>
+                        <TextBlock Text="ISO / ANSI" Width="120" VerticalAlignment="Center"/>
                         <ComboBox x:Name="LayoutBox" Width="200" SelectionChanged="Layout_Changed">
                             <ComboBoxItem Tag="iso">ISO (tall Enter)</ComboBoxItem>
                             <ComboBoxItem Tag="ansi">ANSI (wide Enter)</ComboBoxItem>

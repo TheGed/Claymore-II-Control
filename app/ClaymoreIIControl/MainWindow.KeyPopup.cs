@@ -187,7 +187,7 @@ public partial class MainWindow
             p.Children.Add(Ui.Foot("Ctrl-click or drag over keys to pick several."));
 
         var row = new DockPanel { Margin = new Thickness(0, 10, 0, 0), LastChildFill = false };
-        var follow = new Button { Content = "Follow lighting", FontSize = 12, IsEnabled = anyFixed, ToolTip = "Give these keys back to the look's effect" };
+        var follow = new Button { Content = "Follow lighting", FontSize = 12, IsEnabled = anyFixed, ToolTip = "Give these keys back to the lighting effect" };
         follow.Click += (_, _) => { foreach (var k in keys) SetFixed(k, null); FlushPending(); RenderKeyPopup(); };
         row.Children.Add(follow);
         if (keys.Length == 1 && !KeyboardLayout.LightOnly.Contains(keys[0]))
@@ -197,8 +197,8 @@ public partial class MainWindow
             row.Children.Add(link);
         }
         p.Children.Add(row);
-        p.Children.Add(Ui.Foot(_page == "Lighting" ? $"Saved in the look “{_look}”."
-                                                   : $"Saved in “{_look}”, the look of profile {SlotStore.Label(_slot)}."));
+        p.Children.Add(Ui.Foot(_page == "Lighting" ? $"Saved in the preset “{_look}”."
+                                                   : $"Saved in “{_look}”, the preset of profile {SlotStore.Label(_slot)}."));
     }
 
     ToggleButton Chip(string text, bool on, Action click)
@@ -229,7 +229,7 @@ public partial class MainWindow
         if (!KeyboardLayout.LightOnly.Contains(key))
             row.Children.Add(Tile("", "Macro or remap", does, () => GoToMacro(key)));
         p.Children.Add(row);
-        p.Children.Add(Ui.Foot("Colour changes the look of the active profile. Macro opens Keys & macros with this key picked."));
+        p.Children.Add(Ui.Foot("Colour changes the preset of the active profile. Macro opens Keys & macros with this key picked."));
     }
 
     Button Tile(string glyph, string label, string state, Action click)

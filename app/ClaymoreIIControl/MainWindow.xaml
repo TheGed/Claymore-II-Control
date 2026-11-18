@@ -89,12 +89,15 @@
                         <TextBlock x:Name="PageTitle" Style="{StaticResource PageTitle}" Margin="0" Text="Home"/>
                         <TextBlock x:Name="PageSubtitle" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <WrapPanel x:Name="HeaderProfiles" Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                    <StackPanel x:Name="HeaderProfileBar" Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <TextBlock Text="Active profile" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <WrapPanel x:Name="HeaderProfiles" Orientation="Horizontal" VerticalAlignment="Center"/>
+                    </StackPanel>
                 </DockPanel>
                 <!-- keyboard map, shared by Home, Profiles, Lighting and Keys & macros; always dark -->
                 <Border x:Name="PreviewCard" Style="{StaticResource Card}" Background="{DynamicResource MapBedBrush}" BorderBrush="{DynamicResource LineBrush}">
                     <Grid>
-                        <Viewbox Stretch="Uniform" MaxHeight="300">
+                        <Viewbox x:Name="MapBox" Stretch="Uniform" MaxHeight="220">
                             <Canvas x:Name="KeyCanvas" Width="900" Height="300"/>
                         </Viewbox>
                         <!-- v1.9: shown while the keyboard reports no numpad (the map then shows the main keys only) -->

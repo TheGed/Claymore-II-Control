@@ -15,14 +15,14 @@
             <Grid x:Name="HomeGrid">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
             </Grid>
-            <TextBlock Style="{StaticResource Hint}" Text="The preview shows what the keyboard displays right now. Click a key to give it a macro."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Live preview of the keyboard. Click a key to assign a macro."/>
 
             <!-- the cards (moved into HomeGrid at start) -->
             <StackPanel x:Name="HomeCardStore" Visibility="Collapsed">
             <Border x:Name="CardStatus" Style="{StaticResource Card}" Tag="Status">
                 <UniformGrid x:Name="HomeStatusGrid" Columns="5">
                     <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Profile"/><TextBlock x:Name="HomeProfile" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/></StackPanel>
-                    <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Keyboard"/><TextBlock x:Name="HomeConn" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/></StackPanel>
+                    <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Keyboard connection"/><TextBlock x:Name="HomeConn" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/></StackPanel>
                     <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Numpad"/><TextBlock x:Name="HomeSide" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/></StackPanel>
                     <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Battery"/><TextBlock x:Name="HomeBattery" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/></StackPanel>
                     <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Lighting"/><TextBlock x:Name="HomeMode" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/></StackPanel>
@@ -30,35 +30,38 @@
             </Border>
             <Border x:Name="CardControl" Style="{StaticResource Card}" Tag="Who runs the keyboard">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Who runs the keyboard"/>
-                    <RadioButton x:Name="CtlAppHome" GroupName="ctlHome" Content="Claymore II Control" Checked="Control_Changed"
-                                 ToolTip="Effects, ripples, OpenRGB sync and fixed keys. Fn + 1…6 switch the app's profiles."/>
-                    <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,6" TextTrimming="CharacterEllipsis" Text="Effects, ripples, OpenRGB sync, fixed keys."/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Lighting control"/>
+                    <RadioButton x:Name="CtlAppHome" GroupName="ctlHome" Content="App control" Checked="Control_Changed"
+                                 ToolTip="Effects, ripples, OpenRGB sync and per-key colours. Fn + 1…6 switch the app's profiles."/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,6" TextTrimming="CharacterEllipsis" Text="Effects, ripples, OpenRGB, per-key colours."/>
                     <RadioButton x:Name="CtlOnboardHome" GroupName="ctlHome" Content="Onboard memory" Checked="Control_Changed"
-                                 ToolTip="Only the lighting stored on the keyboard (edited under Profiles → Stored on keyboard). Fn + 1…6 switch its stored profiles. Macros keep working."/>
-                    <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0" TextTrimming="CharacterEllipsis" Text="The keyboard's stored lighting. Macros keep working."/>
+                                 ToolTip="Only the lighting stored in the keyboard (edited under Profiles → Onboard memory). Fn + 1…6 switch its profiles. Macros keep working."/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0" TextTrimming="CharacterEllipsis" Text="Keyboard's own lighting; macros work."/>
                 </StackPanel>
             </Border>
             <Border x:Name="CardProfiles" Style="{StaticResource Card}" Tag="Profiles on the keyboard">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Profiles on the keyboard"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard profiles"/>
                     <TextBlock x:Name="OnbInfo" Text="—" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Text="Active profile" Margin="0,10,0,4"/>
-                    <WrapPanel x:Name="OnbSwitchPanel"/>
-                    <Button Content="Keyboard check…" Click="KeyboardCheck_Click" HorizontalAlignment="Left" Margin="0,10,0,0"
-                            ToolTip="See live which profile the keyboard reports while you press Fn + 1…6. Without the app running (sign-in screen, BIOS, another PC) the keyboard shows its stored profile."/>
+                    <!-- v1.9.2 (mockup 1): the header's "Active profile" row is the one profile picker; this one stays hidden -->
+                    <WrapPanel x:Name="OnbSwitchPanel" Visibility="Collapsed"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="All profiles" Click="HomeProfiles_Click" Margin="0,0,8,0" ToolTip="See and switch all six profiles"/>
+                        <Button Content="Keyboard check…" Click="KeyboardCheck_Click"
+                                ToolTip="See live which profile the keyboard reports while you press Fn + 1…6. Without the app running (sign-in screen, BIOS, another PC) the keyboard shows its stored profile."/>
+                    </StackPanel>
                 </StackPanel>
             </Border>
             <Border x:Name="CardLook" Style="{StaticResource Card}" Tag="Current look">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Current look"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Current preset"/>
                     <TextBlock x:Name="HomeLookName" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/>
                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                         <Border x:Name="HomeLookC1" Width="18" Height="18" CornerRadius="4" Margin="0,0,6,0"/>
                         <Border x:Name="HomeLookC2" Width="18" Height="18" CornerRadius="4" Margin="0,0,8,0"/>
                         <TextBlock x:Name="HomeLookFx" Style="{StaticResource Hint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
-                    <Button Content="Edit look" Click="HomeEditLook_Click" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                    <Button Content="Edit preset" Click="HomeEditLook_Click" HorizontalAlignment="Left" Margin="0,10,0,0"/>
                 </StackPanel>
             </Border>
             <Border x:Name="CardBattery" Style="{StaticResource Card}" Tag="Battery">
@@ -66,6 +69,7 @@
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery"/>
                     <TextBlock x:Name="HomeBatBig" FontSize="26" Text="—"/>
                     <TextBlock x:Name="HomeBatState" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="HomeBatVolt" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" ToolTip="Battery voltage and a level estimated from it (unverified)"/>
                     <Button Content="Battery and power" Click="HomeDevice_Click" HorizontalAlignment="Left" Margin="0,10,0,0"/>
                 </StackPanel>
             </Border>
@@ -73,7 +77,7 @@
                 <StackPanel>
                     <DockPanel Margin="0,0,0,8">
                         <Button x:Name="HomeQuickPick" DockPanel.Dock="Right" Content="Choose…" Click="HomeQuickPick_Click" Visibility="Collapsed" Padding="8,2"/>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="Quick switches"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Quick switches"/>
                     </DockPanel>
                     <StackPanel x:Name="HomeQuickList"/>
                 </StackPanel>

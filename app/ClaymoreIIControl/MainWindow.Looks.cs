@@ -43,8 +43,8 @@ public partial class MainWindow
         var u = _look is null ? new List<string>() : LookStore.UsedBy(_look);
         LookDelete.IsEnabled = _look is not null && u.Count == 0;
         LookUse.IsEnabled = _look is not null && !string.Equals(LookStore.LookOf(_slot), _look, StringComparison.OrdinalIgnoreCase);
-        LookInfo.Text = u.Count == 0 ? "No profile uses this look yet — changes here show on the keyboard once a profile uses it."
-            : $"Changes here show in every profile using this look ({string.Join(", ", u)}).";
+        LookInfo.Text = u.Count == 0 ? "No profile uses this preset yet — changes show on the keyboard once a profile uses it."
+            : $"Changes show in every profile that uses this preset ({string.Join(", ", u)}).";
         _loading = was;
     }
 
@@ -58,27 +58,27 @@ public partial class MainWindow
 
     string? AskLookName(string title, string initial)
     {
-        var d = new InputDialog(title, "Look name", initial, n => ProfileStore.Validate(n) ?? (ProfileStore.Exists(n) ? "A look with that name already exists" : null)) { Owner = this };
+        var d = new InputDialog(title, "Preset name", initial, n => ProfileStore.Validate(n) ?? (ProfileStore.Exists(n) ? "A preset with that name already exists" : null)) { Owner = this };
         return d.ShowDialog() == true ? d.Value : null;
     }
 
     internal void LookNew_Click(object sender, RoutedEventArgs e)
     {
-        if (AskLookName("New look", "New look") is not { } n) return;
+        if (AskLookName("New preset", "New preset") is not { } n) return;
         FlushPending();
         LookStore.Create(n, null); EditLook(n); LoadValues();
     }
 
     internal void LookDuplicate_Click(object sender, RoutedEventArgs e)
     {
-        if (_look is null || AskLookName("Duplicate look", _look + " copy") is not { } n) return;
+        if (_look is null || AskLookName("Duplicate preset", _look + " copy") is not { } n) return;
         FlushPending();
         LookStore.Create(n, _look); EditLook(n); LoadValues();
     }
 
     internal void LookRename_Click(object sender, RoutedEventArgs e)
     {
-        if (_look is null || AskLookName("Rename look", _look) is not { } n) return;
+        if (_look is null || AskLookName("Rename preset", _look) is not { } n) return;
         FlushPending();
         try { LookStore.Rename(_look, n); EditLook(n); _slotIni.Load(); }
         catch (Exception ex) { StatusText.Text = "Couldn't rename: " + ex.Message; }
@@ -88,7 +88,7 @@ public partial class MainWindow
     internal void LookDelete_Click(object sender, RoutedEventArgs e)
     {
         if (_look is null || LookStore.UsedBy(_look).Count > 0) return;
-        if (!Dialog.Confirm(this, $"Delete the look “{_look}”?", "No profile uses it. This can't be undone.", "Delete", danger: true)) return;
+        if (!Dialog.Confirm(this, $"Delete the preset “{_look}”?", "No profile uses it. This can't be undone.", "Delete", danger: true)) return;
         FlushPending();
         ProfileStore.Delete(_look);
         EditLook(LookStore.LookOf(_slot));
@@ -104,7 +104,7 @@ public partial class MainWindow
         LoadValues();
     }
 
-    /// <summary>Tray "Load a look": the active profile uses it.</summary>
+    /// <summary>Tray "Lighting preset": the active profile uses it.</summary>
     void ApplyLook(string name)
     {
         if (!ProfileStore.Exists(name)) return;
@@ -151,7 +151,7 @@ public partial class MainWindow
         LocksOnBox.IsChecked = GetB("locks", "on", false);
         SetSwatch(LockColorBtn, Get("locks", "color", "FFFFFF"));
         OwnBatteryBox.IsChecked = LookOwnsBattery;
-        OwnBatteryNote.Text = LookOwnsBattery ? $"These battery lights belong to the look “{_look}”." : "These battery lights are the same for every look (PC-wide).";
+        OwnBatteryNote.Text = LookOwnsBattery ? $"These battery lights belong to the preset “{_look}”." : "These battery lights are the same for every preset (PC-wide).";
         var bars = BarColors();
         Button[] btn = { Bar4Btn, Bar3Btn, Bar2Btn, Bar1Btn };
         for (int i = 0; i < 4; i++) SetSwatch(btn[i], bars[i]);

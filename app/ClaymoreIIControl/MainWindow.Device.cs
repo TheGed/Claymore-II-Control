@@ -15,7 +15,8 @@ public partial class MainWindow
     void BuildBatteryMini()
     {
         if (DevicePage?.BatMiniHost is not { } host) return;
-        var c = new Canvas { Width = 146, Height = 40, IsHitTestVisible = false };
+        var c = new Canvas { Width = 146, Height = 40, RenderTransform = new TranslateTransform(-18, 0),   // the logo starts 20 px in
+ IsHitTestVisible = false };
         BuildLogoAndBars(c, "right", false);
         host.Child = new Viewbox { Height = 46, Child = c };
     }

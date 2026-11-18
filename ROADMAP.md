@@ -466,6 +466,94 @@ overview on the user's PC; dongle (lock-key lights, M keys, wheel, battery bars)
 charge-limit research (new battery); M1/M2 "Nothing" and "Keyboard's own"; Fn-row media keys; migration check;
 fresh-install wizard pages.
 
+### v1.9.1 (started 2026-11-15)
+- **Save logs for a bug report (user):** one button that saves a zip with the app's and the bridge's logs for a GitHub
+  issue — **never any key press**. Found: `ClaymoreIIBridge.log` (+ `.log.old`); `keyboard-check.txt` and the old
+  `ClaymoreKeys.log` hold pressed keys → never included; the app itself keeps no log yet. Bridge lines that tell a
+  key was pressed ("Fn + n: profile -> n") are reworded; the user folder becomes `%USERPROFILE%`. Header: app +
+  bridge version, Windows version, wired/dongle, numpad side, control mode. Mockup + questions to the user first.
+  **User picked (2026-11-15):** button in Settings › More; program names hidden (app1.exe…); settings included
+  without `[keys]` / `[special]` / `[macros]`; a new small app log (crashes, bridge/OpenRGB connection changes).
+  **Built:** see DEVELOPER-MAP 5l; README "Reporting a problem". Bridge STATUS now says `usb=wired|dongle`
+  (dongle: **unverified**, from the product id 196B). selftest 24/24, uitest 38/0, fitcheck 1300 extra 0.
+
+### v1.9.2 (planned 2026-11-18, user) — log export + battery voltage / level fix
+v1.9.1 was never released: its log export (built, tested, not committed) ships in v1.9.2.
+- **New battery test (2026-11-18):** the user fitted a replacement battery made in 2023 (old stock, the only one
+  available). The keyboard reports **100 %** on the cable *and* on the dongle, which is wrong. Raw `12 01` reply:
+  `00 12 01 00 00 00 64 02 01 01 19 64 48 0F` — [6] = 100 %, [9] = charging, [10] = low level 25 %, **[11] = 0x64
+  (unknown)**, **[12..13] little-endian = 3912 → battery voltage in mV (unverified, but it fits: 3.89–3.95 V while
+  charging, dropped to 3.66–3.80 V the moment the cable was unplugged).** A full Li-ion cell is ~4.2 V.
+- **Battery fix (to build, mockup first):** read the voltage in the bridge (STATUS `mv=`), show it in the app and
+  estimate the real level from it (Li-ion curve, resting vs charging) next to / instead of the keyboard's number;
+  ask the user how to show it. Verify first: voltage climbs to ~4.15–4.2 V when full and falls slowly on battery.
+- **Dongle detection verified (2026-11-18):** `usb=dongle` from `pid_196b`. On the dongle the numpad byte bounced
+  00 ↔ FF (left / none) — look at it.
+- Logging: `tools/battery-log.ps1` (+ research `Probe.exe`) writes `battery-log.csv` in the data folder every minute.
+- **Done so far (2026-11-18, not committed):** versions 1.9.2; bridge STATUS `mv=` ([12..13] LE, -1 when outside
+  2.5–4.5 V; the logger now reads it from STATUS, so it also works on the dongle). After ~2 h on the cable it read
+  **4204 mV** (fits a full Li-ion cell; mV meaning still unverified until the resting voltage is seen on the dongle).
+  [11] has always equalled [6]. Battery card UI: mockup A (keyboard % big, voltage + estimate below) or B (estimate
+  big) shown; **user picked A (2026-11-18), built:** Device › Overview battery card = keyboard % big, then
+  "Charging / Not charging / On battery · USB cable / 2.4 GHz dongle", "Voltage x.xx V · estimated about n %" (no
+  estimate while charging) + "Estimate from the voltage (unverified)". Home battery card has the same short lines;
+  Home status "Keyboard" = Cable / "Both · using cable" / Dongle; sidebar "bridge 1.9.2 · using cable"; Device
+  "cable and dongle both plugged in, using the USB cable" when both are plugged in (user asked to show that too; STATUS `dongle=1`).
+- **Overcharge (user, 2026-11-18):** the first battery swelled after months always on the cable. No charge-control
+  command is known (docs/protocol.md "Not found": Fn+F12 fast charging / USB passthrough has no HID command). Seen:
+  **4.25 V while still flagged charging after ~3 h on the cable** (normal Li-ion end is 4.20 V ±1 %; reading accuracy
+  unknown). Logger records `mv` every minute — watch whether the charging flag ever drops and what the voltage does.
+  **Built (user: "add both", 2026-11-18):** Settings › Battery care — notifications "Keyboard charged" (charging and
+  >= 4.15 V, or on the cable and not charging), "battery low" (<= 20 % by voltage on battery), "charging voltage is
+  high" (>= 4.26 V for 5 min while charging); each switchable; tray icon badge (green bolt charging, green tick
+  charged, red "!" low, amber "!" high voltage) + tooltip with the level. Needs the app in the tray.
+  **Seen 05:28–05:47: 4.29–4.33 V while still flagged charging after ~3 h** → told the user to unplug. To verify the
+  reading: the resting voltage right after unplugging (a cell really charged past 4.2 V stays above 4.2 V).
+- **Wording pass (user: "rethink wordings, use keyboard-software terms, decide yourself", 2026-11-18):** sonnet audit
+  (notes folder `wording-audit.md`) applied: "Look" → "Preset" everywhere in the UI (code/ini keys unchanged), "Fixed
+  keys" → "Per-key colours", "Stored on keyboard" → "Onboard memory", mode "Claymore II Control" → "App control",
+  "Bridge" → "Service" for users, connection = Wired / Wireless / "Wired (both plugged in)", Home "Keyboard
+  connection", Device "Turn lights off", "Sleep timer", "Battery display", Settings "Window theme" / "Keyboard style",
+  no "Claude" in the Keyboard check window. "Keys & macros" kept.
+- **UX review (notes folder `ux-review.md`, 15 items):** done now: Settings "Live" pill no longer covers "No numpad"
+  (moved into the caption), Device battery bar has a track and turns amber <= 40 %, red <= 20 %. Bigger items (map
+  height per page, Keys "click a key first" flow, Apps rule list, profile cards, Settings order, one profile picker)
+  wait for mockups.
+- **New keyboard styles "3D" and "3D soft"** (research: `claymore-looks.md`, brushed-aluminium plate, matte black
+  caps): plate per module with a lit bevel and brushed streaks, drop shadow, side walls + inset top face, legend lit
+  in the key colour over a faint grey copy (readable when dark); "3D" glows around the cap, "3D soft" only leaks
+  light under it. Legend font/position on the real caps is unconfirmed.
+- **Cable wins over the dongle (user, 2026-11-18):** the dongle stays plugged in; the cable is plugged in for charging
+  or by choice. The bridge used to open both devices (status replies from both readers) and kept the dongle after the
+  cable came in → numpad 00/FF bounce (the dongle answering, numpad really unplugged) and onboard memory broken.
+  Now `OpenKeyboard` opens only 0B05:1934 when it is present, else 0B05:196B, and every 3 s on the dongle it checks for
+  the cable and moves over. **User to verify:** onboard memory (Profiles › Stored on keyboard, Sync, Fn + n) with both
+  plugged in; unplug the cable → the bridge goes to the dongle; plug it back → back to the cable.
+- **Home quick switches:** they set `Style = TryFindResource("ToggleSwitchLike")` (a style that doesn't exist → null →
+  the old Windows checkboxes); now the Fluent default. Card title no longer sits 18 px low. Home onboard hint shortened
+  (fitcheck with the user's card sizes).
+- **Logo + battery bars like the real keyboard (user photo, 2026-11-18):** in every style the ROG logo starts half-way
+  over Esc and the four bars are long flat parallelograms slanted ~45°, one stack from above F1 to above F2's right
+  edge, with a margin above and below (they touched the top of the 3D plate).
+- **Resting voltage seen (2026-11-18 10:05, user unplugged):** 4.11–4.15 V on the dongle, keyboard 95–97 % → the
+  charge ended normally; the 4.29–4.33 V seen while charging was most likely the charge current lifting the reading.
+  From ~07:00 the voltage had already fallen to 4.10–4.17 V while still flagged charging. mV meaning still not
+  checked with a meter. **Battery-life test running (user):** brightness unchanged on purpose; the logger keeps
+  recording until the battery is low → hours per charge. The keyboard's % should settle after 1–2 full cycles.
+- **UX mockups (user: "build all five", 2026-11-18):** (1) Home: map 220 px tall (Lighting 240, its Per-key colours
+  tab 300, Keys 260, Profiles none), the header row is labelled "Active profile" and is the only profile picker
+  (Home's second row of 1–6 buttons removed; Home card has "All profiles" + "Keyboard check…"); the header row is
+  hidden on Profiles, Apps and Settings; new standard Home order status, battery, preset, quick, control, profiles.
+  (2) Keys: the editor shows after a key is picked (map or list), "Changed keys" on the right in words ("PageDown →
+  remapped to Tab"), "Saved ✓" after Save. (3) Apps: "Your games and apps" rows (name, profile, remove button) +
+  "+ Add game or app", a "Running now" list (Windows' own windows left out, programs with a rule marked) + Browse,
+  the rule editor below. (4) Profiles: six cards (preset, macro set, wheel, app rules), active outlined, click =
+  switch; "Edit the active profile" below; Onboard memory stays a tab. (5) Settings: Startup, Close, Battery care,
+  then Appearance (smaller map), OpenRGB, Backup, More. Not done from the mockups: Action as chips (the combo box stays).
+- **Seen while testing:** after a selftest run on the dongle the keyboard stayed on onboard profile 2 (the test had
+  switched back to 1) → set back by hand. Look at the selftest's profile restore on the dongle (v1.9.3).
+- **Released as v1.9.2 (2026-11-18).**
+
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).
 - **Bug (big) [v1.5]:** M1–M4 still run their built-in media functions (mute, play/pause, …) as well as their macro

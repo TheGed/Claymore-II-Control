@@ -21,7 +21,7 @@ public partial class MainWindow
     {
         new("main settings", n => n is "ClaymoreIIBridge.ini" or LegacyIni, _ => "Main settings (keyboard, power, battery, active profile)"),
         new("looks", n => n.StartsWith("Profiles/"), c => $"Looks ({c})"),
-        new("profiles", n => n.StartsWith("Slots/"), c => $"Profiles: names, looks, macro sets, wheel ({c})"),
+        new("profiles", n => n.StartsWith("Slots/"), c => $"Profiles: names, presets, macro sets, wheel ({c})"),
         new("macro sets", n => n.StartsWith("Macros/"), c => $"Macro sets ({c})"),
         new("app rules", n => n == "Apps.ini" || n.StartsWith("Games/"), _ => "App and game rules, with their own profiles"),
         new("key groups", n => n == "Groups.ini", _ => "Key groups"),

@@ -15,5 +15,6 @@ public partial class HomePage : UserControl
     void HomeAdd_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeAdd_Click(sender, e); }
     void HomeEditLook_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeEditLook_Click(sender, e); }
     void HomeDevice_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeDevice_Click(sender, e); }
+    void HomeProfiles_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeProfiles_Click(sender, e); }
     void HomeQuickPick_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeQuickPick_Click(sender, e); }
 }

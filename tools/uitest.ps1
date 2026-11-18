@@ -74,8 +74,8 @@ try {
     Check 'app window opens' ($null -ne $win) "title=$($win.Current.Name)"
 
     foreach ($pg in 'Home', 'Profiles', 'Lighting', 'Keys', 'Apps', 'Device', 'Settings') { Page $win $pg; $p.Refresh(); if ($p.HasExited) { throw "crashed on page $pg" } }
-    Page $win 'Profiles'; foreach ($t in 'Profiles', 'Stored on keyboard') { Tab $win $t }
-    Page $win 'Lighting'; foreach ($t in 'Looks', 'Fixed keys', 'Battery lights') { Tab $win $t }
+    Page $win 'Profiles'; foreach ($t in 'Profiles', 'Onboard memory') { Tab $win $t }
+    Page $win 'Lighting'; foreach ($t in 'Presets', 'Per-key colours', 'Battery lights') { Tab $win $t }
     Page $win 'Keys'; foreach ($t in 'Keys', 'Groups', 'Macro sets', 'Wheel') { Tab $win $t }
     Page $win 'Device'; foreach ($t in 'Overview', 'Layout & checks') { Tab $win $t }
     $p.Refresh()
@@ -84,7 +84,7 @@ try {
     Check 'home: keyboard profiles card' ((ById $win 'OnbInfo') -ne $null -and (ById $win 'CtlAppHome') -ne $null) "$((ById $win 'OnbInfo').Current.Name)"
 
     # Lighting > Looks: new effects are listed and selectable
-    Page $win 'Lighting'; Tab $win 'Looks'
+    Page $win 'Lighting'; Tab $win 'Presets'
     Check 'preview on the Lighting tab' ((ByName $win 'Esc') -ne $null) ''      # panels aren't in the UIA tree: look for a key label
     (Pat (ById $win 'SrcEffect') ([System.Windows.Automation.SelectionItemPattern]::Pattern)).Select(); Start-Sleep -Milliseconds 300
     foreach ($fx in 'Fire', 'Aurora', 'Typing heatmap', 'Gradient (still)') { SelectItem (ById $win 'EffectBox') $fx }
@@ -106,13 +106,13 @@ try {
     SelectItem (ById $win 'WheelCycleKeyBox') 'M3 (numpad)'; Start-Sleep -Milliseconds 500
 
     # Lighting > Fixed keys (paint) and Keys > Keys (macro editor): fixed colour for a key
-    Page $win 'Lighting'; Tab $win 'Fixed keys'
+    Page $win 'Lighting'; Tab $win 'Per-key colours'
     Check 'paint controls on Lighting' ((ById $win 'PaintToggle') -ne $null -and (ById $win 'EraseToggle') -ne $null) "info=$((ById $win 'PaintInfo').Current.Name)"
     # paint / eraser switch off when leaving the Fixed keys tab (user, 2026-11-13); nothing is painted here
     $tg = [System.Windows.Automation.TogglePattern]::Pattern
     (Pat (ById $win 'EraseToggle') $tg).Toggle(); Start-Sleep -Milliseconds 300
     $on = (Pat (ById $win 'EraseToggle') $tg).Current.ToggleState -eq 'On'
-    Tab $win 'Looks'; Tab $win 'Fixed keys'
+    Tab $win 'Presets'; Tab $win 'Per-key colours'
     Check 'eraser off after a tab switch' ($on -and (Pat (ById $win 'EraseToggle') $tg).Current.ToggleState -eq 'Off') "was on=$on"
     Page $win 'Keys'; Tab $win 'Keys'
     SelectItem (ById $win 'MacroKey') 'F9'
@@ -193,8 +193,8 @@ try {
     Check 'game profile removed with its rule' (-not (Test-Path $gf)) ''
 
     # ---- v1.9 sync note (user picked 4A): closest effect + note on the stored profile
-    Page $win 'Profiles'; Tab $win 'Stored on keyboard'
-    Click (ByName $win 'Closest to its look')
+    Page $win 'Profiles'; Tab $win 'Onboard memory'
+    Click (ByName $win 'Match preset')
     $n = ([regex]'profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; if (-not $n -or $n -eq '-1') { $n = 1 }
     $onb = Get-Content "$data\Onboard.ini" -Raw
     $sec = ([regex]"(?s)\[slot$n\](.*?)(\r?\n\[|$)").Match($onb).Groups[1].Value
@@ -270,6 +270,39 @@ public static bool Fill(IntPtr dlg, string path)
     Check 'restore asks for parts, takes only those' ($boxes.Count -ge 4 -and $info -eq 'Restored: main settings.') "parts=$($boxes.Count) info=$info"
     Remove-Item $zip -ErrorAction SilentlyContinue
     Get-ChildItem "$data\Backups\auto-*.zip" -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Name } | Remove-Item
+
+    # ---- v1.9.1 "Save logs for a bug report": zip written, no key data, no program names, no user folder
+    $appLog = "$data\ClaymoreIIControl.log"; $probe = 'uitest-probe: LEARN pressed A'
+    Add-Content $appLog "2000-01-01 00:00:00 $probe"
+    $lz = "$env:TEMP\claymore-uitest-logs.zip"; Remove-Item $lz -ErrorAction SilentlyContinue
+    Click (ByName $win 'Save logs for a bug report…'); FillDialog (FileDialog) $lz
+    foreach ($i in 1..10) { if (Test-Path $lz) { break }; Start-Sleep -Milliseconds 300 }
+    $bad = @(); $names = @()
+    if (Test-Path $lz) {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $za = [System.IO.Compression.ZipFile]::OpenRead($lz)
+        try {
+            $names = @($za.Entries | ForEach-Object FullName)
+            $exes = @(if (Test-Path "$data\Apps.ini") { Select-String -Path "$data\Apps.ini" -Pattern '^\s*\[(.+?)\]' | ForEach-Object { $_.Matches[0].Groups[1].Value } })
+            foreach ($en in $za.Entries) {
+                if ($en.FullName -match 'keyboard-check|ClaymoreKeys|^Macros/') { $bad += "file:$($en.FullName)" }
+                $r = New-Object System.IO.StreamReader($en.Open()); $t = $r.ReadToEnd(); $r.Dispose()
+                if ($t -match 'Fn \+ \d+:') { $bad += "fn:$($en.FullName)" }
+                if ($t.Contains($probe)) { $bad += "probe:$($en.FullName)" }
+                if ($t -match '(?m)^\[(keys|special|macros)\]\r?\n(?!; \(left out)') { $bad += "keys:$($en.FullName)" }
+                if ($t.IndexOf($env:USERPROFILE, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $bad += "home:$($en.FullName)" }
+                foreach ($m in [regex]::Matches($t, '[A-Za-z0-9_.\-]+\.exe\b')) { if ($m.Value -notmatch '^(Claymore|OpenRGB|app\d+\.exe$)') { $bad += "exe:$($m.Value)" } }
+                foreach ($x in $exes) { if ($x -and $t.IndexOf($x, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $bad += "exe:$($en.FullName)" } }
+            }
+        } finally { $za.Dispose() }
+    }
+    Check 'log export: zip with summary + logs, no keys / names / user folder' ((Test-Path $lz) -and ($names -contains 'README.txt') -and ($names -contains 'logs/ClaymoreIIBridge.log') -and $bad.Count -eq 0) "files=$($names -join ',') bad=$($bad -join ',')"
+    $appNames = @(if (Test-Path $lz) { $za = [System.IO.Compression.ZipFile]::OpenRead($lz); try { foreach ($en in $za.Entries | Where-Object FullName -ne 'README.txt') { $r = New-Object System.IO.StreamReader($en.Open()); [regex]::Matches($r.ReadToEnd(), 'app\d+\.exe') | ForEach-Object Value; $r.Dispose() } } finally { $za.Dispose() } }) | Sort-Object -Unique
+    $bridgeExes = @([regex]::Matches((Get-Content "$data\ClaymoreIIBridge.log" -Raw), '(?<=App rule -> )[^\s(]+\.exe') | ForEach-Object Value | Sort-Object -Unique)
+    Check 'log export: one hidden name per program' ($appNames.Count -eq $bridgeExes.Count) "programs=$($bridgeExes.Count) hidden=$($appNames -join ',')"
+    if ($env:CLAYMORE_KEEP_LOGZIP) { Copy-Item $lz $env:CLAYMORE_KEEP_LOGZIP -Force }
+    Remove-Item $lz -ErrorAction SilentlyContinue
+    try { $kept = @(Get-Content $appLog | Where-Object { $_ -notlike "*$probe*" }); Set-Content $appLog $kept } catch { }
 
     # v1.9: the light finder and the key learner are no longer in the app; the keyboard check stays
     Page $win 'Device'; Tab $win 'Layout & checks'

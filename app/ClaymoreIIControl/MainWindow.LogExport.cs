@@ -1,0 +1,175 @@
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows;
+using ClaymoreIIControl.Services;
+
+namespace ClaymoreIIControl;
+
+/// <summary>v1.9.1 Settings › More › "Save logs for a bug report…": one zip for a GitHub issue with the bridge and app
+/// logs (cleaned), the settings without keys/macros and a short summary. Never included: keyboard-check.txt,
+/// ClaymoreKeys.log, macro sets, [keys] / [special] / [macros] — anything that shows pressed keys or typed text.
+/// Program names from app rules become app1.exe, app2.exe…; the user folder becomes %USERPROFILE% (user decisions).</summary>
+public partial class MainWindow
+{
+    static readonly string[] LogFiles = { "ClaymoreIIBridge.log", "ClaymoreIIBridge.log.old", "ClaymoreIIControl.log", "ClaymoreIIControl.log.old" };
+    static readonly string[] DroppedIniSections = { "keys", "special", "macros" };
+
+    /// <summary>Lines that could tell which key was pressed are dropped outright (none of today's bridge lines match;
+    /// this guards against an older or future log line).</summary>
+    static readonly Regex KeyLine = new(@"\b(LEARN|key ?press(es|ed)?|pressed|typed|keystroke|keydown|keyup|vk ?=|scan ?code)\b", RegexOptions.IgnoreCase);
+
+    /// <summary>Hides program names, the user folder, the user and PC name in any text going into the zip.</summary>
+    sealed class Scrubber
+    {
+        readonly Dictionary<string, string> _exe = new(StringComparer.OrdinalIgnoreCase);
+        readonly List<(Regex re, string to)> _fixed = new();
+
+        public Scrubber()
+        {
+            // program names from the app rules first (they may contain spaces), then any other *.exe seen in the text
+            try
+            {
+                foreach (var l in File.ReadAllLines(Path.Combine(DataDir, "Apps.ini")))
+                    if (l.TrimStart().StartsWith('[') && l.Contains(']')) Exe(l.Trim().TrimStart('[').Split(']')[0].Trim());
+            }
+            catch { }
+            string prof = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (prof.Length > 3)
+            {
+                _fixed.Add((new Regex(Regex.Escape(prof), RegexOptions.IgnoreCase), "%USERPROFILE%"));
+                _fixed.Add((new Regex(Regex.Escape(prof.Replace(@"\", @"\\")), RegexOptions.IgnoreCase), "%USERPROFILE%"));   // as written in app.json
+            }
+            _fixed.Add((new Regex(@"(?<=\\Users\\)[^\\/\s""']+", RegexOptions.IgnoreCase), "<user>"));   // any other C:\Users\<name>
+            if (Environment.UserName.Length >= 3) _fixed.Add((new Regex(@"\b" + Regex.Escape(Environment.UserName) + @"\b", RegexOptions.IgnoreCase), "<user>"));
+            if (Environment.MachineName.Length >= 3) _fixed.Add((new Regex(@"\b" + Regex.Escape(Environment.MachineName) + @"\b", RegexOptions.IgnoreCase), "<pc>"));
+        }
+
+        string Exe(string name)
+        {
+            if (name.Length == 0 || !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return name;
+            if (name.StartsWith("Claymore", StringComparison.OrdinalIgnoreCase) || name.StartsWith("OpenRGB", StringComparison.OrdinalIgnoreCase)
+                || (_exe.ContainsValue(name.ToLowerInvariant()))) return name;   // ours, or already hidden (app1.exe…)
+            if (!_exe.TryGetValue(name, out var to)) _exe[name] = to = $"app{_exe.Count + 1}.exe";
+            return to;
+        }
+
+        public string Clean(string text)
+        {
+            foreach (var (re, to) in _fixed) text = re.Replace(text, to);
+            foreach (var name in _exe.Keys.OrderByDescending(k => k.Length).ToList())
+            {
+                text = Regex.Replace(text, Regex.Escape(name), _exe[name], RegexOptions.IgnoreCase);
+                string stem = name[..^4];   // "<Exe> look", Games\<exe>.ini
+                if (stem.Length >= 3) text = Regex.Replace(text, @"(?<![\w])" + Regex.Escape(stem) + @"(?![\w])", _exe[name][..^4], RegexOptions.IgnoreCase);
+            }
+            return Regex.Replace(text, @"[A-Za-z0-9_.\-]+\.exe\b", m => Exe(m.Value), RegexOptions.IgnoreCase);
+        }
+    }
+
+    /// <summary>A bridge or app log, cleaned: key lines dropped, Fn + number reworded, macro errors without details,
+    /// device paths cut to vendor/product.</summary>
+    static string CleanLog(string text, Scrubber s)
+    {
+        var sb = new StringBuilder();
+        foreach (var raw in text.Split('\n'))
+        {
+            string l = raw.TrimEnd('\r');
+            if (l.Length == 0 || KeyLine.IsMatch(l)) continue;
+            l = Regex.Replace(l, @"Fn \+ \d+: profile -> (\d+)", "Profile -> $1 (switched on the keyboard)");
+            l = Regex.Replace(l, @"Macro failed:.*$", "Macro failed (details left out)");
+            l = Regex.Replace(l, @"(hid#vid_[0-9a-f]{4}&pid_[0-9a-f]{4}(&mi_[0-9a-f]{2})?(&col[0-9a-f]{2})?)#\S*", "$1#…", RegexOptions.IgnoreCase);
+            sb.Append(s.Clean(l)).Append("\r\n");
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>The settings file without the sections that hold keys, macros and special-key actions.</summary>
+    static string CleanIni(string text, Scrubber s)
+    {
+        var sb = new StringBuilder(); bool skip = false;
+        foreach (var raw in text.Split('\n'))
+        {
+            string l = raw.TrimEnd('\r'), t = l.Trim();
+            if (t.StartsWith('[') && t.Contains(']'))
+            {
+                skip = DroppedIniSections.Contains(t[1..t.IndexOf(']')].Trim().ToLowerInvariant());
+                if (skip) { sb.Append(t).Append("\r\n; (left out: keys and macros)\r\n"); continue; }
+            }
+            if (!skip) sb.Append(s.Clean(l)).Append("\r\n");
+        }
+        return sb.ToString();
+    }
+
+    static string ReadShared(string path)
+    {
+        using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var r = new StreamReader(f);
+        return r.ReadToEnd();
+    }
+
+    static string WindowsVersion()
+    {
+        try
+        {
+            using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+            string name = k?.GetValue("ProductName") as string ?? "Windows";
+            int build = int.TryParse(k?.GetValue("CurrentBuild") as string, out int b) ? b : Environment.OSVersion.Version.Build;
+            if (build >= 22000) name = name.Replace("Windows 10", "Windows 11");   // the registry still says 10 on 11
+            return $"{name} {k?.GetValue("DisplayVersion")} (build {build}.{k?.GetValue("UBR")})";
+        }
+        catch { return Environment.OSVersion.VersionString; }
+    }
+
+    internal async Task WriteLogExport(string zipPath)
+    {
+        FlushPending();
+        var st = await _bridge.StatusAsync();
+        var s = new Scrubber();
+        var head = new StringBuilder();
+        head.Append("Claymore II Control: logs for a bug report\r\n");
+        head.Append($"Saved:     {DateTime.Now:yyyy-MM-dd HH:mm}\r\n");
+        head.Append($"App:       {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}{(AppSettings.IsPortable ? " (portable)" : "")}\r\n");
+        head.Append($"Bridge:    {(st.Reachable ? st.Version : "not answering")}\r\n");
+        head.Append($"Windows:   {WindowsVersion()}\r\n");
+        head.Append($"Keyboard:  {(!st.Reachable ? "unknown" : st.Connected ? "connected, " + (st.Usb == "-" ? "wired or dongle unknown" : st.Usb) : "not found")}" +
+                    $"{(st.Firmware.Length > 0 ? ", firmware " + st.Firmware : "")}\r\n");
+        head.Append($"Numpad:    {(st.Reachable ? st.Side : "unknown")}\r\n");
+        head.Append($"Control:   {(st.Reachable ? st.Control : "unknown")}{(st.Reachable && st.Control == "app" ? ", lighting " + st.Base : "")}\r\n");
+        head.Append("\r\nNot included: pressed keys, macros, typed text, the keyboard check, macro sets.\r\n");
+        head.Append("Program names are shown as app1.exe, app2.exe…; your user folder as %USERPROFILE%.\r\n");
+
+        string tmp = zipPath + ".tmp";
+        File.Delete(tmp);
+        using (var z = ZipFile.Open(tmp, ZipArchiveMode.Create))
+        {
+            void Add(string name, string text) { using var w = new StreamWriter(z.CreateEntry(name).Open(), new UTF8Encoding(false)); w.Write(text); }
+            var files = new StringBuilder();
+            foreach (var f in LogFiles)
+            {
+                string p = Path.Combine(DataDir, f);
+                if (!File.Exists(p)) continue;
+                try { Add("logs/" + f, CleanLog(ReadShared(p), s)); files.Append("  logs/" + f + "\r\n"); }
+                catch (Exception e) { files.Append($"  logs/{f}: couldn't read ({e.GetType().Name})\r\n"); }
+            }
+            foreach (var (f, ini) in new[] { ("ClaymoreIIBridge.ini", true), ("app.json", false) })
+            {
+                string p = Path.Combine(DataDir, f);
+                if (!File.Exists(p)) continue;
+                try { string t = ReadShared(p); Add("settings/" + f, ini ? CleanIni(t, s) : s.Clean(t)); files.Append("  settings/" + f + "\r\n"); }
+                catch (Exception e) { files.Append($"  settings/{f}: couldn't read ({e.GetType().Name})\r\n"); }
+            }
+            Add("README.txt", head + "\r\nFiles:\r\n" + files);
+        }
+        File.Move(tmp, zipPath, true);
+    }
+
+    internal async void SaveLogs_Click(object sender, RoutedEventArgs e)
+    {
+        var d = new Microsoft.Win32.SaveFileDialog { Filter = "Zip file (*.zip)|*.zip", FileName = $"ClaymoreIIControl-logs-{DateTime.Now:yyyy-MM-dd}.zip" };
+        if (d.ShowDialog(this) != true) return;
+        try { await WriteLogExport(d.FileName); LogsInfo.Text = "Saved " + Path.GetFileName(d.FileName) + ". Attach it to your GitHub issue."; }
+        catch (Exception ex) { LogsInfo.Text = "Couldn't save the logs: " + ex.Message; AppLog.Write("Log export failed: " + ex); }
+    }
+}

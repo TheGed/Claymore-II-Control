@@ -13,7 +13,7 @@ namespace ClaymoreIIControl;
 public partial class MainWindow
 {
     static readonly (string Tag, string Name)[] KeyStyles =
-        { ("glow", "Glow"), ("real", "Real"), ("fill", "Fill"), ("outline", "Outline"), ("minimal", "Minimal") };
+        { ("glow", "Glow"), ("3d", "3D"), ("3dsoft", "3D soft"), ("real", "Real"), ("fill", "Fill"), ("outline", "Outline"), ("minimal", "Minimal") };
 
     readonly Dictionary<string, RadioButton> _skinButtons = new();
 

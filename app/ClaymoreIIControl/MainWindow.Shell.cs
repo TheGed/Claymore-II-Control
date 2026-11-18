@@ -58,8 +58,8 @@ public partial class MainWindow
     static string SubtitleOf(string page) => page switch
     {
         "Home" => "What the keyboard is doing right now",
-        "Profiles" => "Each profile picks a look, a macro set and a wheel mode",
-        "Lighting" => "How the keyboard looks: saved looks, fixed keys, battery lights",
+        "Profiles" => "Each profile picks a lighting preset, a macro set and a wheel mode",
+        "Lighting" => "Lighting presets, per-key colours and battery lights",
         "Macros" => "What the keys do",
         "Apps" => "Profiles that switch with the program in front",
         "Device" => "ROG Claymore II: battery, power, layout and checks",
@@ -109,10 +109,10 @@ public partial class MainWindow
         var ok = (Brush)FindResource("AccentBrush");
         if (!s.Reachable)
         {
-            StatusConn.Text = "Bridge not running"; StatusDot.Fill = Brushes.IndianRed;
+            StatusConn.Text = "Service not running"; StatusDot.Fill = Brushes.IndianRed;
             StatusBatteryRow.Visibility = Visibility.Collapsed; return;
         }
-        StatusConn.Text = s.Connected ? "ROG Claymore II" : "Keyboard not found";
+        StatusConn.Text = s.Connected ? "ROG Claymore II" : "Keyboard not connected";
         StatusDot.Fill = s.Connected ? ok : Brushes.Goldenrod;
         StatusBatteryRow.Visibility = s.Connected ? Visibility.Visible : Visibility.Collapsed;
         StatusBattery.Text = s.Battery >= 0 ? $"{s.Battery} %{(s.BatteryState == 1 ? " · charging" : "")}" : "battery not reported";

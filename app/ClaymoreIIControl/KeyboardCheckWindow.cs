@@ -23,7 +23,7 @@ public sealed class KeyboardCheckWindow : Window
     readonly Dictionary<string, (Border tile, TextBlock text, int count, DateTime lit)> _tiles = new();
     readonly CheckBox _raw = new() { Content = "3. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on", Margin = new Thickness(0, 16, 0, 0) };
     readonly ListBox _events = new() { Height = 150, Margin = new Thickness(0, 6, 0, 0), FontFamily = new FontFamily("Consolas") };
-    readonly Button _save = new() { Content = "Save the list for Claude", Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
+    readonly Button _save = new() { Content = "Save the list to a file", Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
     readonly TextBlock _msg = new() { Opacity = 0.7, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
     readonly List<string> _log = new();
     int _lastProfile = -2, _rawN = -1;
@@ -120,13 +120,13 @@ public sealed class KeyboardCheckWindow : Window
         try
         {
             string? r = await _bridge.CommandAsync("KEYS");
-            if (r is null || !r.StartsWith("KEYS")) { _profile.Text = "The bridge isn't running"; return; }
+            if (r is null || !r.StartsWith("KEYS")) { _profile.Text = "The background service isn't running"; return; }
             var kv = r.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(p => p.Split('=', 2)).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
             int prof = int.TryParse(kv.GetValueOrDefault("profile"), out int p) ? p : -1;
             int slot = int.TryParse(kv.GetValueOrDefault("slot"), out int sl) ? sl : 0;
             _profile.Text = prof is >= 1 and <= SlotStore.Count ? $"Keyboard reports: profile {prof}  ({SlotStore.Name(prof)})" : "Keyboard reports: —";
             bool onboard = kv.GetValueOrDefault("control") == "onboard";
-            _profileHint.Text = (onboard ? "Onboard memory mode: the keyboard switches its stored profiles itself." : "Claymore II Control mode: the app switches the profile when it sees Fn + number.")
+            _profileHint.Text = (onboard ? "Onboard memory: the keyboard switches its own profiles." : "App control: the app switches the profile when it sees Fn + number.")
                               + (slot > 0 && slot != prof && !onboard ? $" In use right now: profile {slot} (an app rule)." : "");
             var fn = (kv.GetValueOrDefault("fn") ?? "").Split(',');
             for (int i = 0; i < 6 && i < fn.Length; i++)
@@ -173,7 +173,7 @@ public sealed class KeyboardCheckWindow : Window
         {
             string path = Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "keyboard-check.txt");
             File.WriteAllLines(path, new[] { $"Claymore II Control keyboard check, {DateTime.Now:yyyy-MM-dd HH:mm}" }.Concat(_log));
-            _msg.Text = "Saved to " + path + ". Tell Claude it's there.";
+            _msg.Text = "Saved to " + path + ".";
         }
         catch (Exception ex) { _msg.Text = "Couldn't save: " + ex.Message; }
     }

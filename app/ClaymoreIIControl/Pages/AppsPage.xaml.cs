@@ -15,5 +15,8 @@ public partial class AppsPage : UserControl
     void AppSave_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.AppSave_Click(sender, e); }
     void AppProfile_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.AppProfile_Changed(sender, e); }
     void AppOwn_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.AppOwn_Changed(sender, e); }
+    void AppAdd_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.AppAdd_Click(sender, e); }
+    void AppRunningRefresh_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FillRunning(); }
+    void AppRunning_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.AppRunning_Changed(sender, e); }
     void AppOwnEditLook_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.AppOwnEditLook_Click(sender, e); }
 }

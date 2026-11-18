@@ -24,6 +24,7 @@ Version 1.9.
 - [Start with Windows](#start-with-windows)
 - [Reference: settings files, key names, macro syntax](#reference)
 - [How it works](#how-it-works)
+- [Reporting a problem](#reporting-a-problem)
 - [Known limits](#known-limits) · [Contributors and credits](#contributors) · [License](#license)
 
 ## Install
@@ -208,6 +209,7 @@ change.
 - **OpenRGB:** which OpenRGB.exe to use and which profile it starts with (see below).
 - **Backup:** one zip with everything (looks, profiles, macro sets, app rules, settings). **Restore** asks which
   parts to take and saves an automatic backup of your current settings first.
+- **Save logs for a bug report…:** one zip to attach to an issue, see [Reporting a problem](#reporting-a-problem).
 - **Run first-time setup** again: layout, numpad side, start with Windows, tray icon, starting look.
 
 ## Using it with OpenRGB
@@ -342,6 +344,16 @@ the power settings are in [`docs/protocol.md`](docs/protocol.md).
 For developers: [`docs/DEVELOPER-MAP.md`](docs/DEVELOPER-MAP.md) explains how the code fits together, and
 `tools\selftest.ps1` / `tools\uitest.ps1` test an installed copy without anyone at the keyboard and restore your
 settings afterwards.
+
+## Reporting a problem
+
+Open **Settings › More › Save logs for a bug report…**, save the zip and attach it to a
+[GitHub issue](https://github.com/TheGed/Claymore-II-Control/issues) with a few words on what happened.
+
+The zip holds a short summary (app and bridge version, Windows version, cable or dongle, numpad side, app or onboard
+control), the bridge and app logs and your settings. It never holds pressed keys, macros, typed text or the
+keyboard check; program names from your app rules are shown as `app1.exe`, `app2.exe`… and your user folder as
+`%USERPROFILE%`. You can open the zip and read every file before you send it.
 
 ## Known limits
 

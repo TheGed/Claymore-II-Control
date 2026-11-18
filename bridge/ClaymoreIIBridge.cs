@@ -37,7 +37,7 @@ static class ClaymoreIIBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568, CONTROL_PORT = 5570;
-    const string VERSION = "1.9";
+    const string VERSION = "1.9.2";
     static volatile byte[] lastFrame;
     static readonly ushort[] PIDS = { 0x1934, 0x196B };
 
@@ -196,6 +196,7 @@ static class ClaymoreIIBridge
     }
 
     static volatile int battery = -1, batteryState = -1;   // percent, charging state (as reported)
+    static volatile int batteryMv = -1;                   // v1.9.2: battery voltage in mV (unverified meaning)
     // read back from the keyboard (-1 = not reported yet)
     static volatile int kbIdle = -1, kbSaving = -1, kbLowLevel = -1, indicatorMode = -1;
     static volatile int profileCount = -1, activeProfile = -1, onboardFx = -1;
@@ -214,6 +215,10 @@ static class ClaymoreIIBridge
                 // power info 00 12 01: [6] battery %, [7] sleep code, [8] power saving, [9] charging, [10] low-battery level
                 if (buf[6] <= 100) { bool changed = battery != buf[6]; battery = buf[6]; batteryState = buf[9]; if (changed) { dirty = true; Wake(); } }
                 kbIdle = buf[7]; kbSaving = buf[8]; kbLowLevel = buf[10];
+                // v1.9.2: [12..13] little-endian looks like the battery voltage in mV (UNVERIFIED: 3.89-3.95 V charging,
+                // 3.66-3.82 V on battery with a new cell). [11] has so far always equalled [6].
+                int mv = buf[12] | (buf[13] << 8);
+                batteryMv = mv >= 2500 && mv <= 4500 ? mv : -1;
             }
             else if (n > 6 && buf[1] == 0x12 && buf[2] == 0x02) indicatorMode = buf[6];        // 0 follows lighting, 1 battery
             else if (n > 17 && buf[1] == 0x12 && buf[2] == 0x00)
@@ -933,10 +938,14 @@ static class ClaymoreIIBridge
     {
         var listen = new List<Tuple<SafeFileHandle, int>>();
         var consumer = new List<Tuple<SafeFileHandle, int>>();
-        foreach (string path in HidPaths())
+        // v1.9.2 (user): the dongle usually stays plugged in; when the USB cable is in too, the cable wins. Only the
+        // interfaces of one device are opened (both at once mixed the dongle's replies into the cable's, e.g. onboard memory).
+        var paths = new List<string>(HidPaths());
+        string want = "pid_" + (WiredPresent(paths) ? "1934" : "196b");
+        foreach (string path in paths)
         {
             string p = path.ToLowerInvariant();
-            if (!p.Contains("vid_0b05") || !Array.Exists(PIDS, pid => p.Contains("pid_" + pid.ToString("x4")))) continue;
+            if (!p.Contains("vid_0b05") || !p.Contains(want)) continue;
             HIDP_CAPS caps;
             var h = OpenHid(path, out caps);
             if (h == null)
@@ -952,6 +961,7 @@ static class ClaymoreIIBridge
             if (caps.UsagePage == 0xFF00 && caps.Usage == 1 && caps.OutputReportByteLength >= 65 && ctrl == null)
             {
                 ctrl = h; reportLen = caps.OutputReportByteLength;
+                usbKind = path.IndexOf("pid_196b", StringComparison.OrdinalIgnoreCase) >= 0 ? "dongle" : "wired";   // v1.9.1: for the bug-report summary
                 Log("Opened Claymore II: " + path);
                 HIDP_CAPS c2; var rh = OpenHid(path, out c2);
                 if (rh != null) listen.Add(Tuple.Create(rh, (int)caps.InputReportByteLength));
@@ -966,6 +976,13 @@ static class ClaymoreIIBridge
         if (consumer.Count == 0) Log("Wheel: the keyboard's volume-key interface couldn't be opened");
         QuerySide();
         return true;
+    }
+
+    /// <summary>v1.9.2: is the keyboard on the USB cable (0B05:1934)?</summary>
+    static bool WiredPresent(IEnumerable<string> paths)
+    {
+        foreach (string path in paths) { string p = path.ToLowerInvariant(); if (p.Contains("vid_0b05") && p.Contains("pid_1934")) return true; }
+        return false;
     }
 
     static void CloseKeyboard()
@@ -2051,7 +2068,16 @@ static class ClaymoreIIBridge
             }
             // status query (numpad side, active profile): every 3 s, so switching the profile on the keyboard is picked up
             // quickly (UNVERIFIED whether the keyboard also sends an event for that; the learn window shows it)
-            if (ctrl != null && (now - lastQuery).TotalSeconds > 3) { QuerySide(); lastQuery = now; }
+            if (ctrl != null && (now - lastQuery).TotalSeconds > 3)
+            {
+                QuerySide(); lastQuery = now;
+                // v1.9.2: on the dongle and the USB cable got plugged in -> move over to the cable; on the cable, note
+                // whether the dongle is plugged in too (STATUS dongle=1: the app shows "dongle on standby")
+                var hp = new List<string>(HidPaths());
+                donglePresent = usbKind == "dongle" || hp.Exists(x => x.ToLowerInvariant().Contains("vid_0b05") && x.ToLowerInvariant().Contains("pid_196b"));
+                if (usbKind == "dongle" && WiredPresent(hp))
+                { Log("USB cable plugged in: switching from the dongle to the cable"); CloseKeyboard(); retryAt = now.AddSeconds(1); continue; }
+            }
             if (ctrl != null && (now - lastBattery).TotalSeconds > 30) { QueryBattery(); lastBattery = now; }
 
             list.Clear(); list.Add(e131); list.Add(control);
@@ -2109,13 +2135,13 @@ static class ClaymoreIIBridge
                     string reply = null;
                     if (req == "STATUS")
                         reply = "STATUS connected=" + (ctrl != null ? 1 : 0) + " side=" + side + " sideraw=" + sideRaw + " battery=" + battery +
-                                " state=" + batteryState + " blackout=" + (blackout ? 1 : 0) + " version=" + VERSION +
+                                " state=" + batteryState + " mv=" + batteryMv + " blackout=" + (blackout ? 1 : 0) + " version=" + VERSION +
                                 " sync=" + ((DateTime.UtcNow - lastGridTime).TotalSeconds < 3 ? 1 : 0) + " base=" + cfg.Base +
                                 " fw=" + (firmware.Length > 0 ? firmware : "-") + " profiles=" + profileCount + " profile=" + activeProfile +
                                 " fx=" + onboardFx + " idle=" + kbIdle + " saving=" + kbSaving + " lowlevel=" + kbLowLevel +
                                 " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0) +
                                 " paused=" + ((sessionLocked || displayOff) && cfg.PauseLocked ? 1 : 0) +
-                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") +
+                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") + " usb=" + usbKind + " dongle=" + (donglePresent ? 1 : 0) +
                                 " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString())));
                     else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
                     else if (req == "KEYS") { QuerySide(); reply = KeysReply(); }      // also asks the keyboard for its profile again
@@ -2438,6 +2464,8 @@ static class ClaymoreIIBridge
 
     // ---- logging / entry --------------------------------------------------------------------
     static string logPath;
+    static volatile bool donglePresent;   // v1.9.2: the 2.4 GHz dongle is plugged in (also while the cable is used)
+    static string usbKind = "-";   // wired | dongle, from the opened device path (STATUS usb=)
     static readonly object logLock = new object();
     // The control port listens on 127.0.0.1, which every Windows user on this PC can reach. A fresh random key is
     // written at every start to control.key in the data folder (readable by this user only); the app and the test

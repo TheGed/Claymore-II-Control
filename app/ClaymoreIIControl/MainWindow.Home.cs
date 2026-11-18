@@ -11,7 +11,7 @@ namespace ClaymoreIIControl;
 /// with "Choose…" (<see cref="AppSettings.QuickSwitches"/>); each writes the setting through TrayWrite.</summary>
 public partial class MainWindow
 {
-    const string HomeStandard = "status:L,profiles:M,quick:S,control:M,look:S";
+    const string HomeStandard = "status:L,battery:S,look:S,quick:S,control:M,profiles:S";   // v1.9.2 (mockup 1)
     const string QuickStandard = "ripples,locks,macros,openrgb";
     static readonly (string Id, string Label)[] QuickAll =
     {
@@ -131,6 +131,7 @@ public partial class MainWindow
 
     internal void HomeEditLook_Click(object sender, RoutedEventArgs e) => ProfileEditLook_Click(sender, e);
     internal void HomeDevice_Click(object sender, RoutedEventArgs e) => Select("Device");
+    internal void HomeProfiles_Click(object sender, RoutedEventArgs e) => Select("Profiles", "Profiles");
 
     internal void HomeQuickPick_Click(object sender, RoutedEventArgs e)
     {
@@ -169,7 +170,9 @@ public partial class MainWindow
 
         var s = _last;
         HP.HomeBatBig.Text = s is { Reachable: true, Battery: >= 0 } ? $"{s.Battery}%" : "—";
-        HP.HomeBatState.Text = s is null || !s.Reachable ? "Bridge not running" : s.Battery < 0 ? "Not reported (wired)" : s.BatteryState == 1 ? "Charging" : "On battery";
+        HP.HomeBatState.Text = s is null || !s.Reachable ? "Service not running" : s.Battery < 0 ? "Not reported (wired)" : s.BatteryState == 1 ? "Charging · wired" : s.Usb == "wired" ? "Not charging · wired" : s.Usb == "dongle" ? "On battery · wireless" : "On battery";
+        HP.HomeBatVolt.Text = s is { Reachable: true } ? BatteryMath.Line(s).Replace("Voltage ", "").Replace("estimated about", "about") : "";
+        HP.HomeBatVolt.Visibility = HP.HomeBatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // quick switches: read straight from the files (the active look for lighting switches)
         var list = HP.HomeQuickList;
@@ -187,7 +190,7 @@ public partial class MainWindow
                 "openrgb" => bas == "follow",
                 _ => (_ini.Get("battery", "indicator") ?? "default") == "battery",
             };
-            var t = new CheckBox { Content = label, IsChecked = on, Margin = new Thickness(0, 2, 0, 2), Style = TryFindResource("ToggleSwitchLike") as Style };
+            var t = new CheckBox { Content = label, IsChecked = on, Margin = new Thickness(0, 2, 0, 2) };   // v1.9.2: no Style (a missing one was null -> lost the Fluent look)
             string qid = id;
             t.Click += (_, _) => QuickToggle(qid, t.IsChecked == true);
             list.Children.Add(t);

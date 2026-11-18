@@ -148,6 +148,8 @@ public partial class MainWindow
     internal TextBlock BatBig => DevicePage.BatBig;
     internal ProgressBar BatBar => DevicePage.BatBar;
     internal TextBlock BatState => DevicePage.BatState;
+    internal TextBlock BatVolt => DevicePage.BatVolt;
+    internal TextBlock BatVoltHint => DevicePage.BatVoltHint;
     internal CheckBox BlackSleep => DevicePage.BlackSleep;
     internal CheckBox BlackShutdown => DevicePage.BlackShutdown;
     internal CheckBox PauseLocked => DevicePage.PauseLocked;
@@ -171,8 +173,12 @@ public partial class MainWindow
     internal ComboBox StartDelaySecs => SettingsPage.StartDelaySecs;
     internal TextBlock StartupHint => SettingsPage.StartupHint;
     internal CheckBox TrayAtSignIn => SettingsPage.TrayAtSignIn;
+    internal CheckBox BatteryCare => SettingsPage.BatteryCare;
+    internal CheckBox VoltageWarn => SettingsPage.VoltageWarn;
+    internal CheckBox TrayBatteryIcon => SettingsPage.TrayBatteryIcon;
     internal TextBox OrgbPathBox => SettingsPage.OrgbPathBox;
     internal ComboBox OrgbProfileBox => SettingsPage.OrgbProfileBox;
     internal TextBlock OrgbHint => SettingsPage.OrgbHint;
     internal TextBlock AboutText => SettingsPage.AboutText;
+    internal TextBlock LogsInfo => SettingsPage.LogsInfo;
 }

@@ -61,8 +61,8 @@ public static class GameStore
         var ini = new IniFile(FileOf(exe));
         string baseName = Path.GetFileNameWithoutExtension(exe);
         if (baseName.Length > 0) baseName = char.ToUpper(baseName[0]) + baseName[1..];
-        string look = baseName + " look";
-        for (int i = 2; ProfileStore.Exists(look); i++) look = $"{baseName} look {i}";
+        string look = baseName + " preset";
+        for (int i = 2; ProfileStore.Exists(look); i++) look = $"{baseName} preset {i}";
         string? from = ini.Get("profile", "look");
         if (from is { Length: > 0 } && ProfileStore.Exists(from)) File.Copy(ProfileStore.FileOf(from), ProfileStore.FileOf(look));
         else File.WriteAllText(ProfileStore.FileOf(look), "");

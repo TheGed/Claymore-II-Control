@@ -71,6 +71,7 @@ public partial class MainWindow : Window
             await RefreshStatus();
         };
         EnsureTray();
+        InitBatteryWatch();
         AboutText.Text = $"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  settings: {_ini.Path}";
     }
 
@@ -115,6 +116,7 @@ public partial class MainWindow : Window
             b.ToolTip = i == _slot ? label + " — the active profile" : label + " — switch to this profile (the keyboard switches too)";
             i++;
         }
+        if (_page == "Profiles") BuildProfileCards();
     }
 
     BridgeStatus? _last;
@@ -123,16 +125,19 @@ public partial class MainWindow : Window
     {
         var s = await _bridge.StatusAsync();
         if (s.Reachable) _last = s;
+        AppLog.Change("bridge", !s.Reachable ? "Bridge not answering on the control port" : s.Connected ? $"Bridge {s.Version}: keyboard connected ({s.Usb})" : $"Bridge {s.Version}: keyboard not found");
         UpdateKeyboardReadback(s);
         UpdateStatusCard(s);
+        BatteryWatch(s);
         if (!s.Reachable)
         {
             StatusText.Text = "";
-            HomeConn.Text = "Bridge not running"; HomeSide.Text = "—"; HomeBattery.Text = "—";
+            HomeConn.Text = "Service not running"; HomeSide.Text = "—"; HomeBattery.Text = "—";
             return;
         }
-        StatusText.Text = s.Connected ? $"bridge {s.Version}" : "";
-        HomeConn.Text = s.Connected ? "Connected" : "Not found";
+        StatusText.Text = s.Connected ? $"bridge {s.Version}" + (s.Usb == "wired" ? (s.DonglePresent ? " · wired (both in)" : " · wired") : s.Usb == "dongle" ? " · wireless" : "") : "";
+        HomeConn.Text = !s.Connected ? "Not connected" : BatteryMath.LinkShort(s) is { Length: > 0 } l ? l : "Connected";
+        HomeConn.ToolTip = s.Usb == "wired" && s.DonglePresent ? "Wired: the USB cable is in use. The 2.4 GHz dongle is plugged in and takes over if you unplug the cable." : null;
         HomeSide.Text = s.Side switch { "left" => "Left", "none" => "Not attached", _ => "Right" };
         HomeBattery.Text = s.Battery >= 0 ? $"{s.Battery}%" : "Not reported";
         // the keyboard's profile was switched (with its own key, or elsewhere): follow it
@@ -153,9 +158,15 @@ public partial class MainWindow : Window
         if (_page == "Apps") ShowAppNow(s);
         BatBig.Text = s.Battery >= 0 ? $"{s.Battery}%" : "—";
         BatBar.Value = Math.Max(0, s.Battery);
+        int lvlNow = s.BatteryState != 1 && s.Mv > 0 ? BatteryMath.Estimate(s.Mv) : s.Battery;   // colour by the real level when known
+        BatBar.Foreground = lvlNow is >= 0 and <= 20 ? Brushes.IndianRed : lvlNow is > 20 and <= 40 ? Brushes.Goldenrod : (Brush)FindResource("AccentBrush");
+        string link = BatteryMath.Link(s);
         BatState.Text = s.Battery < 0
             ? "The keyboard hasn't reported a level (wired mode may not report one)."
-            : (s.BatteryState == 1 ? "Charging (as reported by the keyboard)" : "On battery");
+            : (s.BatteryState == 1 ? "Charging" : s.Usb == "wired" ? "Not charging" : "On battery") + (link.Length > 0 ? " · " + link : "");
+        BatVolt.Text = BatteryMath.Line(s);
+        BatVolt.Visibility = BatVoltHint.Visibility = BatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (s.BatteryState == 1) BatVoltHint.Visibility = Visibility.Collapsed;
         if (_page == "Home") UpdateHomeCards();
     }
 
@@ -199,8 +210,19 @@ public partial class MainWindow : Window
     void PageShown()
     {
         PlaceMap();        // on Settings the map moves into Appearance › Keyboard skin (MainWindow.KeyLook.cs)
-        PreviewCard.Visibility = _page is "Home" or "Profiles" or "Lighting" or "Macros" or "Settings"
+        PreviewCard.Visibility = _page is "Home" or "Lighting" or "Macros" or "Settings"
             ? Visibility.Visible : Visibility.Collapsed;
+        // v1.9.2 (user picked mockups 1 + 4): the map is smaller where the page's controls matter more, and the
+        // profile row in the header is hidden where the page itself is about profiles or not about them at all
+        MapBox.MaxHeight = _page switch
+        {
+            "Home" => 220,
+            "Lighting" => OnFixedKeys ? 300 : 240,
+            "Macros" => 260,
+            _ => 300
+        };
+        HeaderProfileBar.Visibility = _page is "Profiles" or "Apps" or "Settings" ? Visibility.Collapsed : Visibility.Visible;
+        if (_page == "Profiles") BuildProfileCards();
         if (!OnFixedKeys) StopPainting();
         CloseKeyPopup();
         GroupsShown();
@@ -525,14 +547,43 @@ public partial class MainWindow : Window
     void RefreshMacroList()
     {
         MacroList.Items.Clear();
-        foreach (var (k, v) in KeysIni().Entries("keys")) MacroList.Items.Add($"{k}  →  {v}");
+        // v1.9.2 (mockup 2): rows in words ("PageDown → remapped to Tab"), the key name in the Tag
+        foreach (var (k, v) in KeysIni().Entries("keys"))
+            MacroList.Items.Add(new ListBoxItem { Tag = k, Content = $"{KeyWord(k)}  →  {DescribeAction(v)}", ToolTip = $"{k} = {v}" });
+        MacrosPage.MacroListEmpty.Visibility = MacroList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateKeyTips();
+    }
+
+    static string KeyWord(string k) => k switch { "WheelUp" => "Wheel up", "WheelDown" => "Wheel down", _ => k };
+
+    /// <summary>A [keys] entry in words for the "Changed keys" list.</summary>
+    static string DescribeAction(string a)
+    {
+        string t = MacroTypeOf(a);
+        int c = a.IndexOf(':');
+        string v = c > 0 ? a[(c + 1)..].Trim() : "";
+        static string Cut(string x) => x.Length > 28 ? x[..27] + "…" : x;
+        return t switch
+        {
+            "key" => "remapped to " + (v.Length > 0 ? v : a.Trim()),
+            "text" => $"types “{Cut(v)}”",
+            "run" => "opens " + Cut(System.IO.Path.GetFileName(v.TrimEnd('/', '\\')) is { Length: > 0 } f ? f : v),
+            "media" => "media: " + v switch
+            {
+                "playpause" => "play / pause", "next" => "next track", "prev" => "previous track", "stop" => "stop",
+                "mute" => "mute", "volup" => "volume up", "voldown" => "volume down", _ => v
+            },
+            "wheel" => "wheel: " + v,
+            "disabled" => "turned off",
+            "own" => "keyboard's own function",
+            "default" => "default",
+            _ => Cut(a.Trim())
+        };
     }
 
     internal void MacroList_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (MacroList.SelectedItem is not string s) return;
-        string k = s.Split("  →  ")[0];
+        if (MacroList.SelectedItem is not ListBoxItem { Tag: string k }) return;
         if (k is "WheelUp" or "WheelDown") { SelectTag(WheelDirBox, k); MacroKey.SelectedItem = "Wheel"; ShowMacro(); }
         else MacroKey.SelectedItem = k;
     }
@@ -547,6 +598,10 @@ public partial class MainWindow : Window
     void ShowMacro()
     {
         StopRecording();
+        bool picked = MacroKey.SelectedItem is string;                 // v1.9.2: the editor appears once a key is picked
+        MacrosPage.MacroEmpty.Visibility = picked ? Visibility.Collapsed : Visibility.Visible;
+        MacrosPage.MacroEditRows.Visibility = picked ? Visibility.Visible : Visibility.Collapsed;
+        MacrosPage.MacroSaved.Text = "";
         if (MacroKey.SelectedItem is not string sel || EditKey is not string key) return;
         string a = KeysIni().Get("keys", key) ?? "";
         ShowMacroFixed(key);
@@ -569,7 +624,7 @@ public partial class MainWindow : Window
         string? media = MKeyMedia(key);
         MacroTypeOwn.Visibility = media is null ? Visibility.Collapsed : Visibility.Visible;
         MacroTypeOwn.Content = $"Keyboard's own ({media})";
-        MacroTypeDefault.Content = media is null ? "Default (does what it normally does)"
+        MacroTypeDefault.Content = media is null ? "Default (normal key action)"
             : BuiltInAction(key) is string job && job != "nothing" ? $"Default ({job})" : "Nothing (no macro)";
         int c = a.IndexOf(':');
         string type = MacroTypeOf(a);
@@ -652,7 +707,7 @@ public partial class MainWindow : Window
             "zoom" => "Turning the wheel zooms in and out (Ctrl + mouse wheel) in browsers and most apps; the keyboard's volume change is switched off.",
             "brightness" => "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.",
             _ => "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off."
-        } + " Needs \u201cMacros and remaps enabled\u201d.";
+        } + " Needs \u201cMacros and remaps on\u201d.";
     }
 
     // ---- preview tooltips: what each key does -----------------------------------------------------------
@@ -797,6 +852,17 @@ public partial class MainWindow : Window
         if (t is "key" or "text" or "run" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = "Enter a value"; return; }
         var ini = KeysIni(); ini.Set("keys", key, action); ini.Save();
         RefreshMacroList();
+        ShowSaved("Saved ✓");
+    }
+
+    /// <summary>A short "Saved" next to the Save button, gone after 2 seconds.</summary>
+    void ShowSaved(string text)
+    {
+        var t = MacrosPage.MacroSaved;
+        t.Text = text;
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        timer.Tick += (_, _) => { timer.Stop(); if (t.Text == text) t.Text = ""; };
+        timer.Start();
     }
 
     internal void MacroRemove_Click(object sender, RoutedEventArgs e)
@@ -804,6 +870,7 @@ public partial class MainWindow : Window
         if (EditKey is not string key) return;
         var ini = KeysIni(); ini.Remove("keys", key); ini.Save();
         RefreshMacroList();
+        ShowSaved("Back to default ✓");
     }
 
     // ---- settings page ---------------------------------------------------------------------------
@@ -982,10 +1049,10 @@ public partial class MainWindow : Window
         }
         menu.Items.Add(prof);
 
-        var looks = new WinForms.ToolStripMenuItem("Load a look");
+        var looks = new WinForms.ToolStripMenuItem("Lighting preset");
         foreach (var n in ProfileStore.List())
             looks.DropDownItems.Add(new WinForms.ToolStripMenuItem(n, null, (_, _) => ApplyLook(n)));
-        if (looks.DropDownItems.Count == 0) looks.DropDownItems.Add(new WinForms.ToolStripMenuItem("(no looks yet)") { Enabled = false });
+        if (looks.DropDownItems.Count == 0) looks.DropDownItems.Add(new WinForms.ToolStripMenuItem("(no presets yet)") { Enabled = false });
         menu.Items.Add(looks);
 
         var effects = new WinForms.ToolStripMenuItem("Effect");
@@ -995,8 +1062,8 @@ public partial class MainWindow : Window
         menu.Items.Add(effects);
 
         bool onb = Get("keyboard", "control", "app") == "onboard";
-        menu.Items.Add(new WinForms.ToolStripMenuItem("Onboard memory mode", null, (_, _) => SetControl(!onb)) { Checked = onb });
-        menu.Items.Add(new WinForms.ToolStripMenuItem("Controlled by OpenRGB", null, (_, _) =>
+        menu.Items.Add(new WinForms.ToolStripMenuItem("Onboard memory", null, (_, _) => SetControl(!onb)) { Checked = onb });
+        menu.Items.Add(new WinForms.ToolStripMenuItem("OpenRGB sync", null, (_, _) =>
             TrayWrite(("keyboard", "base", bas == "follow" ? "effect" : "follow"))) { Checked = bas == "follow" });
         menu.Items.Add(new WinForms.ToolStripMenuItem("Ripples", null, (_, _) =>
         {
@@ -1078,7 +1145,7 @@ public partial class MainWindow : Window
     void LoadLabelLayouts()
     {
         LabelsBox.Items.Clear();
-        LabelsBox.Items.Add(new ComboBoxItem { Content = "Follow Windows (the language you type in)", Tag = "auto" });
+        LabelsBox.Items.Add(new ComboBoxItem { Content = "Same as Windows language", Tag = "auto" });
         foreach (var (h, name) in KeyboardLayout.Installed())
             LabelsBox.Items.Add(new ComboBoxItem { Content = name, Tag = h.ToInt64().ToString("X") });
         SelectTag(LabelsBox, KeyboardLayout.LabelLayout == IntPtr.Zero ? "auto" : KeyboardLayout.LabelLayout.ToInt64().ToString("X"));

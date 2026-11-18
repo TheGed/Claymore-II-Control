@@ -20,6 +20,8 @@ public partial class SettingsPage : UserControl
     void StartDelay_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.StartDelay_Changed(sender, e); }
     void Startup_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Startup_Changed(sender, e); }
     void TrayAtSignIn_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.TrayAtSignIn_Click(sender, e); }
+    void BatteryCare_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BatteryCare_Click(sender, e); }
+    void SaveLogs_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.SaveLogs_Click(sender, e); }
     void Backup_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Backup_Click(sender, e); }
     void GoLighting_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.GoLighting_Click(sender, e); }
     void Restore_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Restore_Click(sender, e); }

@@ -2,14 +2,55 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
       <StackPanel>
+            <!-- v1.9.2 (user picked mockup 5): everyday options first, appearance after them -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Start keyboard lighting with Windows"/>
+                    <RadioButton x:Name="StartOff" GroupName="start" Content="Off — I start it manually" Checked="Startup_Changed"/>
+                    <RadioButton x:Name="StartNow" GroupName="start" Content="Right after I sign in (fastest)" Checked="Startup_Changed" Margin="0,6,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <RadioButton x:Name="StartDelay" GroupName="start" Content="After a delay of" Checked="Startup_Changed" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="StartDelaySecs" Width="90" Margin="8,0,0,0" SelectionChanged="StartDelay_Changed">
+                            <ComboBoxItem Tag="5">5 s</ComboBoxItem>
+                            <ComboBoxItem Tag="10">10 s</ComboBoxItem>
+                            <ComboBoxItem Tag="20">20 s</ComboBoxItem>
+                            <ComboBoxItem Tag="30">30 s</ComboBoxItem>
+                            <ComboBoxItem Tag="60">60 s</ComboBoxItem>
+                        </ComboBox>
+                    </StackPanel>
+                    <TextBlock x:Name="StartupHint" Style="{StaticResource Hint}" Margin="0,8,0,0"
+                               Text="Uses a per-user sign-in task (no admin). Windows' normal startup list can wait up to a minute after sign-in."/>
+                    <CheckBox x:Name="TrayAtSignIn" Content="Also put the Claymore II Control icon in the tray at sign-in" ToolTip="Switch profiles and effects from the tray icon without opening this window." Click="TrayAtSignIn_Click" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="When I close this window"/>
+                    <RadioButton x:Name="CloseExit" GroupName="close" Content="Exit the app (the lighting keeps running)" Checked="Close_Changed"/>
+                    <RadioButton x:Name="CloseTray" GroupName="close" Content="Minimise to the tray" Checked="Close_Changed" Margin="0,6,0,0"/>
+                </StackPanel>
+            </Border>
+            <!-- v1.9.2 battery care (MainWindow.Battery.cs) -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery care"/>
+                    <CheckBox x:Name="BatteryCare" Content="Notify me when the battery is charged (unplug the USB cable) or low (plug it in)" Click="BatteryCare_Click"
+                              ToolTip="Charged = about 90 % (estimated from the voltage) while charging. Low = 20 % or less on battery."/>
+                    <CheckBox x:Name="VoltageWarn" Content="Warn me if the charging voltage is high" Click="BatteryCare_Click" Margin="0,6,0,0"
+                              ToolTip="Above 4.26 V for 5 minutes while charging. The voltage reading is not yet confirmed on the keyboard."/>
+                    <CheckBox x:Name="TrayBatteryIcon" Content="Show the battery state on the tray icon" Click="BatteryCare_Click" Margin="0,6,0,0"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="The keyboard can't stop charging by itself, and no app can switch it off. Leaving it on the USB cable all the time wears the battery."/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Notifications need the app running in the tray."/>
+                </StackPanel>
+            </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Appearance"/>
                     <!-- window skin = theme tiles; keyboard skin = a row of skin names over the app's real map (user mockup,
                          2026-11-13; copies of the map were tried first: too slow / not live) -->
-                    <TextBlock Style="{StaticResource SkinHead}" Text="Window skin"/>
+                    <TextBlock Style="{StaticResource SkinHead}" Text="Window theme"/>
                     <WrapPanel x:Name="ThemeList" Margin="0,0,0,4"/>
-                    <TextBlock Style="{StaticResource SkinHead}" Text="Keyboard skin"/>
+                    <TextBlock Style="{StaticResource SkinHead}" Text="Keyboard style"/>
                     <WrapPanel Margin="0,0,0,10">
                         <Border Background="{DynamicResource Surf2Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
                                 CornerRadius="8" Padding="3" Margin="0,0,12,0">
@@ -18,9 +59,9 @@
                         <TextBlock Text="Used by the map on every page" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                     </WrapPanel>
                     <!-- the app's real keyboard map is moved in here while Settings is open (MainWindow.KeyLook.cs) -->
-                    <Grid MaxWidth="760" HorizontalAlignment="Left">
+                    <Grid MaxWidth="560" HorizontalAlignment="Left">
                         <Border x:Name="KeySkinHost"/>
-                        <Border x:Name="KeySkinLive" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,12,0" CornerRadius="10"
+                        <Border x:Name="KeySkinLive" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,12,0" CornerRadius="10"
                                 Padding="8,2,9,3" Background="{DynamicResource SurfBrush}" IsHitTestVisible="False"
                                 ToolTip="The real keyboard map with its live lighting">
                             <StackPanel Orientation="Horizontal">
@@ -30,7 +71,7 @@
                         </Border>
                     </Grid>
                     <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,8" TextWrapping="Wrap">
-                        <Run Text="Your real map with its live lighting. To colour keys, go to"/>
+                        <Run Text="●" Foreground="{DynamicResource AccentBrush}"/><Run Text=" Live: your real map with its current lighting. To colour keys, go to"/>
                         <Hyperlink Click="GoLighting_Click" Foreground="{DynamicResource AccentBrush}">Lighting</Hyperlink><Run Text="."/>
                     </TextBlock>
                     <Grid Margin="0,4,0,0">
@@ -53,34 +94,6 @@
                             <ComboBoxItem Tag="segmented">Segmented</ComboBoxItem>
                         </ComboBox>
                     </Grid>
-                </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="When I close this window"/>
-                    <RadioButton x:Name="CloseExit" GroupName="close" Content="Exit the app (the lighting keeps running)" Checked="Close_Changed"/>
-                    <RadioButton x:Name="CloseTray" GroupName="close" Content="Minimise to the tray" Checked="Close_Changed" Margin="0,6,0,0"/>
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Start keyboard lighting with Windows"/>
-                    <RadioButton x:Name="StartOff" GroupName="start" Content="Off — I start it myself" Checked="Startup_Changed"/>
-                    <RadioButton x:Name="StartNow" GroupName="start" Content="Right after I sign in (fastest)" Checked="Startup_Changed" Margin="0,6,0,0"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                        <RadioButton x:Name="StartDelay" GroupName="start" Content="After a delay of" Checked="Startup_Changed" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="StartDelaySecs" Width="90" Margin="8,0,0,0" SelectionChanged="StartDelay_Changed">
-                            <ComboBoxItem Tag="5">5 s</ComboBoxItem>
-                            <ComboBoxItem Tag="10">10 s</ComboBoxItem>
-                            <ComboBoxItem Tag="20">20 s</ComboBoxItem>
-                            <ComboBoxItem Tag="30">30 s</ComboBoxItem>
-                            <ComboBoxItem Tag="60">60 s</ComboBoxItem>
-                        </ComboBox>
-                    </StackPanel>
-                    <TextBlock x:Name="StartupHint" Style="{StaticResource Hint}" Margin="0,8,0,0"
-                               Text="Uses a per-user sign-in task (no admin). Windows' normal startup list can wait up to a minute after sign-in."/>
-                    <CheckBox x:Name="TrayAtSignIn" Content="Also put the Claymore II Control icon in the tray at sign-in" ToolTip="Switch profiles and effects from the tray icon without opening this window." Click="TrayAtSignIn_Click" Margin="0,8,0,0"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
@@ -108,7 +121,7 @@
                         <Button Content="Restore…" Click="Restore_Click" Margin="0,0,8,8"/>
                         <TextBlock x:Name="BackupInfo" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="4,0,0,8"/>
                     </WrapPanel>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="One zip with everything: looks, profiles, macro sets, app rules and settings. Restoring saves the current settings to the Backups folder first."/>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="One zip with everything: presets, profiles, macro sets, app rules and settings. Restoring first saves the current settings to the Backups folder."/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
@@ -117,8 +130,11 @@
                     <WrapPanel>
                         <Button Content="Open settings file" Click="OpenIni_Click" Margin="0,0,8,8"/>
                         <Button Content="Open log folder" Click="OpenLogs_Click" Margin="0,0,8,8"/>
+                        <Button Content="Save logs for a bug report…" Click="SaveLogs_Click" Margin="0,0,8,8"
+                                ToolTip="One zip to attach to a GitHub issue: the app and keyboard-driver logs and a short summary. No pressed keys, macros or typed text."/>
                         <Button Content="Run first-time setup" Click="FirstRun_Click" Margin="0,0,8,8"/>
                     </WrapPanel>
+                    <TextBlock x:Name="LogsInfo" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Something wrong? Save the logs and attach the zip to a GitHub issue. Pressed keys, macros and typed text are never included."/>
                     <TextBlock x:Name="AboutText" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
                 </StackPanel>
             </Border>

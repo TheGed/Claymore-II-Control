@@ -35,9 +35,10 @@ public sealed class OpenRGBClient : IDisposable
                 c.Send(0, 52, BitConverter.GetBytes((1u << 0) | (1u << 4) | (1u << 16)));   // RGB + settings, local client
                 c.Wait(53);
             }
+            AppLog.Change("openrgb", "OpenRGB SDK server connected (protocol " + c._ver + ")");
             return c;
         }
-        catch { c.Dispose(); return null; }
+        catch (Exception e) { AppLog.Change("openrgb", "OpenRGB SDK server not reachable on 127.0.0.1:6742 (" + e.GetType().Name + ")"); c.Dispose(); return null; }
     }
 
     void Send(uint dev, uint id, byte[]? data = null)

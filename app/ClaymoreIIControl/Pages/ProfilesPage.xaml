@@ -4,30 +4,33 @@
       <TabControl x:Name="ProfileTabs" SelectionChanged="Tabs_Changed" Background="Transparent" BorderThickness="0">
         <TabItem Header="Profiles" Tag="Profiles">
           <StackPanel Margin="0,12,0,0">
+            <!-- v1.9.2 (user picked mockup 4): the six profiles as cards, click one to switch (MainWindow.ProfileCards.cs) -->
+            <UniformGrid x:Name="ProfileCards" Columns="3" Margin="-6,0,-6,6"/>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Edit the active profile"/>
                     <WrapPanel>
                         <ComboBox x:Name="ProfileBox" Width="240" Margin="0,0,8,8" SelectionChanged="Profile_Changed"
                                   ToolTip="Profiles 1–6 are the keyboard's own profiles. Switching here also switches the keyboard; switching with the keyboard's profile key (Fn + 1…6) switches here."/>
                         <Button x:Name="ProfileRename" Content="Rename…" Click="ProfileRename_Click" Margin="0,0,8,8"/>
                     </WrapPanel>
                     <WrapPanel>
-                        <TextBlock Text="Look" Width="60" VerticalAlignment="Center" Margin="0,0,0,8"/>
-                        <ComboBox x:Name="ProfileLookBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileLook_Changed" ToolTip="The lighting this profile uses"/>
-                        <Button Content="Edit look" Click="ProfileEditLook_Click" Margin="0,0,8,8"/>
+                        <TextBlock Text="Preset" Width="60" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <ComboBox x:Name="ProfileLookBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileLook_Changed" ToolTip="The lighting preset this profile uses"/>
+                        <Button Content="Edit preset" Click="ProfileEditLook_Click" Margin="0,0,8,8"/>
                     </WrapPanel>
                     <TextBlock x:Name="ProfileHint" Style="{StaticResource Hint}" TextWrapping="Wrap"
-                               Text="A profile names its look (all lighting, edited on Lighting), its macro set (Keys &amp; macros › Sets) and its wheel. The 6th profile is the keyboard's Default profile."/>
+                               Text="A profile uses a preset (lighting, edited on Lighting), a macro set (Keys &amp; macros › Macro sets) and wheel settings. Profile 6 = the keyboard's Default profile."/>
                 </StackPanel>
             </Border>
           </StackPanel>
         </TabItem>
-        <TabItem Header="Stored on keyboard" Tag="Onboard">
+        <TabItem Header="Onboard memory" Tag="Onboard">
           <StackPanel Margin="0,12,0,0">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Edit the profiles"/>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Shown while Claymore II Control isn't running. Only the keyboard's own effects; sent with Sync to keyboard."/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Edit onboard profiles"/>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Shown when the app isn't running. Only the keyboard's own effects; written by Sync to keyboard."/>
                     <StackPanel x:Name="OnbSlotRow" Orientation="Horizontal" Margin="0,10,0,0">
                         <TextBlock Text="Profile" Width="110" VerticalAlignment="Center"/>
                         <ComboBox x:Name="OnbSlot" Width="160" SelectionChanged="OnbSlot_Changed"/>
@@ -35,7 +38,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="Effect" Width="110" VerticalAlignment="Center"/>
                         <ComboBox x:Name="OnbEffect" Width="260" SelectionChanged="OnbEdit_Changed"/>
-                        <Button Content="Closest to its look" Click="OnbCopyLook_Click" Margin="12,0,0,0" ToolTip="Fills in the keyboard's own effect that comes closest to this profile's look (its lighting in the app)"/>
+                        <Button Content="Match preset" Click="OnbCopyLook_Click" Margin="12,0,0,0" ToolTip="Fills in the keyboard's own effect that comes closest to this profile's preset (its lighting in the app)"/>
                     </StackPanel>
                     <Border x:Name="OnbNoteBox" Visibility="Collapsed" Background="{DynamicResource SurfBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
                             CornerRadius="6" Padding="10,5" Margin="110,8,0,0" HorizontalAlignment="Left">

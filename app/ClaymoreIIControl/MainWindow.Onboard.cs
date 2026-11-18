@@ -98,7 +98,7 @@ public partial class MainWindow
     {
         if (_onbLoading) return;
         if (!_keepNote && _slots.Length > 0) CurSlot.Note = null;    // edited by hand: no longer "the closest match"
-        try { OnboardStore.Save(_slots); OnbSyncStatus.Text = "Changed in the app — not on the keyboard yet."; }
+        try { OnboardStore.Save(_slots); OnbSyncStatus.Text = "Changed in the app — not synced to the keyboard yet."; }
         catch (Exception ex) { OnbSyncStatus.Text = "Couldn't save: " + ex.Message; }
         UpdateOnbOptions();
         UpdateOnbSummary();
@@ -164,7 +164,7 @@ public partial class MainWindow
             double.TryParse(p.Get(sec, key), NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : def;
         bool GetB(string sec, string key, bool def) => p.Get(sec, key) is { } v ? v is "true" or "1" : def;
         string bas = Get("keyboard", "base", "effect"), eff = Get("effect", "name", "wave");
-        if (bas == "follow") { OnbSyncStatus.Text = "This profile's lighting comes from OpenRGB, which can't be stored on the keyboard — pick an effect here instead."; return; }
+        if (bas == "follow") { OnbSyncStatus.Text = "This profile uses OpenRGB sync, which can't be stored in the keyboard — pick an effect here instead."; return; }
         var s = CurSlot;
         string c1 = Get("effect", "color1", "009BFF").TrimStart('#').ToUpperInvariant(), c2 = Get("effect", "color2", "FF008C").TrimStart('#').ToUpperInvariant();
         s.Random = false; s.Color2 = null; s.Background = null;
@@ -207,7 +207,7 @@ public partial class MainWindow
         try
         {
             string? r = await _bridge.OnboardAsync("SYNC");
-            if (r is null) { OnbSyncStatus.Text = "The bridge didn't answer — is Claymore II Control's bridge running?"; return; }
+            if (r is null) { OnbSyncStatus.Text = "No answer from the background service — is it running?"; return; }
             if (!r.Contains("started")) { OnbSyncStatus.Text = "Couldn't start: " + r.Replace("ONBOARD", "").Replace('_', ' ').Trim(); return; }
             for (int i = 0; i < 60; i++)
             {
@@ -221,7 +221,7 @@ public partial class MainWindow
                 UpdateKeyboardReadback(s);
                 return;
             }
-            OnbSyncStatus.Text = "The keyboard is taking too long — check the bridge log.";
+            OnbSyncStatus.Text = "The keyboard did not answer in time — check the log.";
         }
         finally { _syncing = false; OnbSyncBtn.IsEnabled = true; }
     }
@@ -235,12 +235,12 @@ public partial class MainWindow
     void UpdateKeyboardReadback(BridgeStatus s)
     {
         bool ok = s.Reachable && s.Connected;
-        IndicatorNow.Text = ok && s.Indicator >= 0 ? "Keyboard now: " + (s.Indicator == 1 ? "shows the battery" : "follows the lighting") : "";
+        IndicatorNow.Text = ok && s.Indicator >= 0 ? "Keyboard now: " + (s.Indicator == 1 ? "shows battery level" : "follows the lighting") : "";
         if (ok && s.Idle >= 0)
         {
             string idle = s.Idle switch { 0 => "1 minute", 1 => "2 minutes", 2 => "3 minutes", 3 => "5 minutes", 4 => "10 minutes", 255 => "never", _ => "code " + s.Idle };
             string saving = s.Saving switch { 0 => "off", 1 => "lights off", 2 => "dim the lights", _ => "code " + s.Saving };
-            KbPowerNow.Text = $"Keyboard reports: sleep {idle} · saving {saving}" +
+            KbPowerNow.Text = $"Keyboard: sleep {idle} · saving {saving}" +
                               (s.LowLevel is > 0 and <= 100 ? $" · low at {s.LowLevel}%" : "");
         }
         else KbPowerNow.Text = ok ? "Waiting for the keyboard to report its settings…" : "";
@@ -248,7 +248,7 @@ public partial class MainWindow
         if (HomePage.Visibility != Visibility.Visible) return;      // "Profiles on the keyboard" card lives on Home
         if (!ok || s.Profiles <= 0)
         {
-            OnbInfo.Text = !s.Reachable ? "The bridge isn't running." : !s.Connected ? "Keyboard not found." : "Waiting for the keyboard…";
+            OnbInfo.Text = !s.Reachable ? "The background service isn't running." : !s.Connected ? "Keyboard not connected." : "Waiting for the keyboard…";
             OnbSwitchPanel.Children.Clear();
             OnbSyncBtn.IsEnabled = false;
             return;

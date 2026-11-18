@@ -37,7 +37,7 @@ public partial class MainWindow
         _side = side;
         NoNumpadChip.Visibility = side == "none" ? Visibility.Visible : Visibility.Collapsed;
         KeyCanvas.Children.Clear();
-        _keys.Clear(); _badges.Clear(); _lightMarks.Clear(); _hasFix.Clear();
+        _keys.Clear(); _badges.Clear(); _pending3dBrush.Clear(); _lightMarks.Clear(); _hasFix.Clear();
         DrawMap(KeyCanvas, side);
         ResetKeyBorders();
         UpdateKeyTips();
@@ -50,13 +50,16 @@ public partial class MainWindow
     void DrawMap(Canvas c, string side)
     {
         var badges = new List<UIElement>();
-        foreach (var k in KeyboardLayout.Keys(side, _iso))
+        var all = KeyboardLayout.Keys(side, _iso);
+        if (KeyStyle is "3d" or "3dsoft") Draw3dUnder(c, all, KeyStyle == "3dsoft");
+        foreach (var k in all)
         {
             // a key drawn in two pieces (ISO Enter) shares one brush
-            var brush = k.Index >= 0 && _keys.TryGetValue(k.Index, out var prev) ? prev.brush : new SolidColorBrush(Color.FromRgb(40, 40, 46));
+            var brush = k.Index >= 0 && _keys.TryGetValue(k.Index, out var prev) ? prev.brush
+                      : k.Index >= 0 && _pending3dBrush.Remove(k.Index, out var pb) ? pb : new SolidColorBrush(Color.FromRgb(40, 40, 46));
             var b = new Border
             {
-                Width = k.W * Unit - 4, Height = k.H * Unit - 4, CornerRadius = new CornerRadius(KeyStyle == "real" ? 6 : 5),
+                Width = k.W * Unit - 4, Height = k.H * Unit - 4, CornerRadius = new CornerRadius(KeyStyle is "real" or "3d" or "3dsoft" ? 6 : 5),
                 Background = CapBackground(brush), BorderThickness = new Thickness(1), BorderBrush = CapEdge,
                 Tag = k.Name, Child = KeyFace(k.Name, k.Label, brush)
             };
@@ -86,10 +89,95 @@ public partial class MainWindow
     {
         "fill" => light,
         "outline" or "minimal" => Brushes.Transparent,
+        "3d" or "3dsoft" => Skirt3d,
         "real" => ThemeManager.IsLight ? new LinearGradientBrush(Color.FromRgb(0xF7, 0xF8, 0xFA), Color.FromRgb(0xD9, 0xDC, 0xE1), 90)
                                        : new LinearGradientBrush(Color.FromRgb(0x2A, 0x2E, 0x36), Color.FromRgb(0x15, 0x17, 0x1C), 90),
         _ => KeyCap
     };
+
+    // ---- v1.9.2 "3D" skin (research: brushed-aluminium plate on a black body, matte black caps with an inset top,
+    // light from the top-left, RGB glow at the cap base) ----------------------------------------------------------
+    static Brush Grad(Color a, Color b, double angle) { var g = new LinearGradientBrush(a, b, angle); g.Freeze(); return g; }
+    static Brush Skirt3d => ThemeManager.IsLight
+        ? Grad(Color.FromRgb(0xFB, 0xFB, 0xFC), Color.FromRgb(0xB9, 0xBE, 0xC6), 90)
+        : Grad(Color.FromRgb(0x3B, 0x3F, 0x47), Color.FromRgb(0x0E, 0x10, 0x13), 90);
+    static Brush Top3d => ThemeManager.IsLight
+        ? Grad(Color.FromRgb(0xF4, 0xF5, 0xF7), Color.FromRgb(0xE2, 0xE5, 0xE9), 90)
+        : Grad(Color.FromRgb(0x27, 0x2A, 0x31), Color.FromRgb(0x1C, 0x1E, 0x23), 90);
+
+    /// <summary>Brushed metal: a soft left-to-right sheen (dark gunmetal, or silver in light themes).</summary>
+    static Brush PlateSheen(bool light)
+    {
+        var b = light
+            ? new LinearGradientBrush(new GradientStopCollection { new(Color.FromRgb(0xC4, 0xC8, 0xCE), 0), new(Color.FromRgb(0xE4, 0xE7, 0xEB), 0.45), new(Color.FromRgb(0xBC, 0xC1, 0xC8), 1) }, 0)
+            : new LinearGradientBrush(new GradientStopCollection { new(Color.FromRgb(0x24, 0x27, 0x2C), 0), new(Color.FromRgb(0x34, 0x38, 0x3F), 0.45), new(Color.FromRgb(0x20, 0x23, 0x28), 1) }, 0);
+        b.Freeze();
+        return b;
+    }
+
+    /// <summary>Fine horizontal streaks over the sheen (a tiled drawing).</summary>
+    static Brush PlateStreaks(bool light)
+    {
+        var tile = new DrawingGroup();
+        tile.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 60, 6))));
+        var hi = new Pen(new SolidColorBrush(light ? Color.FromArgb(46, 255, 255, 255) : Color.FromArgb(16, 255, 255, 255)), 0.6);
+        var lo = new Pen(new SolidColorBrush(light ? Color.FromArgb(22, 0, 0, 0) : Color.FromArgb(34, 0, 0, 0)), 0.6);
+        tile.Children.Add(new GeometryDrawing(null, hi, new LineGeometry(new Point(0, 1.5), new Point(38, 1.5))));
+        tile.Children.Add(new GeometryDrawing(null, lo, new LineGeometry(new Point(20, 4.2), new Point(60, 4.2))));
+        var b = new DrawingBrush(tile) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 60, 6), ViewportUnits = BrushMappingMode.Absolute, Stretch = Stretch.None };
+        b.Freeze();
+        return b;
+    }
+
+    /// <summary>Under the 3D keys: the case plates (main keyboard and numpad module, each from the top strip with the
+    /// logo / M keys down to its lowest key), then per key a drop shadow down-right and the RGB light leaking out
+    /// around the cap (the key's own live brush, so it follows every frame).</summary>
+    void Draw3dUnder(Canvas c, IReadOnlyList<KeyRect> keys, bool soft)
+    {
+        bool lt = ThemeManager.IsLight;
+        foreach (var grp in keys.GroupBy(k => k.Name.StartsWith("Num")))
+        {
+            double x0 = grp.Min(k => k.X) * Unit, x1 = grp.Max(k => k.X + k.W) * Unit, y1 = grp.Max(k => k.Y + k.H) * Unit + PreviewTop;
+            var plate = new Border
+            {
+                Width = x1 - x0 + 16, Height = y1 + 6, CornerRadius = new CornerRadius(10), Background = PlateSheen(lt), IsHitTestVisible = false,
+                BorderThickness = new Thickness(1.2),
+                BorderBrush = Grad(lt ? Color.FromRgb(0xF7, 0xF8, 0xFA) : Color.FromRgb(0x50, 0x55, 0x5E), lt ? Color.FromRgb(0x8E, 0x94, 0x9C) : Color.FromRgb(0x08, 0x09, 0x0B), 90),
+                Child = new Border { CornerRadius = new CornerRadius(9), Background = PlateStreaks(lt) }
+            };
+            Canvas.SetLeft(plate, x0 - 8); Canvas.SetTop(plate, 2);
+            c.Children.Add(plate);
+        }
+        var shadow = Frozen(Color.FromArgb((byte)(lt ? 70 : 160), 0, 0, 0));
+        foreach (var k in keys)
+        {
+            double x = k.X * Unit + 2, y = k.Y * Unit + 2 + PreviewTop, w = k.W * Unit - 4, h = k.H * Unit - 4;
+            var sh = new Border { Width = w, Height = h, CornerRadius = new CornerRadius(6), Background = shadow, IsHitTestVisible = false };
+            Canvas.SetLeft(sh, x + 1); Canvas.SetTop(sh, y + 2.5);
+            c.Children.Add(sh);
+            if (k.Index < 0) continue;
+            if (!_pending3dBrush.TryGetValue(k.Index, out var brush)) _pending3dBrush[k.Index] = brush = new SolidColorBrush(Color.FromRgb(40, 40, 46));
+            if (soft)
+            {
+                // "3D soft": only the light that leaks out under the cap onto the plate, below the key
+                var leak = new Border { Width = w - 4, Height = 7, CornerRadius = new CornerRadius(3.5), Background = brush, Opacity = 0.55, IsHitTestVisible = false,
+                                        Effect = null };
+                Canvas.SetLeft(leak, x + 2); Canvas.SetTop(leak, y + h - 3);
+                c.Children.Add(leak);
+                var halo = new Border { Width = w + 2, Height = 10, CornerRadius = new CornerRadius(5), Background = brush, Opacity = 0.18, IsHitTestVisible = false };
+                Canvas.SetLeft(halo, x - 1); Canvas.SetTop(halo, y + h - 4);
+                c.Children.Add(halo);
+                continue;
+            }
+            foreach (var (grow, op) in new[] { (3.0, 0.16), (1.5, 0.30) })
+            {
+                var glow = new Border { Width = w + 2 * grow, Height = h + 2 * grow, CornerRadius = new CornerRadius(6 + grow), Background = brush, Opacity = op, IsHitTestVisible = false };
+                Canvas.SetLeft(glow, x - grow); Canvas.SetTop(glow, y - grow + 1);
+                c.Children.Add(glow);
+            }
+        }
+    }
+    readonly Dictionary<int, SolidColorBrush> _pending3dBrush = new();
 
     UIElement KeyFace(string name, string text, SolidColorBrush light)
     {
@@ -109,6 +197,24 @@ public partial class MainWindow
                 g.Children.Add(dot);
                 _lightMarks.TryAdd(name, dot);
                 break;
+            case "3d" or "3dsoft":
+                {
+                    // v1.9.2 "3D" skin: the Border itself is the cap's side wall (Skirt3d, lit from above); the top face is
+                    // inset more at the bottom (seen slightly from the front). The legend is lit in the key's colour
+                    // (shine-through) over a faint grey copy, so unlit keys stay readable.
+                    var top = new Border
+                    {
+                        Margin = new Thickness(3, 1.5, 3, 5), CornerRadius = new CornerRadius(4), Background = Top3d,
+                        BorderBrush = Frozen(ThemeManager.IsLight ? Color.FromArgb(220, 255, 255, 255) : Color.FromArgb(34, 255, 255, 255)),
+                        BorderThickness = new Thickness(0, 1, 0, 0)
+                    };
+                    var tg = new Grid();
+                    tg.Children.Add(new TextBlock { Text = text, FontSize = 9.5, FontFamily = KeyFont, FontWeight = FontWeights.SemiBold, Foreground = KeyLabel, Opacity = 0.45, Margin = new Thickness(3, 1, 0, 0) });
+                    tg.Children.Add(new TextBlock { Text = text, FontSize = 9.5, FontFamily = KeyFont, FontWeight = FontWeights.SemiBold, Foreground = light, Margin = new Thickness(3, 1, 0, 0) });
+                    top.Child = tg;
+                    g.Children.Add(top);
+                    return g;
+                }
             case "real":
                 // the light shines through the legend and leaks out under the cap (a glow band at the bottom edge)
                 label.Foreground = light; label.FontWeight = FontWeights.SemiBold;
@@ -184,8 +290,12 @@ public partial class MainWindow
     /// bars stacked on top of each other (Bar1 at the bottom … Bar4 at the top), rendered by the bridge after the keys.</summary>
     void BuildLogoAndBars(Canvas c, string side, bool live)
     {
-        double left = (side == "left" ? 4.25 : side == "none" ? KeyboardLayout.NoNumpadShift : 0) * Unit + 4;
-        const double LogoW = 62, LogoH = 34;
+        // v1.9.2: sizes and places taken from a photo of the real keyboard (user, 2026-11-18), scaled to 90 % so the strip
+        // keeps a margin above and below: the logo starts half-way over Esc, the four bars are long flat parallelograms
+        // slanted at ~45°, one stack from above F1 (bottom bar) to above F2's right edge (top bar).
+        double ox = (side == "left" ? 4.25 : side == "none" ? KeyboardLayout.NoNumpadShift : 0) * Unit + 2;   // Esc's left edge
+        const double LogoW = 46, LogoH = 23, StackTop = 7, BarH = 6.2, BarPitch = 7.4, BarW = 32;
+        double left = ox + 20;
         var geo = Geometry.Parse(RogLogo.Path);
         geo.Freeze();
         // one clickable logo; its two halves are the two logo lights (each coloured live by its own LED)
@@ -210,7 +320,7 @@ public partial class MainWindow
             logo.MouseLeave += (_, _) => logo.Effect = null;
             logo.MouseLeftButtonUp += (_, e) => { e.Handled = true; ShowLogoPopup(logo); };
         }
-        Canvas.SetLeft(logo, left); Canvas.SetTop(logo, 3);
+        Canvas.SetLeft(logo, left); Canvas.SetTop(logo, StackTop + (4 * BarPitch - LogoH) / 2 - 1.5);
         c.Children.Add(logo);
         for (int bar = 1; bar <= KeyboardLayout.IndicatorBars; bar++)
         {
@@ -218,8 +328,8 @@ public partial class MainWindow
             var brush = LightBrush(idx, live);
             var b = new Border
             {
-                Width = 46, Height = 7, CornerRadius = new CornerRadius(1.5), Background = brush, BorderThickness = new Thickness(1), BorderBrush = CapEdge,
-                RenderTransform = new SkewTransform(-40, 0), Tag = "Bar" + bar
+                Width = BarW, Height = BarH, CornerRadius = new CornerRadius(0.8), Background = brush, BorderThickness = new Thickness(0.6), BorderBrush = CapEdge,
+                RenderTransform = new SkewTransform(-45, 0), Tag = "Bar" + bar      // x' = x - y: the bottom edge sits BarH further left
             };
             if (live)
             {
@@ -228,7 +338,8 @@ public partial class MainWindow
                 b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter; b.MouseLeftButtonUp += Key_Click;
                 _keys[idx] = (b, brush);
             }
-            Canvas.SetLeft(b, left + LogoW + 10 + (bar - 1) * 6); Canvas.SetTop(b, 37 - bar * 9);
+            // bottom-left corner of bar n: above F1, one pitch further right per bar up
+            Canvas.SetLeft(b, ox + 98 + (bar - 1) * BarPitch + BarH); Canvas.SetTop(b, StackTop + (4 - bar) * BarPitch);
             c.Children.Add(b);
         }
     }

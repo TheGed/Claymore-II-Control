@@ -27,7 +27,7 @@ public partial class MainWindow
     }
 
     void ShowPaintInfo() =>
-        PaintInfo.Text = _fixed.Count == 0 ? "No fixed keys yet." : $"{_fixed.Count} fixed key(s) — marked with a lock badge in their colour on the map.";
+        PaintInfo.Text = _fixed.Count == 0 ? "No per-key colours yet." : $"{_fixed.Count} per-key colour(s) — marked with a lock badge on the map.";
 
     /// <summary>Normal thin border on every key; keys with a fixed colour get a lock badge in that colour (the battery
     /// bars and the logo show their colour themselves and get no badge).</summary>
@@ -96,7 +96,7 @@ public partial class MainWindow
     internal void PaintClear_Click(object sender, RoutedEventArgs e)
     {
         if (_fixed.Count == 0) return;
-        if (!Dialog.Confirm(this, "Clear all fixed keys?", $"All {_fixed.Count} fixed key(s) in this look go back to the normal lighting.",
+        if (!Dialog.Confirm(this, "Clear all per-key colours?", $"All {_fixed.Count} per-key colour(s) in this preset go back to the lighting effect.",
                 "Clear all", danger: true)) return;
         foreach (var k in _fixed.Keys.ToList()) SetFixed(k, null);
         FlushPending();
@@ -231,21 +231,34 @@ public partial class MainWindow
         AppList.Items.Clear();
         List<AppRule> rules;
         try { rules = AppRuleStore.List(); } catch { rules = new(); }
+        // v1.9.2 (mockup 3): each row = program name, its profile underneath, and a remove button
         foreach (var r in rules)
-            AppList.Items.Add(new ListBoxItem
-            {
-                Tag = r.Exe,
-                Content = r.Own ? $"{r.Exe}   →   own profile (look: {new IniFile(GameStore.FileOf(r.Exe)).Get("profile", "look") ?? "?"})"
-                    : r.Slot > 0 ? $"{r.Exe}   →   {SlotStore.Label(r.Slot)}"
-                    : $"{r.Exe}   →   old rule (look: {(r.Profile.Length > 0 ? r.Profile : "normal")}, macros: {(r.Macros.Length > 0 ? r.Macros : "normal")}) — pick a profile and save"
-            });
+        {
+            string what = r.Own ? $"Own profile · preset {new IniFile(GameStore.FileOf(r.Exe)).Get("profile", "look") ?? "?"}"
+                : r.Slot > 0 ? SlotStore.Label(r.Slot)
+                : "Old rule: pick a profile and save";
+            var row = new DockPanel();
+            var del = new Button { Content = "", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), Padding = new Thickness(8, 4, 8, 4), MinWidth = 0, ToolTip = "Remove this rule", VerticalAlignment = VerticalAlignment.Center };
+            System.Windows.Automation.AutomationProperties.SetName(del, "Remove rule for " + r.Exe);
+            string exe = r.Exe;
+            del.Click += (_, _) => { AppExe.Text = exe; AppRemove_Click(del, new RoutedEventArgs()); };
+            DockPanel.SetDock(del, Dock.Right);
+            row.Children.Add(del);
+            var txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            txt.Children.Add(new TextBlock { Text = r.Exe, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            txt.Children.Add(new TextBlock { Text = what, Opacity = 0.7, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis });
+            row.Children.Add(txt);
+            AppList.Items.Add(new ListBoxItem { Tag = r.Exe, Content = row, Padding = new Thickness(8, 4, 4, 4) });
+        }
         if (selExe is not null) AppList.SelectedItem = AppList.Items.Cast<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == selExe);
         // no rules yet: an invitation instead of the hint and an empty grey list (user, v1.8)
         bool none = rules.Count == 0;
         var ap = AppsPage;
         ap.AppEmpty.Visibility = none ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var e in new FrameworkElement[] { ap.AppIntroHint, ap.AppRulesTitle, AppList, AppNow }) e.Visibility = none ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var e in new FrameworkElement[] { AppList, AppNow }) e.Visibility = none ? Visibility.Collapsed : Visibility.Visible;
         if (_last is not null) ShowAppNow(_last);
+        ShowEditTitle();
+        if (ap.AppRunning.Items.Count == 0) FillRunning();
     }
 
     void ShowAppNow(BridgeStatus s) =>
@@ -260,13 +273,12 @@ public partial class MainWindow
         if (r.Own) SelectTag(AppProfile, "own");
         else if (r.Slot > 0) SelectTag(AppProfile, r.Slot.ToString());
         AppMsg.Text = r.Slot > 0 || r.Own ? "" : "This rule is from an older version: pick a profile and press Save rule.";
-        ShowOwnPanel();
+        ShowOwnPanel(); ShowEditTitle();
     }
 
-    /// <summary>Fills the program list with what is running now (programs that have a window).</summary>
-    internal void AppExe_DropDownOpened(object sender, EventArgs e)
+    /// <summary>Programs running now that have a window (file names), without this app.</summary>
+    static SortedSet<string> RunningPrograms()
     {
-        string text = AppExe.Text;
         var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in Process.GetProcesses())
         {
@@ -274,11 +286,59 @@ public partial class MainWindow
             catch { }
             finally { p.Dispose(); }
         }
-        names.Remove("claymorecontrol.exe");
+        // this app and Windows' own windows (never a game)
+        foreach (var w in new[] { "claymoreiicontrol.exe", "claymorecontrol.exe", "applicationframehost.exe", "explorer.exe", "systemsettings.exe",
+                                  "textinputhost.exe", "shellexperiencehost.exe", "searchhost.exe", "startmenuexperiencehost.exe", "lockapp.exe" })
+            names.Remove(w);
+        return names;
+    }
+
+    /// <summary>Fills the program list with what is running now (programs that have a window).</summary>
+    internal void AppExe_DropDownOpened(object sender, EventArgs e)
+    {
+        string text = AppExe.Text;
         AppExe.Items.Clear();
-        foreach (var n in names) AppExe.Items.Add(n);
+        foreach (var n in RunningPrograms()) AppExe.Items.Add(n);
         AppExe.Text = text;
     }
+
+    /// <summary>v1.9.2 (mockup 3): the "Running now" list; programs that already have a rule are marked.</summary>
+    internal void FillRunning()
+    {
+        var list = AppsPage.AppRunning;
+        HashSet<string> ruled;
+        try { ruled = AppRuleStore.List().Select(r => r.Exe).ToHashSet(StringComparer.OrdinalIgnoreCase); } catch { ruled = new(); }
+        bool was = _loading; _loading = true;
+        list.Items.Clear();
+        foreach (var n in RunningPrograms())
+            list.Items.Add(new ListBoxItem { Tag = n, Content = ruled.Contains(n) ? n + "   (has a rule)" : n });
+        _loading = was;
+    }
+
+    internal void AppRunning_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || AppsPage.AppRunning.SelectedItem is not ListBoxItem { Tag: string exe }) return;
+        var existing = AppList.Items.Cast<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == exe);
+        if (existing is not null) { AppList.SelectedItem = existing; return; }   // already a rule: edit that one
+        AppList.SelectedItem = null;
+        AppExe.Text = exe;
+        AppMsg.Text = "Choose a profile, then Save rule.";
+        ShowOwnPanel(); ShowEditTitle();
+    }
+
+    internal void AppAdd_Click(object sender, RoutedEventArgs e)
+    {
+        AppList.SelectedItem = null;
+        AppsPage.AppRunning.SelectedItem = null;
+        AppExe.Text = "";
+        AppMsg.Text = "Pick a program under Running now, or type its name.";
+        ShowOwnPanel(); ShowEditTitle();
+        AppExe.Focus();
+    }
+
+    void ShowEditTitle() =>
+        AppsPage.AppEditTitle.Text = AppRuleStore.Normalise(AppExe.Text) is { } exe
+            ? (AppRuleStore.List().Any(r => r.Exe == exe) ? "Rule for " + exe : "New rule for " + exe) : "New rule";
 
     internal void AppBrowse_Click(object sender, RoutedEventArgs e)
     {
@@ -301,7 +361,7 @@ public partial class MainWindow
             }
             catch (Exception ex) { AppMsg.Text = "Couldn't save: " + ex.Message; return; }
             AppExe.Text = exe;
-            AppMsg.Text = made is not null ? $"Saved. Own profile made from {SlotStore.Label(_slot)}, with the look “{made}”." : $"Saved. {exe} uses its own profile.";
+            AppMsg.Text = made is not null ? $"Saved. Own profile made from {SlotStore.Label(_slot)}, with the preset “{made}”." : $"Saved. {exe} uses its own profile.";
             FillLooks();
             LoadApps();
             return;
@@ -312,6 +372,7 @@ public partial class MainWindow
         AppExe.Text = exe;
         AppMsg.Text = $"Saved. {SlotStore.Label(slot)} is used while {exe} is in front.";
         LoadApps();
+        FillRunning();
     }
 
     internal void AppRemove_Click(object sender, RoutedEventArgs e)
@@ -319,8 +380,9 @@ public partial class MainWindow
         if (AppRuleStore.Normalise(AppExe.Text) is not { } exe) return;
         bool own = GameStore.Exists(exe);
         try { AppRuleStore.Remove(exe); GameStore.Delete(exe); } catch (Exception ex) { AppMsg.Text = "Couldn't remove: " + ex.Message; return; }
-        AppMsg.Text = $"Removed the rule for {exe}." + (own ? " Its look stays in your looks." : "");
+        AppMsg.Text = $"Removed the rule for {exe}." + (own ? " Its preset stays in your presets." : "");
         LoadApps();
+        FillRunning();
     }
 
     // ---- v1.9 game profiles: the rule's own look / macro set / wheel, saved straight to Games\<exe>.ini -------
@@ -333,8 +395,8 @@ public partial class MainWindow
         string? exe = AppRuleStore.Normalise(AppExe.Text);
         bool exists = exe is not null && GameStore.Exists(exe) && AppRuleStore.List().Any(r => r.Exe == exe && r.Own);
         ap.AppOwnEdit.Visibility = exists ? Visibility.Visible : Visibility.Collapsed;
-        ap.AppOwnHint.Text = exists ? "Only in the app, never stored on the keyboard. Changes here are saved at once."
-                                    : $"Save rule makes it as a copy of {SlotStore.Label(_slot)} and its look; then edit it here.";
+        ap.AppOwnHint.Text = exists ? "Only in the app, not stored in the keyboard. Changes are saved at once."
+                                    : $"Save rule makes it as a copy of {SlotStore.Label(_slot)} and its preset; then edit it here.";
         if (!exists) return;
         var g = new IniFile(GameStore.FileOf(exe!));
         bool was = _loading; _loading = true;

@@ -29,6 +29,11 @@ public partial class App : Application
             if (System.IO.File.Exists(bridge))
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(bridge) { WorkingDirectory = AppContext.BaseDirectory, UseShellExecute = false }); } catch { }
         }
+        // v1.9.1: crashes go to the app log (Settings › Save logs for a bug report)
+        DispatcherUnhandledException += (_, a) => Services.AppLog.Write("Error (UI): " + a.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, a) => Services.AppLog.Write("Fatal: " + a.ExceptionObject);
+        TaskScheduler.UnobservedTaskException += (_, a) => Services.AppLog.Write("Error (task): " + a.Exception);
+        Services.AppLog.Write("Started " + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3));
         var t = new Thread(() =>
         {
             while (_show.WaitOne())

@@ -28,7 +28,7 @@ public partial class MainWindow
         panel.Children.Add(row);
         panel.Children.Add(Themed(new TextBlock
         {
-            Text = $"Saved in the look “{_look}”.",
+            Text = $"Saved in the preset “{_look}”.",
             FontSize = 11, TextWrapping = TextWrapping.Wrap, MaxWidth = 330, Margin = new Thickness(0, 10, 0, 0)
         }, TextBlock.ForegroundProperty, "MutedBrush"));
         var card = Ui.Card(panel);
@@ -71,7 +71,7 @@ public partial class MainWindow
         var reset = new Button
         {
             Content = "Follow lighting", FontSize = 11, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch,
-            IsEnabled = anyFixed, ToolTip = "Give this light back to the look's effect"
+            IsEnabled = anyFixed, ToolTip = "Give this light back to the lighting effect"
         };
         reset.Click += (_, _) => { _logoPopup!.IsOpen = false; foreach (var l in lights) SetFixed(l, null); FlushPending(); };
         col.Children.Add(reset);

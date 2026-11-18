@@ -399,6 +399,64 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   the bridge holds a file, and never move a backup into a left-over folder. uitest fills the Windows file dialog
   with window messages (`W.Dlg.Fill`: WM_SETTEXT + BM_CLICK), no real input.
 
+## 5l. v1.9.1 log export for bug reports (2026-11-15)
+
+- **Button:** Settings › More › "Save logs for a bug report…" (`SettingsPage.xaml`, status in `LogsInfo`) →
+  `MainWindow.LogExport.cs` `SaveLogs_Click` / `WriteLogExport(zip)`. User decisions: More card; program names hidden;
+  settings included without keys/macros; a new app log.
+- **Zip:** `README.txt` (app + bridge version, Windows name/build from the registry, keyboard wired/dongle + firmware,
+  numpad side, control mode), `logs/ClaymoreIIBridge.log(.old)`, `logs/ClaymoreIIControl.log(.old)`,
+  `settings/ClaymoreIIBridge.ini` (`[keys]`, `[special]`, `[macros]` replaced by a "left out" note), `settings/app.json`.
+  **Never:** `keyboard-check.txt`, `ClaymoreKeys.log` (old), `Macros\*`, `Apps.ini`, `Slots`, `Games`.
+- **Cleaning (`CleanLog` + `Scrubber`):** lines matching `KeyLine` (LEARN, pressed, typed, keydown, vk=, …) dropped;
+  "Fn + n: profile -> n" → "Profile -> n (switched on the keyboard)"; "Macro failed: …" loses its details; HID paths cut
+  after vid/pid/mi; user profile path (also JSON-escaped) → `%USERPROFILE%`, other `\Users\<name>` + user name →
+  `<user>`, PC name → `<pc>`; every `*.exe` except Claymore*/OpenRGB* → `app1.exe`… (names from `Apps.ini` first, also
+  their stems for "<Exe> look"). **A new bridge `Log()` line that names a key must be added to `KeyLine` or reworded.**
+- **App log (`Services/AppLog.cs`):** `ClaymoreIIControl.log` next to the bridge log, 1 MB then `.old`. `Write` for
+  crashes (`App.xaml.cs`: dispatcher, AppDomain, unobserved tasks) and "Started x.y.z"; `Change(key, state)` only on a
+  change: bridge reachable/connected (`RefreshStatus`), OpenRGB SDK reachable (`OpenRGBClient.ConnectAsync`).
+- **Bridge:** `VERSION` 1.9.1; STATUS has `usb=wired|dongle|-` (`usbKind`, from `pid_196b` in the opened path) →
+  `BridgeStatus.Usb`.
+- **Tests:** uitest "log export" checks (zip + README + bridge log, no key lines incl. an injected `LEARN pressed`
+  probe in the app log, which is removed again, no `[keys]` content, no user folder, no foreign `*.exe`, one hidden
+  name per program). `CLAYMORE_KEEP_LOGZIP=<path>` keeps a copy of the test zip to read. selftest 24/24, uitest 38/0,
+  fitcheck 1300 extra 0 (2026-11-15).
+
+## 5m. v1.9.2 battery voltage + cable first, battery care, 3D styles, UX mockups (2026-11-18, released)
+
+- **Bridge:** `VERSION` 1.9.2. `Reader`: `12 01` [12..13] LE → `batteryMv` (2500–4500, else -1) → STATUS `mv=`
+  (meaning unverified; 4204 after a full charge on the cable). `OpenKeyboard` collects `HidPaths()` once and opens
+  only one device: `pid_1934` (cable) when `WiredPresent`, else `pid_196b` (dongle). Worker loop: every 3 s while
+  `usbKind == "dongle"` it checks `WiredPresent(HidPaths())` and reconnects to the cable.
+- **App:** `MainWindow.Home.cs` quick switches = plain Fluent `CheckBox` (never set `Style` from a `TryFindResource`
+  that may return null: that removes the implicit Fluent style). `Services/BatteryMath.cs`: `Estimate(mv)` (Li-ion
+  resting curve, linear between points), `Line(s)` ("Voltage … · estimated about n %", rounded to 5, none while
+  charging), `Link(s)` / `LinkShort(s)` (both plugged in → "using the cable"). `BridgeStatus.Mv`, `.DonglePresent` (STATUS
+  `dongle=1`, refreshed by the 3-s check in the worker loop). Device card `BatVolt`/`BatVoltHint` (`MainWindow.xaml.cs` RefreshStatus),
+  Home `HomeBatVolt` + `HomeConn` Cable/Dongle, sidebar `StatusText` "· cable|dongle".
+- `tools/battery-log.ps1` takes `mv` from STATUS; Probe.exe only as a fallback.
+- **Battery care** `MainWindow.Battery.cs`: `BatteryWatch(s)` (from RefreshStatus, and a 30 s `_batteryTimer` while
+  the window is hidden): thresholds `FullMv` 4150 / `HighMv` 4260 (5 min) / `LowPct` 20; one notification per state
+  (`_fullTold/_lowTold/_highTold`, re-armed when the state ends) via `_tray.ShowBalloonTip` + AppLog line; tray badge
+  drawn with GDI+ over the app icon (`SetTrayBadge`: charging/full/low/high). Settings: `AppSettings.ChargeNotify`,
+  `VoltageWarn`, `TrayBatteryIcon` (Settings › Battery care, `BatteryCare_Click`).
+- **3D styles** `MainWindow.Map.cs`: `KeyStyle` "3d" / "3dsoft"; `Draw3dUnder` adds plates (`PlateSheen` +
+  `PlateStreaks`), shadows and glow under the keys before they are drawn; the glow reuses the key's live brush, created
+  early in `_pending3dBrush` and picked up by `DrawMap`. Key face: `Skirt3d` border + inset `Top3d` + two legends.
+- Logo + battery bars (`BuildLogoAndBars`, every style and Device's mini): sizes and places measured from the user's
+  photo of the keyboard at 90 %: logo 46x23 from half-way over Esc, 4 flat bars 32x6.2 skewed -45°, pitch 7.4, one
+  slanted stack from above F1 to above F2's right edge, 7 px from the top of the strip.
+- UX mockups 1–5 (user picked all): `PageShown` sets `MapBox.MaxHeight` per page and hides `HeaderProfileBar` ("Active
+  profile" + `HeaderProfiles`) on Profiles / Apps / Settings; Home's `OnbSwitchPanel` stays but is collapsed.
+  Profiles cards: `MainWindow.ProfileCards.cs` (`BuildProfileCards`, also called from `UpdateHeaderProfiles` while on
+  Profiles). Keys: `MacroEmpty` / `MacroEditRows` toggled in `ShowMacro`; `MacroList` rows are ListBoxItems with the
+  key name in `Tag` (`DescribeAction` words them); `ShowSaved`. Apps: `FillRunning` / `AppRunning_Changed` /
+  `AppAdd_Click` / `ShowEditTitle` in `MainWindow.Apps.cs`, rule rows with a remove button ("Remove rule for <exe>").
+  Settings card order changed in `SettingsPage.xaml` only.
+- Wording: the UI says "preset" for a look (code, files and ini keys still say look), "per-key colours" for fixed
+  keys, "App control" / "Onboard memory", "Wired" / "Wireless". uitest uses the new tab names.
+
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 
 Goal (ROADMAP): someone else can install it from GitHub. Release builds, README with screenshots, licence,

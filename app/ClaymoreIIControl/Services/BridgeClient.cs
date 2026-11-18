@@ -20,6 +20,9 @@ public sealed record BridgeStatus(bool Reachable, bool Connected, string Side, i
     public bool ShowingOnboard { get; init; }
     public string IndicatorLeds { get; init; } = "auto"; // "auto" (guessed) or the ids found by the indicator test
     public int Slot { get; init; } = -1;
+    public bool DonglePresent { get; init; }           // v1.9.2: dongle plugged in too (on standby while the cable is used)
+    public int Mv { get; init; } = -1;                  // battery voltage in mV, -1 = not reported (v1.9.2, meaning unverified)
+    public string Usb { get; init; } = "-";             // wired | dongle | - (v1.9.1)
     public string Control { get; init; } = "app";       // app | onboard (onboard-memory mode)                 // profile in use now (an app rule can differ from the keyboard's)
     public string App { get; init; } = "";               // program whose app rule is active right now ("" = none)
 }
@@ -77,6 +80,7 @@ public sealed class BridgeClient : IDisposable
             Profiles = I("profiles"), Profile = I("profile"), OnboardFx = I("fx"), Idle = I("idle"), Saving = I("saving"),
             LowLevel = I("lowlevel"), Indicator = I("indicator"), Onboard = kv.GetValueOrDefault("onboard", "idle"),
             ShowingOnboard = I("show") == 1, IndicatorLeds = kv.GetValueOrDefault("indleds", "auto"),
+            Usb = kv.GetValueOrDefault("usb", "-"), Mv = I("mv"), DonglePresent = I("dongle") == 1,
             Slot = I("slot"), Control = kv.GetValueOrDefault("control", "app"),
             App = kv.GetValueOrDefault("app", "-") is var app && app != "-" ? app : ""
         };

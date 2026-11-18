@@ -59,7 +59,7 @@ public sealed class FirstRunWindow : Window
         root.Children.Add(Hint("The Claymore II's numpad can be attached on either side; automatic detection works for most people."));
         root.Children.Add(Section("3.  Start with Windows"));
         root.Children.Add(_start); root.Children.Add(_tray);
-        root.Children.Add(Section("4.  Starting look"));
+        root.Children.Add(Section("4.  Starting preset"));
         root.Children.Add(_looks);
         root.Children.Add(Hint("“Sync with OpenRGB” lets OpenRGB colour the keyboard together with the rest of your PC — you'll be taken to the Lighting page to add the keyboard to OpenRGB."));
 

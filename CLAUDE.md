@@ -45,6 +45,8 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   (close to tray/exit, start with Windows off/now/delay, numpad side). Services: BridgeClient, OpenRGBClient
   (SDK: E1.31 device + 21x7 matrix via settings channel), IniFile, StartupManager (Task Scheduler COM + tray Run entry),
   KeyboardLayout (ISO/ANSI, labels from the Windows layout), ProfileStore (lighting profiles in `Profiles\*.ini`).
+  v1.9.1: Settings › More › "Save logs for a bug report…" (`MainWindow.LogExport.cs`, cleans logs — no keys, program
+  names hidden) + app log `ClaymoreIIControl.log` (`Services/AppLog.cs`, errors/connection changes only).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).
 - `install/install-simple.ps1` — per-user install to `%LOCALAPPDATA%\Programs\ClaymoreIIControl` (no admin), for source

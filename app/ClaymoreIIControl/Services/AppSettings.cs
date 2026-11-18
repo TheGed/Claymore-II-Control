@@ -33,12 +33,18 @@ public sealed class AppSettings
     public string Nav { get; set; } = "side";
     /// <summary>underline | pills | segmented</summary>
     public string TabStyle { get; set; } = "underline";
-    /// <summary>glow | real | fill | outline | minimal (keyboard map)</summary>
+    /// <summary>glow | 3d | 3dsoft | real | fill | outline | minimal (keyboard map; 3d/3dsoft v1.9.2)</summary>
     public string KeyStyle { get; set; } = "glow";
     /// <summary>v1.9 Home cards in order, "id:S|M|L" (ids: status, control, profiles, look, battery, quick); null = standard</summary>
     public string? HomeCards { get; set; }
     /// <summary>v1.9 switches on the Home "Quick switches" card (ripples, locks, macros, openrgb, battery); null = standard</summary>
     public string? QuickSwitches { get; set; }
+    /// <summary>v1.9.2 battery care (MainWindow.Battery.cs): notifications "charged, unplug" / "low, plug in"</summary>
+    public bool ChargeNotify { get; set; } = true;
+    /// <summary>v1.9.2: warn when the charging voltage stays above 4.26 V</summary>
+    public bool VoltageWarn { get; set; } = true;
+    /// <summary>v1.9.2: charging / charged / low badge on the tray icon</summary>
+    public bool TrayBatteryIcon { get; set; } = true;
 
     // next to the bridge settings, so CLAYMORE_DATA moves both
     static string FilePath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(BridgeIniPath())!, "app.json");

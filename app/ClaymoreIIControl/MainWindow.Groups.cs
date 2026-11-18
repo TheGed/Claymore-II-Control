@@ -74,7 +74,7 @@ public partial class MainWindow
         bool any = keys.Length > 0;
         Btn("Colour these keys…", () => { EditActiveLook(); PickFixedColour(match ?? $"{keys.Length} keys", keys); RenderGroups(); }, true, any);
         Btn("Follow lighting", () => { EditActiveLook(); foreach (var k in keys) SetFixed(k, null); FlushPending(); RenderGroups(); },
-            on: any && keys.Any(_fixed.ContainsKey)).ToolTip = "Give these keys back to the look's effect";
+            on: any && keys.Any(_fixed.ContainsKey)).ToolTip = "Give these keys back to the lighting effect";
         if (any && match is null) Btn("Save as group…", () => SaveGroupFromTab(keys));
         if (_groupName is not null && match is null && groups.Any(g => g.Name == _groupName && g.Custom))
             Btn($"Save to “{_groupName}”", () => { KeyGroups.Save(_groupName, keys); RenderGroups(); });
@@ -88,7 +88,7 @@ public partial class MainWindow
             });
         }
         host.Children.Add(row);
-        host.Children.Add(Ui.Foot($"Colours go into “{LookStore.LookOf(_slot) ?? _look}”, the look of the active profile {SlotStore.Label(_slot)}. Your groups are kept for every profile."));
+        host.Children.Add(Ui.Foot($"Colours go into “{LookStore.LookOf(_slot) ?? _look}”, the preset of the active profile {SlotStore.Label(_slot)}. Your groups are kept for every profile."));
     }
 
     void NewGroup()
