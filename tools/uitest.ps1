@@ -25,7 +25,7 @@ function Ask($msg) {
     try { [Text.Encoding]::ASCII.GetString($u.Receive([ref]$r)) } catch { 'no reply' } finally { $u.Close() }
 }
 # the profile being edited = the keyboard's active profile (lighting settings live in Slots\<n>.ini since v1.4)
-function SlotText() { $n = ([regex]'profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; if (-not $n -or $n -eq '-1') { $n = 1 }; Get-Content "$slots\$n.ini" -Raw }
+function SlotText() { $n = ([regex]'profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; if (-not $n -or $n -eq '-1' -or $n -eq '0') { $n = 1 }; Get-Content "$slots\$n.ini" -Raw }
 $exe = "$env:LOCALAPPDATA\Programs\ClaymoreIIControl\ClaymoreIIControl.exe"
 function Check($name, $ok, $detail) { '{0,-40} {1}  {2}' -f $name, $(if ($ok) { 'PASS' } else { 'FAIL' }), $detail }
 function ById($root, $id) {
@@ -227,7 +227,7 @@ try {
     # ---- v1.9 sync note (user picked 4A): closest effect + note on the stored profile
     Page $win 'Profiles'; Tab $win 'Onboard memory'
     Click (ByName $win 'Match preset')
-    $n = ([regex]'profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; if (-not $n -or $n -eq '-1') { $n = 1 }
+    $n = ([regex]'profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; if (-not $n -or $n -eq '-1' -or $n -eq '0') { $n = 1 }
     $onb = Get-Content "$data\Onboard.ini" -Raw
     $sec = ([regex]"(?s)\[slot$n\](.*?)(\r?\n\[|$)").Match($onb).Groups[1].Value
     $fx = ([regex]'(?m)^effect = (.*)$').Match($sec).Groups[1].Value.Trim(); $note = ([regex]'(?m)^note = (.*)$').Match($sec).Groups[1].Value.Trim()

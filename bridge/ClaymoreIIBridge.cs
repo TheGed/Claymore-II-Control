@@ -2661,60 +2661,6 @@ static class ClaymoreIIBridge
         return 0;
     }
 
-    // v1.7 rename: up to v1.6 the settings lived in %LOCALAPPDATA%\ClaymoreControl (ClaymoreBridge.ini / .log). Copy
-    // them once into the new folder; the old folder stays as a safety copy (MOVED.txt says so). The app runs the same
-    // code (AppSettings.MoveOldData); the named mutex keeps the two apart, and the copy is built in "<dir>.moving" and
-    // renamed at the end, so nobody ever sees half a folder. On failure nothing is changed and the next start tries again.
-    static void MoveOldData(string dir)
-    {
-        string old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaymoreControl");
-        if (Directory.Exists(dir) || !Directory.Exists(old)) return;
-        using (var m = new Mutex(false, "Local\\ClaymoreIIDataMove"))
-        {
-            bool got = false;
-            try
-            {
-                try { got = m.WaitOne(30000); } catch (AbandonedMutexException) { got = true; }
-                if (Directory.Exists(dir)) return;
-                string tmp = dir + ".moving";
-                if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
-                CopyDir(old, tmp);
-                RenameIn(tmp, "ClaymoreBridge.ini", "ClaymoreIIBridge.ini");
-                RenameIn(tmp, "ClaymoreBridge.log", "ClaymoreIIBridge.log");
-                Directory.Move(tmp, dir);
-                try
-                {
-                    File.WriteAllText(Path.Combine(old, "MOVED.txt"), "Claymore II Control (v1.7 and later) keeps its settings in\r\n" + dir +
-                        "\r\nThey were copied from this folder on " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") +
-                        ". This folder is only a safety copy now and can be deleted.\r\n");
-                }
-                catch { }   // only a courtesy note; the log isn't open yet at this point
-            }
-            catch (Exception e)
-            {
-                try { File.AppendAllText(Path.Combine(old, "MOVE-FAILED.txt"), DateTime.Now.ToString("yyyy-MM-dd HH:mm") + " " + e.Message + "\r\n"); } catch { }
-            }
-            finally { if (got) m.ReleaseMutex(); }
-        }
-    }
-
-    static void CopyDir(string from, string to)
-    {
-        Directory.CreateDirectory(to);
-        foreach (var f in Directory.GetFiles(from))
-        {
-            try { File.Copy(f, Path.Combine(to, Path.GetFileName(f))); }
-            catch { if (!f.EndsWith(".log", StringComparison.OrdinalIgnoreCase)) throw; }   // a busy log isn't worth failing for
-        }
-        foreach (var d in Directory.GetDirectories(from)) CopyDir(d, Path.Combine(to, Path.GetFileName(d)));
-    }
-
-    static void RenameIn(string dir, string from, string to)
-    {
-        string a = Path.Combine(dir, from), b = Path.Combine(dir, to);
-        if (File.Exists(a) && !File.Exists(b)) File.Move(a, b);
-    }
-
     [STAThread]
     static int Main(string[] args)
     {
@@ -2733,10 +2679,7 @@ static class ClaymoreIIBridge
         string exeDir = AppDomain.CurrentDomain.BaseDirectory;
         if (string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(exeDir, "Portable.txt"))) dir = Path.Combine(exeDir, "Data");
         if (string.IsNullOrEmpty(dir))
-        {
             dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaymoreIIControl");
-            MoveOldData(dir);
-        }
         try { Directory.CreateDirectory(dir); } catch { }
         iniPath = Path.Combine(dir, "ClaymoreIIBridge.ini");
         logPath = Path.Combine(dir, "ClaymoreIIBridge.log");

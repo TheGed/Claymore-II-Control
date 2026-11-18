@@ -124,12 +124,10 @@ begin
   Result := OpenRgbExe <> '';
 end;
 
-{ an update (this folder already has the program, or v1.6 "Claymore Control" is installed): keep the user's
-  Start-with-Windows choice instead of asking again }
+{ an update (this folder already has the program): keep the user's Start-with-Windows choice instead of asking again }
 function IsFreshInstall: Boolean;
 begin
-  Result := not FileExists(AddBackslash(WizardDirValue) + 'ClaymoreIIBridge.exe')
-        and not FileExists(ExpandConstant('{localappdata}\Programs\ClaymoreControl\ClaymoreBridge.exe'));
+  Result := not FileExists(AddBackslash(WizardDirValue) + 'ClaymoreIIBridge.exe');
 end;
 
 { finish page text (user, 2026-11-13: no separate OpenRGB page; a short note here instead) }
@@ -158,8 +156,6 @@ var
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ClaymoreIIControl.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ClaymoreIIBridge.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ClaymoreControl.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ClaymoreBridge.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Sleep(800);
 end;
 
@@ -169,18 +165,12 @@ begin
   Result := '';
 end;
 
-{ after installing: remove what the older script installs left behind (their Installed-apps entries, Start menu
-  shortcut and, for v1.6, the old program folder). Settings are never touched. }
+{ after installing: remove the Installed-apps entry a script install (install-simple.ps1) left behind.
+  Settings are never touched. }
 procedure CurStepChanged(CurStep: TSetupStep);
-var
-  Old: String;
 begin
   if CurStep <> ssPostInstall then Exit;
   RegDeleteKeyIncludingSubkeys(HKCU, UninstKey + 'ClaymoreIIControl');
-  RegDeleteKeyIncludingSubkeys(HKCU, UninstKey + 'ClaymoreControl');
-  DeleteFile(ExpandConstant('{userprograms}\Claymore Control.lnk'));
-  Old := ExpandConstant('{localappdata}\Programs\ClaymoreControl');
-  if FileExists(Old + '\ClaymoreBridge.exe') then DelTree(Old, True, True, True);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

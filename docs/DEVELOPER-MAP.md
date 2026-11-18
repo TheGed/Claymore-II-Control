@@ -267,17 +267,9 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   "Claymore II Control", tray Run value "Claymore II Control (tray)". Unchanged on purpose: bridge mutex
   `Local\ClaymoreIIBridge` (old and new bridge never run together), Run value "Claymore II Bridge" (legacy),
   `ClaymoreKeys.log`, `CLAYMORE_DATA`, the OpenRGB device name "ASUS ROG Claymore II" (keeps users' OpenRGB setups).
-- **Upgrade from v1.6** (legacy names are only in these places — keep them):
-  - Settings: `MoveOldData` in the bridge (`Main`) and the app (`AppSettings.BridgeIniPath`, same code, keep in step).
-    If the new folder is missing and `%LOCALAPPDATA%\ClaymoreControl` exists: copy into `<new>.moving`, rename
-    `ClaymoreBridge.ini/.log` → `ClaymoreIIBridge.*`, move into place, write `MOVED.txt` in the old folder (kept as a
-    safety copy). Mutex `Local\ClaymoreIIDataMove`; on error `MOVE-FAILED.txt` and the next start retries. Skipped when
-    `CLAYMORE_DATA` is set.
-  - `install-simple.ps1` `Remove-OldInstall`: old task "Claymore Control", tray value, Start menu link, ARP key
-    `ClaymoreControl`, old program folder (only if it holds `ClaymoreBridge.exe`). Start-with-Windows delay / off and
-    the tray-at-sign-in choice are carried over from the old install. Also run on uninstall.
-  - `StartupManager` deletes the old task / tray value whenever it writes the new ones.
-  - Restore accepts pre-v1.7 backups (`ClaymoreBridge.ini` inside → restored as `ClaymoreIIBridge.ini`).
+- **Upgrade from v1.6 or older: no longer supported** (removed in v1.9.4, user decision 2026-11-18). The settings
+  move from `%LOCALAPPDATA%\ClaymoreControl`, the old task / tray value / shortcut / program-folder clean-up and
+  restoring pre-v1.7 backups are gone; such users install fresh (or v1.9.3 first, then update).
 - Verified on the user's PC (2026-11-13): v1.6 install upgraded, settings identical; release zip, uninstall (settings
   kept) and install from the zip; selftest 21/21, uitest 25/25. `tools/screenshots.ps1` now shoots the 7 v1.6 pages.
 
@@ -324,9 +316,9 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   mode), images `install/wizard-*.bmp` (made from app.ico). AppId `{6F0C2D41-…}` — never change it (updates rely on
   it). Start with Windows is done by the app itself: **`ClaymoreIIControl.exe --startup now|off|keep|<seconds>`** and
   **`--uninstall`** (`StartupManager.Command`, exits without UI). `keep` (updates, `IsFreshInstall` false) re-registers
-  the current task — also from a v1.6 "Claymore Control" task — pointing at this copy, and re-points the tray entry.
-  `PrepareToInstall` kills the app and bridge (also the old v1.6 names); `ssPostInstall` removes the script install's
-  Installed-apps entries, the v1.6 shortcut and program folder. Uninstall: kill app → `--uninstall` → kill bridge →
+  the current task pointing at this copy, and re-points the tray entry.
+  `PrepareToInstall` kills the app and bridge; `ssPostInstall` removes the script install's Installed-apps entry.
+  Uninstall: kill app → `--uninstall` → kill bridge →
   files; then asks whether to delete `%LOCALAPPDATA%\ClaymoreIIControl` (default No, never when silent).
 - **Portable:** `Portable.txt` next to the exe → data dir `.\Data` (bridge `Main` and `AppSettings.BridgeIniPath`,
   same rule; `CLAYMORE_DATA` still wins). `App.OnStartup` starts `ClaymoreIIBridge.exe` when portable and no bridge

@@ -1,4 +1,4 @@
-# Claymore Control — Roadmap
+# Claymore II Control — Roadmap
 
 ## Vision
 A lightweight, free Armoury Crate replacement for the **ASUS ROG Claymore II** that works fully on its own
@@ -19,11 +19,11 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
 | **M2 — Everyday use** | Lighting profiles, start-with-Windows toggle, tray quick-switch, modern colour picker, ISO/ANSI layout preview, first-run setup. | A new user can install, pick a look, and forget about it. |
 | **M3 — Armoury Crate parity (v1.2)** | Protocol research (Armoury Crate packages, latest Claymore II firmware, ASUS drivers — read-only analysis); **onboard memory**: switch onboard profiles, edit them (RGB + macros) and sync with the app; **battery indicator mode** (Armoury Crate's "battery indicator follows the lighting" instead of the percentage gauge); **Fn+F12 mode** (fast charging / USB hub passthrough) switchable in the app (the user's F12 is broken); hardware macros; verified sleep / power-saving commands. | The main Armoury Crate features work without Armoury Crate, including what is stored on the keyboard. |
 | **M4 — Per-key & per-app (v1.3)** | **Permanent key colours**: chosen keys keep a fixed colour that nothing overrides (effects, OpenRGB sync, ripples, battery gauge); **per-game / per-app profiles**: lighting + macro sets that switch automatically with the foreground app; paint per-key colours on the preview; new effects. | A game starts and the keyboard switches by itself; marked keys never change colour. |
-| **M5 — Release (v1.5)** | Release builds, README with screenshots, licence, installer polish (private GitHub repo already exists: `TheGed/ClaymoreControl`). | Someone else can install it from GitHub. |
+| **M5 — Release (v1.5)** | Release builds, README with screenshots, licence, installer polish (private GitHub repo already exists: `TheGed/Claymore-II-Control`, first named `TheGed/ClaymoreControl`). | Someone else can install it from GitHub. |
 
 ## Status
 - **v1.0 = M1** done 2026-11-12.
-- **v1.1 = M2** built 2026-11-12: lighting profiles (Lighting page + tray; .ini files in `%LOCALAPPDATA%\ClaymoreControl\Profiles`,
+- **v1.1 = M2** built 2026-11-12: lighting profiles (Lighting page + tray; .ini files in `%LOCALAPPDATA%\ClaymoreIIControl\Profiles`,
   six starter looks), tray quick-switch (profile / effect / controlled by OpenRGB / ripples) with an optional tray icon at
   sign-in (`--tray`, ~18 MB), in-app colour picker with live preview (WinForms ColorDialog removed), ISO/ANSI preview with
   key labels from the Windows keyboard language, first-run setup (re-run from Settings). Start-with-Windows was already in v1.0.
@@ -100,7 +100,7 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
     key-state report) and built in, so other users need no setup; macros like any key. The "Learn the numpad keys"
     window stays for keyboards that send something else. Fn + 1…6 switch profiles 1–6 on the keyboard.
   - **Who runs the keyboard (like the onboard-memory switch of gaming mice):** `[keyboard] control = app | onboard`,
-    switchable on Home, the Onboard page and the tray. *App*: Claymore Control draws the lighting and switches the
+    switchable on Home, the Onboard page and the tray. *App*: Claymore II Control draws the lighting and switches the
     app's profile when it sees Fn + number (the keyboard ignores Fn + number in software mode). *Onboard*: the bridge
     stops drawing and hands the lighting back to the keyboard's stored profiles; Fn + number is the keyboard's own.
     Macros keep working in both modes (my choice — ask the user if that should change).
@@ -186,7 +186,7 @@ macro dots, profiles in the header); typing never stalls.
 | Medium | Same frame re-sent every second; full 8-packet frames | Open / Partly — needs keyboard test (keep-alive? partial frames?) |
 | Medium | Installer doesn't check for the .NET 10 Desktop Runtime (everyday build) | Done (warning + download link) |
 | Medium | 19 empty `catch` blocks hide failures | Open |
-| Medium | Tests need the installed app + keyboard | Done (`ClaymoreBridge.exe --selfcheck`, run by `build.ps1`) |
+| Medium | Tests need the installed app + keyboard | Done (`ClaymoreIIBridge.exe --selfcheck`, run by `build.ps1`) |
 | Low | Log deleted whole at 1 MB | Partly (kept as `.old`) |
 | Low | Control port (UDP) open to other local users; key hook installed even when unused; status query every 3 s; frame pacing drifts; preview frames as hex text; work inside the hook | Open (hook work: Done) |
 | Low | Personal details (user path, PC hardware) in `CLAUDE.md` / `docs/DEVELOPER-MAP.md` | Partly (path removed; hardware list is the user's call) |
@@ -215,7 +215,7 @@ Order: **(1) the review's UI + every known bug fixed**, then (2) installer resea
    - Ripples folded into Lighting, with a clear "saved in profile n" (ripples stay per profile);
    - Battery + Power (+ layout & checks) become one page with a fitting name (review: "Device"); the battery
      indicator also shows on Profiles; one-off tools (learn numpad keys, keyboard check) behind an overflow button;
-   - one source switch ("who runs the keyboard": Claymore Control / OpenRGB / stored on keyboard) instead of two;
+   - one source switch ("who runs the keyboard": Claymore II Control / OpenRGB / stored on keyboard) instead of two;
    - a Layers card (effect → ripples → battery gauge → fixed keys); clicking a key on the map picks it (no Key
      drop-down needed).
    Each item is shown to the user before it is built; details may change.
@@ -653,6 +653,9 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
   manifest asks for admin) or the owner's use ("owner": no per-key colours over effects, no lock-key lights, no key
   groups, no wheel options, ripples only as an effect on black, macros broke after updates, no Fn + F12, no battery
   voltage/health, no game profiles for the keyboard).
+- **Old name gone (user, 2026-11-18):** the upgrade code for v1.6 and older ("Claymore Control": settings move, old
+  task/tray/shortcut/folder clean-up, pre-v1.7 backups) was removed from the bridge, app, installer and
+  install-simple.ps1. Upgrading straight from v1.6 or older is no longer supported (install fresh).
 - **On hold until the user says so:** battery presence from the voltage reading (keyboard test queued). Seen while
   taking the shots: the dongle now reports a voltage (4.05 V), so the `mv=-1` in the handover was probably only early
   readings.
@@ -744,7 +747,7 @@ review items go to v1.6 — see "v1.5 plan" above.
 - **Wake from sleep:** the keyboard must come back reliably after the PC resumes, also when "black on sleep" is
   turned off in the app. *(done: the bridge reopens the keyboard and re-sends the lighting on resume — tested with
   a simulated resume message; a real sleep/wake test is still to do)*
-- **Startup timing:** a setting for when Claymore Control starts after sign-in. *(done: Settings → Off / right after
+- **Startup timing:** a setting for when Claymore II Control starts after sign-in. *(done: Settings → Off / right after
   sign-in / after 5–60 s, via a per-user sign-in task, no admin; installer uses the same task)*
 - **Every important setting in the app:** no setting should require editing the settings file. *(done for current
   settings: added numpad side, effect smoothness (fps) and Visor beam width; keep this rule for new settings)*

@@ -10,8 +10,6 @@ namespace ClaymoreIIControl.Services;
 public static class StartupManager
 {
     public const string TaskName = "Claymore II Control";
-    // names used up to v1.6 ("Claymore Control"); removed whenever the new ones are written (the installer does it too)
-    const string OldTaskName = "Claymore Control", OldTrayValue = "Claymore Control (tray)";
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunValue = "Claymore II Bridge";
 
     static string User => $"{Environment.UserDomainName}\\{Environment.UserName}";
@@ -60,14 +58,13 @@ public static class StartupManager
         set
         {
             using var k = Registry.CurrentUser.CreateSubKey(RunKey, writable: true);
-            k.DeleteValue(OldTrayValue, false);
             if (value) k.SetValue(TrayValue, $"\"{Environment.ProcessPath}\" --tray");
             else k.DeleteValue(TrayValue, false);
         }
     }
 
     /// <summary>The installer's command line (ClaymoreIIControl.exe --startup now|off|keep|&lt;seconds&gt;, --uninstall):
-    /// "keep" (updates) re-registers the current choice — also from a v1.6 "Claymore Control" task — so it points at
+    /// "keep" (updates) re-registers the current choice so it points at
     /// this copy of the bridge; nothing set = stays off. Returns the process exit code.</summary>
     public static int Command(string what)
     {
@@ -77,10 +74,10 @@ public static class StartupManager
             case "off": err = Set(null); break;
             case "now": err = Set(0); break;
             case "keep":
-                int? d = GetDelaySeconds(TaskName) ?? GetDelaySeconds(OldTaskName);
+                int? d = GetDelaySeconds(TaskName);
                 err = d is null ? null : Set(d);
                 using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
-                    if (k?.GetValue(OldTrayValue) is not null || k?.GetValue(TrayValue) is not null) TrayAtSignIn = true;   // re-point it here
+                    if (k?.GetValue(TrayValue) is not null) TrayAtSignIn = true;   // re-point it here
                 break;
             case "uninstall":
                 err = Set(null);
@@ -100,7 +97,6 @@ public static class StartupManager
         {
             using (var k = Registry.CurrentUser.OpenSubKey(RunKey, writable: true)) k?.DeleteValue(RunValue, false);
             dynamic folder = Folder();
-            try { folder.DeleteTask(OldTaskName, 0); } catch { }
             if (delaySeconds is null)
             {
                 try { folder.DeleteTask(TaskName, 0); } catch { }

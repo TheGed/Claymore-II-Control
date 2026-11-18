@@ -12,14 +12,13 @@ public partial class MainWindow
 {
     static string DataDir => Path.GetDirectoryName(AppSettings.BridgeIniPath())!;
     static readonly string[] BackupFiles = { "ClaymoreIIBridge.ini", "Apps.ini", "Onboard.ini", "app.json", "Groups.ini" };
-    const string LegacyIni = "ClaymoreBridge.ini";   // name of the settings file before v1.7
     static readonly string[] BackupDirs = { "Profiles", "Slots", "Macros", "Games" };
 
     /// <summary>The parts a restore can take (v1.9). Has = which zip entries belong to it; Label = its line with a count.</summary>
     sealed record BackupPart(string Short, Func<string, bool> Has, Func<int, string> Label);
     static readonly BackupPart[] BackupParts =
     {
-        new("main settings", n => n is "ClaymoreIIBridge.ini" or LegacyIni, _ => "Main settings (keyboard, power, battery, active profile)"),
+        new("main settings", n => n == "ClaymoreIIBridge.ini", _ => "Main settings (keyboard, power, battery, active profile)"),
         new("looks", n => n.StartsWith("Profiles/"), c => $"Looks ({c})"),
         new("profiles", n => n.StartsWith("Slots/"), c => $"Profiles: names, presets, macro sets, wheel ({c})"),
         new("macro sets", n => n.StartsWith("Macros/"), c => $"Macro sets ({c})"),
@@ -63,9 +62,9 @@ public partial class MainWindow
         {
             using var z = ZipFile.OpenRead(d.FileName);
             // only our own files: no paths outside the settings folder
-            var entries = z.Entries.Where(en => BackupFiles.Contains(en.FullName) || en.FullName == LegacyIni
+            var entries = z.Entries.Where(en => BackupFiles.Contains(en.FullName)
                 || BackupDirs.Any(dir => en.FullName.StartsWith(dir + "/") && en.Name.EndsWith(".ini") && en.FullName.Count(c => c == '/') == 1)).ToList();
-            if (!entries.Any(en => en.FullName is "ClaymoreIIBridge.ini" or LegacyIni)) { BackupInfo.Text = "That file isn't a Claymore II Control backup."; return; }
+            if (!entries.Any(en => en.FullName == "ClaymoreIIBridge.ini")) { BackupInfo.Text = "That file isn't a Claymore II Control backup."; return; }
             // v1.9 (user): a backup is always complete; restoring asks which parts to take (all ticked)
             var parts = BackupParts.Where(pt => entries.Any(en => pt.Has(en.FullName))).ToArray();
             string[] labels = parts.Select(pt => pt.Label(entries.Count(en => pt.Has(en.FullName)))).ToArray();
@@ -80,9 +79,7 @@ public partial class MainWindow
                 foreach (var f in Directory.Exists(Path.Combine(DataDir, dir)) ? Directory.GetFiles(Path.Combine(DataDir, dir), "*.ini") : Array.Empty<string>()) File.Delete(f);
             foreach (var en in entries)
             {
-                // backups made before v1.7 carry the settings as ClaymoreBridge.ini
-                string name = en.FullName == LegacyIni ? "ClaymoreIIBridge.ini" : en.FullName;
-                if (name != en.FullName && entries.Any(x => x.FullName == name)) continue;
+                string name = en.FullName;
                 var target = Path.Combine(DataDir, name.Replace('/', Path.DirectorySeparatorChar));
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 en.ExtractToFile(target, true);

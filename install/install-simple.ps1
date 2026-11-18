@@ -15,21 +15,8 @@ $dest = Join-Path $env:LOCALAPPDATA 'Programs\ClaymoreIIControl'
 $run  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $lnk  = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Claymore II Control.lnk'
 $arp  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ClaymoreIIControl'
-# up to v1.6 the program was called "Claymore Control": these are its program folder (program files only, never the
-# settings), Start menu shortcut, Installed apps entry, sign-in task and tray Run value. Removed on install/uninstall.
-$oldDest = Join-Path $env:LOCALAPPDATA 'Programs\ClaymoreControl'
-$oldLnk  = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Claymore Control.lnk'
-$oldArp  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ClaymoreControl'
-$oldTask = 'Claymore Control'; $oldTray = 'Claymore Control (tray)'
-function Remove-OldInstall {
-    Unregister-ScheduledTask -TaskName $oldTask -Confirm:$false -ErrorAction SilentlyContinue
-    Remove-ItemProperty $run -Name $oldTray -ErrorAction SilentlyContinue
-    Remove-Item $oldLnk -ErrorAction SilentlyContinue
-    Remove-Item $oldArp -Recurse -ErrorAction SilentlyContinue
-    if (Test-Path "$oldDest\ClaymoreBridge.exe") { Remove-Item $oldDest -Recurse -Force -ErrorAction SilentlyContinue }
-}
 
-Get-Process ClaymoreIIBridge, ClaymoreIIControl, ClaymoreBridge, ClaymoreControl -ErrorAction SilentlyContinue | Where-Object SessionId -ne 0 | Stop-Process -Force
+Get-Process ClaymoreIIBridge, ClaymoreIIControl -ErrorAction SilentlyContinue | Where-Object SessionId -ne 0 | Stop-Process -Force
 Start-Sleep 1
 if ($Uninstall) {
     Remove-ItemProperty $run -Name 'Claymore II Bridge' -ErrorAction SilentlyContinue
@@ -38,7 +25,6 @@ if ($Uninstall) {
     Remove-Item $lnk -ErrorAction SilentlyContinue
     Remove-Item $arp -Recurse -ErrorAction SilentlyContinue
     Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-OldInstall
     'Uninstalled (settings in %LOCALAPPDATA%\ClaymoreIIControl kept; delete that folder to remove them too).'; return
 }
 
@@ -48,12 +34,9 @@ else { $src = Join-Path (Split-Path -Parent $PSScriptRoot) 'build' }
 if (-not (Test-Path "$src\ClaymoreIIBridge.exe")) { throw 'Run .\build.ps1 first.' }
 
 # keep the start-with-Windows choice made in the app: an existing task's delay, or "Off" (installed before, no task)
-# (an update from v1.6 or older: the same, read from the old "Claymore Control" task and program folder)
 $old = Get-ScheduledTask -TaskName 'Claymore II Control' -ErrorAction SilentlyContinue
-if (-not $old) { $old = Get-ScheduledTask -TaskName $oldTask -ErrorAction SilentlyContinue }
 $delay = if ($old) { ($old.Triggers | Where-Object { $_.Delay } | Select-Object -First 1).Delay } else { $null }
-$startupOff = (-not $old) -and ((Test-Path "$dest\ClaymoreIIBridge.exe") -or (Test-Path "$oldDest\ClaymoreBridge.exe"))
-$oldTrayOn = $null -ne (Get-ItemProperty $run -Name $oldTray -ErrorAction SilentlyContinue)
+$startupOff = (-not $old) -and (Test-Path "$dest\ClaymoreIIBridge.exe")
 
 # clean copy (only program files live here; settings are in %LOCALAPPDATA%\ClaymoreIIControl)
 if (Test-Path $dest) { Get-ChildItem $dest -Force | Remove-Item -Recurse -Force }
@@ -79,10 +62,7 @@ $appExe = "$dest\ClaymoreIIControl.exe"
 if (Test-Path $appExe) {
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
     $l.TargetPath = $appExe; $l.WorkingDirectory = $dest; $l.Save()
-    # tray icon at sign-in was on in the old version: keep it on, pointing at the new app
-    if ($oldTrayOn) { Set-ItemProperty $run -Name 'Claymore II Control (tray)' -Value "`"$appExe`" --tray" }
 }
-Remove-OldInstall
 
 # Windows Settings > Apps > Installed apps (per-user entry, no admin)
 $ver = if (Test-Path $appExe) { (Get-Item $appExe).VersionInfo.ProductVersion -replace '\+.*$', '' } else { '' }
