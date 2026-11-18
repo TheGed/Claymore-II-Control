@@ -214,7 +214,9 @@ keyboard don't change.
   live colours, and says what the keys show. **Turn lights off** when the PC sleeps, shuts down or you sign out, and
   pause effects while the PC is locked or the screen is off. **Power (wireless)**: the keyboard's own sleep timer and
   power saving, which are stored in the keyboard and read back from it. **Firmware**: the versions of the keyboard,
-  the dongle and the numpad.
+  the dongle and the numpad, compared with the latest versions ASUS had when this app version came out (no online
+  check). **How to update** lists ASUS's steps, opens ASUS's download page and lets the background service let go of
+  the keyboard for 30 minutes while ASUS's updater runs. Also the keyboard's own **factory reset** (hold Fn + Esc).
 - **Battery:** the level, voltage, estimate, how fast it drops and the time left. **Charge reminder**: tell me to
   unplug the cable at 80 %, 90 % or full (or off), remind me to plug in at 20 %, warn me if the charging voltage is
   high, and show the battery state on the tray icon (a small badge: charging, charged, low, high voltage). A **voltage
@@ -229,6 +231,16 @@ was found, which is why the app reminds you to unplug instead.
 
 ![Device › Battery: level and estimate, charge reminder, voltage chart and charges](docs/screenshots/device-battery.png)
 
+### Focus
+
+A Pomodoro timer (new in v1.9.4): 25 minutes of focus, a 5-minute break, and a 15-minute break after every 4
+sessions, all changeable. While it runs, **F1–F12 count down** on the keyboard (red focus, green break, blue long
+break; F12 goes out first, the last minute pulses). At the end, a light of your choice **flashes** (Esc, the ROG logo,
+the battery bars, the F-row, the whole keyboard, or off) and a Windows notification says what's next. **Start the next
+session or break by itself** is off by default. Start / pause, skip and stop also from a **Home card** (add it with
+Edit Home), the **tray menu** and any key with the job **Focus timer** (Keys & macros). A **session log** (on this PC
+only, `focus-log.csv`; can be switched off or cleared) shows this week's minutes per day and the last sessions.
+
 ### Settings
 
 ![Settings › Appearance: window themes and keyboard styles on the live map](docs/screenshots/settings-appearance.png)
@@ -241,7 +253,11 @@ was found, which is why the app reminds you to unplug instead.
   - **Battery care:** a link to Device › Battery.
   - **OpenRGB:** which OpenRGB.exe to use and which profile it starts with (see below).
   - **Backup:** one zip with everything (presets, profiles, macro sets, app rules, settings). **Restore…** asks which
-    parts to take and saves a backup of your current settings first.
+    parts to take and saves a backup of your current settings first. **Google Drive** (optional, new in v1.9.4, off
+    until you connect): sign in with Google in your browser; **Back up now**, **Restore from Drive…** and **Back up
+    once a day** (only when something changed, keeps the last 10). The app can see only its own folder "Claymore II
+    Control backups" in your Drive, the access is stored encrypted for your Windows account, and **Disconnect**
+    removes it. *Not available in this build yet: the project's Google sign-in client still has to be set up.*
   - **More:** open the settings file or the log folder, **Save logs for a bug report…** (see
     [Reporting a problem](#reporting-a-problem)) and **Run first-time setup** again (layout, numpad side, start with
     Windows, tray icon, starting preset).

@@ -28,7 +28,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   battery history (v1.9.3: `battery-history.csv`, one reading a minute, `[battery] history`, shown on Device › Battery).
   Ports (127.0.0.1 only): 5568 E1.31 in (OpenRGB sync), 5570 control for the app (v1.9: every request starts with the key from `control.key`; `STATUS`, `FRAME`,
   `ONBOARD SYNC | SWITCH n | SHOW 1|0`, `IND ROUND n | SHOW ids | OFF` = indicator-light finder,
-  `LEARN ON|GET|OFF` = numpad-key learner, `PAUSE 1|0` = macros off while recording, `KEYS` = counts for the
+  `LEARN ON|GET|OFF` = numpad-key learner, `PAUSE 1|0` = macros off while recording, v1.9.4: `FOCUS …` / `FLASH …` (focus timer F-row + flash), `RELEASE 1|0` (let go for ASUS firmware updates), `KEYS` = counts for the
   Keyboard check window). `[keyboard] control = app|onboard`: onboard = the bridge hands the lighting to the keyboard's
   stored profiles and draws nothing (Fn + number is then the keyboard's own; in app mode the bridge switches on Fn + n). Onboard slots: `Onboard.ini`
   (written by the app, read by the bridge on Sync). **Profiles (v1.4):** the 6 onboard slots; `Slots\<n>.ini` = name +
@@ -49,6 +49,8 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   KeyboardLayout (ISO/ANSI, labels from the Windows layout), ProfileStore (lighting profiles in `Profiles\*.ini`).
   v1.9.1: Settings › More › "Save logs for a bug report…" (`MainWindow.LogExport.cs`, cleans logs — no keys, program
   names hidden) + app log `ClaymoreIIControl.log` (`Services/AppLog.cs`, errors/connection changes only).
+  v1.9.4: Focus page (Pomodoro: `MainWindow.Focus.cs`, `Services/FocusTimer.cs`), Sound meter effect (bridge reads only the Windows output
+  level meter, never a microphone), Google Drive backup (`MainWindow.Drive.cs`, `Services/DriveBackup.cs`; needs the owner's Google client, `docs/google-drive-setup.md`).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).
 - `install/install-simple.ps1` — per-user install to `%LOCALAPPDATA%\Programs\ClaymoreIIControl` (no admin), for source

@@ -486,6 +486,34 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   ASUS does. STATUS `fw` / `dongle_fw` / `numpad_fw` → `BridgeStatus.Firmware` / `DongleFirmware` / `NumpadFirmware`
   → `UpdateFirmware` (MainWindow.BatteryHealth.cs) fills Device › Overview › Firmware (`FwText`, `FwHint`).
 
+## 5o. v1.9.4 UX picks, firmware, focus timer, sound meter, Google Drive (2026-11-18)
+
+- **UX (mockups, tabs A):** `InitTabMapHosts()` (MainWindow.KeyLook.cs) wraps each Lighting / Keys tab in a DockPanel
+  with a top host for the map; `PlaceMap` uses the selected tab's host. Styles in App.xaml: `Switch` (CheckBox
+  toggle), `ChipRadio`, `ChipItem`. Keys: `MacroTypeChips` mirrors the hidden `MacroType` ComboBox
+  (`BuildMacroChips`). Profiles: the Onboard card with `ShowOnbEditor(bool)`. Header `SwitchedNote` (1.5 s).
+- **Firmware:** `Services/FirmwareInfo.cs` (latest known versions + `CheckedOn`; update with each release),
+  `UpdateFirmware` (MainWindow.BatteryHealth.cs). Bridge `RELEASE 1|0` (`releasedUntil`, 30 min, STATUS `released=`).
+- **Focus timer:** `Services/FocusTimer.cs` (phases idle/focus/break/long, `Tick()` returns the ended phase, log
+  `focus-log.csv`), `MainWindow.Focus.cs` (1 s timer always on, also hidden; Home card `focus`, tray `FocusTrayMenu()`),
+  `Pages/FocusPage.xaml`. Bridge: `FOCUS <phase> <left> <total> <paused>` (F-row overlay, drops itself 15 s after the
+  last command), `FOCUS OFF`, `FOCUS POLL`; every reply carries `toggles= skips= stops=` = presses of keys with the
+  job `focus:…` (RunAction); the app acts on the difference. `FLASH <esc|logo|bars|frow|all> RRGGBB` (3 flashes, 1.8 s).
+  Both overlays are drawn last in `Render` (over fixed keys and lock lights).
+- **Sound meter:** effect `audio` (`FX_AUDIO`). `ReadSoundMeter` (once per frame, only while the effect is drawn)
+  gets `IAudioMeterInformation` of the default render endpoint (COM interop, endpoint looked up every 3 s);
+  `DropSoundMeter` releases it. STATUS `audio=1` → tray tooltip "reacting to sound". selftest checks the frame, the
+  microphone privacy list (HKCU CapabilityAccessManager ConsentStore\microphone\NonPackaged) and plays a Windows sound.
+- **Google Drive:** `Services/DriveBackup.cs` (OAuth installed-app flow: TcpListener on 127.0.0.1 random port, PKCE,
+  scope `drive.file`; refresh token DPAPI-encrypted in `drive-token.bin`; `drive-state.json` = folder id, last upload,
+  last hash; neither is in a backup zip). `MainWindow.Drive.cs` (Settings › Backup card; daily check every 30 min,
+  first after 2 min; uploads when `SettingsHash()` differs and ≥ 23.5 h passed; keeps 10). `BuiltInClientId` is empty
+  until the owner makes the client (`docs/google-drive-setup.md`); Settings has an advanced own-client field
+  (`AppSettings.DriveClientId/Secret`, hidden in log exports). `RestoreFromZip(path)` (MainWindow.Backup.cs) is shared
+  by file and Drive restore. `Dialog.PickOne` = radio list.
+- **Tests:** selftest adds sound meter (3), focus F-row / off / flash; uitest adds Drive "not set up" and focus
+  start/stop (reads FRAME from the bridge).
+
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 
 Goal (ROADMAP): someone else can install it from GitHub. Release builds, README with screenshots, licence,

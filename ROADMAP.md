@@ -647,6 +647,18 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
     command found, see M3 decisions).
 
 ### v1.9.4 (started 2026-11-18)
+- **Built while the user was away (2026-11-18), each tested with selftest + uitest + fitcheck and pushed:**
+  the 9 UX mockups with tabs A; firmware checker (Device › Overview: built-in latest versions, ASUS steps, "let go of
+  the keyboard" = bridge `RELEASE 1|0`, factory-reset tip); **Focus page** (Pomodoro, F-row countdown, flash per event,
+  Home card, tray, key job `focus:toggle|skip|stop`, local log); **Sound meter** effect (reads only the Windows output
+  level meter, `IAudioMeterInformation` — no loopback recording at all, simpler than the WASAPI plan; verified the app
+  never appears in Windows' microphone privacy list and that the lights react to a played sound); onboard macro
+  research written up (`docs/protocol.md`, desk tests H14–H16); **Google Drive backup** (browser sign-in + PKCE,
+  `drive.file`, daily keep 10, off by default) — **not testable until the owner makes the Google client**
+  (`docs/google-drive-setup.md`); publishing research reviewed (`docs/publishing-research.md`).
+- **Still needs the user / the desk:** the Google client for Drive backup (then its test list); keyboard checks of the
+  F-row countdown + flash (selftest checks the frames only); desk tests G and H; the Windows-notification flash waits
+  for code signing (v2.0).
 - **README (user, 2026-11-18) — done:** every v1.9.x setting and the current UI words, 10 fresh screenshots (taken from
   a demo copy of the settings; running-program names in the Apps shot replaced), and a **comparison table with Armoury
   Crate** ordered by importance. Armoury Crate cells come from linked sources, this project's own check (installer
@@ -685,7 +697,7 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
 - **On hold until the user says so:** battery presence from the voltage reading (keyboard test queued). Seen while
   taking the shots: the dongle now reports a voltage (4.05 V), so the `mv=-1` in the handover was probably only early
   readings.
-- **New goal (user, 2026-11-18): Google Drive backup option.** Settings › Backup can also save the backup zip to the
+- **Built (2026-11-18, see above): Google Drive backup option.** Settings › Backup can also save the backup zip to the
   user's Google Drive (and restore from it). Off by default; nothing goes online unless the user turns it on. Still to
   decide with the user: how to connect without admin and without shipping secrets (e.g. Google sign-in in the browser
   vs. simply saving into the local Google Drive for desktop folder), automatic or only on request, how many backups to

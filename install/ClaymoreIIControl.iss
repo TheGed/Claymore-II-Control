@@ -7,10 +7,10 @@
 ; %LOCALAPPDATA%\ClaymoreIIControl (never touched by updates); the uninstaller asks whether to delete them (default No).
 
 #ifndef AppVer
-  #define AppVer "1.9.2"
+  #define AppVer "1.9.4"
 #endif
 #ifndef ShortVer
-  #define ShortVer "1.9.2"
+  #define ShortVer "1.9.4"
 #endif
 #define AppName "Claymore II Control"
 #define Src "..\build"
