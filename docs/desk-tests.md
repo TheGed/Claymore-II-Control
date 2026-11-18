@@ -119,6 +119,24 @@ does and whether anything shows up on the PC.
 | H15 | Undo H14: `51 20 78 00 78 00` (F9 → F9), if that fails `50 60 00 00` (reset key bindings) | F9 normal again? Other keys unchanged? Lighting unchanged? |
 | H16 | After H14/H15: unplug + power off/on | F9 still normal (nothing was saved with `50 55`) |
 
+## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
+
+First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).
+
+| # | Check | Expect / write down |
+|---|---|---|
+| I1 | Focus page: switch **Focus mode** on | All 12 F keys faint red, F1 breathing (every ~3 s); rest of the keyboard unchanged |
+| I2 | Tap **M1** | Timer starts: F1–F12 full red, page shows Pause |
+| I3 | Tap M1 again | Paused: lit keys dim + slow breathing (~4 s); tap again = resumes |
+| I4 | Tap **M2** | Skips to the short break: F keys green |
+| I5 | **Hold M1 ~1 s** | Focus mode off: F keys back to normal lighting, page switch off; nothing else happens on release |
+| I6 | Focus mode off, tap M1 | Turns focus mode on **and** starts |
+| I7 | Last minute of a phase / end of a phase | F keys pulse in the last minute; the chosen light flashes at the end + Windows notification |
+| I8 | Settings › Colours: pick another focus colour | F-row uses it at once (also the ready look) |
+| I9 | Home card switch + tray "Focus mode" item | Same on / off as the page |
+| I10 | Same as I2–I5 on the **dongle** | Same behaviour (M keys over the dongle unverified) |
+| I11 | Re-run `tools\selftest.ps1` with the app closed, without touching the PC | "app rule switches on" + "game profile switches on" PASS (failed on 2026-11-18 only because Character Map could not come to the front while the PC was in use) |
+
 ## F. Not testable on this PC
 
 - Wheel "Screen brightness" (needs a DDC/CI monitor).
