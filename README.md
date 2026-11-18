@@ -140,7 +140,8 @@ every profile that uses it. Make new looks with **New…** or **Duplicate…**.
   give keys back to the lighting. Fixed keys belong to the look, so each look has its own.
 - **Battery lights:** the battery level on the keys (Esc pulses red when low, or F1–F10 always show the level), and
   the keyboard's own **battery indicator** (the four bars next to the logo) can show the level in your colours or
-  follow the lighting. These are PC-wide; a look can tick **This look has its own battery lights**.
+  follow the lighting. What the four bars show is chosen per profile (also on Profiles › Edit the active profile);
+  the gauge and colours are PC-wide, and a look can tick **This look has its own battery lights**.
 
 The **colour picker** has a colour square, hue bar, hex field, presets and recent colours. The keyboard shows the
 colour live while you pick, and Cancel puts the old one back.
@@ -165,7 +166,8 @@ function (previous track, next track, play/pause, mute).
   keys, and your own). Pick one and its keys light up on the map; click keys on the map to add or take them away. Then
   colour them all at once, give them back to the lighting, or save the pick as a group of your own (rename and delete
   work for your groups).
-- **Macro sets:** named groups of key jobs. Each profile uses one, and profiles can share a set.
+- **Macro sets:** named groups of key jobs. Each profile uses one, and profiles can share a set. **New**,
+  **Duplicate** (a copy to change, e.g. for a second game), **Rename** (profiles and app rules follow) and **Delete**.
   **Macros and remaps enabled** switches them all off at once.
 - **Wheel:** per profile, the numpad wheel does Volume (the keyboard's own), Scroll, Sideways scroll, Zoom, Screen
   brightness (the monitor under the mouse, over DDC/CI; not tested yet) or your own up/down macros. A next-mode key or
@@ -192,6 +194,11 @@ change.
 - **Overview:** the charge as the keyboard reports it, and how the battery is shown: the ROG logo and the four bars
   drawn as on the keyboard with their live colours, and what the keys show. Next to it, power: turn the lights black when the PC sleeps, shuts down, or while nobody is looking (PC locked or screen
   off), and the keyboard's own sleep timer and power saving (wireless), which are stored in the keyboard itself.
+- **Battery:** the level, the battery voltage and an estimate from it, how fast it drops and the time left; a
+  reminder to unplug the cable at 80 %, 90 % or full (or off) and to plug it in at 20 %; a voltage chart for 24 hours,
+  7 or 30 days and a list of charges. The background service records one reading a minute (switch it off on the tab;
+  kept 90 days, no key data). The voltage meaning is not yet checked with a meter, so estimates are rough.
+  Overview also shows the **firmware** of the keyboard, the dongle and the numpad.
 - **Layout & checks:** numpad side (automatic, left or right), ISO or ANSI, key labels. **Keyboard check…** shows live
   whether Fn + 1…5 / Default, M1–M4 and the wheel are recognised. With the numpad removed, the map shows the main
   keys only.
@@ -200,6 +207,8 @@ change.
 
 ![Settings › Appearance: window skins and keyboard skins over the live map](docs/screenshots/settings.png)
 
+- Two tabs: **General** (startup, closing, OpenRGB, backup, logs) and **Appearance**. The brush button on every map
+  opens Appearance.
 - **Appearance:** seven **window skins** (Windows, which follows dark/light mode and your accent colour; Graphite,
   Midnight, Ember, Aurora, Paper, Mono) and five **keyboard skins** for the map (Glow, Real, Fill, Outline, Minimal),
   shown on your real map with its live lighting. Also the accent colour, page list (side or top) and tab style.
@@ -257,7 +266,8 @@ picks up changes within a second. You can edit them by hand, but every setting i
 |---|---|
 | `ClaymoreIIBridge.ini` | PC-wide settings: who runs the keyboard, layout, numpad side, power, battery lights, macros (`[keys]`), numpad key codes |
 | `Profiles\<look>.ini` | One look: lighting, ripples, fixed keys, lock-key lights, optionally its own battery lights |
-| `Slots\1.ini` … `6.ini` | The six profiles: name, look, macro set, wheel mode (6 = Default) |
+| `Slots\1.ini` … `6.ini` | The six profiles: name, look, macro set, wheel mode, battery bars (6 = Default) |
+| `battery-history.csv` | One battery reading a minute (time, level, charging, voltage, cable/dongle), kept 90 days |
 | `Games\<program>.ini` | An app rule's own profile (same format as a profile in `Slots`) |
 | `Macros\<set>.ini` | Macro sets other than Default |
 | `Apps.ini`, `Groups.ini`, `Onboard.ini` | App rules, your key groups, the lighting stored on the keyboard |

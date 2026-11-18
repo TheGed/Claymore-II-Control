@@ -1,137 +1,146 @@
 <UserControl x:Class="ClaymoreIIControl.Pages.SettingsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-      <StackPanel>
-            <!-- v1.9.2 (user picked mockup 5): everyday options first, appearance after them -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Start keyboard lighting with Windows"/>
-                    <RadioButton x:Name="StartOff" GroupName="start" Content="Off — I start it manually" Checked="Startup_Changed"/>
-                    <RadioButton x:Name="StartNow" GroupName="start" Content="Right after I sign in (fastest)" Checked="Startup_Changed" Margin="0,6,0,0"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                        <RadioButton x:Name="StartDelay" GroupName="start" Content="After a delay of" Checked="Startup_Changed" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="StartDelaySecs" Width="90" Margin="8,0,0,0" SelectionChanged="StartDelay_Changed">
-                            <ComboBoxItem Tag="5">5 s</ComboBoxItem>
-                            <ComboBoxItem Tag="10">10 s</ComboBoxItem>
-                            <ComboBoxItem Tag="20">20 s</ComboBoxItem>
-                            <ComboBoxItem Tag="30">30 s</ComboBoxItem>
-                            <ComboBoxItem Tag="60">60 s</ComboBoxItem>
-                        </ComboBox>
+      <!-- v1.9.3 (user): Appearance on its own tab -->
+      <TabControl x:Name="SettingsTabs" SelectionChanged="Tabs_Changed" Background="Transparent" BorderThickness="0">
+        <TabItem Header="General" Tag="General">
+          <StackPanel Margin="0,12,0,0">
+                <!-- v1.9.2 (user picked mockup 5): everyday options first, appearance after them -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Start keyboard lighting with Windows"/>
+                        <RadioButton x:Name="StartOff" GroupName="start" Content="Off — I start it manually" Checked="Startup_Changed"/>
+                        <RadioButton x:Name="StartNow" GroupName="start" Content="Right after I sign in (fastest)" Checked="Startup_Changed" Margin="0,6,0,0"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <RadioButton x:Name="StartDelay" GroupName="start" Content="After a delay of" Checked="Startup_Changed" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="StartDelaySecs" Width="90" Margin="8,0,0,0" SelectionChanged="StartDelay_Changed">
+                                <ComboBoxItem Tag="5">5 s</ComboBoxItem>
+                                <ComboBoxItem Tag="10">10 s</ComboBoxItem>
+                                <ComboBoxItem Tag="20">20 s</ComboBoxItem>
+                                <ComboBoxItem Tag="30">30 s</ComboBoxItem>
+                                <ComboBoxItem Tag="60">60 s</ComboBoxItem>
+                            </ComboBox>
+                        </StackPanel>
+                        <TextBlock x:Name="StartupHint" Style="{StaticResource Hint}" Margin="0,8,0,0"
+                                   Text="Uses a per-user sign-in task (no admin). Windows' normal startup list can wait up to a minute after sign-in."/>
+                        <CheckBox x:Name="TrayAtSignIn" Content="Also put the Claymore II Control icon in the tray at sign-in" ToolTip="Switch profiles and effects from the tray icon without opening this window." Click="TrayAtSignIn_Click" Margin="0,8,0,0"/>
                     </StackPanel>
-                    <TextBlock x:Name="StartupHint" Style="{StaticResource Hint}" Margin="0,8,0,0"
-                               Text="Uses a per-user sign-in task (no admin). Windows' normal startup list can wait up to a minute after sign-in."/>
-                    <CheckBox x:Name="TrayAtSignIn" Content="Also put the Claymore II Control icon in the tray at sign-in" ToolTip="Switch profiles and effects from the tray icon without opening this window." Click="TrayAtSignIn_Click" Margin="0,8,0,0"/>
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="When I close this window"/>
-                    <RadioButton x:Name="CloseExit" GroupName="close" Content="Exit the app (the lighting keeps running)" Checked="Close_Changed"/>
-                    <RadioButton x:Name="CloseTray" GroupName="close" Content="Minimise to the tray" Checked="Close_Changed" Margin="0,6,0,0"/>
-                </StackPanel>
-            </Border>
-            <!-- v1.9.2 battery care (MainWindow.Battery.cs) -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery care"/>
-                    <TextBlock Style="{StaticResource Hint}" Text="Charge reminders, the voltage chart and the charge history are on Device › Battery."/>
-                    <Button Content="Open Device › Battery" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OpenBatteryTab_Click"/>
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Appearance"/>
-                    <!-- window skin = theme tiles; keyboard skin = a row of skin names over the app's real map (user mockup,
-                         2026-11-13; copies of the map were tried first: too slow / not live) -->
-                    <TextBlock Style="{StaticResource SkinHead}" Text="Window theme"/>
-                    <WrapPanel x:Name="ThemeList" Margin="0,0,0,4"/>
-                    <TextBlock Style="{StaticResource SkinHead}" Text="Keyboard style"/>
-                    <WrapPanel Margin="0,0,0,10">
-                        <Border Background="{DynamicResource Surf2Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
-                                CornerRadius="8" Padding="3" Margin="0,0,12,0">
-                            <StackPanel x:Name="KeySkinList" Orientation="Horizontal"/>
-                        </Border>
-                        <TextBlock Text="Used by the map on every page" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
-                    </WrapPanel>
-                    <!-- the app's real keyboard map is moved in here while Settings is open (MainWindow.KeyLook.cs) -->
-                    <Grid MaxWidth="560" HorizontalAlignment="Left">
-                        <Border x:Name="KeySkinHost"/>
-                        <Border x:Name="KeySkinLive" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,12,0" CornerRadius="10"
-                                Padding="8,2,9,3" Background="{DynamicResource SurfBrush}" IsHitTestVisible="False"
-                                ToolTip="The real keyboard map with its live lighting">
-                            <StackPanel Orientation="Horizontal">
-                                <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,1,6,0"/>
-                                <TextBlock Text="Live" FontSize="11" Foreground="{DynamicResource TextBrush}"/>
-                            </StackPanel>
-                        </Border>
-                    </Grid>
-                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,8" TextWrapping="Wrap">
-                        <Run Text="●" Foreground="{DynamicResource AccentBrush}"/><Run Text=" Live: your real map with its current lighting. To colour keys, go to"/>
-                        <Hyperlink Click="GoLighting_Click" Foreground="{DynamicResource AccentBrush}">Lighting</Hyperlink><Run Text="."/>
-                    </TextBlock>
-                    <Grid Margin="0,4,0,0">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <TextBlock Style="{StaticResource RowLabel}" Text="Accent colour"/>
-                        <ComboBox x:Name="AccentBox" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Appearance_Changed" Tag="accent">
-                            <ComboBoxItem Tag="theme">From the theme</ComboBoxItem>
-                            <ComboBoxItem Tag="windows">Windows accent</ComboBoxItem>
-                        </ComboBox>
-                        <TextBlock Grid.Row="1" Style="{StaticResource RowLabel}" Text="Page list"/>
-                        <ComboBox x:Name="NavSideBox" Grid.Row="1" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Appearance_Changed" Tag="nav">
-                            <ComboBoxItem Tag="side">On the side</ComboBoxItem>
-                            <ComboBoxItem Tag="top">Across the top</ComboBoxItem>
-                        </ComboBox>
-                        <TextBlock Grid.Row="2" Style="{StaticResource RowLabel}" Text="Tab style"/>
-                        <ComboBox x:Name="TabStyleBox" Grid.Row="2" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Appearance_Changed" Tag="tabs">
-                            <ComboBoxItem Tag="underline">Underline</ComboBoxItem>
-                            <ComboBoxItem Tag="pills">Pills</ComboBoxItem>
-                            <ComboBoxItem Tag="segmented">Segmented</ComboBoxItem>
-                        </ComboBox>
-                    </Grid>
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="OpenRGB"/>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Program" Width="120" VerticalAlignment="Center"/>
-                        <TextBox x:Name="OrgbPathBox" Width="380" IsReadOnly="True"/>
-                        <Button Content="Browse…" Click="OrgbBrowse_Click" Margin="8,0,0,0"/>
-                        <Button Content="Detect" Click="OrgbDetect_Click" Margin="8,0,0,0"/>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="When I close this window"/>
+                        <RadioButton x:Name="CloseExit" GroupName="close" Content="Exit the app (the lighting keeps running)" Checked="Close_Changed"/>
+                        <RadioButton x:Name="CloseTray" GroupName="close" Content="Minimise to the tray" Checked="Close_Changed" Margin="0,6,0,0"/>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Start with profile" Width="120" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="OrgbProfileBox" Width="380" SelectionChanged="OrgbProfile_Changed"/>
+                </Border>
+                <!-- v1.9.2 battery care (MainWindow.Battery.cs) -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery care"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Charge reminders, the voltage chart and the charge history are on Device › Battery."/>
+                        <Button Content="Open Device › Battery" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OpenBatteryTab_Click"/>
                     </StackPanel>
-                    <TextBlock x:Name="OrgbHint" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
-                    <Button Content="Open OpenRGB" Click="OpenOpenRGB_Click" HorizontalAlignment="Left" Margin="0,4,0,0" Style="{DynamicResource AccentButtonStyle}"/>
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Backup"/>
-                    <WrapPanel>
-                        <Button Content="Back up settings…" Click="Backup_Click" Margin="0,0,8,8"/>
-                        <Button Content="Restore…" Click="Restore_Click" Margin="0,0,8,8"/>
-                        <TextBlock x:Name="BackupInfo" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="4,0,0,8"/>
-                    </WrapPanel>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="One zip with everything: presets, profiles, macro sets, app rules and settings. Restoring first saves the current settings to the Backups folder."/>
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="More"/>
-                    <WrapPanel>
-                        <Button Content="Open settings file" Click="OpenIni_Click" Margin="0,0,8,8"/>
-                        <Button Content="Open log folder" Click="OpenLogs_Click" Margin="0,0,8,8"/>
-                        <Button Content="Save logs for a bug report…" Click="SaveLogs_Click" Margin="0,0,8,8"
-                                ToolTip="One zip to attach to a GitHub issue: the app and keyboard-driver logs and a short summary. No pressed keys, macros or typed text."/>
-                        <Button Content="Run first-time setup" Click="FirstRun_Click" Margin="0,0,8,8"/>
-                    </WrapPanel>
-                    <TextBlock x:Name="LogsInfo" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Something wrong? Save the logs and attach the zip to a GitHub issue. Pressed keys, macros and typed text are never included."/>
-                    <TextBlock x:Name="AboutText" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
-                </StackPanel>
-            </Border>
-      </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="OpenRGB"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Program" Width="120" VerticalAlignment="Center"/>
+                            <TextBox x:Name="OrgbPathBox" Width="380" IsReadOnly="True"/>
+                            <Button Content="Browse…" Click="OrgbBrowse_Click" Margin="8,0,0,0"/>
+                            <Button Content="Detect" Click="OrgbDetect_Click" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="Start with profile" Width="120" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="OrgbProfileBox" Width="380" SelectionChanged="OrgbProfile_Changed"/>
+                        </StackPanel>
+                        <TextBlock x:Name="OrgbHint" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                        <Button Content="Open OpenRGB" Click="OpenOpenRGB_Click" HorizontalAlignment="Left" Margin="0,4,0,0" Style="{DynamicResource AccentButtonStyle}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Backup"/>
+                        <WrapPanel>
+                            <Button Content="Back up settings…" Click="Backup_Click" Margin="0,0,8,8"/>
+                            <Button Content="Restore…" Click="Restore_Click" Margin="0,0,8,8"/>
+                            <TextBlock x:Name="BackupInfo" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="4,0,0,8"/>
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="One zip with everything: presets, profiles, macro sets, app rules and settings. Restoring first saves the current settings to the Backups folder."/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="More"/>
+                        <WrapPanel>
+                            <Button Content="Open settings file" Click="OpenIni_Click" Margin="0,0,8,8"/>
+                            <Button Content="Open log folder" Click="OpenLogs_Click" Margin="0,0,8,8"/>
+                            <Button Content="Save logs for a bug report…" Click="SaveLogs_Click" Margin="0,0,8,8"
+                                    ToolTip="One zip to attach to a GitHub issue: the app and keyboard-driver logs and a short summary. No pressed keys, macros or typed text."/>
+                            <Button Content="Run first-time setup" Click="FirstRun_Click" Margin="0,0,8,8"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="LogsInfo" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Something wrong? Save the logs and attach the zip to a GitHub issue. Pressed keys, macros and typed text are never included."/>
+                        <TextBlock x:Name="AboutText" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+          </StackPanel>
+        </TabItem>
+        <TabItem Header="Appearance" Tag="Appearance">
+          <StackPanel Margin="0,12,0,0">
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Appearance"/>
+                        <!-- window skin = theme tiles; keyboard skin = a row of skin names over the app's real map (user mockup,
+                             2026-11-13; copies of the map were tried first: too slow / not live) -->
+                        <TextBlock Style="{StaticResource SkinHead}" Text="Window theme"/>
+                        <WrapPanel x:Name="ThemeList" Margin="0,0,0,4"/>
+                        <TextBlock Style="{StaticResource SkinHead}" Text="Keyboard style"/>
+                        <WrapPanel Margin="0,0,0,10">
+                            <Border Background="{DynamicResource Surf2Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                                    CornerRadius="8" Padding="3" Margin="0,0,12,0">
+                                <StackPanel x:Name="KeySkinList" Orientation="Horizontal"/>
+                            </Border>
+                            <TextBlock Text="Used by the map on every page" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                        </WrapPanel>
+                        <!-- the app's real keyboard map is moved in here while Settings is open (MainWindow.KeyLook.cs) -->
+                        <Grid MaxWidth="560" HorizontalAlignment="Left">
+                            <Border x:Name="KeySkinHost"/>
+                            <Border x:Name="KeySkinLive" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,12,0" CornerRadius="10"
+                                    Padding="8,2,9,3" Background="{DynamicResource SurfBrush}" IsHitTestVisible="False"
+                                    ToolTip="The real keyboard map with its live lighting">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,1,6,0"/>
+                                    <TextBlock Text="Live" FontSize="11" Foreground="{DynamicResource TextBrush}"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,8" TextWrapping="Wrap">
+                            <Run Text="●" Foreground="{DynamicResource AccentBrush}"/><Run Text=" Live: your real map with its current lighting. To colour keys, go to"/>
+                            <Hyperlink Click="GoLighting_Click" Foreground="{DynamicResource AccentBrush}">Lighting</Hyperlink><Run Text="."/>
+                        </TextBlock>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Accent colour"/>
+                            <ComboBox x:Name="AccentBox" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Appearance_Changed" Tag="accent">
+                                <ComboBoxItem Tag="theme">From the theme</ComboBoxItem>
+                                <ComboBoxItem Tag="windows">Windows accent</ComboBoxItem>
+                            </ComboBox>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RowLabel}" Text="Page list"/>
+                            <ComboBox x:Name="NavSideBox" Grid.Row="1" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Appearance_Changed" Tag="nav">
+                                <ComboBoxItem Tag="side">On the side</ComboBoxItem>
+                                <ComboBoxItem Tag="top">Across the top</ComboBoxItem>
+                            </ComboBox>
+                            <TextBlock Grid.Row="2" Style="{StaticResource RowLabel}" Text="Tab style"/>
+                            <ComboBox x:Name="TabStyleBox" Grid.Row="2" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Appearance_Changed" Tag="tabs">
+                                <ComboBoxItem Tag="underline">Underline</ComboBoxItem>
+                                <ComboBoxItem Tag="pills">Pills</ComboBoxItem>
+                                <ComboBoxItem Tag="segmented">Segmented</ComboBoxItem>
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
 </UserControl>

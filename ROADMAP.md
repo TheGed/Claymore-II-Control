@@ -587,7 +587,37 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
   selftest 24/24, uitest 38/38, fitcheck 1300 extra 0.
 - **Firmware (user asked, 2026-11-18):** ASUS's battery-longevity firmware (ROG forum post, standalone
   `MA02_FW_Update.zip` → `FW_Update_Tool_KB.exe`) lists Dongle 2.00.04, Keyboard 30.93.04, Keypad 2.00.03. The
-  user's keyboard reports **30.93.04** → the fix is already installed. Dongle / keypad versions can't be read yet.
+  user's keyboard reports **30.93.04** → the fix is already installed. ASUS's post is dated 2023-12-07 (edited
+  2024-07-30, change not stated) and has no version history, so the first fixed version is unknown.
+- **Dongle + numpad firmware (built, verified on the dongle 2026-11-18):** `12 00` on the dongle carries the dongle's
+  version at [5..8] (2.00.04) and the keyboard's at [13..16]; [18..21] = numpad (2.00.03). All match ASUS's list.
+  Bridge STATUS `fw=` (keyboard — before this it showed the dongle's number while on the dongle), `dongle_fw=`,
+  `numpad_fw=`; Device › Overview › Firmware card. **To check on the cable:** numpad bytes there.
+  Committed so far: `94bc57b` (battery tab + profile card).
+- **Map size (user, 2026-11-18):** one size per page, no jump between tabs: Lighting 260 on every tab (was 240 /
+  300 on Per-key colours), Keys 260. **Home map is a Home card** ("Keyboard map": S / M / L = 180 / 240 / 300 px
+  high, move up / down, hide, + Add card). Saved Home layouts get the map on top once (`HomeMapCard`).
+  uitest 38/38, fitcheck 1300 extra 0. selftest 22–23/24: the app-rule checks failed because the test program
+  (charmap) couldn't come to the front (`charmapInFront=False`, the user was probably using the PC); the rule code
+  didn't change — rerun when the PC is idle (rerun later: 24/24).
+- **Home / UI fixes (user, 2026-11-18, built):** map card L = 260 (same as Lighting / Keys; M 220, S 180); Quick
+  switches "Choose switches…" on its own row (it sat under the card's edit tools); Keyboard profiles text wraps to two
+  lines, then "…" (fitcheck skips texts with `Tag="wrap"`); **Settings has tabs General / Appearance**; **brush
+  button** on the map's top-left ("Change keyboard appearance" → Settings › Appearance; hidden on Settings).
+- **Battery bars per profile (user, 2026-11-18, built):** `[battery] indicator` now belongs to the profile
+  (Slots\<n>.ini; a preset with its own battery lights still wins; a profile without it uses the main setting).
+  Profiles › Edit the active profile has a "Battery bars" row (+ "Battery lights" button). The Home quick switch
+  "Battery level on the indicator bars" counts "battery" and "levels" as on, and switching it on brings back the
+  profile's choice (`[battery] indicator_on`, saved when it is switched off or picked in a combo) instead of always
+  the keyboard's own level.
+- **Fixed: selftest profile restore (open item from v1.9.2):** right after the bridge restarts the keyboard hasn't
+  reported its profile yet (STATUS `profile=0`), so the test skipped the switch back (and the status line's
+  `.Substring(0, 60)` could throw). Now it waits up to 10 s for `profile=1..6`, falls back to the ini's `active`,
+  and switches back once more at the very end. Checked right after an install: 24/24, profile restored.
+- **Macro sets: Duplicate… and Rename… (user, 2026-11-18, built):** Duplicate copies a set (Default = the main
+  `[keys]`) under a new name and gives it to the active profile; Rename moves the file and updates Slots, Games and
+  app rules. uitest checks both through the name dialog (39/39). selftest 24/24, fitcheck 1300 extra 0.
+- **Released as v1.9.3 (2026-11-18).**
 - **Charge care (suggestion 2):** v1.9.2 already notifies "charged" at a fixed 4.15 V while charging (~90 %, voltage
   meaning unverified). Now: the user picks the unplug level.
   **Research (2026-11-18, notes folder `charge-limit-research.md`):** no charge-limit command or setting found for the

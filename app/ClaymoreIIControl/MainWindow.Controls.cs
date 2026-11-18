@@ -127,6 +127,7 @@ public partial class MainWindow
     internal ListBox MacroList => MacrosPage.MacroList;
     internal ComboBox MacroSetBox => MacrosPage.MacroSetBox;
     internal Button MacroSetDelete => MacrosPage.MacroSetDelete;
+    internal Button MacroSetRename => MacrosPage.MacroSetRename;
     internal CheckBox MacrosEnabled => MacrosPage.MacrosEnabled;
     internal TextBlock MacroSetFor => MacrosPage.MacroSetFor;
     internal StackPanel WheelPanel => MacrosPage.WheelPanel;
@@ -145,6 +146,7 @@ public partial class MainWindow
     internal ListBox AppList => AppsPage.AppList;
     internal TextBlock AppNow => AppsPage.AppNow;
     internal TabControl DeviceTabs => DevicePage.DeviceTabs;
+    internal TabControl SettingsTabs => SettingsPage.SettingsTabs;
     internal TextBlock BatBig => DevicePage.BatBig;
     internal ProgressBar BatBar => DevicePage.BatBar;
     internal TextBlock BatState => DevicePage.BatState;
@@ -177,6 +179,8 @@ public partial class MainWindow
     internal CheckBox VoltageWarn => DevicePage.VoltageWarn;
     internal CheckBox TrayBatteryIcon => DevicePage.TrayBatteryIcon;
     internal CheckBox BatHistory => DevicePage.BatHistory;
+    internal TextBlock FwText => DevicePage.FwText;
+    internal TextBlock FwHint => DevicePage.FwHint;
     internal RadioButton Unplug80 => DevicePage.Unplug80;
     internal RadioButton Unplug90 => DevicePage.Unplug90;
     internal RadioButton Unplug100 => DevicePage.Unplug100;

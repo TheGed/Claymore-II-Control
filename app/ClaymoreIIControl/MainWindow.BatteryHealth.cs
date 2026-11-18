@@ -241,5 +241,16 @@ public partial class MainWindow
         if (_last is not null) BatteryWatch(_last);
     }
 
+    /// <summary>v1.9.3 Device › Overview › Firmware. ASUS's battery-longevity firmware (ROG forum, Dec 2023, edited
+    /// Jul 2024) lists keyboard 30.93.04, dongle 2.00.04, numpad 2.00.03.</summary>
+    void UpdateFirmware(BridgeStatus s)
+    {
+        if (!s.Reachable || !s.Connected) { FwText.Text = "—"; FwHint.Text = ""; return; }
+        static string V(string v) => v.Length > 0 ? v : "not known yet";
+        FwText.Text = $"Keyboard {V(s.Firmware)} · Dongle {V(s.DongleFirmware)} · Numpad {(s.Side == "none" ? "not attached" : V(s.NumpadFirmware))}";
+        bool latest = s.Firmware == "30.93.04" && (s.DongleFirmware is "" or "2.00.04") && (s.NumpadFirmware is "" or "2.00.03");
+        FwHint.Text = latest ? "Matches ASUS's battery-life update." : "ASUS's battery-life update: 30.93.04 / 2.00.04 / 2.00.03";
+    }
+
     internal void OpenBatteryTab_Click(object sender, RoutedEventArgs e) => Select("Device", "Battery");
 }

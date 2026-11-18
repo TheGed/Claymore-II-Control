@@ -33,6 +33,12 @@
                         <Button Content="Wheel settings" Click="ProfileEditWheel_Click" Margin="0,0,8,8" ToolTip="Next-mode key, hold key and shortcuts"/>
                     </WrapPanel>
                     <WrapPanel>
+                        <TextBlock Text="Battery bars" Width="90" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <ComboBox x:Name="ProfileIndicatorBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileIndicator_Changed"
+                                  ToolTip="What the 4 bars next to the ROG logo show in this profile"/>
+                        <Button Content="Battery lights" Click="ProfileEditBattery_Click" Margin="0,0,8,8" ToolTip="Gauge, bar colours and the indicator on Lighting"/>
+                    </WrapPanel>
+                    <WrapPanel>
                         <TextBlock Text="Onboard" Width="90" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <TextBlock x:Name="ProfileOnbText" Width="240" VerticalAlignment="Center" Margin="0,0,8,8" TextTrimming="CharacterEllipsis"
                                    ToolTip="The lighting stored in the keyboard for this profile (shown when the app isn't running)"/>

@@ -106,7 +106,8 @@ public static class SlotStore
 
     /// <summary>Settings that belong to a profile (v1.6): its look, macro set and wheel. All lighting is in the look.</summary>
     public static bool IsProfileKey(string section, string key) =>
-        (section == "macros" && key == "set") || (section == "wheel" && key != "hint") || (section == "profile" && key == "look");
+        (section == "macros" && key == "set") || (section == "wheel" && key != "hint") || (section == "profile" && key == "look") ||
+        (section == "battery" && key is "indicator" or "indicator_on");      // v1.9.3 (user): battery bars per profile
 
     /// <summary>The profile's name; slot 6 starts as "Default" (the keyboard's legend for slot 6 reads "Default", not "6").</summary>
     public static string Name(int n) => new IniFile(FileOf(n)).Get("profile", "name") is { Length: > 0 } s && !(n == Count && s == "Profile " + n) ? s : DefaultName(n);

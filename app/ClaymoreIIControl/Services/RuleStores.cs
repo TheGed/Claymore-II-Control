@@ -37,6 +37,34 @@ public static class MacroSetStore
     }
 
     public static void Delete(string name) { try { File.Delete(FileOf(name)); } catch { } }
+
+    /// <summary>v1.9.3 (user): a copy of a set under a new name. "Default" lives in the main settings' [keys].</summary>
+    public static void Duplicate(string from, string to, IniFile main)
+    {
+        Directory.CreateDirectory(Dir);
+        if (IsDefault(from))
+        {
+            var lines = new List<string> { "; Claymore II Control macro set — edit it in the app (Macros page)", "[keys]" };
+            lines.AddRange(main.Entries("keys").Select(kv => kv.Key + " = " + kv.Value));
+            File.WriteAllLines(FileOf(to), lines);
+        }
+        else File.Copy(FileOf(from), FileOf(to));
+    }
+
+    /// <summary>v1.9.3 (user): renames the file and every place that names the set (profiles, game profiles, app rules).</summary>
+    public static void Rename(string from, string to)
+    {
+        File.Move(FileOf(from), FileOf(to));
+        bool Same(string? s) => s is not null && s.Equals(from, StringComparison.OrdinalIgnoreCase);
+        var files = Enumerable.Range(1, SlotStore.Count).Select(SlotStore.FileOf).ToList();
+        try { if (Directory.Exists(GameStore.Dir)) files.AddRange(Directory.GetFiles(GameStore.Dir, "*.ini")); } catch { }
+        foreach (var f in files.Where(File.Exists))
+        {
+            var ini = new IniFile(f);
+            if (Same(ini.Get("macros", "set"))) { ini.Set("macros", "set", to); ini.Save(); }
+        }
+        foreach (var r in AppRuleStore.List().Where(r => Same(r.Macros))) AppRuleStore.Save(r with { Macros = to });
+    }
 }
 
 /// <summary>One app rule: while <see cref="Exe"/> is the program in front, use profile <see cref="Slot"/> (1..6: its

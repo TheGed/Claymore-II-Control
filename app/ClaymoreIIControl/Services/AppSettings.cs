@@ -37,6 +37,8 @@ public sealed class AppSettings
     public string KeyStyle { get; set; } = "glow";
     /// <summary>v1.9 Home cards in order, "id:S|M|L" (ids: status, control, profiles, look, battery, quick); null = standard</summary>
     public string? HomeCards { get; set; }
+    /// <summary>v1.9.3: the map was added to a saved Home layout once (the user may hide it after that)</summary>
+    public bool HomeMapCard { get; set; }
     /// <summary>v1.9 switches on the Home "Quick switches" card (ripples, locks, macros, openrgb, battery); null = standard</summary>
     public string? QuickSwitches { get; set; }
     /// <summary>v1.9.2 battery care (MainWindow.Battery.cs): notifications "charged, unplug" / "low, plug in"</summary>

@@ -58,8 +58,14 @@ fps = 30
 try {
     # the version the bridge source says (so this check doesn't need editing every release)
     $want = [regex]::Match((Get-Content "$PSScriptRoot\..\bridge\ClaymoreIIBridge.cs" -Raw), 'const string VERSION = "([^"]+)"').Groups[1].Value
-    $st = Ask 'STATUS'; Check "status / version $want" ($st -match "version=$([regex]::Escape($want))(\s|$)" -and $st -match 'connected=1') ($st -replace '^STATUS ', '').Substring(0, 60)
-    $origProfile = [int](([regex]'profile=(\d+)').Match($st).Groups[1].Value)
+    # v1.9.3: right after the bridge (re)starts - e.g. after an install - the keyboard hasn't reported its active
+    # profile yet (profile=0, worst on the dongle). Wait for it; without it the test can't switch back at the end.
+    $st = ''
+    foreach ($i in 1..20) { $st = "$(Ask 'STATUS')"; if ($st -match 'connected=1' -and $st -match ' profile=[1-6]') { break }; Start-Sleep -Milliseconds 500 }
+    Check "status / version $want" ($st -match "version=$([regex]::Escape($want))(\s|$)" -and $st -match 'connected=1') ($st -replace '^STATUS ', '').PadRight(60).Substring(0, 60)
+    $origProfile = [int](([regex]' profile=(\d+)').Match($st).Groups[1].Value)
+    # fallback: the profile the settings say is active
+    if ($origProfile -lt 1) { $origProfile = [int](([regex]'(?m)^\s*active\s*=\s*(\d)').Match((Get-Content $ini -Raw)).Groups[1].Value) }
 
     # effects
     foreach ($fx in 'gradient', 'aurora', 'fire', 'heatmap', 'wave') {
@@ -184,6 +190,8 @@ finally {
     }
     Copy-Item $backup $ini -Force; try { (Get-Item $ini).LastWriteTime = Get-Date } catch { }; Remove-Item $backup -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 1600
+    # v1.9.3: switch the keyboard back once more at the very end (a later step may have moved it)
+    if ($origProfile -ge 1) { [void](Ask "ONBOARD SWITCH $origProfile"); Start-Sleep -Milliseconds 800 }
     'restored: ' + ((Ask 'STATUS') -replace '.*(base=\S+).*(app=\S+).*', '$1 $2')
     Get-Content "$data\ClaymoreIIBridge.log" -Tail 12 | Where-Object { $_ -match 'App rule|error|Fatal|failed' }
 }

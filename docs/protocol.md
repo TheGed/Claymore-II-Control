@@ -36,7 +36,7 @@ Every command below was checked on a real Claymore II (firmware 30.93.04, wired,
 ## Queries (read only)
 | Send | Reply (byte index includes the report id) |
 |---|---|
-| `12 00` | [5..8] firmware, little-endian (`04 93 30 00` = 30.93.04) · [9] number of onboard profiles (6) · [10] effect of the active profile · [11] active profile (1..6) · [17] numpad side (00 = left, 01 = right, FF = no numpad — verified 2026-11-14, wired) |
+| `12 00` | [5..8] firmware, little-endian (`04 93 30 00` = 30.93.04) · [9] number of onboard profiles (6) · [10] effect of the active profile · [11] active profile (1..6) · [17] numpad side (00 = left, 01 = right, FF = no numpad — verified 2026-11-14, wired). **On the dongle (verified 2026-11-18):** [5..8] = the dongle's firmware (2.00.04), [13..16] = the keyboard's (30.93.04); [18..21] = numpad firmware (2.00.03, numpad on the left). Reply on the dongle: `00 12 00 00 00 04 00 02 00 06 00 01 01 04 93 30 00 00 03 00 02`. On the cable [13..16] / [18..21]: unverified. (`12 04`, GearLink's keypad-info query, answers `FF AA` = not supported.) |
 | `12 01` | [6] battery % · [7] sleep code · [8] power saving · [9] charging (1) · [10] low-battery level % |
 | `12 02` | [6] battery indicator: 0 follows the lighting, 1 shows the battery |
 | `12 12` | layout code |

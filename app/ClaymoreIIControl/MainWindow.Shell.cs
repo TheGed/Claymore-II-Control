@@ -52,7 +52,7 @@ public partial class MainWindow
     /// <summary>Tabs of a page, or null for pages without tabs.</summary>
     TabControl? TabsOf(string page) => page switch
     {
-        "Profiles" => ProfileTabs, "Lighting" => LightingTabs, "Macros" => KeysTabs, "Device" => DeviceTabs, _ => null
+        "Profiles" => ProfileTabs, "Lighting" => LightingTabs, "Macros" => KeysTabs, "Device" => DeviceTabs, "Settings" => SettingsTabs, _ => null
     };
 
     static string SubtitleOf(string page) => page switch
@@ -141,7 +141,7 @@ public partial class MainWindow
                 await Task.Delay(300);
                 foreach (var tb in Descendants<TextBlock>(this))
                 {
-                    if (!tb.IsVisible || tb.TextWrapping == TextWrapping.NoWrap || !double.IsInfinity(tb.MaxWidth) || string.IsNullOrWhiteSpace(tb.Text)) continue;
+                    if (!tb.IsVisible || tb.TextWrapping == TextWrapping.NoWrap || tb.Tag as string == "wrap" || !double.IsInfinity(tb.MaxWidth) || string.IsNullOrWhiteSpace(tb.Text)) continue;
                     var ft = new FormattedText(tb.Text, System.Globalization.CultureInfo.CurrentUICulture, tb.FlowDirection,
                         new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch), tb.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(this).PixelsPerDip);
                     double need = ft.WidthIncludingTrailingWhitespace + tb.Padding.Left + tb.Padding.Right, slack = need - tb.ActualWidth;

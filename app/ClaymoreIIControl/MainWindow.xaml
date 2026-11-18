@@ -100,6 +100,10 @@
                         <Viewbox x:Name="MapBox" Stretch="Uniform" MaxHeight="220">
                             <Canvas x:Name="KeyCanvas" Width="900" Height="300"/>
                         </Viewbox>
+                        <!-- v1.9.3 (user): brush = jump to Settings › Appearance (hidden on Settings, where the map already is) -->
+                        <Button x:Name="MapLookBtn" HorizontalAlignment="Left" VerticalAlignment="Top" Click="MapLook_Click"
+                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE771;" FontSize="14" Padding="7,5" MinWidth="0"
+                                ToolTip="Change keyboard appearance" AutomationProperties.Name="Change keyboard appearance"/>
                         <!-- v1.9: shown while the keyboard reports no numpad (the map then shows the main keys only) -->
                         <Border x:Name="NoNumpadChip" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
                                 Background="{DynamicResource MapCapBrush}" BorderBrush="{DynamicResource MapEdgeBrush}" BorderThickness="1" CornerRadius="6" Padding="10,3"

@@ -104,6 +104,8 @@
                         <ComboBox x:Name="MacroSetBox" Width="200" SelectionChanged="MacroSet_Changed"
                                   ToolTip="A macro set is a group of key assignments. Each profile uses one set; several profiles can share a set."/>
                         <Button Content="New…" Click="MacroSetNew_Click" Margin="8,0,0,0"/>
+                        <Button Content="Duplicate…" Click="MacroSetDuplicate_Click" Margin="8,0,0,0" ToolTip="A copy of this set under a new name; the active profile then uses the copy"/>
+                        <Button x:Name="MacroSetRename" Content="Rename…" Click="MacroSetRename_Click" Margin="8,0,0,0" ToolTip="Profiles, game profiles and app rules that use it keep using it"/>
                         <Button x:Name="MacroSetDelete" Content="Delete" Click="MacroSetDelete_Click" Margin="8,0,0,0"/>
                         <CheckBox x:Name="MacrosEnabled" Content="Macros and remaps on" Click="MacrosEnabled_Click" VerticalAlignment="Center" Margin="32,0,0,0"/>
                     </WrapPanel>

@@ -201,6 +201,7 @@ static class ClaymoreIIBridge
     static volatile int kbIdle = -1, kbSaving = -1, kbLowLevel = -1, indicatorMode = -1;
     static volatile int profileCount = -1, activeProfile = -1, onboardFx = -1;
     static volatile string firmware = "";
+    static volatile string dongleFw = "", numpadFw = "";    // v1.9.3: from 12 00 too (see the reader)
     static DateTime infoStamp = DateTime.MinValue;
 
     static void Reader(object o)
@@ -224,8 +225,18 @@ static class ClaymoreIIBridge
             else if (n > 17 && buf[1] == 0x12 && buf[2] == 0x00)
             {
                 // device info 00 12 00: [5..8] firmware (LE), [9] onboard profiles, [10] active profile's effect,
-                // [11] active profile (1-based), [17] numpad side
-                firmware = buf[7].ToString("X") + "." + buf[6].ToString("X2") + "." + buf[5].ToString("X2");
+                // [11] active profile (1-based), [17] numpad side.
+                // v1.9.3 (verified 2026-11-18 on the dongle, numbers match ASUS's firmware post): on the dongle [5..8] is the
+                // DONGLE's firmware (2.00.04) and [13..16] the keyboard's (30.93.04); [18..21] = numpad firmware (2.00.03).
+                // On the cable [5..8] is the keyboard (30.93.04, verified earlier); [13..16] / [18..21] there: unverified.
+                if (usbKind == "dongle")
+                {
+                    dongleFw = Ver(buf, 5);
+                    string kb = n > 16 ? Ver(buf, 13) : "";
+                    if (kb.Length > 0) firmware = kb;
+                }
+                else firmware = Ver(buf, 5);
+                numpadFw = n > 21 && buf[17] != 0xFF ? Ver(buf, 18) : "";
                 bool switched = activeProfile != buf[11];
                 profileCount = buf[9]; onboardFx = buf[10]; activeProfile = buf[11];
                 if (switched) Wake();                          // the loop loads that profile's settings
@@ -1542,7 +1553,7 @@ static class ClaymoreIIBridge
                     continue;
                 }
                 if (mode == 1 && !lighting) continue;
-                if (mode == 3 && !lighting && !(section == "macros" && k == "set") && section != "wheel") continue;
+                if (mode == 3 && !lighting && !(section == "macros" && k == "set") && section != "wheel" && !(section == "battery" && k == "indicator")) continue;   // v1.9.3: indicator per profile
                 if (section == "wheel")
                 {
                     v = v.ToLowerInvariant();
@@ -2142,7 +2153,8 @@ static class ClaymoreIIBridge
                         reply = "STATUS connected=" + (ctrl != null ? 1 : 0) + " side=" + side + " sideraw=" + sideRaw + " battery=" + battery +
                                 " state=" + batteryState + " mv=" + batteryMv + " blackout=" + (blackout ? 1 : 0) + " version=" + VERSION +
                                 " sync=" + ((DateTime.UtcNow - lastGridTime).TotalSeconds < 3 ? 1 : 0) + " base=" + cfg.Base +
-                                " fw=" + (firmware.Length > 0 ? firmware : "-") + " profiles=" + profileCount + " profile=" + activeProfile +
+                                " fw=" + (firmware.Length > 0 ? firmware : "-") + " dongle_fw=" + (dongleFw.Length > 0 ? dongleFw : "-") +
+                                " numpad_fw=" + (numpadFw.Length > 0 ? numpadFw : "-") + " profiles=" + profileCount + " profile=" + activeProfile +
                                 " fx=" + onboardFx + " idle=" + kbIdle + " saving=" + kbSaving + " lowlevel=" + kbLowLevel +
                                 " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0) +
                                 " paused=" + ((sessionLocked || displayOff) && cfg.PauseLocked ? 1 : 0) +
@@ -2480,6 +2492,13 @@ static class ClaymoreIIBridge
     // ---- v1.9.3 battery history -------------------------------------------------------------------
     // One line a minute while the keyboard is connected: local time, keyboard %, charging state, mV (unverified meaning),
     // wired|dongle. Rows older than 90 days are dropped once a day. No key data, only the battery.
+    /// <summary>A firmware number as ASUS writes it: LE bytes 04 93 30 00 -> "30.93.04"; "" when all zero / FF.</summary>
+    static string Ver(byte[] b, int i)
+    {
+        if ((b[i] | b[i + 1] | b[i + 2]) == 0 || (b[i] & b[i + 1] & b[i + 2]) == 0xFF) return "";
+        return b[i + 2].ToString("X") + "." + b[i + 1].ToString("X2") + "." + b[i].ToString("X2");
+    }
+
     static string historyPath;
     static DateTime historyTrimmed = DateTime.MinValue;
     static void WriteHistory()

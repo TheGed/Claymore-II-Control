@@ -457,7 +457,7 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 - Wording: the UI says "preset" for a look (code, files and ini keys still say look), "per-key colours" for fixed
   keys, "App control" / "Onboard memory", "Wired" / "Wireless". uitest uses the new tab names.
 
-## 5n. v1.9.3 battery health (2026-11-18, in progress)
+## 5n. v1.9.3 battery health, firmware, Home map card, per-profile battery bars (2026-11-18, released)
 
 - **Profiles card (after v1.9.2):** "Edit the active profile" holds Preset, Macro set (`ProfileMacroBox`), Wheel
   (`ProfileWheelBox`) and the Onboard line (`ProfileOnbText`); `FillProfileSettings` in `MainWindow.ProfileCards.cs`.
@@ -475,6 +475,24 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   a link button (`OpenBatteryTab_Click` → `Select("Device", "Battery")`). Toggle-button chips = `RadioButton` with
   `Style="{StaticResource {x:Type ToggleButton}}"`.
 - uitest visits the Battery tab.
+- **Map:** `PageShown` MaxHeight Lighting / Macros 260 on every tab; Home = `HomeMapMax()` by the map card's size.
+  Home card "map" = `HomePage.CardMap` (an empty transparent Border); `PlaceMap` (MainWindow.KeyLook.cs) moves the
+  one `PreviewCard` into `KeySkinHost` (Settings) or `CardMap` (Home, when the card is shown) and back to its
+  original panel elsewhere; `BuildHome` calls it on Home. `AppSettings.HomeMapCard` = the map was prepended to a saved
+  layout once. uitest's Home check works with any saved layout (first card moves down).
+- **Battery bars per profile:** `ProfileStore.IsProfileKey` includes `[battery] indicator` / `indicator_on`;
+  `Raw()` falls back to the main ini for a battery key a profile doesn't have; bridge `ParseIni` mode 3 lets
+  `[battery] indicator` through. `IndicatorOn()` + `Combo_Changed` (IndicatorBox) keep `indicator_on`; Profiles row
+  `ProfileIndicatorBox` (`ProfileIndicator_Changed` selects `IndicatorBox`, so saving stays in `Combo_Changed`).
+- **Settings tabs:** `SettingsPage.SettingsTabs` (General / Appearance), registered in `TabsOf`. Map brush
+  `MapLookBtn` (MainWindow.xaml, in PreviewCard) → `MapLook_Click` (MainWindow.KeyLook.cs); hidden on Settings in
+  `PageShown`. Fitcheck skips a TextBlock with `Tag="wrap"` (allowed to wrap, e.g. Home `OnbInfo`, 2 lines max).
+- **Macro sets:** `MacroSetStore.Duplicate(from, to, mainIni)` / `Rename(from, to)` (RuleStores.cs; Rename updates
+  Slots, Games and Apps.ini); buttons `MacroSetDuplicate_Click` / `MacroSetRename_Click` in MainWindow.Apps.cs.
+- **Firmware:** the bridge reader parses `12 00` per link (`usbKind`): dongle → `dongleFw` [5..8], `firmware`
+  [13..16]; cable → `firmware` [5..8]; `numpadFw` [18..21] unless [17] = FF. `Ver(buf, i)` formats LE bytes as
+  ASUS does. STATUS `fw` / `dongle_fw` / `numpad_fw` → `BridgeStatus.Firmware` / `DongleFirmware` / `NumpadFirmware`
+  → `UpdateFirmware` (MainWindow.BatteryHealth.cs) fills Device › Overview › Firmware (`FwText`, `FwHint`).
 
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 

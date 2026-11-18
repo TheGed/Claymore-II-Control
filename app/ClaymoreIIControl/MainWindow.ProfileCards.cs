@@ -87,6 +87,12 @@ public partial class MainWindow
                 foreach (ComboBoxItem it in WheelModeBox.Items) pp.ProfileWheelBox.Items.Add(new ComboBoxItem { Content = it.Content, Tag = it.Tag });
             SelectTag(pp.ProfileWheelBox, new IniFile(SlotStore.FileOf(_slot)).Get("wheel", "mode") ?? "volume");
 
+            if (pp.ProfileIndicatorBox.Items.Count == 0)
+                foreach (ComboBoxItem it in IndicatorBox.Items) pp.ProfileIndicatorBox.Items.Add(new ComboBoxItem { Content = it.Content, Tag = it.Tag });
+            SelectTag(pp.ProfileIndicatorBox, Get("battery", "indicator", "default"));
+            pp.ProfileIndicatorBox.IsEnabled = !LookOwnsBattery;
+            pp.ProfileIndicatorBox.ToolTip = LookOwnsBattery ? $"The preset “{_look}” has its own battery lights (Lighting › Battery lights)" : "What the 4 bars next to the ROG logo show in this profile";
+
             var onb = OnboardStore.Load();
             string fx = _slot - 1 < onb.Length ? onb[_slot - 1].Effect : "";
             pp.ProfileOnbText.Text = OnboardStore.Effects.FirstOrDefault(e => e.Tag == fx).Label ?? "Leave unchanged";
@@ -101,6 +107,12 @@ public partial class MainWindow
         if (item is null) { LoadMacroSets(); item = MacroSetBox.Items.Cast<string>().FirstOrDefault(n => n.Equals(name, StringComparison.OrdinalIgnoreCase)); }
         if (item is not null) MacroSetBox.SelectedItem = item;      // MacroSet_Changed saves it in this profile
         BuildProfileCards();
+    }
+
+    internal void ProfileIndicator_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || ProfilesPage.ProfileIndicatorBox.SelectedItem is not ComboBoxItem { Tag: string v }) return;
+        SelectTag(IndicatorBox, v);                                  // Combo_Changed saves it in this profile
     }
 
     internal void ProfileWheel_Changed(object sender, SelectionChangedEventArgs e)

@@ -82,26 +82,32 @@ public partial class MainWindow
     /// cost. There it can't be clicked. Leaving Settings puts it back above the pages.</summary>
     void PlaceMap()
     {
-        if (_page == "Settings")
+        // v1.9.3: on Home the map sits in its own Home card (HomePage.CardMap) when that card is shown
+        Border? host = _page == "Settings" ? KeySkinHost : _page == "Home" && HomeHasMap ? HP.CardMap : null;
+        if (host is not null)
         {
-            if (PreviewCard.Parent == KeySkinHost) return;
-            _mapHome = (Panel)PreviewCard.Parent;
-            _mapIndex = _mapHome.Children.IndexOf(PreviewCard);
-            _mapMargin = PreviewCard.Margin;
-            _mapHome.Children.Remove(PreviewCard);
+            if (PreviewCard.Parent == host) return;
+            if (PreviewCard.Parent is Panel p)
+            {
+                _mapHome = p; _mapIndex = p.Children.IndexOf(PreviewCard); _mapMargin = PreviewCard.Margin;
+                p.Children.Remove(PreviewCard);
+            }
+            else if (PreviewCard.Parent is Border b) b.Child = null;
             PreviewCard.Margin = new Thickness(0);
-            PreviewCard.IsHitTestVisible = false;
-            KeySkinHost.Child = PreviewCard;
-            KeySkinsChanged();
+            PreviewCard.IsHitTestVisible = host != KeySkinHost;
+            host.Child = PreviewCard;
+            if (host == KeySkinHost) KeySkinsChanged();
         }
-        else if (PreviewCard.Parent == KeySkinHost && _mapHome is not null)
+        else if (PreviewCard.Parent is Border b && _mapHome is not null)
         {
-            KeySkinHost.Child = null;
+            b.Child = null;
             PreviewCard.Margin = _mapMargin;
             PreviewCard.IsHitTestVisible = true;
             _mapHome.Children.Insert(Math.Min(_mapIndex, _mapHome.Children.Count), PreviewCard);
         }
     }
+
+    void MapLook_Click(object sender, RoutedEventArgs e) => Select("Settings", "Appearance");
 
     internal void GoLighting_Click(object sender, RoutedEventArgs e) => Select("Lighting");
 }

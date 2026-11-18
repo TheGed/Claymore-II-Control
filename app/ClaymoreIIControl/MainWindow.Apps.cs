@@ -177,7 +177,7 @@ public partial class MainWindow
     void UseMacroSet(string name)
     {
         _setIni = MacroSetStore.IsDefault(name) ? null : new IniFile(MacroSetStore.FileOf(name));
-        MacroSetDelete.IsEnabled = _setIni is not null;
+        MacroSetDelete.IsEnabled = MacroSetRename.IsEnabled = _setIni is not null;
         MacroSetFor.Text = $"{SlotStore.Label(_slot)} uses the macro set “{name}”. Keys you change belong to this set.";
         if (_page == "Macros") RefreshMacroList();
     }
@@ -198,6 +198,33 @@ public partial class MainWindow
         try { MacroSetStore.Create(d.Value); } catch (Exception ex) { StatusText.Text = "Couldn't create the macro set: " + ex.Message; return; }
         Set("macros", "set", d.Value);
         FlushPending();
+        LoadMacroSets();
+    }
+
+    internal void MacroSetDuplicate_Click(object sender, RoutedEventArgs e)
+    {
+        if (MacroSetBox.SelectedItem is not string name) return;
+        string suggest = name + " copy";
+        for (int i = 2; MacroSetStore.Exists(suggest); i++) suggest = $"{name} copy {i}";
+        var d = new InputDialog("Duplicate macro set", $"Name for the copy of “{name}”", suggest, n =>
+            ProfileStore.Validate(n) ?? (MacroSetStore.Exists(n.Trim()) ? "A macro set with that name already exists." : null)) { Owner = this };
+        if (d.ShowDialog() != true) return;
+        FlushPending();
+        try { MacroSetStore.Duplicate(name, d.Value.Trim(), _ini); } catch (Exception ex) { StatusText.Text = "Couldn't copy the macro set: " + ex.Message; return; }
+        Set("macros", "set", d.Value.Trim());      // the active profile uses the copy, ready to edit
+        FlushPending();
+        LoadMacroSets();
+    }
+
+    internal void MacroSetRename_Click(object sender, RoutedEventArgs e)
+    {
+        if (MacroSetBox.SelectedItem is not string name || MacroSetStore.IsDefault(name)) return;
+        var d = new InputDialog("Rename macro set", "New name", name, n =>
+            ProfileStore.Validate(n) ?? (!n.Trim().Equals(name, StringComparison.OrdinalIgnoreCase) && MacroSetStore.Exists(n.Trim()) ? "A macro set with that name already exists." : null)) { Owner = this };
+        if (d.ShowDialog() != true || d.Value.Trim() == name) return;
+        FlushPending();
+        try { MacroSetStore.Rename(name, d.Value.Trim()); } catch (Exception ex) { StatusText.Text = "Couldn't rename the macro set: " + ex.Message; return; }
+        _slotIni.Load();
         LoadMacroSets();
     }
 

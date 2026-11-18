@@ -78,6 +78,7 @@ try {
     Page $win 'Lighting'; foreach ($t in 'Presets', 'Per-key colours', 'Battery lights') { Tab $win $t }
     Page $win 'Keys'; foreach ($t in 'Keys', 'Groups', 'Macro sets', 'Wheel') { Tab $win $t }
     Page $win 'Device'; foreach ($t in 'Overview', 'Battery', 'Layout & checks') { Tab $win $t }
+    Page $win 'Settings'; foreach ($t in 'Appearance', 'General') { Tab $win $t }
     $p.Refresh()
     Check 'all 7 pages + tabs open' (-not $p.HasExited -and (ById $win 'OnbInfo') -eq $null) ''
     Page $win 'Home'
@@ -168,9 +169,13 @@ try {
         (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, '↓')),
         (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button))))))
     Check 'home: edit tools on the cards' ($tools.Count -ge 3 -and (ByName $win 'Done') -ne $null -and (ByName $win '+ Add card') -ne $null) "down arrows=$($tools.Count)"
+    # v1.9.3: works with any saved layout: the second card moves one place down
+    $before = [regex]::Match((Get-Content "$data\app.json" -Raw), '"HomeCards":"([^"]*)"').Groups[1].Value
+    if (-not $before) { $before = 'map:L,status:L,battery:S,look:S,quick:S,control:M,profiles:S' }
+    $c = $before -split ','; $c[0], $c[1] = $c[1], $c[0]
     Click $tools[0]
     $aj = Get-Content "$data\app.json" -Raw
-    Check 'home: card order saved' ($aj -match '"HomeCards":"profiles:M,status:L') ([regex]'"HomeCards":"[^"]*"').Match($aj).Value
+    Check 'home: card order saved' ($aj -match [regex]::Escape('"HomeCards":"' + ($c -join ','))) ([regex]'"HomeCards":"[^"]*"').Match($aj).Value
     Click (ByName $win 'Reset'); Click (ByName $win 'Done')
     $aj = Get-Content "$data\app.json" -Raw
     Check 'home: reset + done' ($aj -match '"HomeCards":null' -and (ByName $win 'Edit Home') -ne $null -and (ByName $win 'Quick switches') -ne $null) ''
@@ -191,6 +196,33 @@ try {
     Check 'game profile edited in the rule' ($g -match '(?m)^mode = scroll') ''
     Click (ByName $win 'Remove')
     Check 'game profile removed with its rule' (-not (Test-Path $gf)) ''
+
+    # ---- v1.9.3 macro sets: Duplicate and Rename (user), through the real name dialog
+    function NameDialog($title, $value) {
+        $d = $null
+        foreach ($i in 1..20) {
+            Start-Sleep -Milliseconds 300
+            $d = $AE::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.AndCondition(
+                (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $title)),
+                (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $p.Id)))))
+            if (-not $d) { $d = ByName $win $title }
+            if ($d) { break }
+        }
+        if (-not $d) { throw "dialog '$title' did not open" }
+        $tb = $d.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)))
+        (Pat $tb ([System.Windows.Automation.ValuePattern]::Pattern)).SetValue($value); Start-Sleep -Milliseconds 300
+        Click ($d.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'OK'))))
+        Start-Sleep -Milliseconds 600
+    }
+    $msets = "$data\Macros"
+    Page $win 'Keys'; Tab $win 'Macro sets'
+    Click (ByName $win 'Duplicate…'); NameDialog 'Duplicate macro set' 'UiTest set'
+    $dupOk = (Test-Path "$msets\UiTest set.ini") -and ((SlotText) -match '(?m)^set = UiTest set\s*$')
+    Click (ByName $win 'Rename…'); NameDialog 'Rename macro set' 'UiTest renamed'
+    $renOk = (Test-Path "$msets\UiTest renamed.ini") -and -not (Test-Path "$msets\UiTest set.ini") -and ((SlotText) -match '(?m)^set = UiTest renamed\s*$')
+    Check 'macro set duplicated + renamed' ($dupOk -and $renOk) "dup=$dupOk rename=$renOk"
+    Remove-Item "$msets\UiTest set.ini", "$msets\UiTest renamed.ini" -ErrorAction SilentlyContinue
+    if (-not (Get-ChildItem $msets -ErrorAction SilentlyContinue)) { Remove-Item $msets -ErrorAction SilentlyContinue }
 
     # ---- v1.9 sync note (user picked 4A): closest effect + note on the stored profile
     Page $win 'Profiles'; Tab $win 'Onboard memory'

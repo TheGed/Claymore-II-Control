@@ -8,6 +8,9 @@ public partial class ProfilesPage : UserControl
 {
     public ProfilesPage() { InitializeComponent(); }
 
+    void ProfileIndicator_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileIndicator_Changed(sender, e); }
+    void ProfileEditBattery_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BatteryLights_Click(sender, e); }
+
     void OnbCopyLook_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.OnbCopyLook_Click(sender, e); }
     void OnbEdit_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.OnbEdit_Changed(sender, e); }
     void OnbEdit_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.OnbEdit_Click(sender, e); }

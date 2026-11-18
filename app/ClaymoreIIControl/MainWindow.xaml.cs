@@ -130,6 +130,7 @@ public partial class MainWindow : Window
         UpdateStatusCard(s);
         BatteryWatch(s);
         UpdateBatteryHealth(s);
+        UpdateFirmware(s);
         if (!s.Reachable)
         {
             StatusText.Text = "";
@@ -211,17 +212,18 @@ public partial class MainWindow : Window
     void PageShown()
     {
         PlaceMap();        // on Settings the map moves into Appearance › Keyboard skin (MainWindow.KeyLook.cs)
-        PreviewCard.Visibility = _page is "Home" or "Lighting" or "Macros" or "Settings"
+        PreviewCard.Visibility = (_page is "Home" && HomeHasMap) || _page is "Lighting" or "Macros" or "Settings"
             ? Visibility.Visible : Visibility.Collapsed;
         // v1.9.2 (user picked mockups 1 + 4): the map is smaller where the page's controls matter more, and the
         // profile row in the header is hidden where the page itself is about profiles or not about them at all
         MapBox.MaxHeight = _page switch
         {
-            "Home" => 220,
-            "Lighting" => OnFixedKeys ? 300 : 240,
+            "Home" => HomeMapMax(),
+            "Lighting" => 260,      // v1.9.3 (user): the same size on every tab
             "Macros" => 260,
             _ => 300
         };
+        MapLookBtn.Visibility = _page == "Settings" ? Visibility.Collapsed : Visibility.Visible;
         HeaderProfileBar.Visibility = _page is "Profiles" or "Apps" or "Settings" ? Visibility.Collapsed : Visibility.Visible;
         if (_page == "Profiles") BuildProfileCards();
         if (!OnFixedKeys) StopPainting();
@@ -257,7 +259,9 @@ public partial class MainWindow : Window
     /// the active profile, the rest -> the main settings.</summary>
     IniFile FileFor(string section, string key) =>
         LookStore.IsLookKey(section, key, LookOwnsBattery) ? _lookIni : SlotStore.IsProfileKey(section, key) ? _slotIni : _ini;
-    string? Raw(string section, string key) => FileFor(section, key).Get(section, key);
+    // v1.9.3: a profile without its own battery indicator uses the main setting (as the bridge does)
+    string? Raw(string section, string key) => FileFor(section, key).Get(section, key) ??
+        (section == "battery" && FileFor(section, key) == _slotIni ? _ini.Get(section, key) : null);
     string Get(string section, string key, string def) => Raw(section, key) ?? def;
     double GetD(string section, string key, double def) =>
         double.TryParse(Raw(section, key), NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : def;
@@ -517,7 +521,11 @@ public partial class MainWindow : Window
     internal void Combo_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (sender is ComboBox { Tag: string tag } c && c.SelectedItem is ComboBoxItem { Tag: string v }) { var p = tag.Split(':'); Set(p[0], p[1], v); }
+        if (!_loading && sender == IndicatorBox && IndicatorBox.SelectedItem is ComboBoxItem { Tag: "battery" or "levels" } bi) Set("battery", "indicator_on", (string)bi.Tag);
     }
+
+    /// <summary>v1.9.3: what "battery level on the bars" means in this profile: the keyboard's own level or my colours.</summary>
+    string IndicatorOn() => Get("battery", "indicator_on", "battery") is "levels" ? "levels" : "battery";
 
     internal void RippleMode_Changed(object sender, RoutedEventArgs e) =>
         Set("ripple", "mode", RipColor.IsChecked == true ? "color" : RipOff.IsChecked == true ? "off" : "auto");

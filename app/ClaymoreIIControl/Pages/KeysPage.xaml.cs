@@ -16,6 +16,8 @@ public partial class KeysPage : UserControl
     void MacroRecord_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroRecord_Click(sender, e); }
     void MacroRemove_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroRemove_Click(sender, e); }
     void MacroSave_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSave_Click(sender, e); }
+    void MacroSetDuplicate_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSetDuplicate_Click(sender, e); }
+    void MacroSetRename_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSetRename_Click(sender, e); }
     void MacroSetDelete_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSetDelete_Click(sender, e); }
     void MacroSetNew_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSetNew_Click(sender, e); }
     void MacroSet_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSet_Changed(sender, e); }

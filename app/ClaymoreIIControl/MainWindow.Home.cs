@@ -11,7 +11,7 @@ namespace ClaymoreIIControl;
 /// with "Choose…" (<see cref="AppSettings.QuickSwitches"/>); each writes the setting through TrayWrite.</summary>
 public partial class MainWindow
 {
-    const string HomeStandard = "status:L,battery:S,look:S,quick:S,control:M,profiles:S";   // v1.9.2 (mockup 1)
+    const string HomeStandard = "map:L,status:L,battery:S,look:S,quick:S,control:M,profiles:S";   // v1.9.2 (mockup 1); map v1.9.3
     const string QuickStandard = "ripples,locks,macros,openrgb";
     static readonly (string Id, string Label)[] QuickAll =
     {
@@ -25,8 +25,13 @@ public partial class MainWindow
     Dictionary<string, Border> HomeCardMap() => new()
     {
         ["status"] = HP.CardStatus, ["control"] = HP.CardControl, ["profiles"] = HP.CardProfiles,
-        ["look"] = HP.CardLook, ["battery"] = HP.CardBattery, ["quick"] = HP.CardQuick,
+        ["look"] = HP.CardLook, ["battery"] = HP.CardBattery, ["quick"] = HP.CardQuick, ["map"] = HP.CardMap,
     };
+
+    bool HomeHasMap => _homeCards.Any(c => c.Id == "map");
+
+    /// <summary>The map's height limit on Home, by its card size (the width limits it too).</summary>
+    double HomeMapMax() => _homeCards.FirstOrDefault(c => c.Id == "map").Size switch { "S" => 180, "M" => 220, _ => 260 };   // v1.9.3 (user): L = Lighting / Keys size
 
     static List<(string, string)> ParseCards(string? s, IEnumerable<string> known)
     {
@@ -51,7 +56,13 @@ public partial class MainWindow
     void BuildHome()
     {
         var map = HomeCardMap();
-        if (_homeCards.Count == 0 && _app.HomeCards is not "") _homeCards = ParseCards(_app.HomeCards, map.Keys);
+        if (_homeCards.Count == 0 && _app.HomeCards is not "")
+        {
+            // v1.9.3: a layout saved before the map became a card gets the map on top, once
+            if (_app.HomeCards is { } saved && !_app.HomeMapCard && !saved.Contains("map:")) { _app.HomeCards = "map:L," + saved; }
+            if (!_app.HomeMapCard) { _app.HomeMapCard = true; _app.Save(); }
+            _homeCards = ParseCards(_app.HomeCards, map.Keys);
+        }
         var grid = HP.HomeGrid;
         foreach (var b in map.Values) DetachCard(b);
         grid.Children.Clear(); grid.RowDefinitions.Clear();
@@ -77,6 +88,7 @@ public partial class MainWindow
         HP.HomeAddBtn.Visibility = HP.HomeResetBtn.Visibility = HP.HomeEditHint.Visibility = HP.HomeQuickPick.Visibility = v;
         HP.HomeAddBtn.IsEnabled = map.Keys.Any(k => !_homeCards.Any(c => c.Id == k));
         UpdateHomeCards();
+        if (_page == "Home") { PlaceMap(); PreviewCard.Visibility = HomeHasMap ? Visibility.Visible : Visibility.Collapsed; MapBox.MaxHeight = HomeMapMax(); }
     }
 
     static void DetachCard(Border b)
@@ -188,7 +200,7 @@ public partial class MainWindow
                 "locks" => look.Get("locks", "on") is "true" or "1",
                 "macros" => (_ini.Get("macros", "enabled") ?? "true") is "true" or "1",
                 "openrgb" => bas == "follow",
-                _ => (_ini.Get("battery", "indicator") ?? "default") == "battery",
+                _ => Get("battery", "indicator", "default") is "battery" or "levels",
             };
             var t = new CheckBox { Content = label, IsChecked = on, Margin = new Thickness(0, 2, 0, 2) };   // v1.9.2: no Style (a missing one was null -> lost the Fluent look)
             string qid = id;
@@ -211,7 +223,14 @@ public partial class MainWindow
             case "locks": TrayWrite(("locks", "on", on ? "true" : "false")); break;
             case "macros": TrayWrite(("macros", "enabled", on ? "true" : "false")); break;
             case "openrgb": TrayWrite(("keyboard", "base", on ? "follow" : "effect")); break;
-            case "battery": TrayWrite(("battery", "indicator", on ? "battery" : "lighting")); break;
+            // v1.9.3 (user): switching on brings back what this profile uses ("battery" = the keyboard's own level,
+            // "levels" = my colours), not always the keyboard's own; kept in the profile as [battery] indicator_on
+            case "battery":
+                string cur = Get("battery", "indicator", "default");
+                if (on) TrayWrite(("battery", "indicator", IndicatorOn()));
+                else if (cur is "battery" or "levels") TrayWrite(("battery", "indicator_on", cur), ("battery", "indicator", "lighting"));
+                else TrayWrite(("battery", "indicator", "lighting"));
+                break;
         }
         UpdateHomeCards();
     }
