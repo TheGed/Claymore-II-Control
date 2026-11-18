@@ -646,6 +646,16 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
     blocks, the one large bridge class, version number in four places); Fn+F12 and hardware macros/remap (no
     command found, see M3 decisions).
 
+### v1.9.4 (started 2026-11-18)
+- **README (user, 2026-11-18) — done:** every v1.9.x setting and the current UI words, 10 fresh screenshots (taken from
+  a demo copy of the settings; running-program names in the Apps shot replaced), and a **comparison table with Armoury
+  Crate** ordered by importance. Armoury Crate cells come from linked sources, this project's own check (installer
+  manifest asks for admin) or the owner's use ("owner": no per-key colours over effects, no lock-key lights, no key
+  groups, no wheel options, ripples only as an effect on black, macros broke after updates, no Fn + F12, no battery
+  voltage/health, no game profiles for the keyboard).
+- **Next (user):** battery presence from the voltage reading (keyboard test queued). Seen while taking the shots: the
+  dongle now reports a voltage (4.05 V), so the `mv=-1` in the handover was probably only early readings.
+
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).
 - **Bug (big) [v1.5]:** M1–M4 still run their built-in media functions (mute, play/pause, …) as well as their macro
