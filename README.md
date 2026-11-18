@@ -11,7 +11,8 @@ profiles, battery and power, and the detachable numpad. It works on its own and 
 - **Light.** The background service uses about 30–40 MB of RAM and next to no CPU. You only need the window to change
   settings.
 - **Private.** Key presses stay on this PC and are used only for ripples and macros. Nothing is logged or sent
-  anywhere, and the app never connects to the internet.
+  anywhere, and the app never connects to the internet, unless you turn on the optional Google Drive backup
+  (then it talks only to Google, and sees only its own backup folder).
 
 Version 1.9.x. See [how it compares with Armoury Crate](#compared-with-armoury-crate).
 
@@ -260,7 +261,7 @@ myself after using Armoury Crate with my own Claymore II (the cells that say "I"
 | **Admin rights to install** | ✅ None (per-user; "for all users" is optional) | ❌ Required: the installer's manifest asks for administrator rights (checked by this project) |
 | **What runs in the background** | ✅ One small program for your account. No services, no drivers | ❌ Windows services: Armoury Crate (or Lite) Service, ASUS Framework Service, Aura Service, ROG Live Service [1] |
 | **Kernel driver** | ✅ None | ❌ AsIO3.sys, which had a privilege-escalation flaw (CVE-2025-3464, fixed June 2025) [3] |
-| **Internet and account** | ✅ Never connects to the internet; no account | Needs the internet to install [1]; offers sign-in with an ASUS, Google or Facebook account [1] |
+| **Internet and account** | ✅ Never connects to the internet; no account (only the optional Google Drive backup goes online) | Needs the internet to install [1]; offers sign-in with an ASUS, Google or Facebook account [1] |
 | **Memory and CPU in the background** | ✅ About 30–40 MB of RAM and next to no CPU (0.0 % measured over 20 s); the tray icon is optional (about 40 MB) | ❌ If you're reading this, you know how much it uses 😄 (users on ASUS's forum report high memory use [7]) |
 | **Download and size** | ✅ Setup.exe 49 MB, about 160 MB installed (.NET included) | Downloads the app and services during setup [1]; the full package for ASUS laptops is about 4 GB [4] |
 | **Per-key colours that stay over effects** | ✅ Yes, any key, the logo and the battery bars | ❌ No, I could never keep single keys in their own colour over an effect |

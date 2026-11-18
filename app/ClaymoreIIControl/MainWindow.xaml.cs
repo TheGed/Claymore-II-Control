@@ -61,6 +61,7 @@ public partial class MainWindow : Window
         LoadValues();
         BuildHome();
         InitFocus();                // MainWindow.Focus.cs
+        InitDrive();                // MainWindow.Drive.cs
         _frameTimer.Tick += async (_, _) => await RefreshFrame();
         _statusTimer.Tick += async (_, _) => await RefreshStatus();
         _saveTimer.Tick += (_, _) => FlushPending();

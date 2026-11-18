@@ -66,6 +66,13 @@ public sealed class AppSettings
     /// <summary>For the Windows-notification flash (waits for code signing, v2.0); user default: the ROG logo.</summary>
     public string NotifyFlash { get; set; } = "logo";
 
+    // v1.9.4 Google Drive backup (MainWindow.Drive.cs; the token and Drive state live in their own files, not here)
+    /// <summary>Upload a backup once a day when something changed (keeps the last 10). Off by default.</summary>
+    public bool DriveAuto { get; set; }
+    /// <summary>Advanced: the user's own Google Cloud desktop client instead of the one built into the app.</summary>
+    public string? DriveClientId { get; set; }
+    public string? DriveClientSecret { get; set; }
+
     // next to the bridge settings, so CLAYMORE_DATA moves both
     static string FilePath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(BridgeIniPath())!, "app.json");
 

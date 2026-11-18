@@ -1,0 +1,270 @@
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace ClaymoreIIControl.Services;
+
+/// <summary>v1.9.4 Google Drive backup (user, 2026-11-18: one Google Cloud project made by the owner, users only sign in;
+/// automatic once a day when something changed, keeps the last 10; off by default).
+/// <para>Sign-in: Google's "installed app" flow in the user's browser: a one-off listener on 127.0.0.1 (a random port,
+/// no admin rights) receives the code, PKCE protects it. Scope <c>drive.file</c>: the app sees only the files it made
+/// itself (its backup folder), nothing else in the user's Drive. The refresh token is encrypted with Windows (DPAPI,
+/// this user on this PC) in drive-token.bin next to the settings; it is never part of a backup zip.</para>
+/// <para>Nothing goes online unless the user connects; the only hosts are accounts.google.com, oauth2.googleapis.com
+/// and www.googleapis.com.</para></summary>
+sealed class DriveBackup
+{
+    // The owner's Google Cloud project (docs/google-drive-setup.md). Google calls a desktop app's secret "not treated as
+    // a secret" (it ships in every copy); PKCE is what protects the sign-in. Empty = "not set up yet" in the app.
+    const string BuiltInClientId = "";
+    const string BuiltInClientSecret = "";
+    public const string FolderName = "Claymore II Control backups";
+    public const int Keep = 10;
+
+    readonly AppSettings _app;
+    public DriveBackup(AppSettings app) { _app = app; }
+
+    string ClientId => !string.IsNullOrWhiteSpace(_app.DriveClientId) ? _app.DriveClientId!.Trim() : BuiltInClientId;
+    string ClientSecret => !string.IsNullOrWhiteSpace(_app.DriveClientId) ? (_app.DriveClientSecret ?? "").Trim() : BuiltInClientSecret;
+
+    /// <summary>False until the owner has put a client ID into the app (or the user entered their own).</summary>
+    public bool SetUp => ClientId.Length > 0;
+    public bool Connected => SetUp && File.Exists(TokenPath);
+
+    /// <summary>Kept apart from app.json so it never goes into a backup (and doesn't make every backup look "changed").</summary>
+    public sealed class State { public string? FolderId { get; set; } public DateTime LastUpload { get; set; } public string? LastHash { get; set; } public string? LastError { get; set; } }
+    public State St { get; } = LoadState();
+    static string StatePath => Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "drive-state.json");
+    static State LoadState() { try { return JsonSerializer.Deserialize<State>(File.ReadAllText(StatePath)) ?? new(); } catch { return new(); } }
+    public void SaveState() { try { File.WriteAllText(StatePath, JsonSerializer.Serialize(St)); } catch { } }
+
+    static string TokenPath => Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "drive-token.bin");
+    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
+    string? _access; DateTime _accessUntil;
+
+    // ---- sign-in ------------------------------------------------------------------------------------------
+    /// <summary>Opens Google's sign-in page and waits (up to 5 minutes) for the answer. Returns null on success, else why not.</summary>
+    public async Task<string?> ConnectAsync(CancellationToken ct = default)
+    {
+        if (!SetUp) return "Google Drive backup isn't set up in this copy of the app yet.";
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            string redirect = $"http://127.0.0.1:{port}/";
+            string verifier = B64Url(RandomNumberGenerator.GetBytes(32)), state = B64Url(RandomNumberGenerator.GetBytes(16));
+            string challenge = B64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
+            string url = "https://accounts.google.com/o/oauth2/v2/auth?response_type=code&access_type=offline&prompt=consent" +
+                         "&client_id=" + Uri.EscapeDataString(ClientId) + "&redirect_uri=" + Uri.EscapeDataString(redirect) +
+                         "&scope=" + Uri.EscapeDataString("https://www.googleapis.com/auth/drive.file") +
+                         "&code_challenge=" + challenge + "&code_challenge_method=S256&state=" + state;
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromMinutes(5));
+            string? code = null, error = null;
+            while (code is null && error is null)
+            {
+                using var client = await listener.AcceptTcpClientAsync(timeout.Token);
+                using var stream = client.GetStream();
+                var buf = new byte[8192];
+                int n = await stream.ReadAsync(buf, timeout.Token);
+                string first = Encoding.ASCII.GetString(buf, 0, n).Split('\n')[0];          // GET /?code=...&state=... HTTP/1.1
+                var parts = first.Split(' ');
+                if (parts.Length < 2 || !parts[1].StartsWith("/?")) { await Reply(stream, 404, "Not found"); continue; }   // e.g. /favicon.ico
+                var q = Query(parts[1][2..]);
+                if (q.GetValueOrDefault("state") != state) { await Reply(stream, 400, "This answer wasn't for Claymore II Control. You can close this tab."); continue; }
+                q.TryGetValue("code", out code);
+                if (code is null) error = q.GetValueOrDefault("error") is "access_denied" ? "You didn't allow access." : "Google didn't sign you in (" + q.GetValueOrDefault("error", "no code") + ").";
+                await Reply(stream, 200, code is not null ? "Claymore II Control is connected to your Google Drive. You can close this tab."
+                                                          : "Not connected. You can close this tab and try again in the app.");
+            }
+            if (error is not null) return error;
+
+            var tok = await PostForm("https://oauth2.googleapis.com/token", new()
+            {
+                ["code"] = code!, ["client_id"] = ClientId, ["client_secret"] = ClientSecret, ["redirect_uri"] = redirect,
+                ["grant_type"] = "authorization_code", ["code_verifier"] = verifier,
+            });
+            if (!tok.TryGetProperty("refresh_token", out var rt)) return "Google gave no lasting access; please try again.";
+            SaveToken(rt.GetString()!);
+            _access = tok.GetProperty("access_token").GetString(); _accessUntil = DateTime.UtcNow.AddSeconds(tok.GetProperty("expires_in").GetInt32() - 60);
+            return null;
+        }
+        catch (OperationCanceledException) { return "No answer from Google within 5 minutes."; }
+        catch (Exception ex) { AppLog.Write("Drive connect: " + ex.Message); return "Couldn't connect: " + ex.Message; }
+        finally { listener.Stop(); }
+    }
+
+    /// <summary>Forgets the access on this PC and tells Google to revoke it.</summary>
+    public async Task DisconnectAsync()
+    {
+        string? rt = LoadToken();
+        try { File.Delete(TokenPath); } catch { }
+        _access = null; St.FolderId = null; St.LastHash = null; SaveState();
+        if (rt is null) return;
+        try { await Http.PostAsync("https://oauth2.googleapis.com/revoke", new FormUrlEncodedContent(new Dictionary<string, string> { ["token"] = rt })); } catch { }
+    }
+
+    // ---- Drive calls ------------------------------------------------------------------------------------------
+    public sealed record DriveFile(string Id, string Name, DateTime Created, long Size);
+
+    /// <summary>Uploads a backup zip into the app's folder and deletes the oldest beyond <see cref="Keep"/>.</summary>
+    public async Task UploadAsync(string zipPath, string name)
+    {
+        string folder = await FolderAsync();
+        var meta = JsonSerializer.Serialize(new { name, parents = new[] { folder }, mimeType = "application/zip" });
+        using var content = new MultipartContent("related");
+        content.Add(new StringContent(meta, Encoding.UTF8, "application/json"));
+        var file = new ByteArrayContent(await File.ReadAllBytesAsync(zipPath));
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
+        content.Add(file);
+        await Send(HttpMethod.Post, "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", content);
+        var list = await ListAsync();
+        foreach (var old in list.Skip(Keep))
+            try { await Send(HttpMethod.Delete, "https://www.googleapis.com/drive/v3/files/" + old.Id, null); } catch { }
+    }
+
+    /// <summary>The backups in the app's folder, newest first.</summary>
+    public async Task<List<DriveFile>> ListAsync()
+    {
+        string folder = await FolderAsync();
+        string q = Uri.EscapeDataString($"'{folder}' in parents and trashed=false");
+        var doc = await Send(HttpMethod.Get, $"https://www.googleapis.com/drive/v3/files?q={q}&orderBy=createdTime%20desc&pageSize=100&fields=files(id,name,createdTime,size)", null);
+        var list = new List<DriveFile>();
+        foreach (var f in doc.GetProperty("files").EnumerateArray())
+            list.Add(new DriveFile(f.GetProperty("id").GetString()!, f.GetProperty("name").GetString()!,
+                f.TryGetProperty("createdTime", out var c) ? c.GetDateTime().ToLocalTime() : DateTime.MinValue,
+                f.TryGetProperty("size", out var s) && long.TryParse(s.GetString(), out long sz) ? sz : 0));
+        return list;
+    }
+
+    public async Task DownloadAsync(string id, string toPath)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, $"https://www.googleapis.com/drive/v3/files/{id}?alt=media");
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await AccessAsync());
+        using var res = await Http.SendAsync(req);
+        res.EnsureSuccessStatusCode();
+        await File.WriteAllBytesAsync(toPath, await res.Content.ReadAsByteArrayAsync());
+    }
+
+    async Task<string> FolderAsync()
+    {
+        if (!string.IsNullOrEmpty(St.FolderId)) return St.FolderId!;
+        string q = Uri.EscapeDataString($"name='{FolderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+        var doc = await Send(HttpMethod.Get, $"https://www.googleapis.com/drive/v3/files?q={q}&fields=files(id)", null);
+        string? id = doc.GetProperty("files").EnumerateArray().Select(f => f.GetProperty("id").GetString()).FirstOrDefault();
+        if (id is null)
+        {
+            var body = new StringContent(JsonSerializer.Serialize(new { name = FolderName, mimeType = "application/vnd.google-apps.folder" }), Encoding.UTF8, "application/json");
+            id = (await Send(HttpMethod.Post, "https://www.googleapis.com/drive/v3/files?fields=id", body)).GetProperty("id").GetString();
+        }
+        St.FolderId = id; SaveState();
+        return id!;
+    }
+
+    async Task<JsonElement> Send(HttpMethod method, string url, HttpContent? content)
+    {
+        using var req = new HttpRequestMessage(method, url) { Content = content };
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await AccessAsync());
+        using var res = await Http.SendAsync(req);
+        if (res.StatusCode == HttpStatusCode.NotFound && St.FolderId is not null) { St.FolderId = null; SaveState(); }   // folder deleted in Drive: found / made again next time
+        string text = await res.Content.ReadAsStringAsync();
+        if (!res.IsSuccessStatusCode) throw new IOException($"Google Drive said {(int)res.StatusCode}: {Short(text)}");
+        return text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone();
+    }
+
+    async Task<string> AccessAsync()
+    {
+        if (_access is not null && DateTime.UtcNow < _accessUntil) return _access;
+        string rt = LoadToken() ?? throw new IOException("Not connected to Google Drive.");
+        JsonElement tok;
+        try
+        {
+            tok = await PostForm("https://oauth2.googleapis.com/token", new()
+            { ["refresh_token"] = rt, ["client_id"] = ClientId, ["client_secret"] = ClientSecret, ["grant_type"] = "refresh_token" });
+        }
+        catch (IOException ex) when (ex.Message.Contains("invalid_grant"))
+        {
+            try { File.Delete(TokenPath); } catch { }                     // revoked in the Google account: connect again
+            throw new IOException("Google Drive access was removed; please connect again.");
+        }
+        _access = tok.GetProperty("access_token").GetString(); _accessUntil = DateTime.UtcNow.AddSeconds(tok.GetProperty("expires_in").GetInt32() - 60);
+        return _access!;
+    }
+
+    static async Task<JsonElement> PostForm(string url, Dictionary<string, string> form)
+    {
+        using var res = await Http.PostAsync(url, new FormUrlEncodedContent(form));
+        string text = await res.Content.ReadAsStringAsync();
+        if (!res.IsSuccessStatusCode) throw new IOException($"Google said {(int)res.StatusCode}: {Short(text)}");
+        return JsonDocument.Parse(text).RootElement.Clone();
+    }
+
+    static string Short(string s) { s = s.Replace("\n", " ").Replace("\r", ""); return s.Length > 160 ? s[..160] + "…" : s; }
+
+    static async Task Reply(NetworkStream s, int code, string text)
+    {
+        string html = $"<!doctype html><meta charset=utf-8><title>Claymore II Control</title><body style=\"font:16px Segoe UI,sans-serif;margin:40px\">{WebUtility.HtmlEncode(text)}</body>";
+        byte[] body = Encoding.UTF8.GetBytes(html);
+        byte[] head = Encoding.ASCII.GetBytes($"HTTP/1.1 {code} {(code == 200 ? "OK" : "Error")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n");
+        await s.WriteAsync(head); await s.WriteAsync(body);
+    }
+
+    static Dictionary<string, string> Query(string q)
+    {
+        var d = new Dictionary<string, string>();
+        foreach (var kv in q.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            int i = kv.IndexOf('=');
+            if (i > 0) d[Uri.UnescapeDataString(kv[..i])] = Uri.UnescapeDataString(kv[(i + 1)..].Replace('+', ' '));
+        }
+        return d;
+    }
+
+    static string B64Url(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    // ---- the refresh token, encrypted for this Windows user (DPAPI via crypt32; no extra packages) ----------------
+    static void SaveToken(string token)
+    {
+        byte[] enc = Dpapi(Encoding.UTF8.GetBytes(token), protect: true);
+        Directory.CreateDirectory(Path.GetDirectoryName(TokenPath)!);
+        File.WriteAllBytes(TokenPath, enc);
+    }
+
+    static string? LoadToken()
+    {
+        try { return File.Exists(TokenPath) ? Encoding.UTF8.GetString(Dpapi(File.ReadAllBytes(TokenPath), protect: false)) : null; }
+        catch { return null; }
+    }
+
+    [StructLayout(LayoutKind.Sequential)] struct Blob { public int Size; public IntPtr Data; }
+    [DllImport("crypt32.dll", SetLastError = true)] static extern bool CryptProtectData(ref Blob input, string? desc, IntPtr entropy, IntPtr reserved, IntPtr prompt, int flags, out Blob output);
+    [DllImport("crypt32.dll", SetLastError = true)] static extern bool CryptUnprotectData(ref Blob input, IntPtr desc, IntPtr entropy, IntPtr reserved, IntPtr prompt, int flags, out Blob output);
+    [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr p);
+
+    static byte[] Dpapi(byte[] data, bool protect)
+    {
+        var h = GCHandle.Alloc(data, GCHandleType.Pinned);
+        try
+        {
+            var input = new Blob { Size = data.Length, Data = h.AddrOfPinnedObject() };
+            bool ok = protect ? CryptProtectData(ref input, "Claymore II Control", IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1 /* UI_FORBIDDEN */, out var output)
+                              : CryptUnprotectData(ref input, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1, out output);
+            if (!ok) throw new IOException("Windows couldn't " + (protect ? "encrypt" : "decrypt") + " the Google Drive access.");
+            var result = new byte[output.Size];
+            Marshal.Copy(output.Data, result, 0, output.Size);
+            LocalFree(output.Data);
+            return result;
+        }
+        finally { h.Free(); }
+    }
+}

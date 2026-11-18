@@ -1,0 +1,159 @@
+using System.IO;
+using System.Security.Cryptography;
+using System.Windows;
+using System.Windows.Threading;
+using ClaymoreIIControl.Services;
+
+namespace ClaymoreIIControl;
+
+/// <summary>v1.9.4 Settings › General › Backup › Google Drive (user, 2026-11-18): connect with Google sign-in in the
+/// browser, "Back up now", "Restore from Drive…", and an automatic backup once a day when the settings changed (keeps
+/// the last 10). Off by default. The Drive calls are in <see cref="DriveBackup"/>.</summary>
+public partial class MainWindow
+{
+    DriveBackup? _drive;
+    readonly DispatcherTimer _driveTimer = new() { Interval = TimeSpan.FromMinutes(2) };
+    bool _driveBusy;
+
+    Pages.SettingsPage SP => SettingsPage;
+
+    void InitDrive()
+    {
+        _drive = new DriveBackup(_app);
+        SP.DriveAuto.IsChecked = _app.DriveAuto;
+        SP.DriveClientId.Text = _app.DriveClientId ?? ""; SP.DriveClientSecret.Text = _app.DriveClientSecret ?? "";
+        // first look 2 minutes after the start, then every 30 minutes (a backup goes up at most once a day)
+        _driveTimer.Tick += async (_, _) => { _driveTimer.Interval = TimeSpan.FromMinutes(30); await DriveAutoCheck(); };
+        _driveTimer.Start();
+        ShowDrive();
+    }
+
+    void ShowDrive(string? message = null)
+    {
+        if (_drive is null) return;
+        var st = _drive.St;
+        SP.DriveStatus.Text = message ?? (!_drive.SetUp ? "Not available in this copy of the app yet (no Google client set up)."
+            : !_drive.Connected ? "Not connected."
+            : "Connected" + (st.LastUpload > DateTime.MinValue ? $" · last backup {st.LastUpload.ToLocalTime():d MMM HH:mm}" : " · no backup yet")
+              + (st.LastError is { Length: > 0 } err ? " · last try failed: " + err : ""));
+        SP.DriveStatus.ToolTip = SP.DriveStatus.Text;
+        bool on = _drive.Connected && !_driveBusy;
+        SP.DriveConnectBtn.Visibility = _drive.Connected ? Visibility.Collapsed : Visibility.Visible;
+        SP.DriveConnectBtn.IsEnabled = _drive.SetUp && !_driveBusy;
+        SP.DriveNowBtn.IsEnabled = SP.DriveRestoreBtn.IsEnabled = on;
+        SP.DriveDisconnectBtn.Visibility = _drive.Connected ? Visibility.Visible : Visibility.Collapsed;
+        SP.DriveAuto.IsEnabled = _drive.SetUp;
+    }
+
+    internal async void DriveConnect()
+    {
+        if (_drive is null || _driveBusy) return;
+        _driveBusy = true; ShowDrive("Waiting for Google sign-in in your browser…");
+        string? err = await _drive.ConnectAsync();
+        _driveBusy = false;
+        AppLog.Write(err is null ? "Google Drive connected" : "Google Drive connect failed: " + err);
+        ShowDrive(err);
+    }
+
+    internal async void DriveDisconnect()
+    {
+        if (_drive is null || _driveBusy) return;
+        if (!Dialog.Confirm(this, "Disconnect Google Drive?", "The app forgets its access on this PC and asks Google to remove it. The backups already in your Drive stay there.", "Disconnect")) return;
+        await _drive.DisconnectAsync();
+        AppLog.Write("Google Drive disconnected");
+        ShowDrive();
+    }
+
+    internal void DriveAuto_Click()
+    {
+        _app.DriveAuto = SP.DriveAuto.IsChecked == true; _app.Save();
+        if (_app.DriveAuto && _drive?.Connected == true) { _driveTimer.Stop(); _driveTimer.Interval = TimeSpan.FromSeconds(5); _driveTimer.Start(); }
+    }
+
+    internal void DriveClientSave()
+    {
+        string id = SP.DriveClientId.Text.Trim(), secret = SP.DriveClientSecret.Text.Trim();
+        if (id != (_app.DriveClientId ?? "") && _drive?.Connected == true) _ = _drive.DisconnectAsync();     // another client: sign in again
+        _app.DriveClientId = id.Length > 0 ? id : null; _app.DriveClientSecret = secret.Length > 0 ? secret : null; _app.Save();
+        ShowDrive(id.Length > 0 ? "Using your own Google client. Connect to sign in with it." : null);
+    }
+
+    internal async void DriveNow() => await DriveUpload(manual: true);
+
+    /// <summary>Once a day at most, and only when the settings differ from the last uploaded backup.</summary>
+    async Task DriveAutoCheck()
+    {
+        if (_drive is null || !_app.DriveAuto || !_drive.Connected || _driveBusy) return;
+        if (DateTime.UtcNow - _drive.St.LastUpload < TimeSpan.FromHours(23.5)) return;
+        if (SettingsHash() == _drive.St.LastHash) return;
+        await DriveUpload(manual: false);
+    }
+
+    async Task DriveUpload(bool manual)
+    {
+        if (_drive is null || !_drive.Connected || _driveBusy) return;
+        _driveBusy = true; ShowDrive("Backing up to Google Drive…");
+        string tmp = Path.Combine(Path.GetTempPath(), $"ClaymoreIIControl-backup-{Guid.NewGuid():N}.zip");
+        string? msg = null;
+        try
+        {
+            FlushPending();
+            string hash = SettingsHash();
+            WriteBackup(tmp);
+            await _drive.UploadAsync(tmp, $"ClaymoreIIControl-backup-{DateTime.Now:yyyy-MM-dd-HHmm}.zip");
+            _drive.St.LastUpload = DateTime.UtcNow; _drive.St.LastHash = hash; _drive.St.LastError = null;
+            AppLog.Write("Google Drive backup uploaded" + (manual ? "" : " (daily)"));
+        }
+        catch (Exception ex)
+        {
+            _drive.St.LastError = ex.Message.Length > 80 ? ex.Message[..80] + "…" : ex.Message;
+            AppLog.Write("Google Drive backup failed: " + ex.Message);
+            if (manual) msg = "Couldn't back up: " + ex.Message;
+        }
+        finally { try { File.Delete(tmp); } catch { } }
+        _drive.SaveState();
+        _driveBusy = false;
+        ShowDrive(msg);
+    }
+
+    internal async void DriveRestore()
+    {
+        if (_drive is null || !_drive.Connected || _driveBusy) return;
+        _driveBusy = true; ShowDrive("Looking for backups in Google Drive…");
+        string tmp = Path.Combine(Path.GetTempPath(), $"ClaymoreIIControl-restore-{Guid.NewGuid():N}.zip");
+        try
+        {
+            var list = await _drive.ListAsync();
+            _driveBusy = false; ShowDrive();
+            if (list.Count == 0) { ShowDrive("There are no backups in your Google Drive yet."); return; }
+            int pick = Dialog.PickOne(this, "Restore from Google Drive", "Pick a backup. Next you choose which parts to take.",
+                list.Select(f => $"{f.Created:ddd d MMM yyyy, HH:mm}  ·  {Math.Max(1, f.Size / 1024)} KB").ToArray(), "Next");
+            if (pick < 0) return;
+            _driveBusy = true; ShowDrive("Downloading the backup…");
+            await _drive.DownloadAsync(list[pick].Id, tmp);
+            _driveBusy = false; ShowDrive();
+            RestoreFromZip(tmp);                       // asks which parts, saves the current settings first (MainWindow.Backup.cs)
+        }
+        catch (Exception ex) { _driveBusy = false; ShowDrive("Couldn't restore: " + ex.Message); }
+        finally { try { File.Delete(tmp); } catch { } }
+    }
+
+    /// <summary>A fingerprint of everything a backup holds (file names + contents), to skip unchanged daily backups.</summary>
+    static string SettingsHash()
+    {
+        using var sha = SHA256.Create();
+        var files = BackupFiles.Select(f => Path.Combine(DataDir, f))
+            .Concat(BackupDirs.SelectMany(d => Directory.Exists(Path.Combine(DataDir, d)) ? Directory.GetFiles(Path.Combine(DataDir, d), "*.ini") : Array.Empty<string>()))
+            .Where(File.Exists).OrderBy(f => f, StringComparer.OrdinalIgnoreCase);
+        foreach (var f in files)
+        {
+            byte[] name = System.Text.Encoding.UTF8.GetBytes(Path.GetRelativePath(DataDir, f).ToLowerInvariant());
+            sha.TransformBlock(name, 0, name.Length, null, 0);
+            byte[] data;
+            try { data = File.ReadAllBytes(f); } catch { continue; }
+            sha.TransformBlock(data, 0, data.Length, null, 0);
+        }
+        sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+        return Convert.ToHexString(sha.Hash!);
+    }
+}

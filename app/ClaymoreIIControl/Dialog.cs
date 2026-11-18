@@ -73,6 +73,18 @@ public sealed class Dialog : Window
         return d._result == 0 ? boxes.Select(b => b.IsChecked == true).ToArray() : null;
     }
 
+    /// <summary>v1.9.4: one of a list (radio buttons, the first picked) plus <paramref name="action"/> / Cancel.
+    /// Returns the picked index, or -1 on Cancel / Esc / close.</summary>
+    public static int PickOne(Window? owner, string title, string text, string[] items, string action)
+    {
+        var list = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
+        var radios = items.Select((t, i) => new RadioButton { Content = t, IsChecked = i == 0, GroupName = "pickone", Margin = new Thickness(0, 2, 0, 2) }).ToArray();
+        foreach (var r in radios) list.Children.Add(r);
+        var d = new Dialog(owner, title, text, new[] { action, "Cancel" }, 0, false, list);
+        d.ShowDialog();
+        return d._result == 0 ? Array.FindIndex(radios, r => r.IsChecked == true) : -1;
+    }
+
     /// <summary>Two choices plus Cancel: true = <paramref name="first"/>, false = <paramref name="second"/>, null = Cancel / Esc / close.</summary>
     public static bool? Choose(Window? owner, string title, string text, string first, string second) =>
         Show(owner, title, text, new[] { first, second, "Cancel" }, 0, false) switch { 0 => true, 1 => false, _ => null };

@@ -57,10 +57,16 @@ public partial class MainWindow
     {
         var d = new Microsoft.Win32.OpenFileDialog { Filter = "Claymore II Control backup (*.zip)|*.zip" };
         if (d.ShowDialog(this) != true) return;
+        RestoreFromZip(d.FileName);
+    }
+
+    /// <summary>Restores a backup zip (a file the user picked, or one downloaded from Google Drive).</summary>
+    void RestoreFromZip(string zipPath)
+    {
         FlushPending();
         try
         {
-            using var z = ZipFile.OpenRead(d.FileName);
+            using var z = ZipFile.OpenRead(zipPath);
             // only our own files: no paths outside the settings folder
             var entries = z.Entries.Where(en => BackupFiles.Contains(en.FullName)
                 || BackupDirs.Any(dir => en.FullName.StartsWith(dir + "/") && en.Name.EndsWith(".ini") && en.FullName.Count(c => c == '/') == 1)).ToList();

@@ -341,6 +341,10 @@ public static bool Fill(IntPtr dlg, string path)
     Check 'learn button gone' ((ByName $win 'Learn the numpad keys (M1–M4, wheel)…') -eq $null) ''
     Tab $win 'Overview'   # v1.9.4: the keyboard check sits under Battery on Overview
     Check 'keyboard check button' ((ByName $win 'Keyboard check…') -ne $null) ''
+    # v1.9.4 Google Drive backup: without a Google client in this build it says so and Connect stays off (nothing goes online)
+    Page $win 'Settings'; Tab $win 'General'
+    $dc = ByName $win 'Connect Google Drive…'; $ds = ById $win 'DriveStatus'
+    Check 'drive: not set up, connect off' ($dc -ne $null -and -not $dc.Current.IsEnabled -and $ds.Current.Name -like 'Not available*') "status=$($ds.Current.Name)"
     # v1.9.4 focus timer: Start draws the F-row (F1 red), Stop clears it; a stop at once isn't logged
     Page $win 'Focus'
     Click (ByName $win 'Start'); Start-Sleep -Milliseconds 1800

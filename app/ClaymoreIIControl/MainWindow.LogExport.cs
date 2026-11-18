@@ -157,7 +157,13 @@ public partial class MainWindow
             {
                 string p = Path.Combine(DataDir, f);
                 if (!File.Exists(p)) continue;
-                try { string t = ReadShared(p); Add("settings/" + f, ini ? CleanIni(t, s) : s.Clean(t)); files.Append("  settings/" + f + "\r\n"); }
+                try
+                {
+                    string t = ReadShared(p);
+                    // v1.9.4: a user's own Google client (Drive backup) stays out of bug reports
+                    if (!ini) t = System.Text.RegularExpressions.Regex.Replace(t, "\"(DriveClientId|DriveClientSecret)\":\"[^\"]*\"", "\"$1\":\"(hidden)\"");
+                    Add("settings/" + f, ini ? CleanIni(t, s) : s.Clean(t)); files.Append("  settings/" + f + "\r\n");
+                }
                 catch (Exception e) { files.Append($"  settings/{f}: couldn't read ({e.GetType().Name})\r\n"); }
             }
             Add("README.txt", head + "\r\nFiles:\r\n" + files);

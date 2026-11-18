@@ -67,6 +67,31 @@
                             <TextBlock x:Name="BackupInfo" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="4,0,0,8"/>
                         </WrapPanel>
                         <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="One zip with everything: presets, profiles, macro sets, app rules and settings. Restoring first saves the current settings to the Backups folder."/>
+                        <!-- v1.9.4 Google Drive backup (MainWindow.Drive.cs, Services/DriveBackup.cs) -->
+                        <TextBlock Style="{StaticResource SectionTitle}" FontSize="14" Margin="0,16,0,6" Text="Google Drive"/>
+                        <TextBlock x:Name="DriveStatus" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
+                        <WrapPanel>
+                            <Button x:Name="DriveConnectBtn" Content="Connect Google Drive…" Click="DriveConnect_Click" Margin="0,0,8,8"
+                                    ToolTip="Opens Google's sign-in in your browser. The app gets access only to the files it makes itself."/>
+                            <Button x:Name="DriveNowBtn" Content="Back up now" Click="DriveNow_Click" Margin="0,0,8,8"/>
+                            <Button x:Name="DriveRestoreBtn" Content="Restore from Drive…" Click="DriveRestore_Click" Margin="0,0,8,8"/>
+                            <Button x:Name="DriveDisconnectBtn" Content="Disconnect" Click="DriveDisconnect_Click" Margin="0,0,8,8"/>
+                        </WrapPanel>
+                        <DockPanel Margin="0,2,0,0">
+                            <CheckBox x:Name="DriveAuto" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="DriveAuto_Click" AutomationProperties.Name="Back up to Google Drive once a day"/>
+                            <StackPanel><TextBlock Text="Back up to Google Drive once a day"/>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Only when something changed; keeps the last 10"/></StackPanel>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Text="Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online."/>
+                        <Expander Header="Use your own Google client (advanced)" Margin="0,8,0,0">
+                            <StackPanel Margin="0,6,0,0">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="Client ID" Width="100" VerticalAlignment="Center"/><TextBox x:Name="DriveClientId" Width="380"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0"><TextBlock Text="Client secret" Width="100" VerticalAlignment="Center"/><TextBox x:Name="DriveClientSecret" Width="380"/></StackPanel>
+                                <Button Content="Use this client" Click="DriveClientSave_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" Text="A Google Cloud “Desktop app” client with the Drive API on; empty = the app's own"/>
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}">
