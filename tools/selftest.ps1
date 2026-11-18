@@ -93,7 +93,14 @@ try {
     SetIni ($base + "name = static`n[fixed]`nBar1 = 112233`nBar4 = 445566`n")
     $f = Frame; Check 'fixed colour on indicator bars' ((Key $f 108) -eq '112233' -and (Key $f 111) -eq '445566') "bar1=$(Key $f 108) bar4=$(Key $f 111)"
 
-    # profiles: Slots\<n>.ini lighting follows the keyboard's active profile; a rule can pick a profile
+    # profiles: Slots\<n>.ini lighting follows the keyboard's active profile; a rule can pick a profile.
+    # These switch the keyboard's own profile, so they need it awake (asleep on the dongle it reports profile=0).
+    $kbAwake = $st -match ' profile=[1-6]'
+    if (-not $kbAwake) {
+        foreach ($t in 'profile 1 / 2 lighting', 'profile uses its look', 'look back after going missing', 'wheel mode per profile') {
+            '{0,-34} SKIP  keyboard asleep (no profile reported); press a key and run again' -f $t }
+    }
+    if ($kbAwake) {
     New-Item -ItemType Directory -Force $slots | Out-Null
     Put "$slots\1.ini" "[profile]`nname = T1`n[keyboard]`nbase = static`nbase_color = 0A0B0C`n[macros]`nset = Default`n"
     Put "$slots\2.ini" "[profile]`nname = T2`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n"
@@ -120,6 +127,7 @@ try {
     Add-Content "$slots\2.ini" "[wheel]`nmode = scroll`n" -Encoding UTF8; Start-Sleep -Milliseconds 1600
     $kw = Ask 'KEYS'; Check 'wheel mode per profile' ($kw -match 'wheel=scroll') ([regex]'wheel=\S+').Match($kw).Value
     if ($origProfile -ge 1) { [void](Ask "ONBOARD SWITCH $origProfile"); Start-Sleep -Milliseconds 800 }
+    }
 
     # learn mode and macro pause answer
     $l1 = Ask 'LEARN ON'; $l2 = Ask 'LEARN GET'; $l3 = Ask 'LEARN OFF'; $p1 = Ask 'PAUSE 1'; $p0 = Ask 'PAUSE 0'
@@ -131,7 +139,7 @@ try {
     Check 'onboard memory mode' ($st -match 'control=onboard' -and $k -match 'control=onboard' -and $k -match 'fn=\d+,\d+,\d+,\d+,\d+,\d+') ($k -replace '^KEYS ', '')
     SetIni ($base + "name = static`n[fixed]`nEsc = 040506`n")
     $f = Frame; Check 'back to app control' ((Ask 'STATUS') -match 'control=app' -and (Key $f 2) -eq '040506') "esc=$(Key $f 2)"
-    Remove-Item $slots -Recurse -Force
+    Remove-Item $slots -Recurse -Force -ErrorAction SilentlyContinue
 
     # OpenRGB idle fallback can't be forced while OpenRGB is sending; check the setting parses and holds
     SetIni (($base -replace 'base = effect', "base = follow`nfollow_idle = effect") + "name = static`n")

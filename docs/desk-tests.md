@@ -6,7 +6,8 @@ pass / fail / what they saw, and Claude reads the background service's STATUS an
 Results go into `docs/protocol.md` (hardware facts) and ROADMAP; this list is updated (✅ / ❌ + date).
 
 Before starting: app in the tray, OpenRGB closed (or lighting source = Effect), numpad attached on the left.
-Time: block A–C ≈ 30–40 min. D needs a full battery drain; E needs a sleep / restart.
+Time: block A–C ≈ 30–40 min. D needs a full battery drain; E needs a sleep / restart; G (sleep timer +
+power saving in every lighting setup) ≈ 30 min, mostly waiting — fits after C while the dongle is in use; H (onboard macros, Fn + arrows, Win lock) ≈ 20 min, cable in.
 
 ## A. Cable + dongle both plugged in (wired is used)
 
@@ -62,6 +63,58 @@ Time: block A–C ≈ 30–40 min. D needs a full battery drain; E needs a sleep
 | E4 | Ripples | Start at once on a still colour, no lag |
 | E5 | Typing | Never stalls, also during an OpenRGB sync with a fast effect |
 | E6 | A real game | An app rule switches the profile when the game comes to the front and back when you leave |
+
+## G. Keyboard's own sleep timer and power saving (added 2026-11-18)
+
+Device › Overview › Power (wireless). These are the keyboard's built-in settings (`51 38` / `51 39`, stored in the
+keyboard), not a timer of ours. Commands verified; what the keyboard actually does with them is not. For each test:
+hands off the keyboard and mouse-only use, then press a key to wake it. Write down the settings you had and set them
+back afterwards.
+
+| # | Check | Expect / write down |
+|---|---|---|
+| G1 | Sleep 1 min, **cable + dongle** | Do the lights go off after ~1 min on the cable, or does it stay awake (USB power)? |
+| G2 | Sleep 1 min, **dongle only** | Lights off after ~1 min; a key press wakes it and our lighting comes back within a second or two |
+| G3 | Our lighting keeps it awake? | In app mode the bridge sends frames all the time: does the keyboard still sleep, or do the frames count as activity? (G2 answers it; if it never sleeps, note it) |
+| G4 | Sleep "Never", dongle only | Stays lit for 15+ min |
+| G5 | Read-back | After each change the Power card's read-back line shows the new value (also after unplugging / replugging) |
+
+Power saving: does the keyboard dim / turn its lights off **in every lighting setup**? Run each row twice — once
+with **Dim lights**, once with **Lights off** — first dongle only, then cable + dongle (sleep timer on Never so it
+doesn't fall asleep first). Note how long until it dims, and whether a key press brings the full lighting back.
+
+| # | Lighting setup | Dim works? | Lights off works? | Cable too? |
+|---|---|---|---|---|
+| G6 | App, static colour | | | |
+| G7 | App, moving effect (wave / aurora) | | | |
+| G8 | App, ripples on a still colour | | | |
+| G9 | App, fixed per-key colours over an effect | | | |
+| G10 | App, battery bars shown (indicator on) — do the bars dim too? | | | |
+| G11 | OpenRGB sync (OpenRGB sending a fast effect) | | | |
+| G12 | Onboard memory mode (keyboard's own profile, Fn + 1…6) | | | |
+| G13 | Each of the 6 onboard profiles' effects (static, breathing, colour cycle, reactive, wave…) — quick pass | | | |
+| G14 | Lock keys / indicator lights (Caps Lock on) — do they stay lit while dimmed? | | | |
+
+## H. Keyboard features we don't use yet (added 2026-11-18, see ROADMAP v1.9.4)
+
+Claude watches the bridge log, STATUS and the learn window (0xFFC0 events) during each step. Note what the keyboard
+does and whether anything shows up on the PC.
+
+| # | Check | Expect / write down |
+|---|---|---|
+| H1 | **Onboard macro, recorded on the keyboard** — onboard memory mode (Device), open Notepad: Fn + Left Alt, type `a`, wait ~1 s, `b`, Fn + Left Alt, then press F9 | Does F9 now type `a` … `b` with the pause? Which light shows recording? |
+| H2 | Same macro, **app mode** (app draws the lighting) | Does F9 still play it? Does our software macro on F9 (if any) win? |
+| H3 | Same macro with the **bridge closed** (tray → Exit, end the bridge) | Plays → stored in the keyboard |
+| H4 | Same macro after **Fn + 2, then Fn + 1** | Per onboard profile or the same in every profile? |
+| H5 | Same macro **unplugged + power off/on** | Still there after a power cycle? |
+| H6 | Same macro on **another device** (other PC / laptop / PS5 if you have it) | Works without any software? |
+| H7 | Long macro (~20 keys) | Where does it stop? (size limit) |
+| H8 | Clear it: record an empty macro on F9 (Fn + Left Alt twice, F9) | F9 back to normal? |
+| H9 | **Fn + ↑ / Fn + ↓** in app mode | Anything changes? Anything in the log / learn window? |
+| H10 | **Fn + ← / Fn + →** in app mode | Same |
+| H11 | Fn + ↑/↓ and Fn + ←/→ in **onboard mode** | Brightness / effect change (expected); does the app's Power/STATUS see it? |
+| H12 | **Fn + Win** (Win lock) in app mode | Win key blocked? Which light shows it? Anything in the log / learn window / STATUS? |
+| H13 | Fn + Win again | Unlocks; same questions |
 
 ## F. Not testable on this PC
 

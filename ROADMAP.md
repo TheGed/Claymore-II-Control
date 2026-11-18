@@ -656,6 +656,28 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
 - **Old name gone (user, 2026-11-18):** the upgrade code for v1.6 and older ("Claymore Control": settings move, old
   task/tray/shortcut/folder clean-up, pre-v1.7 backups) was removed from the bridge, app, installer and
   install-simple.ps1. Upgrading straight from v1.6 or older is no longer supported (install fresh).
+- **Keyboard features we skipped (research 2026-11-18; sources: ASUS Claymore II manual on manuals.plus, ASUS FAQ
+  1051040, TechPowerUp review p.6). Keyboard tests: `docs/desk-tests.md` block H.**
+  - **Onboard macros — wanted most (user, 2026-11-18).** The keyboard records macros itself: Fn + Left Alt starts,
+    Fn + Left Alt stops, then press the key to hold it (any key except Fn, Num/Caps/Scroll Lock, Windows, Left Alt).
+    ASUS calls these "device hardware macros" (work without Armoury Crate). They keep the real timing (delays as
+    pressed). **Goal:** edit and write onboard macros from the app (keys + delays, per onboard profile) so they work
+    with the app and bridge closed and on other devices (PS5, another PC). Unknown: the write command (protocol.md:
+    "no HID command found"; Armoury Crate must have one), how many macros / steps fit, per profile or global, and
+    whether they can be read back. Research route: first the H tests; then Armoury Crate's Claymore II plugin on a
+    spare PC / VM (ask the user first, see "Armoury Crate for research"). App macros (software) stay for what the
+    keyboard can't store.
+  - **Fn + arrows (user wants them):** the keyboard's own Fn + ↑/↓ = brightness, Fn + ←/→ = effect. Unknown whether
+    they do anything while the app draws the lighting. Goal: make them work in app mode too (app brightness up/down,
+    next/previous look or effect) if the bridge can see them (0xFFC0 events or a status change).
+  - **Win lock (Fn + Win):** the keyboard has a Win-lock indicator. Goal (user): when Win lock is on, the Windows key
+    lights red (and the indicator if we draw it). Needs: does Fn + Win send anything we can read (event / status
+    byte)? Unknown.
+  - **Hardware key remap / M1–M4 stored on the keyboard:** Armoury Crate remaps keys and M1–M4; ours is software
+    only. The Azoth remap command `51 20` is untested on the Claymore II (`25 0D` read = not supported).
+  - **Keyboard's own low-battery warning:** manual: below 25 % in wireless mode the logo breathes red and all other
+    key lights turn off (fits desk test D2).
+  - **Factory reset** (hold Fn + Esc 10–15 s): keyboard only; no command known. Could be shown as a tip on Device.
 - **On hold until the user says so:** battery presence from the voltage reading (keyboard test queued). Seen while
   taking the shots: the dongle now reports a voltage (4.05 V), so the `mv=-1` in the handover was probably only early
   readings.
