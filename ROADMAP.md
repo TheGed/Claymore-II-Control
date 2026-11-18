@@ -663,6 +663,36 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
   keep. **When it is built, change the README** ("Private" bullet, comparison table "Internet and account") from
   "never connects to the internet" to "never connects to the internet unless you turn on Google Drive backup".
 
+- **Desk tests (user, 2026-11-18):** every open keyboard check grouped in `docs/desk-tests.md` (A cable+dongle,
+  B switching, C dongle only, D battery over days, E sleep/shutdown, F not testable here). Run them one step at a time
+  with the user when they say "desk tests".
+- **UX leftovers:** 9 phone-sized mockups shown (Action chips, Onboard footer card, Home toggles + status, "Switched
+  to n", Lighting compact preset card, Apps save feedback, Device balance + Keyboard check card, sidebar wording, one
+  tab position A/B) — waiting for the user's pick.
+- **Feature ideas (user, 2026-11-18):**
+  - **Windows notification flash: wanted.** Needs `UserNotificationListener` = package identity (capability in a
+    manifest) → a signed sparse package; without admin that needs real code signing (v2.0 plan). Windows asks the user
+    for access and it can be revoked in Settings. **User: wait for code signing (v2.0).**
+  - **Focus timer = Pomodoro (user, 2026-11-18): wanted.** Classic defaults (25 min focus, 5 min short break, 15 min
+    long break after 4 sessions), every time changeable (focus, break, sessions before a long break, long break) and a
+    **session log** (local file, can be switched off / cleared). Mockup (phone page, 2026-11-18):
+    https://claude.ai/artifact/UVzASeERCYfoRLr2QqQcRJ — F-row countdown (red focus / green break / blue long break,
+    last minute pulses, flash at the end), Home card + tray + a "Focus timer" key job, Windows notification at the
+    end, settings, log with a week chart.
+  - **Decided (user, 2026-11-18): build all 9 UX mockups, tabs = A (under the page title, map below), Pomodoro =
+    own "Focus" page (A) + Home card + tray + key job.** End / alert flash: **the user picks which light flashes for
+    which event** (Pomodoro end, Windows notification, maybe per app); defaults **Esc = Pomodoro finished, ROG logo =
+    Windows notifications**. Choices per event: Esc, logo, battery bars, F-row, whole keyboard, off.
+  - **Audio-reactive effect:** only if users can't suspect listening. Proposal: WASAPI loopback of the speaker output
+    only (never a microphone), levels per band in memory only, off by default, visible "Reacting to what's playing"
+    note in app + tray, README section. **User: go ahead on these terms.** **To verify first:** Windows' microphone
+    privacy page never lists the app.
+  - **Firmware check (user decision):** no flasher in the app. Device › Firmware compares the keyboard / dongle /
+    numpad versions with a **built-in list of the latest ASUS versions, updated with each app release — no live
+    checks**; shows ASUS's download link and the steps (wired mode, cable + dongle plugged in, numpad attached, close
+    other RGB software); a button lets the background service release the keyboard while ASUS's tool runs, "Done"
+    takes it back. Latest known today: keyboard 30.93.04, dongle 2.00.04, numpad 2.00.03.
+
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).
 - **Bug (big) [v1.5]:** M1–M4 still run their built-in media functions (mute, play/pause, …) as well as their macro
