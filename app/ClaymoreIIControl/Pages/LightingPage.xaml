@@ -10,31 +10,37 @@
                     <Button Content="Switch to app control" Click="UseAppControl_Click" Margin="12,0,0,0"/>
                 </StackPanel>
             </Border>
+            <!-- v1.9.4 (user picked mockup 5): preset and lighting source in one short card; rare buttons in the ⋯ menu,
+                 the explanation in the ⓘ tooltip -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Preset"/>
-                    <WrapPanel>
+                    <DockPanel LastChildFill="False">
+                        <TextBlock Text="Preset" Width="70" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <ComboBox x:Name="LookBox" Width="300" Margin="0,0,8,8" SelectionChanged="Look_Changed" ToolTip="The preset you are editing"/>
+                        <Button x:Name="LookMore" Content="⋯" Margin="0,0,8,8" Padding="12,4" Click="LookMore_Click" ToolTip="New, duplicate, rename or delete a preset"
+                                AutomationProperties.Name="More preset actions">
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="New…" Click="LookNew_Click"/>
+                                    <MenuItem Header="Duplicate…" Click="LookDuplicate_Click"/>
+                                    <MenuItem Header="Rename…" Click="LookRename_Click"/>
+                                    <MenuItem x:Name="LookDelete" Header="Delete" Click="LookDelete_Click" ToolTip="Only presets that no profile uses can be deleted"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
                         <Button x:Name="LookUse" Content="Use for this profile" Click="LookUse_Click" Margin="0,0,8,8" Style="{StaticResource AccentButtonStyle}"/>
-                        <Button Content="New…" Click="LookNew_Click" Margin="0,0,8,8"/>
-                        <Button Content="Duplicate…" Click="LookDuplicate_Click" Margin="0,0,8,8"/>
-                        <Button Content="Rename…" Click="LookRename_Click" Margin="0,0,8,8"/>
-                        <Button x:Name="LookDelete" Content="Delete" Click="LookDelete_Click" Margin="0,0,8,8" ToolTip="Only presets that no profile uses can be deleted"/>
-                    </WrapPanel>
-                    <TextBlock x:Name="LookInfo" Style="{StaticResource Hint}" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" Text="A preset holds all lighting: effect, colours, ripples, per-key colours and lock-key lights. Changes on this page are saved to the preset above."/>
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Lighting source"/>
-                    <WrapPanel>
-                        <RadioButton x:Name="SrcEffect" GroupName="src" Content="Effect" Checked="Source_Changed" Margin="0,0,28,0"/>
-                        <RadioButton x:Name="SrcStatic" GroupName="src" Content="Static colour" Checked="Source_Changed" Margin="0,0,28,0"/>
-                        <RadioButton x:Name="SrcFollow" GroupName="src" Content="OpenRGB (sync with your PC)" Checked="Source_Changed"
-                                     ToolTip="The keyboard follows whatever OpenRGB shows."/>
-                    </WrapPanel>
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Ripples, macros and the battery gauge work with every source."/>
+                        <TextBlock x:Name="LookInfoIcon" DockPanel.Dock="Right" Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center"
+                                   Margin="8,0,0,8" Foreground="{DynamicResource MutedBrush}"
+                                   ToolTip="A preset holds all lighting: effect, colours, ripples, per-key colours and lock-key lights. Changes on this page are saved to the preset you picked here. Ripples, macros and the battery gauge work with every lighting source."/>
+                        <TextBlock x:Name="LookInfo" DockPanel.Dock="Right" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,0,8" TextTrimming="CharacterEllipsis" MaxWidth="360"/>
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <TextBlock Text="Source" Width="70" VerticalAlignment="Center"/>
+                        <RadioButton x:Name="SrcEffect" GroupName="src" Content="Effect" Checked="Source_Changed" Style="{StaticResource ChipRadio}"/>
+                        <RadioButton x:Name="SrcStatic" GroupName="src" Content="Static colour" Checked="Source_Changed" Style="{StaticResource ChipRadio}"/>
+                        <RadioButton x:Name="SrcFollow" GroupName="src" Content="OpenRGB" Checked="Source_Changed" Style="{StaticResource ChipRadio}"
+                                     ToolTip="The keyboard follows whatever OpenRGB shows (sync with the rest of your PC)."/>
+                    </StackPanel>
                 </StackPanel>
             </Border>
             <Border x:Name="EffectCard" Style="{StaticResource Card}">

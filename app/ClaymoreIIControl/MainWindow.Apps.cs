@@ -373,9 +373,13 @@ public partial class MainWindow
         if (dlg.ShowDialog(this) == true) AppExe.Text = System.IO.Path.GetFileName(dlg.FileName).ToLowerInvariant();
     }
 
+    void AppSaved() => AppMsg.Foreground = (Brush)FindResource("AccentBrush");
+
     internal void AppSave_Click(object sender, RoutedEventArgs e)
     {
-        if (AppRuleStore.Normalise(AppExe.Text) is not { } exe) { AppMsg.Text = "Pick a program first (for example game.exe)."; return; }
+        AppMsg.Foreground = (Brush)FindResource("MutedBrush");
+        if (AppRuleStore.Normalise(AppExe.Text) is not { } exe) { AppsPage.AppExeHint.Visibility = Visibility.Visible; AppMsg.Text = ""; AppExe.Focus(); return; }
+        AppsPage.AppExeHint.Visibility = Visibility.Collapsed;
         FlushPending();
         if ((AppProfile.SelectedItem as ComboBoxItem)?.Tag as string == "own")
         {
@@ -388,7 +392,8 @@ public partial class MainWindow
             }
             catch (Exception ex) { AppMsg.Text = "Couldn't save: " + ex.Message; return; }
             AppExe.Text = exe;
-            AppMsg.Text = made is not null ? $"Saved. Own profile made from {SlotStore.Label(_slot)}, with the preset “{made}”." : $"Saved. {exe} uses its own profile.";
+            AppSaved();
+            AppMsg.Text = made is not null ? $"✓ Saved. Own profile made from {SlotStore.Label(_slot)}, with the preset “{made}”." : $"✓ Saved. {exe} uses its own profile.";
             FillLooks();
             LoadApps();
             return;
@@ -397,7 +402,8 @@ public partial class MainWindow
         try { AppRuleStore.Save(new AppRule(exe, slot)); }
         catch (Exception ex) { AppMsg.Text = "Couldn't save: " + ex.Message; return; }
         AppExe.Text = exe;
-        AppMsg.Text = $"Saved. {SlotStore.Label(slot)} is used while {exe} is in front.";
+        AppSaved();
+        AppMsg.Text = $"✓ Saved. {SlotStore.Label(slot)} is used while {exe} is in front.";
         LoadApps();
         FillRunning();
     }

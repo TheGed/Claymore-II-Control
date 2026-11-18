@@ -202,10 +202,32 @@ public partial class MainWindow
                 "openrgb" => bas == "follow",
                 _ => Get("battery", "indicator", "default") is "battery" or "levels",
             };
-            var t = new CheckBox { Content = label, IsChecked = on, Margin = new Thickness(0, 2, 0, 2) };   // v1.9.2: no Style (a missing one was null -> lost the Fluent look)
+            // v1.9.4 (user picked mockup 3): a switch with a line saying what it does right now
+            string status = id switch
+            {
+                "ripples" => !on ? "Off" : (look.Get("ripple", "mode") ?? "auto") == "color" ? "Ring from every key, your colour" : "Ring from every key, contrast colour",
+                "locks" => on ? "Lit while Caps, Num or Scroll Lock is on" : "Off",
+                "macros" => on ? "On · macro set " + (Get("macros", "set", "Default") is { Length: > 0 } ms ? ms : "Default") : "Off · keys work as normal",
+                "openrgb" => on ? (_last is { Sync: true } ? "On · OpenRGB is sending" : "On · waiting for OpenRGB") : "Off · showing your " + (bas == "static" ? "static colour" : "effect"),
+                _ => on ? "Bars show the battery level" : "Bars follow the lighting",
+            };
+            var t = new CheckBox { IsChecked = on, VerticalAlignment = VerticalAlignment.Center, Style = (Style)FindResource("Switch") };
+            System.Windows.Automation.AutomationProperties.SetName(t, label);
             string qid = id;
             t.Click += (_, _) => QuickToggle(qid, t.IsChecked == true);
-            list.Children.Add(t);
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4), LastChildFill = true };
+            DockPanel.SetDock(t, Dock.Right);
+            row.Children.Add(t);
+            row.Children.Add(new StackPanel
+            {
+                Margin = new Thickness(0, 0, 10, 0),
+                Children =
+                {
+                    new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis },
+                    new TextBlock { Text = status, Style = (Style)FindResource("Hint"), FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis },
+                }
+            });
+            list.Children.Add(row);
         }
         if (list.Children.Count == 0) list.Children.Add(new TextBlock { Text = "No switches picked.", Style = TryFindResource("Hint") as Style });
     }

@@ -124,5 +124,5 @@ public partial class MainWindow
 
     internal void ProfileEditKeys_Click(object sender, RoutedEventArgs e) => Select("Macros", "Keys");
     internal void ProfileEditWheel_Click(object sender, RoutedEventArgs e) => Select("Macros", "Wheel");
-    internal void ProfileEditOnboard_Click(object sender, RoutedEventArgs e) => Select("Profiles", "Onboard");
+    internal void ProfileEditOnboard_Click(object sender, RoutedEventArgs e) { Select("Profiles"); ShowOnbEditor(true); }
 }

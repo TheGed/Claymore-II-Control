@@ -27,5 +27,6 @@ public partial class ProfilesPage : UserControl
     void ProfileEditKeys_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileEditKeys_Click(sender, e); }
     void ProfileEditWheel_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileEditWheel_Click(sender, e); }
     void ProfileEditOnboard_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileEditOnboard_Click(sender, e); }
+    void OnbEditToggle_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.OnbEditToggle_Click(sender, e); }
     void ProfileEditLook_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileEditLook_Click(sender, e); }
 }

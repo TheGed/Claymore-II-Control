@@ -52,7 +52,7 @@ public partial class MainWindow
     /// <summary>Tabs of a page, or null for pages without tabs.</summary>
     TabControl? TabsOf(string page) => page switch
     {
-        "Profiles" => ProfileTabs, "Lighting" => LightingTabs, "Macros" => KeysTabs, "Device" => DeviceTabs, "Settings" => SettingsTabs, _ => null
+        "Lighting" => LightingTabs, "Macros" => KeysTabs, "Device" => DeviceTabs, "Settings" => SettingsTabs, _ => null
     };
 
     static string SubtitleOf(string page) => page switch
@@ -114,7 +114,7 @@ public partial class MainWindow
         }
         StatusConn.Text = s.Connected ? "ROG Claymore II" : "Keyboard not connected";
         StatusDot.Fill = s.Connected ? ok : Brushes.Goldenrod;
-        StatusBatteryRow.Visibility = s.Connected ? Visibility.Visible : Visibility.Collapsed;
+        StatusBatteryRow.Visibility = s.Connected && s.Battery >= 0 ? Visibility.Visible : Visibility.Collapsed;   // v1.9.4: no cut-off "not reported"
         StatusBattery.Text = s.Battery >= 0 ? $"{s.Battery} %{(s.BatteryState == 1 ? " · charging" : "")}" : "battery not reported";
         StatusBatteryFill.Width = 56 * Math.Clamp(s.Battery, 0, 100) / 100.0;
         StatusBatteryFill.Background = s.Battery is >= 0 and <= 20 ? Brushes.IndianRed : ok;

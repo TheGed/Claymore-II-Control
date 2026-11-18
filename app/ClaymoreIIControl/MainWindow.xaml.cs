@@ -44,6 +44,7 @@ public partial class MainWindow : Window
         MinHeight = Math.Min(MinHeight, work.Height); Height = Math.Min(Height, work.Height);
         Ready = true;
         InitShell();
+        InitTabMapHosts();
         try { ProfileStore.EnsureStarters(); } catch { }
         try { SlotStore.EnsureCreated(_ini); } catch { }
         try { LookStore.Migrate(_ini); } catch { }
@@ -137,7 +138,9 @@ public partial class MainWindow : Window
             HomeConn.Text = "Service not running"; HomeSide.Text = "—"; HomeBattery.Text = "—";
             return;
         }
-        StatusText.Text = s.Connected ? $"bridge {s.Version}" + (s.Usb == "wired" ? (s.DonglePresent ? " · wired (both in)" : " · wired") : s.Usb == "dongle" ? " · wireless" : "") : "";
+        // v1.9.4 (mockup 8): plain words in the sidebar; the service version is under Settings › More
+        StatusText.Text = s.Connected ? "Connected" + (s.Usb == "wired" ? (s.DonglePresent ? " · wired (dongle in too)" : " · wired") : s.Usb == "dongle" ? " · wireless" : "") : "";
+        AboutText.Text = $"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  background service {s.Version}  ·  settings: {_ini.Path}";
         HomeConn.Text = !s.Connected ? "Not connected" : BatteryMath.LinkShort(s) is { Length: > 0 } l ? l : "Connected";
         HomeConn.ToolTip = s.Usb == "wired" && s.DonglePresent ? "Wired: the USB cable is in use. The 2.4 GHz dongle is plugged in and takes over if you unplug the cable." : null;
         HomeSide.Text = s.Side switch { "left" => "Left", "none" => "Not attached", _ => "Right" };
@@ -271,11 +274,28 @@ public partial class MainWindow : Window
     void UseSlot(int n)
     {
         FlushPending();
+        int before = _slot;
         _slot = Math.Clamp(n, 1, SlotStore.Count);
+        if (_slot != before && Ready) ShowSwitched();
         _slotIni = new IniFile(SlotStore.FileOf(_slot));
         EditLook(LookStore.LookOf(_slot));
         UpdateHeaderProfiles();
     }
+
+    System.Windows.Threading.DispatcherTimer? _switchedTimer;
+
+    /// <summary>v1.9.4: "✓ Switched to n · name" next to the header's profiles for 1.5 s.</summary>
+    void ShowSwitched()
+    {
+        SwitchedNote.Text = "✓ Switched to " + SlotStore.Label(_slot);
+        SwitchedNote.Visibility = Visibility.Visible;
+        _switchedTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+        _switchedTimer.Stop();
+        _switchedTimer.Tick -= SwitchedDone; _switchedTimer.Tick += SwitchedDone;
+        _switchedTimer.Start();
+    }
+
+    void SwitchedDone(object? sender, EventArgs e) { _switchedTimer?.Stop(); SwitchedNote.Visibility = Visibility.Collapsed; }
 
     /// <summary>Switches to profile n: the keyboard's active profile, the lighting and the macros all follow.</summary>
     DateTime _switchingUntil;                      // the keyboard needs a moment to report a profile switch
@@ -621,7 +641,7 @@ public partial class MainWindow : Window
         bool lightOnly = KeyboardLayout.LightOnly.Contains(sel), wheel = sel == "Wheel";
         bool macroRows = !lightOnly && (!wheel || WheelMode == "macros");
         var mv = macroRows ? Visibility.Visible : Visibility.Collapsed;
-        MacroActionLabel.Visibility = MacroType.Visibility = MacroValueLabel.Visibility = MacroValueRow.Visibility = MacroButtons.Visibility = mv;
+        MacroActionLabel.Visibility = MacroTypeChips.Visibility = MacroValueLabel.Visibility = MacroValueRow.Visibility = MacroButtons.Visibility = mv;
         WheelLabel.Visibility = WheelEditPanel.Visibility = wheel ? Visibility.Visible : Visibility.Collapsed;
         WheelDirBox.Visibility = WheelMode == "macros" ? Visibility.Visible : Visibility.Collapsed;
         WheelEditNote.Text = WheelMode == "macros" ? "" :
@@ -646,6 +666,7 @@ public partial class MainWindow : Window
         if (type == "media") SelectTag(MacroMedia, MacroValue.Text);
         if (type == "wheel") { InitWheelUi(); SelectTag(MacroWheelAct, MacroValue.Text.ToLowerInvariant()); }
         MacroType_Changed(MacroType, null!);           // refresh the hint (M3 / M4 have a built-in job)
+        BuildMacroChips();
         // highlight the selected key on the preview
         ResetKeyBorders();
         int idx = KeyboardLayout.LightIndex(sel);
@@ -664,6 +685,39 @@ public partial class MainWindow : Window
         if (a.Equals("own", StringComparison.OrdinalIgnoreCase)) return "own";
         int c = a.IndexOf(':');
         return c > 0 ? a[..c].Trim().ToLowerInvariant() : "key";
+    }
+
+    // ---- v1.9.4: action chips mirror the hidden MacroType list (same items, short labels, full name for screen readers)
+    bool _chipSync;
+
+    void BuildMacroChips()
+    {
+        _chipSync = true;
+        try
+        {
+            MacroTypeChips.Items.Clear();
+            foreach (ComboBoxItem it in MacroType.Items)
+            {
+                if (it.Visibility != Visibility.Visible) continue;
+                string tag = (string)it.Tag, full = it.Content?.ToString() ?? tag;
+                string label = tag switch
+                {
+                    "default" => full.StartsWith("Nothing") ? "Nothing" : "Default", "own" => "Keyboard's own", "key" => "Key or shortcut",
+                    "text" => "Text", "run" => "Open", "media" => "Media", "wheel" => "Wheel", "disabled" => "Off", _ => full
+                };
+                var chip = new ListBoxItem { Content = label, Tag = it, ToolTip = full };
+                System.Windows.Automation.AutomationProperties.SetName(chip, full);
+                MacroTypeChips.Items.Add(chip);
+                if (MacroType.SelectedItem == it) MacroTypeChips.SelectedItem = chip;
+            }
+        }
+        finally { _chipSync = false; }
+    }
+
+    internal void MacroTypeChips_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_chipSync || MacroTypeChips.SelectedItem is not ListBoxItem { Tag: ComboBoxItem it }) return;
+        MacroType.SelectedItem = it;           // MacroType_Changed does the rest
     }
 
     string _shownType = "default", _shownValue = "";     // the saved action of the key on show, for the type switch

@@ -92,6 +92,18 @@ public partial class MainWindow
             return $"{SlotStore.Label(i + 1)}: {fx}, {col}" + (s.Note is null ? "" : " (closest match)");
         });
         OnbSummary.Text = string.Join("\n", lines);
+        // v1.9.4 footer card: one line for all six
+        OnbOverview.Text = string.Join(" · ", _slots.Select((s, i) => (i + 1 == OnboardStore.Slots ? "Default" : (i + 1).ToString()) + " " +
+            (s.Effect == "" ? "unchanged" : OnboardStore.Effects.FirstOrDefault(e => e.Tag == s.Effect).Label ?? "?")));
+    }
+
+    internal void OnbEditToggle_Click(object sender, RoutedEventArgs e) => ShowOnbEditor(OnbEditor.Visibility != Visibility.Visible);
+
+    void ShowOnbEditor(bool show)
+    {
+        OnbEditor.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        OnbEditBtn.Content = show ? "Close the editor" : "Edit onboard profiles";
+        if (show) OnbEditor.BringIntoView();
     }
 
     void SaveSlots()

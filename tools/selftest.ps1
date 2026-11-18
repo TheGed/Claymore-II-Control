@@ -182,6 +182,12 @@ try {
 
     # indicator finder still answers
     $r = Ask 'IND ROUND 0'; [void](Ask 'IND OFF'); Check 'indicator finder' ($r -match '^IND ids=') $r
+
+    # v1.9.4 firmware update: RELEASE 1 lets go of the keyboard, RELEASE 0 takes it back
+    [void](Ask 'RELEASE 1'); Start-Sleep -Milliseconds 800; $rel = Ask 'STATUS'
+    [void](Ask 'RELEASE 0'); $back = ''
+    foreach ($i in 1..16) { Start-Sleep -Milliseconds 500; $back = Ask 'STATUS'; if ($back -match 'connected=1') { break } }
+    Check 'release for a firmware update' ($rel -match 'connected=0' -and $rel -match 'released=1' -and $back -match 'connected=1' -and $back -match 'released=0') "while=$(([regex]'connected=\d').Match($rel).Value) after=$(([regex]'connected=\d').Match($back).Value)"
 }
 finally {
     Get-Process charmap -ErrorAction SilentlyContinue | Stop-Process -Force

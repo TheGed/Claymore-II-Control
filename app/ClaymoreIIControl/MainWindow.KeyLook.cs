@@ -80,20 +80,44 @@ public partial class MainWindow
     /// <summary>On Settings the app's one keyboard map (PreviewCard) moves into Appearance › Keyboard skin, so the skin
     /// picker shows the real map with its live lighting (the frame timer runs while the map is visible) at no extra
     /// cost. There it can't be clicked. Leaving Settings puts it back above the pages.</summary>
+    readonly Dictionary<TabItem, Border> _tabMapHosts = new();
+
+    /// <summary>v1.9.4 (tabs A): each Lighting / Keys tab gets an empty slot above its content; PlaceMap puts the one
+    /// map into the open tab's slot, so the tabs stay right under the page title on every page.</summary>
+    void InitTabMapHosts()
+    {
+        foreach (var tabs in new[] { LightingTabs, KeysTabs })
+            foreach (TabItem t in tabs.Items)
+            {
+                if (t.Content is not UIElement old) continue;
+                t.Content = null;
+                var host = new Border { Margin = new Thickness(0, 12, 0, 0) };
+                if (old is FrameworkElement fe && fe.Margin.Top >= 12) fe.Margin = new Thickness(fe.Margin.Left, 0, fe.Margin.Right, fe.Margin.Bottom);
+                var dp = new DockPanel();
+                DockPanel.SetDock(host, Dock.Top);
+                dp.Children.Add(host); dp.Children.Add(old);
+                t.Content = dp;
+                _tabMapHosts[t] = host;
+            }
+    }
+
     void PlaceMap()
     {
         // v1.9.3: on Home the map sits in its own Home card (HomePage.CardMap) when that card is shown
-        Border? host = _page == "Settings" ? KeySkinHost : _page == "Home" && HomeHasMap ? HP.CardMap : null;
+        // v1.9.4 (user picked tabs A): on Lighting and Keys the map sits under the tabs, at the top of the open tab
+        Border? host = _page == "Settings" ? KeySkinHost : _page == "Home" && HomeHasMap ? HP.CardMap
+            : _page is "Lighting" or "Macros" && TabsOf(_page)?.SelectedItem is TabItem ti && _tabMapHosts.TryGetValue(ti, out var th) ? th : null;
         if (host is not null)
         {
             if (PreviewCard.Parent == host) return;
+            if (PreviewCard.Parent is Border old && old != host) old.Child = null;
             if (PreviewCard.Parent is Panel p)
             {
                 _mapHome = p; _mapIndex = p.Children.IndexOf(PreviewCard); _mapMargin = PreviewCard.Margin;
                 p.Children.Remove(PreviewCard);
             }
             else if (PreviewCard.Parent is Border b) b.Child = null;
-            PreviewCard.Margin = new Thickness(0);
+            PreviewCard.Margin = _tabMapHosts.ContainsValue(host) ? _mapMargin : new Thickness(0);
             PreviewCard.IsHitTestVisible = host != KeySkinHost;
             host.Child = PreviewCard;
             if (host == KeySkinHost) KeySkinsChanged();

@@ -74,7 +74,7 @@ try {
     Check 'app window opens' ($null -ne $win) "title=$($win.Current.Name)"
 
     foreach ($pg in 'Home', 'Profiles', 'Lighting', 'Keys', 'Apps', 'Device', 'Settings') { Page $win $pg; $p.Refresh(); if ($p.HasExited) { throw "crashed on page $pg" } }
-    Page $win 'Profiles'; foreach ($t in 'Profiles', 'Onboard memory') { Tab $win $t }
+    Page $win 'Profiles'; Click (ByName $win 'Edit onboard profiles'); Click (ByName $win 'Close the editor')
     Page $win 'Lighting'; foreach ($t in 'Presets', 'Per-key colours', 'Battery lights') { Tab $win $t }
     Page $win 'Keys'; foreach ($t in 'Keys', 'Groups', 'Macro sets', 'Wheel') { Tab $win $t }
     Page $win 'Device'; foreach ($t in 'Overview', 'Battery', 'Layout & checks') { Tab $win $t }
@@ -92,7 +92,7 @@ try {
     Start-Sleep -Milliseconds 800
     Check 'effect saved in the active look' ((LookText) -match '(?m)^name = gradient') (ById $win 'Color1Label').Current.Name
     Check 'looks on Lighting' ((ById $win 'LookBox') -ne $null -and (ById $win 'LocksOnBox') -ne $null) ''
-    Page $win 'Profiles'; Tab $win 'Profiles'
+    Page $win 'Profiles'
     $pb = ById $win 'ProfileBox'; (Pat $pb ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Expand(); Start-Sleep -Milliseconds 300
     $items = $pb.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)))
     (Pat $pb ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Collapse()
@@ -129,7 +129,7 @@ try {
     (Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle(); Start-Sleep -Milliseconds 800
     Check 'macro editor: fixed colour off' (-not ((LookText) -match '(?m)^F9 = [0-9A-F]{6}')) ''
     SelectItem (ById $win 'MacroKey') 'F8'
-    $mt = ById $win 'MacroType'; $sel = (Pat $mt ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection()
+    $mt = ById $win 'MacroTypeChips'; $sel = (Pat $mt ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection()
     Check 'unset key shows Default action' ($sel.Count -eq 1 -and $sel[0].Current.Name -like 'Default*') "shown=$($sel[0].Current.Name)"
     SelectItem (ById $win 'MacroKey') 'Wheel'
     Check 'wheel: direction row + link to its settings' ((ById $win 'WheelEditNote') -ne $null -and (ByName $win 'Wheel settings…') -ne $null) "$((ById $win 'WheelEditNote').Current.Name)"
@@ -138,10 +138,10 @@ try {
     Check 'macro set selector' ($sets -ne $null) "for=$((ById $win 'MacroSetFor').Current.Name)"
     Tab $win 'Keys'
     SelectItem (ById $win 'MacroKey') 'Bar1'
-    $note = ById $win 'MacroLightNote'; $type = ById $win 'MacroType'
+    $note = ById $win 'MacroLightNote'; $type = ById $win 'MacroTypeChips'
     Check 'light-only editor (Bar1)' ($note -and -not $note.Current.IsOffscreen -and (-not $type -or $type.Current.IsOffscreen) -and (ById $win 'MacroFixed').Current.IsEnabled) ''
     SelectItem (ById $win 'MacroKey') 'M1'
-    $t = ById $win 'MacroType'; $rec = $t -and -not $t.Current.IsOffscreen; $pick = ById $win 'MacroValue'; $fx = (ById $win 'MacroFixed').Current.IsEnabled
+    $t = ById $win 'MacroTypeChips'; $rec = $t -and -not $t.Current.IsOffscreen; $pick = ById $win 'MacroValue'; $fx = (ById $win 'MacroFixed').Current.IsEnabled
     Check 'numpad M1 in key list, macro editor' ($rec -and -not $fx) "editor=$([bool]$rec) value box=$([bool]$pick) colourOn=$fx (value box only for actions that need one)"
     $sel = (Pat $t ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection()
     Check 'M1 shows its real state (not "does what it normally does")' ($sel.Count -eq 1 -and $sel[0].Current.Name -notlike '*normally*') "shown=$($sel[0].Current.Name)"
@@ -225,7 +225,7 @@ try {
     if (-not (Get-ChildItem $msets -ErrorAction SilentlyContinue)) { Remove-Item $msets -ErrorAction SilentlyContinue }
 
     # ---- v1.9 sync note (user picked 4A): closest effect + note on the stored profile
-    Page $win 'Profiles'; Tab $win 'Onboard memory'
+    Page $win 'Profiles'; Click (ByName $win 'Edit onboard profiles')
     Click (ByName $win 'Match preset')
     $n = ([regex]'profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; if (-not $n -or $n -eq '-1' -or $n -eq '0') { $n = 1 }
     $onb = Get-Content "$data\Onboard.ini" -Raw
@@ -339,6 +339,7 @@ public static bool Fill(IntPtr dlg, string path)
     # v1.9: the light finder and the key learner are no longer in the app; the keyboard check stays
     Page $win 'Device'; Tab $win 'Layout & checks'
     Check 'learn button gone' ((ByName $win 'Learn the numpad keys (M1–M4, wheel)…') -eq $null) ''
+    Tab $win 'Overview'   # v1.9.4: the keyboard check sits under Battery on Overview
     Check 'keyboard check button' ((ByName $win 'Keyboard check…') -ne $null) ''
     Page $win 'Lighting'; Tab $win 'Battery lights'
     Check 'indicator finder gone' ((($win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like 'Find the indicator*' }) -eq $null)) ''

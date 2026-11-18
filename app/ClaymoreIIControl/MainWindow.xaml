@@ -90,6 +90,8 @@
                         <TextBlock x:Name="PageSubtitle" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                     <StackPanel x:Name="HeaderProfileBar" Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <!-- v1.9.4 (mockup 4): shown for 1.5 s after any profile switch (app, tray or Fn + number) -->
+                        <TextBlock x:Name="SwitchedNote" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,14,0" Visibility="Collapsed"/>
                         <TextBlock Text="Active profile" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                         <WrapPanel x:Name="HeaderProfiles" Orientation="Horizontal" VerticalAlignment="Center"/>
                     </StackPanel>

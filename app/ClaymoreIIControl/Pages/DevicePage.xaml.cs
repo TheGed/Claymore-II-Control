@@ -19,5 +19,7 @@ public partial class DevicePage : UserControl
     void BhRange_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhRange_Changed(sender, e); }
     void BhChart_SizeChanged(object sender, SizeChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhChart_SizeChanged(sender, e); }
     void BatHistory_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BatHistory_Click(sender, e); }
+    void FwAsus_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FwAsus_Click(sender, e); }
+    void FwRelease_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FwRelease_Click(sender, e); }
     void Tabs_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Tabs_Changed(sender, e); }
 }

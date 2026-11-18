@@ -245,11 +245,43 @@ public partial class MainWindow
     /// Jul 2024) lists keyboard 30.93.04, dongle 2.00.04, numpad 2.00.03.</summary>
     void UpdateFirmware(BridgeStatus s)
     {
-        if (!s.Reachable || !s.Connected) { FwText.Text = "—"; FwHint.Text = ""; return; }
+        // v1.9.4: the release button follows the bridge (also when the 30-minute limit took the keyboard back)
+        var dp = DevicePage;
+        dp.FwRelease.Content = s.Released ? "Done — take the keyboard back" : "Release the keyboard";
+        dp.FwReleaseNote.Text = s.Released ? "Released: the app isn't using the keyboard now. Run ASUS's tool, then press Done (it comes back by itself after 30 minutes)." : "";
+        if (s.Released) dp.FwHowTo.IsExpanded = true;
+        if (!s.Reachable || !s.Connected) { FwText.Text = s.Released ? "Released for a firmware update" : "—"; FwHint.Text = ""; return; }
         static string V(string v) => v.Length > 0 ? v : "not known yet";
         FwText.Text = $"Keyboard {V(s.Firmware)} · Dongle {V(s.DongleFirmware)} · Numpad {(s.Side == "none" ? "not attached" : V(s.NumpadFirmware))}";
-        bool latest = s.Firmware == "30.93.04" && (s.DongleFirmware is "" or "2.00.04") && (s.NumpadFirmware is "" or "2.00.03");
-        FwHint.Text = latest ? "Matches ASUS's battery-life update." : "ASUS's battery-life update: 30.93.04 / 2.00.04 / 2.00.03";
+        // v1.9.4 firmware check: compare with the built-in list of ASUS's latest versions (no live checks)
+        var older = new List<string>();
+        bool unknown = false;
+        foreach (var (name, have, latest) in new[] { ("keyboard", s.Firmware, FirmwareInfo.Keyboard), ("dongle", s.DongleFirmware, FirmwareInfo.Dongle),
+                                                     ("numpad", s.Side == "none" ? "" : s.NumpadFirmware, FirmwareInfo.Numpad) })
+        {
+            int? c = FirmwareInfo.Compare(have, latest);
+            if (c is null) unknown = true; else if (c < 0) older.Add($"{name} {have} → {latest}");
+        }
+        // short enough not to wrap at the minimum width; the details are in the tooltip
+        FwHint.Text = older.Count > 0
+            ? "Newer ASUS firmware for: " + string.Join(", ", older.Select(o => o.Split(' ')[0])) + " (see below)"
+            : (unknown ? "Up to date as far as reported" : "Up to date") + $" · list of {FirmwareInfo.CheckedOn}";
+        FwHint.ToolTip = (older.Count > 0 ? string.Join("\n", older) + "\n" : "") +
+            $"Latest known from ASUS: keyboard {FirmwareInfo.Keyboard}, dongle {FirmwareInfo.Dongle}, numpad {FirmwareInfo.Numpad} (built into this app version, no online check).";
+    }
+
+    internal void FwAsus_Click(object sender, RoutedEventArgs e)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(FirmwareInfo.AsusPage) { UseShellExecute = true }); }
+        catch (Exception ex) { DevicePage.FwReleaseNote.Text = "Couldn't open the page: " + ex.Message; }
+    }
+
+    internal async void FwRelease_Click(object sender, RoutedEventArgs e)
+    {
+        bool release = _last is not { Released: true };
+        string? r = await _bridge.CommandAsync(release ? "RELEASE 1" : "RELEASE 0");
+        if (r is null) { DevicePage.FwReleaseNote.Text = "The background service didn't answer."; return; }
+        await RefreshStatus();
     }
 
     internal void OpenBatteryTab_Click(object sender, RoutedEventArgs e) => Select("Device", "Battery");

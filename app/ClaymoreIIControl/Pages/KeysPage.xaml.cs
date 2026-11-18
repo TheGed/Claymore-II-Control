@@ -21,6 +21,7 @@ public partial class KeysPage : UserControl
     void MacroSetDelete_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSetDelete_Click(sender, e); }
     void MacroSetNew_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSetNew_Click(sender, e); }
     void MacroSet_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSet_Changed(sender, e); }
+    void MacroTypeChips_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroTypeChips_Changed(sender, e); }
     void MacroType_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroType_Changed(sender, e); }
     void MacrosEnabled_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacrosEnabled_Click(sender, e); }
     void Tabs_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Tabs_Changed(sender, e); }

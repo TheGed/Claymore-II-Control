@@ -44,7 +44,11 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
                     <TextBlock Text="Program" Width="130" VerticalAlignment="Center"/>
-                    <ComboBox x:Name="AppExe" Grid.Column="1" Width="280" HorizontalAlignment="Left" IsEditable="True" DropDownOpened="AppExe_DropDownOpened" ToolTip="Pick a program under Running now, or type its file name (for example game.exe)"/>
+                    <StackPanel Grid.Column="1">
+                        <ComboBox x:Name="AppExe" Width="280" HorizontalAlignment="Left" IsEditable="True" DropDownOpened="AppExe_DropDownOpened" ToolTip="Pick a program under Running now, or type its file name (for example game.exe)"/>
+                        <!-- v1.9.4 (mockup 6): Save without a program says so right here -->
+                        <TextBlock x:Name="AppExeHint" Foreground="Goldenrod" Margin="2,4,0,0" Visibility="Collapsed" Text="Pick a program first (for example game.exe)"/>
+                    </StackPanel>
                     <TextBlock Grid.Row="1" Text="Profile" VerticalAlignment="Center" Margin="0,8,0,0"/>
                     <ComboBox x:Name="AppProfile" Grid.Row="1" Grid.Column="1" Width="280" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="AppProfile_Changed"
                               ToolTip="While the program is in front, this profile's lighting and macro set are used. The keyboard's own active profile doesn't change."/>

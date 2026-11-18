@@ -17,11 +17,13 @@ public partial class MainWindow
     internal RadioButton CtlOnboardHome => HomePage.CtlOnboardHome;
     internal TextBlock OnbInfo => HomePage.OnbInfo;
     internal WrapPanel OnbSwitchPanel => HomePage.OnbSwitchPanel;
-    internal TabControl ProfileTabs => ProfilesPage.ProfileTabs;
     internal ComboBox ProfileBox => ProfilesPage.ProfileBox;
     internal Button ProfileRename => ProfilesPage.ProfileRename;
     internal TextBlock ProfileHint => ProfilesPage.ProfileHint;
     internal StackPanel OnbSlotRow => ProfilesPage.OnbSlotRow;
+    internal TextBlock OnbOverview => ProfilesPage.OnbOverview;
+    internal StackPanel OnbEditor => ProfilesPage.OnbEditor;
+    internal Button OnbEditBtn => ProfilesPage.OnbEditBtn;
     internal ComboBox OnbSlot => ProfilesPage.OnbSlot;
     internal ComboBox OnbEffect => ProfilesPage.OnbEffect;
     internal StackPanel OnbOptions => ProfilesPage.OnbOptions;
@@ -69,7 +71,7 @@ public partial class MainWindow
     internal Button OrgbRemove => LightingPage.OrgbRemove;
     internal ComboBox FollowIdleBox => LightingPage.FollowIdleBox;
     internal ComboBox LookBox => LightingPage.LookBox;
-    internal Button LookDelete => LightingPage.LookDelete;
+    internal MenuItem LookDelete => LightingPage.LookDelete;
     internal ComboBox ProfileLookBox => ProfilesPage.ProfileLookBox;
     internal TextBlock BackupInfo => SettingsPage.BackupInfo;
     internal Button LookUse => LightingPage.LookUse;
@@ -111,6 +113,7 @@ public partial class MainWindow
     internal ComboBox MacroType => MacrosPage.MacroType;
     internal ComboBoxItem MacroTypeDefault => MacrosPage.MacroTypeDefault;
     internal ComboBoxItem MacroTypeOwn => MacrosPage.MacroTypeOwn;
+    internal ListBox MacroTypeChips => MacrosPage.MacroTypeChips;
     internal TextBlock MacroValueLabel => MacrosPage.MacroValueLabel;
     internal WrapPanel MacroValueRow => MacrosPage.MacroValueRow;
     internal TextBox MacroValue => MacrosPage.MacroValue;

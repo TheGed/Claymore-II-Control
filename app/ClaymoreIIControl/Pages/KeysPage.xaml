@@ -36,7 +36,13 @@
                             <Button Content="Wheel settings…" Margin="8,0,0,0" Click="WheelSettings_Click"/>
                         </StackPanel>
                         <TextBlock x:Name="MacroActionLabel" Grid.Row="2" Text="Action" VerticalAlignment="Center" Margin="0,8,0,0"/>
-                        <ComboBox x:Name="MacroType" Grid.Row="2" Grid.Column="1" Width="280" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="MacroType_Changed">
+                        <!-- v1.9.4 (user picked mockup 1): the action is a row of chips (MacroTypeChips, built from this hidden list in code) -->
+                        <ListBox x:Name="MacroTypeChips" Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" BorderThickness="0" Background="Transparent" Padding="0"
+                                 ItemContainerStyle="{StaticResource ChipItem}" SelectionChanged="MacroTypeChips_Changed" AutomationProperties.Name="Action"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                        </ListBox>
+                        <ComboBox x:Name="MacroType" Grid.Row="2" Grid.Column="1" Visibility="Collapsed" SelectionChanged="MacroType_Changed">
                             <ComboBoxItem x:Name="MacroTypeDefault" Tag="default">Default (does what it normally does)</ComboBoxItem>
                             <ComboBoxItem x:Name="MacroTypeOwn" Tag="own">Keyboard's own</ComboBoxItem>
                             <ComboBoxItem Tag="key">Remap to another key or shortcut</ComboBoxItem>

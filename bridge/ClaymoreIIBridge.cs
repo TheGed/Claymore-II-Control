@@ -696,7 +696,8 @@ static class ClaymoreIIBridge
     //   51 2C type hi … lighting effect of the active profile (ASUS layout, see docs/protocol.md)
     static volatile string onboardState = "idle";       // idle | syncing | done | error:<text>
     static volatile bool onboardShow;                    // pause our lighting so the onboard effect is visible
-    static DateTime onboardShowUntil;                    // the app renews SHOW while its Onboard page is open
+    static DateTime onboardShowUntil;
+    static DateTime releasedUntil = DateTime.MinValue;       // v1.9.4: RELEASE 1 = keyboard closed for ASUS's firmware updater                    // the app renews SHOW while its Onboard page is open
     static readonly string[] FX_NAMES = { "static", "breathing", "cycle", "reactive", "wave", "ripple", "starry", "quicksand", "current", "raindrop" };
     // speed presets per effect (slow -> fast), from ASUS's code; static has none
     static readonly int[][] FX_SPEEDS = {
@@ -2058,7 +2059,8 @@ static class ClaymoreIIBridge
                 // and for the next 90 s make sure the keyboard really answers after every reconnect
                 reopenKeyboard = false; CloseKeyboard(); watchdogUntil = DateTime.UtcNow.AddSeconds(90); retryAt = now.AddSeconds(3);
             }
-            if (ctrl == null && now >= retryAt)
+            if (releasedUntil != DateTime.MinValue && now >= releasedUntil) { releasedUntil = DateTime.MinValue; Log("Keyboard taken back (release timed out after 30 min)"); }
+            if (ctrl == null && now >= retryAt && releasedUntil == DateTime.MinValue)
             {
                 bool opened = false;
                 try { if (!TimedIo(() => opened = OpenKeyboard(), 3000, "open")) opened = false; } catch (IOException) { opened = false; }
@@ -2158,7 +2160,7 @@ static class ClaymoreIIBridge
                                 " fx=" + onboardFx + " idle=" + kbIdle + " saving=" + kbSaving + " lowlevel=" + kbLowLevel +
                                 " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0) +
                                 " paused=" + ((sessionLocked || displayOff) && cfg.PauseLocked ? 1 : 0) +
-                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") + " usb=" + usbKind + " dongle=" + (donglePresent ? 1 : 0) +
+                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") + " usb=" + usbKind + " dongle=" + (donglePresent ? 1 : 0) + " released=" + (releasedUntil != DateTime.MinValue ? 1 : 0) +
                                 " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString())));
                     else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
                     else if (req == "KEYS") { QuerySide(); reply = KeysReply(); }      // also asks the keyboard for its profile again
@@ -2167,6 +2169,13 @@ static class ClaymoreIIBridge
                         // the app records a key press for a macro: let keys through untouched for up to 30 s
                         macrosPausedUntil = req == "PAUSE 1" ? DateTime.UtcNow.AddSeconds(30) : DateTime.MinValue;
                         reply = "PAUSE ok";
+                    }
+                    else if (req == "RELEASE 1" || req == "RELEASE 0")
+                    {
+                        // v1.9.4 firmware update: let go of the keyboard so ASUS's updater can use it (30 min at most)
+                        if (req == "RELEASE 1") { releasedUntil = DateTime.UtcNow.AddMinutes(30); CloseKeyboard(); Log("Keyboard released for a firmware update"); }
+                        else if (releasedUntil != DateTime.MinValue) { releasedUntil = DateTime.MinValue; retryAt = DateTime.UtcNow; Log("Keyboard taken back after the firmware update"); }
+                        reply = "RELEASE ok";
                     }
                     else if (req.StartsWith("ONBOARD")) reply = OnboardCommand(req);
                     else if (req.StartsWith("IND")) reply = IndCommand(req);
