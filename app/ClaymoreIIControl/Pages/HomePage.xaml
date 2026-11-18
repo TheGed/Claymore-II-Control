@@ -89,15 +89,18 @@
             <Border x:Name="CardFocus" Style="{StaticResource Card}" Tag="Focus timer">
                 <StackPanel>
                     <DockPanel>
-                        <TextBlock x:Name="HomeFocusSession" DockPanel.Dock="Right" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+                        <CheckBox x:Name="HomeFocusMode" DockPanel.Dock="Right" Style="{StaticResource Switch}" Checked="HomeFocusMode_Changed" Unchecked="HomeFocusMode_Changed"
+                                  AutomationProperties.Name="Focus mode" ToolTip="Focus mode on / off"/>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Focus timer"/>
                     </DockPanel>
-                    <TextBlock x:Name="HomeFocusTime" FontSize="30" FontWeight="SemiBold" Margin="0,6,0,0" Text="25:00"/>
+                    <DockPanel Margin="0,6,0,0">
+                        <TextBlock x:Name="HomeFocusSession" DockPanel.Dock="Right" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="HomeFocusTime" FontSize="30" FontWeight="SemiBold" Text="25:00"/>
+                    </DockPanel>
                     <TextBlock x:Name="HomeFocusPhase" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis"/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <Button x:Name="HomeFocusStart" Content="Start" Width="80" Click="HomeFocusStart_Click"/>
-                        <Button Content="Skip" Margin="8,0,0,0" Click="HomeFocusSkip_Click"/>
-                        <Button Content="Stop" Margin="8,0,0,0" Click="HomeFocusStop_Click"/>
+                        <Button x:Name="HomeFocusSkip" Content="Skip" Margin="8,0,0,0" Click="HomeFocusSkip_Click"/>
                     </StackPanel>
                 </StackPanel>
             </Border>

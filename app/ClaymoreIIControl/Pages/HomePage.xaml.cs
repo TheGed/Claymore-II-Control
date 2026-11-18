@@ -19,5 +19,5 @@ public partial class HomePage : UserControl
     void HomeQuickPick_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeQuickPick_Click(sender, e); }
     void HomeFocusStart_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusToggle(); }
     void HomeFocusSkip_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSkip(); }
-    void HomeFocusStop_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusStop(); }
+    void HomeFocusMode_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready && sender is CheckBox c) MainWindow.Instance.FocusMode_Changed(c.IsChecked == true); }
 }

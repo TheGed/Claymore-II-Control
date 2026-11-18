@@ -518,6 +518,13 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   macro, so nothing is lost; asks before replacing a key's other job). `FocusTimer.StartNow(phase)`.
 - **App tour:** `TourWindow.cs` (non-modal card, bottom-right of the window, `Steps` = page + text, `Select()` per
   step). Shown once after the first-time setup (`AppSettings.TourDone`); Settings › More › "Show the app tour".
+- **Focus mode on / off (later on 2026-11-18):** `FocusTimer.Active` = focus mode on, `Ready` = on but not started
+  (`TurnOn` / `TurnOff`, `Toggle` starts from off or ready). Bridge `FOCUS <phase> <left> <total> <state 0 running |
+  1 paused | 2 ready> [RRGGBB]`; `DrawFocus` ready = 12 keys at 15 % + F1 breathing, paused = 20–55 % breathing. New
+  job `focus:mode` (reply `modes=`); `focus:stop` = focus mode off. `FocusKeyEdge`: an M key (M1–M4) with a focus job
+  runs it on release; held 1 s (System.Threading.Timer) it counts `stop` instead. Colours: `AppSettings.FocusColor /
+  BreakColor / LongColor` (null = default), `PhaseColor()`, Focus page › Settings › Colours (`FocusColor_Click`).
+  UI: `FocusModeSwitch` (page), `HomeFocusMode` (Home card), tray "Focus mode" checked item; no Stop buttons any more.
 - **Tests:** uitest adds the tour (Next twice → Lighting) and the Timer keys list; selftest adds sound meter (3), focus F-row / off / flash; uitest adds Drive "not set up" and focus
   start/stop (reads FRAME from the bridge).
 

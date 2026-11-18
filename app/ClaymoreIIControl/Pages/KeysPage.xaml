@@ -76,7 +76,8 @@
                                 <ComboBoxItem Tag="break">Short break now</ComboBoxItem>
                                 <ComboBoxItem Tag="long">Long break now</ComboBoxItem>
                                 <ComboBoxItem Tag="focus">Focus session now</ComboBoxItem>
-                                <ComboBoxItem Tag="stop">Stop the timer</ComboBoxItem>
+                                <ComboBoxItem Tag="mode">Focus mode on / off</ComboBoxItem>
+                                <ComboBoxItem Tag="stop">Focus mode off</ComboBoxItem>
                             </ComboBox>
                             <TextBlock x:Name="MacroValueHint" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                         </WrapPanel>

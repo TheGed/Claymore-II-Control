@@ -351,6 +351,7 @@ static class ClaymoreIIBridge
         if (mi >= 0 && mi < 4) Interlocked.Exchange(ref mJobHeldSince[mi], down ? now : 0);
         string a = action.Trim();
         if (a.Equals("none", StringComparison.OrdinalIgnoreCase)) return;          // no job: only its media key is dropped
+        if (a.StartsWith("focus:", StringComparison.OrdinalIgnoreCase)) { FocusKeyEdge(mi, a.Substring(6), down); return; }
         if (a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase)) WheelAction(a.Substring(6), down);
         else if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk)) SendVk(vk, !down);
         else if (down) ThreadPool.QueueUserWorkItem(_ => RunAction(a));
@@ -701,10 +702,43 @@ static class ClaymoreIIBridge
     // v1.9.4 focus timer (Pomodoro): the app runs the timer and sends FOCUS <phase> <left s> <total s> <paused> every few
     // seconds; the bridge draws the F-row countdown on top of the lighting (gone 15 s after the last FOCUS). FLASH <target>
     // <RRGGBB> flashes a light three times (target: esc | logo | bars | frow | all).
-    static string focusPhase = ""; static double focusLeft, focusTotal; static bool focusPaused;
+    // State (user, 2026-11-18): 0 running, 1 paused (lit keys dim + slow breathing), 2 ready = focus mode on but nothing
+    // started (all 12 keys faint in the next phase's colour, F1 breathing). The colour comes from the app.
+    static string focusPhase = ""; static double focusLeft, focusTotal; static int focusState;
+    static byte[] focusColor = { 255, 24, 24 };
     static DateTime focusStamp, focusUntil;
-    static readonly int[] focusPresses = new int[6];          // presses of a "focus:" key job, read by the app
-    static readonly string[] FOCUS_JOBS = { "toggle", "skip", "stop", "break", "long", "focus" };
+    // presses of a "focus:" key job, read by the app. "stop" = focus mode off, "mode" = focus mode on / off.
+    static readonly string[] FOCUS_JOBS = { "toggle", "skip", "stop", "break", "long", "focus", "mode" };
+    static readonly int[] focusPresses = new int[7];
+    // numpad keys (M1-M4) with a focus job: a tap runs the job on release, holding 1 s turns focus mode off (user, 2026-11-18)
+    static readonly long[] focusHoldDown = new long[4];
+    static readonly System.Threading.Timer[] focusHoldTimer = new System.Threading.Timer[4];
+
+    static void CountFocus(string job)
+    {
+        job = job.Trim().ToLowerInvariant();
+        if (job == "off") job = "stop";
+        int j = Array.IndexOf(FOCUS_JOBS, job);
+        Interlocked.Increment(ref focusPresses[j < 0 ? 0 : j]);
+    }
+
+    static void FocusKeyEdge(int i, string job, bool down)
+    {
+        if (i < 0 || i >= 4) { if (down) CountFocus(job); return; }
+        if (down)
+        {
+            long t = DateTime.UtcNow.Ticks;
+            Interlocked.Exchange(ref focusHoldDown[i], t);
+            var old = focusHoldTimer[i];
+            focusHoldTimer[i] = new System.Threading.Timer(_ => { if (Interlocked.CompareExchange(ref focusHoldDown[i], -1, t) == t) CountFocus("stop"); }, null, 1000, Timeout.Infinite);
+            if (old != null) old.Dispose();
+        }
+        else
+        {
+            long t = Interlocked.Exchange(ref focusHoldDown[i], 0);
+            if (t > 0) CountFocus(job);                     // a tap (-1 = the hold already turned focus mode off)
+        }
+    }
     static string flashTarget = ""; static byte[] flashColor; static DateTime flashStart;       // v1.9.4: RELEASE 1 = keyboard closed for ASUS's firmware updater                    // the app renews SHOW while its Onboard page is open
     static readonly string[] FX_NAMES = { "static", "breathing", "cycle", "reactive", "wave", "ripple", "starry", "quicksand", "current", "raindrop" };
     // speed presets per effect (slow -> fast), from ASUS's code; static has none
@@ -1934,20 +1968,31 @@ static class ClaymoreIIBridge
     static bool DrawFocus(byte[] rgb, int n, DateTime now)
     {
         if (focusPhase.Length == 0 || now > focusUntil || focusTotal <= 0) return false;
-        double left = focusPaused ? focusLeft : Math.Max(0, focusLeft - (now - focusStamp).TotalSeconds);
-        byte r = 0, g = 0, b = 0;
-        if (focusPhase == "focus") { r = 255; g = 24; b = 24; }
-        else if (focusPhase == "long") { r = 24; g = 90; b = 255; }
-        else { r = 24; g = 220; b = 60; }
+        double ts = (now - startTime).TotalSeconds;
+        byte r = focusColor[0], g = focusColor[1], b = focusColor[2];
+        if (focusState == 2)
+        {
+            // ready: every key faint in the next phase's colour, F1 breathing ("press Start")
+            double f1 = 0.25 + 0.75 * (0.5 - 0.5 * Math.Cos(ts * Math.PI * 2 / 3.0));
+            for (int i = 0; i < 12; i++)
+            {
+                double k = i == 0 ? f1 : 0.15;
+                Put(rgb, KeyIdx(FROW[i]), n, (byte)(r * k), (byte)(g * k), (byte)(b * k));
+            }
+            return true;
+        }
+        bool paused = focusState == 1;
+        double left = paused ? focusLeft : Math.Max(0, focusLeft - (now - focusStamp).TotalSeconds);
         int lit = (int)Math.Ceiling(12 * left / focusTotal);
-        bool pulse = !focusPaused && left <= 60 && left > 0;
-        double k = pulse ? 0.35 + 0.65 * (0.5 + 0.5 * Math.Cos((now - startTime).TotalSeconds * Math.PI * 2)) : focusPaused ? 0.45 : 1;
+        bool pulse = !paused && left <= 60 && left > 0;
+        double kk = paused ? 0.2 + 0.35 * (0.5 - 0.5 * Math.Cos(ts * Math.PI * 2 / 4.0))          // paused: dim, slow breathing
+                  : pulse ? 0.35 + 0.65 * (0.5 + 0.5 * Math.Cos(ts * Math.PI * 2)) : 1;        // last minute pulses
         for (int i = 0; i < 12; i++)
         {
             int idx = KeyIdx(FROW[i]);
-            if (i < lit) Put(rgb, idx, n, (byte)(r * k), (byte)(g * k), (byte)(b * k)); else Put(rgb, idx, n, 0, 0, 0);
+            if (i < lit) Put(rgb, idx, n, (byte)(r * kk), (byte)(g * kk), (byte)(b * kk)); else Put(rgb, idx, n, 0, 0, 0);
         }
-        return pulse;
+        return pulse || paused;
     }
 
     /// <summary>Three flashes (300 ms on, 300 ms off) of the chosen light.</summary>
@@ -1972,7 +2017,8 @@ static class ClaymoreIIBridge
 
     static string FocusCommand(string req)
     {
-        // FOCUS OFF | FOCUS POLL | FOCUS <focus|break|long> <left s> <total s> <paused 0|1>; the reply carries the key-job counts
+        // FOCUS OFF | FOCUS POLL | FOCUS <focus|break|long> <left s> <total s> <state 0 running|1 paused|2 ready> [RRGGBB];
+        // the reply carries the key-job counts
         var p = req.Split(' ');
         if (p.Length >= 2 && p[1] == "OFF") { focusPhase = ""; dirty = true; }
         else if (p.Length >= 5)
@@ -1981,11 +2027,14 @@ static class ClaymoreIIBridge
             if (double.TryParse(p[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out l) &&
                 double.TryParse(p[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t))
             {
-                focusPhase = p[1] == "focus" || p[1] == "long" ? p[1] : "break"; focusLeft = l; focusTotal = t; focusPaused = p[4] == "1";
+                focusPhase = p[1] == "focus" || p[1] == "long" ? p[1] : "break"; focusLeft = l; focusTotal = t;
+                focusState = p[4] == "1" ? 1 : p[4] == "2" ? 2 : 0;
+                byte[] c = p.Length >= 6 ? Hex(p[5], null) : null;
+                focusColor = c ?? (focusPhase == "focus" ? new byte[] { 255, 24, 24 } : focusPhase == "long" ? new byte[] { 24, 90, 255 } : new byte[] { 24, 220, 60 });
                 focusStamp = DateTime.UtcNow; focusUntil = focusStamp.AddSeconds(15); dirty = true;
             }
         }
-        return "FOCUS toggles=" + focusPresses[0] + " skips=" + focusPresses[1] + " stops=" + focusPresses[2] + " breaks=" + focusPresses[3] + " longs=" + focusPresses[4] + " focuses=" + focusPresses[5];
+        return "FOCUS toggles=" + focusPresses[0] + " skips=" + focusPresses[1] + " stops=" + focusPresses[2] + " breaks=" + focusPresses[3] + " longs=" + focusPresses[4] + " focuses=" + focusPresses[5] + " modes=" + focusPresses[6];
     }
 
     static string FlashCommand(string req)
@@ -2553,7 +2602,7 @@ static class ClaymoreIIBridge
             string kind = (colon < 0 ? action : action.Substring(0, colon)).Trim().ToLowerInvariant();
             string arg = colon < 0 ? "" : action.Substring(colon + 1).Trim();
             // v1.9.4: "focus:toggle|skip|stop" = a key job for the app's focus timer; the app reads the count
-            if (kind == "focus") { int j = Array.IndexOf(FOCUS_JOBS, arg.ToLowerInvariant()); Interlocked.Increment(ref focusPresses[j < 0 ? 0 : j]); return; }
+            if (kind == "focus") { CountFocus(arg); return; }
             var list = new List<INPUT>();
             if (kind == "key" || kind == "media")
             {

@@ -27,7 +27,7 @@ public partial class MainWindow
     static readonly (string Job, string Label)[] FocusJobs =
     {
         ("toggle", "Start / pause"), ("skip", "Skip to the next"), ("break", "Short break now"),
-        ("long", "Long break now"), ("focus", "Focus session now"), ("stop", "Stop the timer"),
+        ("long", "Long break now"), ("focus", "Focus session now"), ("mode", "Focus mode on / off"), ("stop", "Focus mode off"),
     };
     static string FocusJobLabel(string job) => FocusJobs.FirstOrDefault(j => j.Job == job.Trim().ToLowerInvariant()).Label ?? "Start / pause";
 
@@ -99,7 +99,7 @@ public partial class MainWindow
         if (_focus.Active && _app.FocusFRow)
         {
             cmd = string.Create(CultureInfo.InvariantCulture,
-                $"FOCUS {_focus.Phase} {_focus.LeftSeconds:0.0} {_focus.TotalSeconds:0} {(_focus.Paused ? 1 : 0)}");
+                $"FOCUS {_focus.Phase} {_focus.LeftSeconds:0.0} {_focus.TotalSeconds:0} {(_focus.Ready ? 2 : _focus.Paused ? 1 : 0)} {PhaseColor(_focus.Phase)}");
             _focusBridgeOn = true;
         }
         else if (_focusBridgeOn) { cmd = "FOCUS OFF"; _focusBridgeOn = false; }
@@ -108,13 +108,14 @@ public partial class MainWindow
         string? reply = await _bridge.CommandAsync(cmd);
         if (reply is null || !reply.StartsWith("FOCUS ")) return;
         int Num(string k) { int i = reply.IndexOf(k + "="); return i < 0 ? 0 : int.TryParse(new string(reply[(i + k.Length + 1)..].TakeWhile(char.IsDigit).ToArray()), out int n) ? n : 0; }
-        // same order as the bridge's FOCUS_JOBS: toggle, skip, stop, break, long, focus
-        int[] now = { Num("toggles"), Num("skips"), Num("stops"), Num("breaks"), Num("longs"), Num("focuses") };
+        // same order as the bridge's FOCUS_JOBS: toggle, skip, stop (= focus mode off), break, long, focus, mode
+        int[] now = { Num("toggles"), Num("skips"), Num("stops"), Num("breaks"), Num("longs"), Num("focuses"), Num("modes") };
         if (_focusCounts is { } was && now.Zip(was).All(p => p.First >= p.Second))
         {
-            // several presses between two polls count once, the strongest job wins (stop > start a phase > skip > toggle)
+            // several presses between two polls count once, the strongest job wins (off > on/off > start a phase > skip > toggle)
             bool Pressed(int i) => now[i] > was[i];
             if (Pressed(2)) FocusStop();
+            else if (Pressed(6)) FocusMode(!_focus.Active);
             else if (Pressed(4)) FocusStartNow("long");
             else if (Pressed(3)) FocusStartNow("break");
             else if (Pressed(5)) FocusStartNow("focus");
@@ -137,12 +138,25 @@ public partial class MainWindow
         if (ended == "focus" && _page == "Focus") ShowFocusLog();
     }
 
-    static string PhaseColor(string phase) => phase switch { "focus" => "FF1818", "long" => "185AFF", _ => "18DC3C" };
+    /// <summary>The phase colours (Focus page › Colours; user default red / green / blue).</summary>
+    string PhaseColor(string phase) => Hex6(phase switch { "focus" => _app.FocusColor, "long" => _app.LongColor, _ => _app.BreakColor },
+                                            phase switch { "focus" => "FF1818", "long" => "185AFF", _ => "18DC3C" });
+    static string Hex6(string? v, string def) => v is { Length: 6 } && v.All(Uri.IsHexDigit) ? v.ToUpperInvariant() : def;
 
     // ---- start / pause / skip / stop (page, Home card, tray, key job) ------------------------------------
     internal void FocusToggle() { if (_focus is null) return; _focus.Toggle(); _ = FocusNow(); }
     internal void FocusSkip() { if (_focus is null || !_focus.Active) return; _focus.Skip(); _ = FocusNow(); if (_page == "Focus") ShowFocusLog(); }
-    internal void FocusStop() { if (_focus is null || !_focus.Active) return; _focus.Stop(); _ = FocusNow(); if (_page == "Focus") ShowFocusLog(); }
+    internal void FocusStop() => FocusMode(false);
+    internal void FocusMode_Changed(bool on) { if (!_focusLoading) FocusMode(on); }
+
+    /// <summary>Focus mode on (the F-row shows the timer, ready for Start) or off (normal lighting, timer stopped).</summary>
+    internal void FocusMode(bool on)
+    {
+        if (_focus is null || on == _focus.Active) { ShowFocus(); return; }
+        if (on) _focus.TurnOn(); else _focus.TurnOff();
+        _ = FocusNow();
+        if (_page == "Focus") ShowFocusLog();
+    }
 
     async Task FocusNow()
     {
@@ -152,10 +166,10 @@ public partial class MainWindow
         try { await FocusBridge(); } finally { _focusBusy = false; }
     }
 
-    string FocusPhaseLabel => _focus is null || !_focus.Active ? "Ready" : _focus.Phase switch
+    string FocusPhaseLabel => _focus is null || !_focus.Active ? "Off" : _focus.Phase switch
     {
         "focus" => "Focus", "long" => "Long break", _ => "Short break"
-    } + (_focus.Paused ? " · paused" : "");
+    } + (_focus.Ready ? " · ready" : _focus.Paused ? " · paused" : "");
 
     void ShowFocus()
     {
@@ -164,20 +178,33 @@ public partial class MainWindow
         int sec = (int)Math.Ceiling(left);
         string time = $"{sec / 60:00}:{sec % 60:00}";
         string session = $"session {_focus.Session} of {Math.Max(1, _app.LongBreakEvery)}";
-        string phase = !_focus.Active ? "Press Start to begin a focus session"
+        string phase = !_focus.Active ? "Focus mode is off · the F-row shows your lighting"
+            : _focus.Ready ? FocusPhaseLabel + " · press Start"
             : FocusPhaseLabel + (_focus.Paused ? "" : $" · ends {_focus.EndsAt:HH:mm}");
-        string start = !_focus.Active ? "Start" : _focus.Paused ? "Resume" : "Pause";
-        if (IsVisible && _page == "Focus")
+        string start = !_focus.Active || _focus.Ready ? "Start" : _focus.Paused ? "Resume" : "Pause";
+        var accent = _focus.Active ? new SolidColorBrush(FromHex(PhaseColor(_focus.Phase))) : null;
+        _focusLoading = true;
+        try
         {
-            FP.FocusTime.Text = time; FP.FocusSession.Text = session; FP.FocusPhaseText.Text = phase;
-            FP.FocusStartBtn.Content = start;
-            FP.FocusSkipBtn.IsEnabled = FP.FocusStopBtn.IsEnabled = _focus.Active;
+            if (IsVisible && _page == "Focus")
+            {
+                FP.FocusTime.Text = time; FP.FocusSession.Text = _focus.Active ? session : ""; FP.FocusPhaseText.Text = phase;
+                FP.FocusStartBtn.Content = start;
+                FP.FocusSkipBtn.IsEnabled = _focus.Active;
+                FP.FocusModeSwitch.IsChecked = _focus.Active;
+                FP.FocusPhaseDot.Fill = accent ?? Brushes.Transparent;
+                FP.FocusTime.Opacity = _focus.Active ? 1 : 0.45;
+            }
+            if (IsVisible && _page == "Home" && _homeCards.Any(c => c.Id == "focus"))
+            {
+                HP.HomeFocusTime.Text = time; HP.HomeFocusSession.Text = _focus.Active ? session : ""; HP.HomeFocusPhase.Text = phase;
+                HP.HomeFocusStart.Content = start;
+                HP.HomeFocusSkip.IsEnabled = _focus.Active;
+                HP.HomeFocusMode.IsChecked = _focus.Active;
+                HP.HomeFocusTime.Opacity = _focus.Active ? 1 : 0.45;
+            }
         }
-        if (IsVisible && _page == "Home" && _homeCards.Any(c => c.Id == "focus"))
-        {
-            HP.HomeFocusTime.Text = time; HP.HomeFocusSession.Text = session; HP.HomeFocusPhase.Text = phase;
-            HP.HomeFocusStart.Content = start;
-        }
+        finally { _focusLoading = false; }
     }
 
     // ---- settings --------------------------------------------------------------------------------------
@@ -231,6 +258,8 @@ public partial class MainWindow
         _app.FocusMin = d.FocusMin; _app.ShortBreakMin = d.ShortBreakMin; _app.LongBreakMin = d.LongBreakMin;
         _app.LongBreakEvery = d.LongBreakEvery; _app.FocusAutoNext = d.FocusAutoNext; _app.FocusFRow = d.FocusFRow;
         _app.FocusNotify = d.FocusNotify; _app.FocusLog = d.FocusLog; _app.FocusFlash = d.FocusFlash; _app.NotifyFlash = d.NotifyFlash;
+        _app.FocusColor = _app.BreakColor = _app.LongColor = null;
+        ShowFocusColors();
         _app.Save();
         LoadFocusSettings();
         ShowFocus();
@@ -255,6 +284,8 @@ public partial class MainWindow
     void ShowFocusLog()
     {
         BuildFocusKeys();
+        ShowFocusColors();
+        FP.FocusKeysHint.Text = FocusKeysHint();
         var log = FocusTimer.ReadLog();
         var today = DateTime.Today;
         var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
@@ -380,19 +411,61 @@ public partial class MainWindow
         return true;
     }
 
+    // ---- phase colours (user, 2026-11-18: "think about colours"): one swatch each, the classic red / green / blue by default
+    internal void FocusColor_Click(object sender)
+    {
+        if (sender is not Button { Tag: string phase } b) return;
+        string cur = PhaseColor(phase);
+        string what = phase switch { "focus" => "Focus colour", "long" => "Long break colour", _ => "Short break colour" };
+        var dlg = new ColorPickerWindow(FromHex(cur), _app.RecentColors, what) { Owner = this };
+        if (dlg.ShowDialog() != true) return;
+        string hex = ColorPickerWindow.Hex(dlg.SelectedColor);
+        if (phase == "focus") _app.FocusColor = hex; else if (phase == "long") _app.LongColor = hex; else _app.BreakColor = hex;
+        _app.Save();
+        ShowFocusColors();
+        _ = FocusNow();
+    }
+
+    void ShowFocusColors()
+    {
+        foreach (var (btn, phase) in new[] { (FP.FocusColorFocus, "focus"), (FP.FocusColorBreak, "break"), (FP.FocusColorLong, "long") })
+            if (btn.Content is StackPanel { Children.Count: > 0 } sp && sp.Children[0] is Border sw) sw.Background = new SolidColorBrush(FromHex(PhaseColor(phase)));
+    }
+
+    static Color FromHex(string hex) => Color.FromRgb(Convert.ToByte(hex[..2], 16), Convert.ToByte(hex[2..4], 16), Convert.ToByte(hex[4..6], 16));
+
+    /// <summary>"M1: start / pause (hold: focus mode off) · M2: skip" from the keys that have a focus job.</summary>
+    string FocusKeysHint()
+    {
+        try
+        {
+            var parts = KeysIni().Entries("keys")
+                .Where(kv => kv.Value.TrimStart().StartsWith("focus:", StringComparison.OrdinalIgnoreCase))
+                .Select(kv => (Key: kv.Key, Job: kv.Value.Trim()[6..].Trim().ToLowerInvariant()))
+                .OrderBy(x => x.Key)
+                .Select(x => $"{KeyboardLayout.DisplayName(x.Key)}: {FocusJobLabel(x.Job).ToLowerInvariant()}" + (x.Key is "M1" or "M2" or "M3" or "M4" ? " (hold 1 s: off)" : ""))
+                .ToList();
+            return parts.Count == 0 ? "No timer keys yet: pick them under Timer keys, or use M1 + M2." : "Keys: " + string.Join(" · ", parts);
+        }
+        catch { return ""; }
+    }
+
     // ---- tray ---------------------------------------------------------------------------------------------
     WinForms.ToolStripMenuItem FocusTrayMenu()
     {
         var f = _focus;
-        string title = f is null || !f.Active ? "Focus timer"
-            : $"Focus timer ({FocusPhaseLabel.ToLowerInvariant()}, {(int)Math.Ceiling(f.LeftSeconds / 60)} min left)";
+        bool on = f?.Active == true;
+        string title = !on ? "Focus mode"
+            : f!.Ready ? $"Focus mode ({FocusPhaseLabel.ToLowerInvariant()})"
+            : $"Focus mode ({FocusPhaseLabel.ToLowerInvariant()}, {(int)Math.Ceiling(f.LeftSeconds / 60)} min left)";
         var m = new WinForms.ToolStripMenuItem(title);
-        string start = f is null || !f.Active ? "Start a focus session" : f.Paused ? "Resume" : "Pause";
+        m.DropDownItems.Add(new WinForms.ToolStripMenuItem("Focus mode", null, (_, _) => Dispatcher.Invoke(() => FocusMode(!on))) { Checked = on });
+        m.DropDownItems.Add(new WinForms.ToolStripSeparator());
+        string start = !on || f!.Ready ? "Start" : f.Paused ? "Resume" : "Pause";
         m.DropDownItems.Add(new WinForms.ToolStripMenuItem(start, null, (_, _) => Dispatcher.Invoke(FocusToggle)));
-        m.DropDownItems.Add(new WinForms.ToolStripMenuItem("Skip to the next", null, (_, _) => Dispatcher.Invoke(FocusSkip)) { Enabled = f?.Active == true });
+        m.DropDownItems.Add(new WinForms.ToolStripMenuItem("Skip to the next", null, (_, _) => Dispatcher.Invoke(FocusSkip)) { Enabled = on });
         m.DropDownItems.Add(new WinForms.ToolStripMenuItem("Short break now", null, (_, _) => Dispatcher.Invoke(() => FocusStartNow("break"))));
         m.DropDownItems.Add(new WinForms.ToolStripMenuItem("Long break now", null, (_, _) => Dispatcher.Invoke(() => FocusStartNow("long"))));
-        m.DropDownItems.Add(new WinForms.ToolStripMenuItem("Stop", null, (_, _) => Dispatcher.Invoke(FocusStop)) { Enabled = f?.Active == true });
         m.DropDownItems.Add(new WinForms.ToolStripSeparator());
         m.DropDownItems.Add(new WinForms.ToolStripMenuItem("Open the Focus page", null, (_, _) => Dispatcher.Invoke(() => { ShowFromTray(); Select("Focus"); })));
         return m;

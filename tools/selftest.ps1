@@ -106,6 +106,10 @@ try {
     SetIni ($base + "name = static`n")
     [void](Ask 'FOCUS focus 600 1500 0'); Start-Sleep -Milliseconds 300; $f = Frame
     Check 'focus timer on the F-row' ((Key $f 3) -eq 'FF1818' -and (Key $f 7) -eq 'FF1818' -and (Key $f 8) -eq '000000' -and (Key $f 14) -eq '000000') "f1=$(Key $f 3) f5=$(Key $f 7) f6=$(Key $f 8) f12=$(Key $f 14)"
+    [void](Ask 'FOCUS focus 600 1500 1'); Start-Sleep -Milliseconds 300; $f = Frame      # paused: dim (breathing 20-55 %)
+    Check 'focus paused is dim' ((Key $f 3) -ne 'FF1818' -and (Key $f 3) -ne '000000' -and (Key $f 8) -eq '000000') "f1=$(Key $f 3) f6=$(Key $f 8)"
+    [void](Ask 'FOCUS break 300 300 2 112233'); Start-Sleep -Milliseconds 300; $f = Frame  # ready, own colour: all 12 faint
+    Check 'focus ready look + own colour' ((Key $f 14) -ne '000000' -and (Key $f 14) -ne '112233' -and (Key $f 3) -ne '000000') "f1=$(Key $f 3) f12=$(Key $f 14)"
     $r = Ask 'FOCUS OFF'; Start-Sleep -Milliseconds 300; $f = Frame
     Check 'focus timer off again' ($r -match 'toggles=\d+' -and (Key $f 8) -ne '000000') "reply=$r f6=$(Key $f 8)"
     [void](Ask 'FLASH esc 00FF00'); Start-Sleep -Milliseconds 100; $f = Frame

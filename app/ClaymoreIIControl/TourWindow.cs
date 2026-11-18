@@ -27,8 +27,8 @@ public sealed class TourWindow : Window
         new("Apps", null, "Apps & games",
             "Pick a program and the keyboard switches to a profile while that program is in front — and back when it isn't."),
         new("Focus", null, "Focus timer",
-            "A Pomodoro timer: F1–F12 count down on the keyboard, a light of your choice flashes at the end. " +
-            "Timer keys (suggested: M1 = start / pause, M2 = skip) work it without opening the app."),
+            "A Pomodoro timer. Switch focus mode on and F1–F12 count down; off, they show your lighting again. " +
+            "Timer keys (suggested: M1 = start / pause, hold M1 = off, M2 = skip) work it without opening the app."),
         new("Device", null, "Device",
             "Battery level, voltage and charge reminders, the keyboard's own sleep timer, firmware versions with ASUS's " +
             "update steps, numpad side and layout, and the Keyboard check."),

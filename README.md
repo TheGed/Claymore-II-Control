@@ -234,12 +234,17 @@ was found, which is why the app reminds you to unplug instead.
 ### Focus
 
 A Pomodoro timer (new in v1.9.4): 25 minutes of focus, a 5-minute break, and a 15-minute break after every 4
-sessions, all changeable. While it runs, **F1–F12 count down** on the keyboard (red focus, green break, blue long
-break; F12 goes out first, the last minute pulses). At the end, a light of your choice **flashes** (Esc, the ROG logo,
-the battery bars, the F-row, the whole keyboard, or off) and a Windows notification says what's next. **Start the next
-session or break by itself** is off by default. Start / pause, skip and stop also from a **Home card** (add it with
-Edit Home), the **tray menu** and keys: **Timer keys** gives each job a key (start / pause, skip, short break now,
-long break now, focus session now, stop); **Use M1 + M2** sets the suggested pair (M1 = start / pause, M2 = skip).
+sessions, all changeable. **Focus mode** is a switch: on, F1–F12 belong to the timer; off, they show your normal
+lighting again and the timer stops (the rest of the keyboard never changes). Just switched on, all twelve keys glow
+faintly in the next phase's colour and F1 breathes ("press Start"). While it runs, **F1–F12 count down** (F12 goes out
+first, the last minute pulses); paused, the lit keys go dim and breathe slowly. Colours are yours to pick (default red
+focus, green break, blue long break). At the end, a light of your choice **flashes** (Esc, the ROG logo, the battery
+bars, the F-row, the whole keyboard, or off) and a Windows notification says what's next. **Start the next session or
+break by itself** is off by default. Focus mode, start / pause and skip also from a **Home card** (add it with Edit
+Home), the **tray menu** and keys: **Timer keys** gives each job a key (start / pause, skip, short break now, long
+break now, focus session now, focus mode on / off, focus mode off); **Use M1 + M2** sets the suggested pair: **M1** =
+start / pause (with focus mode off it turns it on and starts), **hold M1 for 1 s** = focus mode off, **M2** = skip.
+Holding any numpad M key that has a timer job for 1 s turns focus mode off.
 Any key can also get the job **Focus timer** in Keys & macros. A **session log** (on this PC
 only, `focus-log.csv`; can be switched off or cleared) shows this week's minutes per day and the last sessions.
 

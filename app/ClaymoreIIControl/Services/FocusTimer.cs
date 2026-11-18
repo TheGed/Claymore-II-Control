@@ -18,7 +18,11 @@ sealed class FocusTimer
     DateTime _endsAt, _phaseStart;
     double _pausedLeft;
 
+    /// <summary>Focus mode is on (user, 2026-11-18): the F-row belongs to the timer. Off = "idle", the normal lighting.</summary>
     public bool Active => Phase != "idle";
+    /// <summary>The current phase has been started (false = focus mode on, waiting for Start: "ready").</summary>
+    public bool Started { get; private set; }
+    public bool Ready => Active && !Started;
     public bool Running => Active && !Paused;
     public double LeftSeconds => !Active ? 0 : Paused ? _pausedLeft : Math.Max(0, (_endsAt - DateTime.Now).TotalSeconds);
     public DateTime EndsAt => _endsAt;
@@ -35,13 +39,26 @@ sealed class FocusTimer
     void Begin(string phase, bool paused)
     {
         Phase = phase; TotalSeconds = Minutes(phase); _phaseStart = DateTime.Now;
-        Paused = paused; _pausedLeft = TotalSeconds; _endsAt = DateTime.Now.AddSeconds(TotalSeconds);
+        Paused = paused; Started = !paused; _pausedLeft = TotalSeconds; _endsAt = DateTime.Now.AddSeconds(TotalSeconds);
     }
 
-    /// <summary>Start / pause / resume (the Home card, tray and the "Focus timer" key all use this).</summary>
+    /// <summary>Focus mode on: the first focus session waits for Start.</summary>
+    public void TurnOn() { if (Active) return; Done = 0; Begin("focus", true); }
+
+    /// <summary>Focus mode off: the timer stops and the F-row gets the normal lighting back.</summary>
+    public void TurnOff()
+    {
+        if (!Active) return;
+        if (Started) Log(Phase, "stopped");
+        Phase = "idle"; Paused = false; Started = false; Done = 0;
+    }
+
+    /// <summary>Start / pause / resume (the Home card, tray and the "Focus timer" key all use this). With focus mode off it
+    /// turns it on and starts the first session.</summary>
     public void Toggle()
     {
         if (!Active) { Done = 0; Begin("focus", false); return; }
+        if (!Started) { Started = true; Paused = false; _phaseStart = DateTime.Now; _endsAt = DateTime.Now.AddSeconds(_pausedLeft); return; }
         if (Paused) { Paused = false; _endsAt = DateTime.Now.AddSeconds(_pausedLeft); }
         else { _pausedLeft = LeftSeconds; Paused = true; }
     }
@@ -50,23 +67,18 @@ sealed class FocusTimer
     public void Skip()
     {
         if (!Active) return;
-        Log(Phase, "skipped");
+        if (Started) Log(Phase, "skipped");
         Next(paused: !_app.FocusAutoNext);
     }
 
     /// <summary>Starts a phase right now ("focus", "break" or "long"); a running phase ends as skipped.</summary>
     public void StartNow(string phase)
     {
-        if (Active) Log(Phase, "skipped"); else Done = 0;
+        if (Active && Started) Log(Phase, "skipped"); else if (!Active) Done = 0;
         Begin(phase is "break" or "long" ? phase : "focus", false);
     }
 
-    public void Stop()
-    {
-        if (!Active) return;
-        Log(Phase, "stopped");
-        Phase = "idle"; Paused = false; Done = 0;
-    }
+    public void Stop() => TurnOff();
 
     /// <summary>Call about once a second. Returns the phase that just ended ("" when none).</summary>
     public string Tick()

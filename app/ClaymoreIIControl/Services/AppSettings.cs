@@ -67,6 +67,10 @@ public sealed class AppSettings
     public string FocusFlash { get; set; } = "esc";
     /// <summary>For the Windows-notification flash (waits for code signing, v2.0); user default: the ROG logo.</summary>
     public string NotifyFlash { get; set; } = "logo";
+    /// <summary>F-row colours per phase (RRGGBB; null = the classic red / green / blue).</summary>
+    public string? FocusColor { get; set; }
+    public string? BreakColor { get; set; }
+    public string? LongColor { get; set; }
 
     // v1.9.4 Google Drive backup (MainWindow.Drive.cs; the token and Drive state live in their own files, not here)
     /// <summary>Upload a backup once a day when something changed (keeps the last 10). Off by default.</summary>

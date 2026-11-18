@@ -354,13 +354,17 @@ public static bool Fill(IntPtr dlg, string path)
     $title = (ById $win 'PageTitle').Current.Name
     if ($tw) { Click (ByName $tw 'Close') }
     Check 'app tour walks the pages' ($tw -ne $null -and $title -eq 'Lighting') "tour=$([bool]$tw) page=$title"
-    # v1.9.4 focus timer: Start draws the F-row (F1 red), Stop clears it; a stop at once isn't logged
+    # v1.9.4 focus mode: the switch turns it on (ready = all F keys faint), Start runs it (F1 red), the switch off clears it
     Page $win 'Focus'
-    Click (ByName $win 'Start'); Start-Sleep -Milliseconds 1800
+    $sw = ById $win 'FocusModeSwitch'
+    (Pat $sw ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle(); Start-Sleep -Milliseconds 1800
+    $fr0 = ((Ask 'FRAME') -split ' ')[2]; $f12r = $fr0.Substring(14 * 6, 6)
+    Check 'focus mode on = ready look' ($f12r -ne '000000' -and $f12r -ne 'FF1818' -and $f12r -ne '006FFF') "f12 ready=$f12r"
+    Click (ById $win 'FocusStartBtn'); Start-Sleep -Milliseconds 1800
     $fr = ((Ask 'FRAME') -split ' ')[2]; $f1 = $fr.Substring(3 * 6, 6)
-    Click (ByName $win 'Stop'); Start-Sleep -Milliseconds 1800
+    (Pat $sw ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle(); Start-Sleep -Milliseconds 1800
     $fr2 = ((Ask 'FRAME') -split ' ')[2]
-    Check 'focus timer start / stop' ($f1 -eq 'FF1818' -and $fr2.Substring(3 * 6, 6) -ne 'FF1818') "f1 while running=$f1 after=$($fr2.Substring(18, 6))"
+    Check 'focus timer start / mode off' ($f1 -eq 'FF1818' -and $fr2.Substring(3 * 6, 6) -ne 'FF1818') "f1 while running=$f1 after=$($fr2.Substring(18, 6))"
     $kg = ByName $win 'Key for Start / pause'
     Check 'focus: timer keys listed' ($kg -ne $null) ''
     Page $win 'Lighting'; Tab $win 'Battery lights'

@@ -664,6 +664,11 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
 - **Done (user, 2026-11-18): Focus key jobs** (start/pause, skip, short / long break now, focus now, stop) with
   suggested keys M1 = start/pause, M2 = skip / break early; and a **first-launch tour** that can be replayed from
   Settings (see DEVELOPER-MAP 5o).
+- **Done (user, 2026-11-18): Focus mode on / off** ("stop" meant this): on = the F-row is the timer, off = normal
+  lighting. User picks: ready = all 12 keys faint in the next phase's colour + F1 breathing; paused = dim + slow
+  breathing; M1 tap = start / pause (turns focus mode on when off), hold M1 1 s = focus mode off, M2 = skip; the rest
+  of the keyboard stays as it is; phase colours pickable. **Unverified on the keyboard:** the hold timing and the
+  looks (selftest checks frames only) — desk test: switch focus mode on, tap M1, hold M1.
 - **Still needs the user / the desk:** the Google client for Drive backup (then its test list); keyboard checks of the
   F-row countdown + flash (selftest checks the frames only); desk tests G and H; the Windows-notification flash waits
   for code signing (v2.0).
