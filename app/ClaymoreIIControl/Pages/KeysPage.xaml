@@ -130,12 +130,6 @@
             </Grid>
           </StackPanel>
         </TabItem>
-        <TabItem Header="Groups" Tag="Groups">
-          <StackPanel Margin="0,12,0,0">
-            <!-- filled by MainWindow.Groups.cs (v1.8) -->
-            <Border Style="{StaticResource Card}"><StackPanel x:Name="GroupsHost"/></Border>
-          </StackPanel>
-        </TabItem>
         <TabItem Header="Wheel" Tag="Wheel">
           <StackPanel Margin="0,12,0,0">
             <Border Style="{StaticResource Card}">
@@ -153,7 +147,7 @@
                         <ComboBox x:Name="WheelPreset" Width="320" SelectionChanged="WheelPreset_Changed"
                                   ToolTip="Sets both directions at once; you can change each one afterwards."/>
                         <Button Content="Edit up / down…" Margin="8,0,0,0" Click="WheelEditKeys_Click"
-                                ToolTip="Opens Keys &amp; macros with the wheel selected: give turning up and turning down any shortcut or macro"/>
+                                ToolTip="Opens Macros &amp; wheel with the wheel selected: give turning up and turning down any shortcut or macro"/>
                     </StackPanel>
                     <TextBlock x:Name="WheelHint" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left"/>
                 </StackPanel>

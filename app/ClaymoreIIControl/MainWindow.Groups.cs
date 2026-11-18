@@ -4,7 +4,7 @@ using ClaymoreIIControl.Services;
 
 namespace ClaymoreIIControl;
 
-/// <summary>Keys &amp; macros › Groups (v1.8, user mockup 1B "chips"): every key group as a chip; the picked group's
+/// <summary>Lighting › Keys &amp; groups (v1.8 Keys › Groups; v1.9.5 moved next to the per-key paint, user request), user mockup 1B "chips"): every key group as a chip; the picked group's
 /// keys get the accent outline on the map (the shared <c>_sel</c> of the key popup). A click on the map adds or takes
 /// away a key. Actions: colour the keys (the active profile's look, like the Home popup), give them back to the
 /// lighting, save the pick as a new group, rename / delete your own groups. Groups only select keys
@@ -14,7 +14,7 @@ public partial class MainWindow
     bool _groupMode;          // _sel belongs to the Groups tab (cleared when leaving it)
     string? _groupName;       // the chip last picked (kept while its keys are edited)
 
-    bool OnGroupsTab => _page == "Macros" && OnTab("Groups");
+    bool OnGroupsTab => OnFixedKeys;
 
     /// <summary>Called from PageShown: draws the tab when it is open, drops its pick when it is left.</summary>
     void GroupsShown()
@@ -43,7 +43,7 @@ public partial class MainWindow
 
     void RenderGroups()
     {
-        var host = MacrosPage.GroupsHost;
+        var host = LightingPage.GroupsHost;
         host.Children.Clear();
         var groups = Groups();
         var keys = _sel.ToArray();
@@ -88,7 +88,48 @@ public partial class MainWindow
             });
         }
         host.Children.Add(row);
+        RenderFixedList();
         host.Children.Add(Ui.Foot($"Colours go into “{LookStore.LookOf(_slot) ?? _look}”, the preset of the active profile {SlotStore.Label(_slot)}. Your groups are kept for every profile."));
+    }
+
+    /// <summary>v1.9.5 (user: "show active groups or fixed keys"): what has a fixed colour now. Whole groups first
+    /// (largest first, only when every key of the group is coloured and it adds keys not listed yet), then the
+    /// remaining keys, one row per colour. Each row can pick those keys or give them back to the lighting.</summary>
+    void RenderFixedList()
+    {
+        if (LightingPage?.FixedListHost is not { } host) return;
+        host.Children.Clear();
+        if (_fixed.Count == 0) { host.Children.Add(Ui.Sub("No keys have a fixed colour in this preset.", 0, 0)); return; }
+        var left = new HashSet<string>(_fixed.Keys, StringComparer.OrdinalIgnoreCase);
+        var rows = new List<(string Name, string[] Keys)>();
+        foreach (var g in Groups().Where(g => g.Keys.Length > 1).OrderByDescending(g => g.Keys.Length))
+            if (g.Keys.All(_fixed.ContainsKey) && g.Keys.Count(left.Contains) > 1) { rows.Add((g.Name, g.Keys)); foreach (var k in g.Keys) left.Remove(k); }
+        foreach (var byColour in left.GroupBy(k => _fixed[k]).OrderByDescending(x => x.Count()))
+        {
+            var ks = byColour.ToArray();
+            string names = string.Join(", ", ks.Take(8).Select(KeyTitle)) + (ks.Length > 8 ? $" +{ks.Length - 8}" : "");
+            rows.Add((names, ks));
+        }
+        foreach (var (name, keys) in rows)
+        {
+            var colours = keys.Select(k => _fixed[k]).Distinct().ToArray();
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6), LastChildFill = true };
+            var sw = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 10, 0), BorderThickness = new Thickness(1),
+                Background = colours.Length == 1 ? new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#" + colours[0]))
+                                                 : System.Windows.Media.Brushes.Transparent,
+                ToolTip = colours.Length == 1 ? "#" + colours[0] : "Several colours" };
+            sw.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+            DockPanel.SetDock(sw, Dock.Left); row.Children.Add(sw);
+            var off = new Button { Content = "Follow lighting", Margin = new Thickness(6, 0, 0, 0), ToolTip = "Give these keys back to the lighting effect" };
+            off.Click += (_, _) => { EditActiveLook(); foreach (var k in keys) SetFixed(k, null); FlushPending(); RenderGroups(); };
+            DockPanel.SetDock(off, Dock.Right); row.Children.Add(off);
+            var pick = new Button { Content = "Pick", Margin = new Thickness(6, 0, 0, 0), ToolTip = "Outline these keys on the map" };
+            pick.Click += (_, _) => PickGroup(name, keys);
+            DockPanel.SetDock(pick, Dock.Right); row.Children.Add(pick);
+            row.Children.Add(Ui.Themed(new TextBlock { Text = $"{name} · {keys.Length} key{(keys.Length == 1 ? "" : "s")}", VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
+                TextBlock.ForegroundProperty, "TextBrush"));
+            host.Children.Add(row);
+        }
     }
 
     void NewGroup()

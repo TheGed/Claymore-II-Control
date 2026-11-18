@@ -73,7 +73,7 @@ for charging), the app uses the cable, and it goes back to the dongle when you u
 
 ## A tour of the app
 
-The app has seven pages. Home, Profiles, Lighting and Keys & macros show the same **keyboard map** with the live
+The app has seven pages. Home, Profiles, Lighting and Macros & wheel show the same **keyboard map** with the live
 lighting. The **Active profile** buttons at the top right (**1 … 5, Default**) switch the keyboard's profile. The card
 at the bottom left always shows the connection (wired or wireless) and the battery.
 
@@ -118,7 +118,7 @@ The keyboard has six profiles: 1–5 and **Default** (the name printed on the ke
 same six. Each one is a card that shows its preset, macro set, wheel mode and app rules. Click a card to switch to it.
 
 **Edit the active profile** holds everything that belongs to one profile: its name (**Rename…**), its **preset** (all of
-its lighting, see Lighting), its **macro set** (see Keys & macros), its **wheel** mode, what the four **battery bars**
+its lighting, see Lighting), its **macro set** (see Macros & wheel), its **wheel** mode, what the four **battery bars**
 show, and the effect stored in the keyboard's memory for it.
 
 Switch profiles in the app, from the tray menu or with Fn + 1…5 / Default on the keyboard. The app follows the
@@ -153,9 +153,14 @@ editing a preset changes every profile that uses it. Make new presets with **New
   - **Ripples:** a ring spreads from every key you press, in a colour of your choice or one that contrasts with the
     lighting, with its own speed, width, fade time, strength and brightness.
   - **Lock-key lights:** Caps, Num and Scroll Lock light up in a colour of your choice while they are on.
-- **Per-key colours:** keys that keep their colour whatever happens: effects, OpenRGB sync, ripples and the battery
+- **Keys & groups** (v1.9.5: per-key colours and key groups on one tab): keys that keep their colour whatever happens: effects, OpenRGB sync, ripples and the battery
   gauge never change them; they have their own **Brightness**. Turn on **Paint keys** and click or drag over the map, or use the key popup. **Eraser** and
   **Clear all** give keys back to the lighting. Per-key colours belong to the preset.
+  **Groups:** every key group as a chip (WASD, arrows, F keys, numbers, letters, numpad, modifiers, battery bars, all
+  keys, and your own). Pick one and its keys are outlined on the map; click keys on the map to add or remove them.
+  Then colour them all at once, give them back to the lighting, or save the pick as a group of your own (you can
+  rename and delete your own groups). **Coloured now** lists what has a fixed colour: whole groups first, then the
+  other keys by colour, each with **Pick** and **Follow lighting**.
 - **Battery lights:** the battery level on the keys (Esc pulses red when low, or F1–F10 always show the level), and
   the keyboard's own **battery indicator** (the four bars next to the logo), which can show the level in your colours
   (one colour each for 4, 3, 2 and 1 bars) or follow the lighting. What the bars show is chosen per profile; a preset
@@ -164,9 +169,9 @@ editing a preset changes every profile that uses it. Make new presets with **New
 The **colour picker** has a colour square, hue bar, hex field, presets and recent colours. The keyboard shows the
 colour live while you pick, and Cancel puts the old one back.
 
-### Keys & macros
+### Macros & wheel
 
-![Keys & macros: pick a key, and the changed keys of this macro set in words](docs/screenshots/keys.png)
+![Macros & wheel: pick a key, and the changed keys of this macro set in words](docs/screenshots/keys.png)
 
 Click a key on the map (or pick it from the list) and give it a new job. M1–M4 can have one too:
 
@@ -181,10 +186,6 @@ F13–F24 and the media keys. **Fixed colour for this key** gives a macro key a 
 M1–M4 do nothing unless you give them a job. One of the choices is **Keyboard's own**, which keeps their media
 function (previous track, next track, play/pause, mute).
 
-- **Groups:** every key group as a chip (WASD, arrows, F keys, numbers, letters, numpad, modifiers, battery bars, all
-  keys, and your own). Pick one and its keys are outlined on the map; click keys on the map to add or remove them.
-  Then colour them all at once, give them back to the lighting, or save the pick as a group of your own (you can
-  rename and delete your own groups).
 - **Macro sets** (at the top of the Keys tab): named sets of key jobs. Each profile uses one, and profiles can share a
   set. The **⋯** menu has **New…**, **Duplicate…** (a copy to change, for example for a second game), **Rename…**
   (profiles and app rules follow), **Reset all keys…** (every key of the set back to normal, after a warning) and
@@ -193,8 +194,6 @@ function (previous track, next track, play/pause, mute).
   brightness (the monitor under the mouse, over DDC/CI; not tested yet) or your own up/down macros. A next-mode key
   (M3) and a hold key (M4) switch modes on the fly; both can be moved to other keys. A small note near the mouse can
   show the new mode.
-
-![Keys & macros › Groups: pick a group and its keys are outlined on the map](docs/screenshots/keys-groups.png)
 
 ### Apps & games
 
@@ -255,7 +254,7 @@ itself** is off by default. Focus mode, start / pause and skip also from a **Hom
 focus session now, focus mode on / off, focus mode off); **Use M1 + M2** sets the suggested pair: **M1** = start /
 pause (with focus mode off it turns it on and starts), **M2** = skip, and **M1 + M2 pressed together** = focus mode
 on / off (any two numpad M keys with timer jobs).
-Any key can also get the job **Focus timer** in Keys & macros. A **session log** (on this PC
+Any key can also get the job **Focus timer** in Macros & wheel. A **session log** (on this PC
 only, `focus-log.csv`; can be switched off or cleared) shows this week's minutes per day and the last sessions.
 
 ### Settings

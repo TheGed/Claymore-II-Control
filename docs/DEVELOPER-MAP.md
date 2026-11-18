@@ -336,7 +336,7 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   the Glow strip's ends (`_lightMarks`, margins 19 px) and hides the Minimal dot under a lock (`_hasFix`). M1–M4 tiles
   get badges in `BuildSpecialKeys`. Logo / bars: none. Theme / skin changes rebuild everything (`BuildKeys`).
 - **Fill skin** labels are always white (`KeyFace`).
-- **Keys › Groups** (`MainWindow.Groups.cs`, host `GroupsHost` in KeysPage.xaml): chips from `Groups()` (KeyPopup),
+- **Keys › Groups** (`MainWindow.Groups.cs`, host `GroupsHost` in KeysPage.xaml; v1.9.5: moved to Lighting › Keys & groups): chips from `Groups()` (KeyPopup),
   selection = the shared `_sel` (accent outline), `_groupMode` drops it when the tab is left (`GroupsShown` from
   `PageShown`). `Key_Click` → `GroupKeyClick` while the tab is open. Colours go to the active profile's look
   (`EditActiveLook`). Rename = delete + save in `Groups.ini`.
@@ -558,6 +558,14 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 - **Build:** TFM `net10.0-windows10.0.19041.0` (Windows SDK projection; the first build after a clean cache downloads
   Microsoft.Windows.SDK.NET.Ref from nuget.org). `build.ps1 -Release` writes `release\SHA256SUMS.txt`.
 - **Firmware link:** `FirmwareInfo.AsusPage` = ROG forum post 977958 (standalone "MA02 FW update.zip").
+- **After the release:** `MasonryPanel.Glide` (FLIP: remembers each child's last rect, animates a TranslateTransform
+  back to 0; `Pinned` = the dragged card), swaps at most every 260 ms, rebuild 300 ms after a drop; resize uses the
+  mouse X on the board with 24 px hysteresis. `Services/StartMenuLink.cs` (IShellLinkW + IPropertyStore) gives the
+  Start-menu shortcut to the exe `System.AppUserModel.ID = ClaymoreIIControl` (or makes a per-user one) — without it
+  Windows sends notification clicks to the Microsoft Store. Inno: `AppUserModelID` on the Programs icon. Toast copy
+  in the notification centre uses `scenario="reminder"` (expanded). Groups host moved to LightingPage (`GroupsHost`,
+  `FixedListHost`), `OnGroupsTab => OnFixedKeys`; `RenderFixedList()` runs from `ShowPaintInfo`; on that tab a map
+  click toggles the pick instead of opening the key popup.
 - **Tests:** selftest adds used-up keys (colour / none) and brightness (static colour + per-key); uitest adds the
   macro set ⋯ menu (duplicate, rename, reset all keys).
 

@@ -86,6 +86,6 @@
                 </Grid>
                 </StackPanel>
             </Border>
-            <TextBlock Style="{StaticResource Hint}" Text="A profile's preset and wheel are set on the Profiles page, its macro set on Keys &amp; macros. Per-key colours stay the same in every program."/>
+            <TextBlock Style="{StaticResource Hint}" Text="A profile's preset and wheel are set on the Profiles page, its macro set on Macros &amp; wheel. Per-key colours stay the same in every program."/>
       </StackPanel>
 </UserControl>

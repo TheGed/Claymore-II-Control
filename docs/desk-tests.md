@@ -51,7 +51,7 @@ power saving in every lighting setup) ≈ 30 min, mostly waiting — fits after 
 | D2 | Keyboard's own low warning | Does the keyboard draw its own warning over our bars at low charge? |
 | D3 | Low reminder | "Plug in" notification at 20 % (app in the tray) |
 | D4 | Battery life | Hours per charge from `battery-history.csv` (running since 2026-11-18 10:05) |
-| D5 | Battery presence (on hold until the owner says) | Battery unplugged inside the keyboard, cable in: record `12 01` with and without it |
+| D5 | Battery presence (on hold until the owner says) | Battery unplugged inside the keyboard, cable in: record `12 01` with and without it — ✅ 2026-11-18 (cable): battery in → `[12..13]` = 4.21–4.31 V (charging), battery OUT → `[12..13]` = `00 00` every reading, while `[6]` still said 74 % and `[9]` still said charging. Raw: in `…49 02 01 01 19 49 D9 10`, out `…4A 02 01 01 19 4A 00 00` |
 
 ## E. Sleep, shutdown, everyday use (from the v1.5 review list)
 
@@ -140,4 +140,6 @@ First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minu
 | I13 | Notification (v1.9.5): focus mode on, open the Windows notification centre | One "Claymore II Control" notification: phase, time left, progress bar; Pause / Skip / Focus mode off buttons work; it pops up only at the end of a phase; gone when focus mode is off |
 | I14 | Used-up keys + F-row brightness (v1.9.5) | Black / your colour / normal lighting on the passed F keys; the slider dims the F-row |
 | I15 | Brightness sliders (v1.9.5): Lighting › Presets › Brightness with Effect, Static colour and OpenRGB; ripple and per-key brightness | Each dims its own part; switching source keeps the value; another preset has its own value |
-| I16 | Home board (v1.9.5): Edit Home, drag a card, drag a right edge | Card follows the mouse with a shadow, others make room; width snaps to 1/2/3 columns; no stretched empty cards |
+| I16 | Home board (v1.9.5): Edit Home, drag a card, drag a right edge | Card follows the mouse with a shadow, others glide (not jump) to make room; width snaps to 1/2/3 columns without flicker; no stretched empty cards |
+| I17 | Notification click (v1.9.5 fix): focus mode on, open the notification centre, click the notification body, then each button | Shown expanded without pressing the arrow; body opens the app (no Microsoft Store); Pause / Skip / Focus mode off work |
+| I18 | Lighting › Keys & groups: pick a group, colour it, check "Coloured now", press Follow lighting on a row | The group shows as one row with its colour; Follow lighting gives those keys back |

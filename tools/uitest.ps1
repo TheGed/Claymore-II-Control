@@ -82,10 +82,10 @@ try {
     }
     Check 'app window opens' ($null -ne $win) "title=$($win.Current.Name)"
 
-    foreach ($pg in 'Home', 'Profiles', 'Lighting', 'Keys', 'Apps', 'Device', 'Settings') { Page $win $pg; $p.Refresh(); if ($p.HasExited) { throw "crashed on page $pg" } }
+    foreach ($pg in 'Home', 'Profiles', 'Lighting', 'Macros & wheel', 'Apps', 'Device', 'Settings') { Page $win $pg; $p.Refresh(); if ($p.HasExited) { throw "crashed on page $pg" } }
     Page $win 'Profiles'; Click (ByName $win 'Edit onboard profiles'); Click (ByName $win 'Close the editor')
-    Page $win 'Lighting'; foreach ($t in 'Presets', 'Per-key colours', 'Battery lights') { Tab $win $t }
-    Page $win 'Keys'; foreach ($t in 'Keys', 'Groups', 'Wheel') { Tab $win $t }
+    Page $win 'Lighting'; foreach ($t in 'Presets', 'Keys & groups', 'Battery lights') { Tab $win $t }
+    Page $win 'Macros & wheel'; foreach ($t in 'Keys', 'Wheel') { Tab $win $t }
     Page $win 'Device'; foreach ($t in 'Overview', 'Battery', 'Layout & checks') { Tab $win $t }
     Page $win 'Settings'; foreach ($t in 'Appearance', 'General') { Tab $win $t }
     $p.Refresh()
@@ -109,22 +109,23 @@ try {
     Check 'profile picks its look' ((ById $win 'ProfileLookBox') -ne $null) ''
 
     # Keys > Wheel: next-mode key can move to another key (saved in the profile)
-    Page $win 'Keys'; Tab $win 'Wheel'
-    Check 'map pinned on Keys & macros' ((ByName $win 'Esc') -ne $null) ''
+    Page $win 'Macros & wheel'; Tab $win 'Wheel'
+    Check 'map pinned on Macros & wheel' ((ByName $win 'Esc') -ne $null) ''
     SelectItem (ById $win 'WheelCycleKeyBox') 'M2 (numpad)'; Start-Sleep -Milliseconds 800
     Check 'wheel: next-mode key moves to M2' ((SlotText) -match '(?m)^cycle_key = M2') "$((ById $win 'WheelHint').Current.Name)"
     SelectItem (ById $win 'WheelCycleKeyBox') 'M3 (numpad)'; Start-Sleep -Milliseconds 500
 
     # Lighting > Fixed keys (paint) and Keys > Keys (macro editor): fixed colour for a key
-    Page $win 'Lighting'; Tab $win 'Per-key colours'
+    Page $win 'Lighting'; Tab $win 'Keys & groups'
     Check 'paint controls on Lighting' ((ById $win 'PaintToggle') -ne $null -and (ById $win 'EraseToggle') -ne $null) "info=$((ById $win 'PaintInfo').Current.Name)"
+    Check 'groups + coloured list on Lighting' ((ByName $win '+ New group') -ne $null -and (ByName $win 'Coloured now') -ne $null) 'v1.9.5: Groups moved from Keys'
     # paint / eraser switch off when leaving the Fixed keys tab (user, 2026-11-13); nothing is painted here
     $tg = [System.Windows.Automation.TogglePattern]::Pattern
     (Pat (ById $win 'EraseToggle') $tg).Toggle(); Start-Sleep -Milliseconds 300
     $on = (Pat (ById $win 'EraseToggle') $tg).Current.ToggleState -eq 'On'
-    Tab $win 'Presets'; Tab $win 'Per-key colours'
+    Tab $win 'Presets'; Tab $win 'Keys & groups'
     Check 'eraser off after a tab switch' ($on -and (Pat (ById $win 'EraseToggle') $tg).Current.ToggleState -eq 'Off') "was on=$on"
-    Page $win 'Keys'; Tab $win 'Keys'
+    Page $win 'Macros & wheel'; Tab $win 'Keys'
     SelectItem (ById $win 'MacroKey') 'F9'
     $cb = ById $win 'MacroFixed'
     # the user's own look may already give F9 a fixed colour (e.g. an F-keys group): start from "off" (restored at the end)
@@ -222,7 +223,7 @@ try {
         Start-Sleep -Milliseconds 600
     }
     $msets = "$data\Macros"
-    Page $win 'Keys'; Tab $win 'Keys'
+    Page $win 'Macros & wheel'; Tab $win 'Keys'
     MenuPick $win 'MacroSetMore' 'Duplicate…'; NameDialog 'Duplicate macro set' 'UiTest set'
     $dupOk = (Test-Path "$msets\UiTest set.ini") -and ((SlotText) -match '(?m)^set = UiTest set\s*$')
     MenuPick $win 'MacroSetMore' 'Rename…'; NameDialog 'Rename macro set' 'UiTest renamed'

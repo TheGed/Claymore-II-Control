@@ -91,6 +91,13 @@ public partial class MainWindow
         if (_page == "Home") { PlaceMap(); PreviewCard.Visibility = HomeHasMap ? Visibility.Visible : Visibility.Collapsed; MapBox.MaxHeight = HomeMapMax(); }
     }
 
+    void RebuildHomeSoon()
+    {
+        var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        t.Tick += (_, _) => { t.Stop(); if (_dragCell is null) BuildHome(); };
+        t.Start();
+    }
+
     static System.Windows.Media.Effects.DropShadowEffect CardShadow(bool lifted) =>
         new() { BlurRadius = lifted ? 28 : 14, ShadowDepth = lifted ? 8 : 2, Opacity = lifted ? 0.35 : 0.16, Direction = 270 };
 
@@ -103,6 +110,7 @@ public partial class MainWindow
     Grid? _dragCell;
     Point _dragStart, _dragGrab;
     bool _dragging;
+    DateTime _lastSwap;
 
     void AddEditLayer(Grid cell, int i, string size)
     {
@@ -128,21 +136,30 @@ public partial class MainWindow
             Template = GripTemplate(),
         };
         System.Windows.Automation.AutomationProperties.SetName(grip, "Card width");
-        double startW = 0, total = 0;
-        grip.DragStarted += (_, _) => { startW = cell.ActualWidth; total = 0; cell.Effect = CardShadow(true); };
-        grip.DragDelta += (_, e) =>
+        // v1.9.5 (user: "it flickers constantly"): the width comes from the mouse position on the board, measured from
+        // the card's left edge when the drag started (the edge itself moves with the card, which made it jump back and
+        // forth), and only changes once the mouse is 24 px past the middle between two widths
+        double left = 0;
+        grip.DragStarted += (_, _) => { left = cell.TranslatePoint(new Point(0, 0), HP.HomeGrid).X; cell.Effect = CardShadow(true); };
+        grip.DragDelta += (_, _) =>
         {
-            total += e.HorizontalChange;
-            double col = (HP.HomeGrid.ActualWidth - HP.HomeGrid.Gap * 2) / 3;
-            int span = Math.Clamp((int)Math.Round((startW + total + HP.HomeGrid.Gap) / (col + HP.HomeGrid.Gap)), 1, 3);
-            int idx = HP.HomeGrid.Children.IndexOf(cell);
-            if (idx >= 0 && span != MasonryPanel.GetSpan(cell))
+            var board = HP.HomeGrid;
+            double col = (board.ActualWidth - board.Gap * 2) / 3, step = col + board.Gap;
+            double w = System.Windows.Input.Mouse.GetPosition(board).X - left;
+            int cur = MasonryPanel.GetSpan(cell);
+            double exact = (w + board.Gap) / step;                // 1.0 = one column wide, 2.0 = two…
+            int span = cur;
+            if (exact > cur + 0.5 + 24 / step) span = cur + 1;
+            else if (exact < cur - 0.5 - 24 / step) span = cur - 1;
+            span = Math.Clamp(span, 1, 3);
+            int idx = board.Children.IndexOf(cell);
+            if (idx >= 0 && span != cur)
             {
                 MasonryPanel.SetSpan(cell, span);
                 _homeCards[idx] = (_homeCards[idx].Id, span == 3 ? "L" : span == 2 ? "M" : "S");
             }
         };
-        grip.DragCompleted += (_, _) => { SaveHomeCards(); BuildHome(); };
+        grip.DragCompleted += (_, _) => { cell.Effect = CardShadow(false); SaveHomeCards(); RebuildHomeSoon(); };
         cell.Children.Add(grip);
 
         var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 8, 12, 0) };
@@ -193,14 +210,18 @@ public partial class MainWindow
             var slot0 = board.Slots[i0];
             _dragGrab = new Point(_dragStart.X - slot0.X, _dragStart.Y - slot0.Y);
             Panel.SetZIndex(cell, 10);
+            board.Pinned = cell;
             cell.Effect = CardShadow(true);
             cell.Opacity = 0.92;
         }
         int from = board.Children.IndexOf(cell);
         // the card under the pointer takes the dragged card's place
-        for (int j = 0; j < board.Slots.Count && j < board.Children.Count; j++)
+        // one swap at a time: after a swap the others glide for 220 ms; swapping again meanwhile made cards jump
+        bool settled = (DateTime.UtcNow - _lastSwap).TotalMilliseconds > 260;
+        for (int j = 0; settled && j < board.Slots.Count && j < board.Children.Count; j++)
         {
             if (j == from || !board.Slots[j].Contains(p)) continue;
+            _lastSwap = DateTime.UtcNow;
             var item = _homeCards[from];
             _homeCards.RemoveAt(from); _homeCards.Insert(j, item);
             board.Children.RemoveAt(from); board.Children.Insert(j, cell);
@@ -218,9 +239,12 @@ public partial class MainWindow
         _dragCell = null;
         if (!_dragging) return;
         _dragging = false;
-        cell.RenderTransform = null; cell.Opacity = 1; Panel.SetZIndex(cell, 0); cell.Effect = CardShadow(false);
+        HP.HomeGrid.Pinned = null;
+        cell.Opacity = 1; Panel.SetZIndex(cell, 0); cell.Effect = CardShadow(false);
+        // the dropped card glides into its place too
+        if (cell.RenderTransform is TranslateTransform tt) MasonryPanel.Glide(cell, tt.X, tt.Y); else cell.RenderTransform = null;
         SaveHomeCards();
-        Dispatcher.BeginInvoke(BuildHome);      // indices in the tools' closures changed
+        RebuildHomeSoon();                      // indices in the tools' closures changed; after the glide
     }
 
     internal void HomeEdit_Click(object sender, RoutedEventArgs e) { _homeEdit = !_homeEdit; BuildHome(); }
@@ -286,7 +310,7 @@ public partial class MainWindow
 
         var s = _last;
         HP.HomeBatBig.Text = s is { Reachable: true, Battery: >= 0 } ? $"{s.Battery}%" : "—";
-        HP.HomeBatState.Text = s is null || !s.Reachable ? "Service not running" : s.Battery < 0 ? "Not reported (wired)" : s.BatteryState == 1 ? "Charging · wired" : s.Usb == "wired" ? "Not charging · wired" : s.Usb == "dongle" ? "On battery · wireless" : "On battery";
+        HP.HomeBatState.Text = s is null || !s.Reachable ? "Service not running" : s.NoBattery ? "Runs on USB power · no battery" : s.Battery < 0 ? "Not reported (wired)" : s.BatteryState == 1 ? "Charging · wired" : s.Usb == "wired" ? "Not charging · wired" : s.Usb == "dongle" ? "On battery · wireless" : "On battery";
         HP.HomeBatVolt.Text = s is { Reachable: true } ? BatteryMath.Line(s).Replace("Voltage ", "").Replace("estimated about", "about") : "";
         HP.HomeBatVolt.Visibility = HP.HomeBatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 

@@ -345,7 +345,7 @@ public partial class MainWindow
     }
 
     /// <summary>The numpad's wheel (a knurled roller with a mode badge) and M1–M4 above the numpad, as on the keyboard.
-    /// They have no light; a click opens them in Keys &amp; macros.</summary>
+    /// They have no light; a click opens them in Macros &amp; wheel.</summary>
     void BuildSpecialKeys(Canvas c, string side)
     {
         _specialTiles.Clear();

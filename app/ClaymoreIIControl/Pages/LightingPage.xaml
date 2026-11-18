@@ -158,11 +158,11 @@
             </Border>
           </StackPanel>
         </TabItem>
-        <TabItem Header="Per-key colours" Tag="Fixed">
+        <TabItem Header="Keys &amp; groups" Tag="Fixed">
           <StackPanel Margin="0,12,0,0">
             <Border Style="{StaticResource Card}" Margin="0,16,0,12">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Per-key colours"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Paint keys"/>
                     <TextBlock Style="{StaticResource Hint}" Text="Painted keys keep their colour whatever the lighting does, in every profile. Turn on Paint keys, then click or drag over keys in the preview."/>
                     <WrapPanel Margin="0,6,0,0">
                         <ToggleButton x:Name="PaintToggle" Content="Paint keys" Click="Paint_Click" Margin="0,0,8,0"/>
@@ -178,6 +178,19 @@
                                 ValueChanged="Slider_Changed" Tag="keyboard:fixed_brightness:F0" AutomationProperties.Name="Per-key colour brightness" ToolTip="How bright the painted keys are (v1.9.5). Saved in this preset."/>
                         <TextBlock Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=FixedBright, StringFormat={}{0:F0} %}"/>
                     </Grid>
+                </StackPanel>
+            </Border>
+            <!-- v1.9.5 (user): Groups moved here from Keys, plus the list of what is coloured now (MainWindow.Groups.cs) -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Groups"/>
+                    <StackPanel x:Name="GroupsHost"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Coloured now"/>
+                    <StackPanel x:Name="FixedListHost"/>
                 </StackPanel>
             </Border>
           </StackPanel>

@@ -20,6 +20,7 @@ public static class FocusNotification
     static bool _shown;
     static string _lastButtons = "";
     static uint _seq;
+    static bool _lastPopUp;
 
     [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     static extern int SetCurrentProcessExplicitAppUserModelID(string id);
@@ -48,6 +49,7 @@ public static class FocusNotification
                 using var c = k.CreateSubKey(@"shell\open\command");
                 c.SetValue("", $"\"{exe}\" \"%1\"");
             }
+            StartMenuLink.Ensure(Aumid, exe);           // without it a click opens the Microsoft Store (v1.9.5 desk test)
             SetCurrentProcessExplicitAppUserModelID(Aumid);
             _notifier = ToastNotificationManager.CreateToastNotifier(Aumid);
         }
@@ -67,13 +69,16 @@ public static class FocusNotification
             data.Values["title"] = title; data.Values["body"] = body; data.Values["phase"] = phase;
             data.Values["value"] = Math.Clamp(progress, 0, 1).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
             data.Values["valueText"] = valueText;
-            if (_shown && !popUp && startLabel == _lastButtons && n.Update(data, Tag, Group) == NotificationUpdateResult.Succeeded) return true;
-            _lastButtons = startLabel;
+            if (_shown && !popUp && !_lastPopUp && startLabel == _lastButtons && n.Update(data, Tag, Group) == NotificationUpdateResult.Succeeded) return true;
+            _lastButtons = startLabel; _lastPopUp = popUp;
+            // user: shown expanded (buttons visible) without pressing the arrow. "reminder" toasts are pre-expanded; it is
+            // used only for the quiet copy in the notification centre (a reminder that pops up would stay on screen)
+            string scenario = popUp ? "" : " scenario=\"reminder\"";
             string E(string s) => SecurityElement.Escape(s) ?? "";
             string link(string job) => $"{Scheme}:focus/{job}";
             var xml = new XmlDocument();
             xml.LoadXml($"""
-                <toast launch="{link("open")}" activationType="protocol">
+                <toast launch="{link("open")}" activationType="protocol"{scenario}>
                   <visual><binding template="ToastGeneric">
                     <text>{"{title}"}</text>
                     <text>{"{body}"}</text>

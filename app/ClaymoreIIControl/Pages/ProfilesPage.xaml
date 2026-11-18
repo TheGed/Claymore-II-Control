@@ -23,7 +23,7 @@
                         <TextBlock Text="Macro set" Width="90" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <ComboBox x:Name="ProfileMacroBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileMacro_Changed"
                                   ToolTip="The key assignments this profile uses. Several profiles can share a set."/>
-                        <Button Content="Edit keys" Click="ProfileEditKeys_Click" Margin="0,0,8,8" ToolTip="Change this set's keys on Keys &amp; macros"/>
+                        <Button Content="Edit keys" Click="ProfileEditKeys_Click" Margin="0,0,8,8" ToolTip="Change this set's keys on Macros &amp; wheel"/>
                     </WrapPanel>
                     <WrapPanel>
                         <TextBlock Text="Wheel" Width="90" VerticalAlignment="Center" Margin="0,0,0,8"/>

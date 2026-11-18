@@ -124,11 +124,16 @@ public partial class MainWindow : Window
     }
 
     BridgeStatus? _last;
+    int _misses;
 
     async Task RefreshStatus()
     {
         var s = await _bridge.StatusAsync();
-        if (s.Reachable) _last = s;
+        // v1.9.5 (user: "says unavailable, then immediately comes alive"): a poll that lands while another request (live
+        // preview frame) is in flight, or a reply that is a little late, is not a dead bridge. Keep the last status
+        // until 3 polls in a row get no answer.
+        if (s.Reachable) { _last = s; _misses = 0; }
+        else if (++_misses < 3 && _last is not null) return;
         AppLog.Change("bridge", !s.Reachable ? "Bridge not answering on the control port" : s.Connected ? $"Bridge {s.Version}: keyboard connected ({s.Usb})" : $"Bridge {s.Version}: keyboard not found");
         UpdateKeyboardReadback(s);
         UpdateStatusCard(s);
@@ -142,12 +147,12 @@ public partial class MainWindow : Window
             return;
         }
         // v1.9.4 (mockup 8): plain words in the sidebar; the service version is under Settings › More
-        StatusText.Text = s.Connected ? "Connected" + (s.Usb == "wired" ? (s.DonglePresent ? " · wired (dongle in too)" : " · wired") : s.Usb == "dongle" ? " · wireless" : "") : "";
+        StatusText.Text = s.Connected ? (s.Usb == "wired" ? (s.DonglePresent ? "Wired · dongle in too" : "Wired") : s.Usb == "dongle" ? "Wireless" : "Connected") : "";   // v1.9.5 (user): short, fits the card
         AboutText.Text = $"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  background service {s.Version}  ·  settings: {_ini.Path}";
         HomeConn.Text = !s.Connected ? "Not connected" : BatteryMath.LinkShort(s) is { Length: > 0 } l ? l : "Connected";
         HomeConn.ToolTip = s.Usb == "wired" && s.DonglePresent ? "Wired: the USB cable is in use. The 2.4 GHz dongle is plugged in and takes over if you unplug the cable." : null;
         HomeSide.Text = s.Side switch { "left" => "Left", "none" => "Not attached", _ => "Right" };
-        HomeBattery.Text = s.Battery >= 0 ? $"{s.Battery}%" : "Not reported";
+        HomeBattery.Text = s.NoBattery ? "No battery" : s.Battery >= 0 ? $"{s.Battery}%" : "Not reported";
         // the keyboard's profile was switched (with its own key, or elsewhere): follow it
         if (s.Connected && s.Profile is >= 1 and <= SlotStore.Count && s.Profile != _slot && s.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil)
         {
@@ -169,7 +174,8 @@ public partial class MainWindow : Window
         int lvlNow = s.BatteryState != 1 && s.Mv > 0 ? BatteryMath.Estimate(s.Mv) : s.Battery;   // colour by the real level when known
         BatBar.Foreground = lvlNow is >= 0 and <= 20 ? Brushes.IndianRed : lvlNow is > 20 and <= 40 ? Brushes.Goldenrod : (Brush)FindResource("AccentBrush");
         string link = BatteryMath.Link(s);
-        BatState.Text = s.Battery < 0
+        BatState.Text = s.NoBattery ? "No battery · runs on USB power"
+            : s.Battery < 0
             ? "The keyboard hasn't reported a level (wired mode may not report one)."
             : (s.BatteryState == 1 ? "Charging" : s.Usb == "wired" ? "Not charging" : "On battery") + (link.Length > 0 ? " · " + link : "");
         BatVolt.Text = BatteryMath.Line(s);
@@ -183,8 +189,8 @@ public partial class MainWindow : Window
         if (sender is not Border { Tag: string name }) return;
         if (Painting && !_specialTiles.ContainsKey(name)) return;   // painting fixed colours (handled on mouse down)
         if (Painting) StopPainting();
-        if (_page is "Lighting" or "Home" or "Profiles") { KeyPopupClick(name, (FrameworkElement)sender); return; }   // MainWindow.KeyPopup.cs
         if (OnGroupsTab) { GroupKeyClick(name); return; }                                                         // MainWindow.Groups.cs
+        if (_page is "Lighting" or "Home" or "Profiles") { KeyPopupClick(name, (FrameworkElement)sender); return; }   // MainWindow.KeyPopup.cs
         if (name == "Wheel") { Select("Macros", "Wheel"); return; }
         if (_page != "Macros") { Select("Macros"); }
         if (MacroKey.Items.Contains(name)) { MacroKey.SelectedItem = name; ShowMacro(); }

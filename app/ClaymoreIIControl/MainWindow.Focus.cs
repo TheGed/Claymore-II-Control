@@ -23,7 +23,7 @@ public partial class MainWindow
     int _focusKeyCheck;
     int[]? _focusCounts;
 
-    /// <summary>The "Focus timer" key jobs (Keys &amp; macros and the Focus page's "Timer keys"); tags = focus:&lt;job&gt;.</summary>
+    /// <summary>The "Focus timer" key jobs (Macros &amp; wheel and the Focus page's "Timer keys"); tags = focus:&lt;job&gt;.</summary>
     static readonly (string Job, string Label)[] FocusJobs =
     {
         ("toggle", "Start / pause"), ("skip", "Skip to the next"), ("break", "Short break now"),
@@ -406,7 +406,7 @@ public partial class MainWindow
                 box.Items.Add(new ComboBoxItem { Content = "None", Tag = "" });
                 string? current = entries.FirstOrDefault(kv => kv.Value.Trim().Equals("focus:" + job, StringComparison.OrdinalIgnoreCase)).Key;
                 var keys = FocusKeyChoices.ToList();
-                if (current is not null && !keys.Contains(current)) keys.Add(current);         // set in Keys & macros on another key
+                if (current is not null && !keys.Contains(current)) keys.Add(current);         // set in Macros & wheel on another key
                 foreach (var k in keys) box.Items.Add(new ComboBoxItem { Content = KeyboardLayout.DisplayName(k), Tag = k });
                 SelectByTag(box, current ?? "");
                 box.SelectionChanged += FocusKey_Changed;

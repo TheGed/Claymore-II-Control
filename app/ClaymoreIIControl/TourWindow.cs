@@ -21,7 +21,7 @@ public sealed class TourWindow : Window
         new("Lighting", null, "Lighting",
             "Presets with effects, a static colour or OpenRGB sync. Click any key on the map to give it a fixed colour. " +
             "Ripples, lock-key lights and the battery lights are on the tabs here."),
-        new("Macros", null, "Keys & macros",
+        new("Macros", null, "Macros & wheel",
             "Click a key to change what it does: another key or shortcut, typed text, open a program or website, a media " +
             "key, the wheel, or the focus timer. Groups colour whole sets of keys; macro sets keep different jobs per profile."),
         new("Apps", null, "Apps & games",

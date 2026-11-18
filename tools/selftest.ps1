@@ -63,6 +63,9 @@ try {
     $st = ''
     foreach ($i in 1..20) { $st = "$(Ask 'STATUS')"; if ($st -match 'connected=1' -and $st -match ' profile=[1-6]') { break }; Start-Sleep -Milliseconds 500 }
     Check "status / version $want" ($st -match "version=$([regex]::Escape($want))(\s|$)" -and $st -match 'connected=1') ($st -replace '^STATUS ', '').PadRight(60).Substring(0, 60)
+    # v1.9.5 (D5): nobat=1 only with the cable in and the battery disconnected; then no level / charging is reported
+    $nb = ([regex]'nobat=(\d)').Match($st).Groups[1].Value; $bt = ([regex]'battery=(-?\d+)').Match($st).Groups[1].Value
+    Check 'no-battery flag consistent' ($nb -eq '0' -or ($nb -eq '1' -and $bt -eq '-1' -and $st -match 'usb=wired')) "nobat=$nb battery=$bt"
     $origProfile = [int](([regex]' profile=(\d+)').Match($st).Groups[1].Value)
     # fallback: the profile the settings say is active
     if ($origProfile -lt 1) { $origProfile = [int](([regex]'(?m)^\s*active\s*=\s*(\d)').Match((Get-Content $ini -Raw)).Groups[1].Value) }

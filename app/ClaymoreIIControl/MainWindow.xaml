@@ -47,8 +47,8 @@
             <ListBoxItem Tag="Lighting" AutomationProperties.Name="Lighting">
                 <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xEA80;"/><TextBlock Text="Lighting" VerticalAlignment="Center"/></StackPanel>
             </ListBoxItem>
-            <ListBoxItem Tag="Macros" AutomationProperties.Name="Keys &amp; macros">
-                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE765;"/><TextBlock Text="Keys &amp; macros" VerticalAlignment="Center"/></StackPanel>
+            <ListBoxItem Tag="Macros" AutomationProperties.Name="Macros &amp; wheel">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE765;"/><TextBlock Text="Macros &amp; wheel" VerticalAlignment="Center"/></StackPanel>
             </ListBoxItem>
             <ListBoxItem Tag="Apps" AutomationProperties.Name="Apps &amp; games">
                 <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE7FC;"/><TextBlock Text="Apps &amp; games" VerticalAlignment="Center"/></StackPanel>
@@ -74,11 +74,11 @@
                     <TextBlock x:Name="StatusConn" Text="Connecting…" FontWeight="SemiBold" FontSize="13"/>
                 </StackPanel>
                 <StackPanel x:Name="StatusBatteryRow" Orientation="Horizontal" Margin="16,6,0,0">
-                    <Grid Width="56" Height="8" VerticalAlignment="Center">
+                    <Grid x:Name="StatusBatteryBar" Width="56" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
                         <Border Background="{DynamicResource LineBrush}" CornerRadius="4"/>
                         <Border x:Name="StatusBatteryFill" Background="{DynamicResource AccentBrush}" CornerRadius="4" HorizontalAlignment="Left" Width="0"/>
                     </Grid>
-                    <TextBlock x:Name="StatusBattery" Text="—" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBattery" Text="—" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="180"/>
                 </StackPanel>
                 <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="16,6,0,0" MaxWidth="180" HorizontalAlignment="Left"/>
             </StackPanel>
@@ -99,7 +99,7 @@
                         <WrapPanel x:Name="HeaderProfiles" Orientation="Horizontal" VerticalAlignment="Center"/>
                     </StackPanel>
                 </DockPanel>
-                <!-- keyboard map, shared by Home, Profiles, Lighting and Keys & macros; always dark -->
+                <!-- keyboard map, shared by Home, Profiles, Lighting and Macros & wheel; always dark -->
                 <Border x:Name="PreviewCard" Style="{StaticResource Card}" Background="{DynamicResource MapBedBrush}" BorderBrush="{DynamicResource LineBrush}">
                     <Grid>
                         <Viewbox x:Name="MapBox" Stretch="Uniform" MaxHeight="220">

@@ -16,10 +16,11 @@ namespace ClaymoreIIControl;
 public partial class MainWindow
 {
     // v1.9.3: the "unplug" level the user picked (Device › Battery). While charging the charger lifts the reading, so
-    // these are rough (UNVERIFIED): 80 % ~ 4.05 V, 90 % ~ 4.15 V, full = 4.20 V for 30 minutes or charging stopped.
-    int UnplugMv => _app.UnplugAt switch { 80 => 4050, 90 => 4150, _ => 4200 };
+    // these are rough (UNVERIFIED): 80 % ~ 4.15 V, 90 % ~ 4.25 V, full = 4.35 V for 30 minutes or charging stopped.
+    // v1.9.5: the cell is a 3.85 V / 4.35 V-full C11P1707 (user read the label), so every step moved up from the 4.2 V values.
+    int UnplugMv => _app.UnplugAt switch { 80 => 4150, 90 => 4250, _ => 4330 };
     DateTime _fullSince = DateTime.MaxValue;
-    const int HighMv = 4260;      // while charging: above the normal 4.20 V +-1 % end voltage
+    const int HighMv = 4410;      // while charging: above the 4.35 V end voltage +-1 % (C11P1707, v1.9.5)
     const int LowPct = 20;
 
     readonly DispatcherTimer _batteryTimer = new() { Interval = TimeSpan.FromSeconds(30) };
@@ -81,7 +82,7 @@ public partial class MainWindow
             if (_app.VoltageWarn && high && !_highTold)
             {
                 _highTold = true;
-                Notify("Charging voltage is high", $"The battery reads {s.Mv / 1000.0:0.00} V while charging (normal: up to 4.20 V). Unplug the USB cable. If the keyboard's back looks swollen, stop using it.", WinForms.ToolTipIcon.Warning);
+                Notify("Charging voltage is high", $"The battery reads {s.Mv / 1000.0:0.00} V while charging (normal: up to 4.35 V). Unplug the USB cable. If the keyboard's back looks swollen, stop using it.", WinForms.ToolTipIcon.Warning);
             }
             else if (_app.UnplugAt > 0 && full && !_fullTold)
             {
@@ -102,6 +103,7 @@ public partial class MainWindow
         {
             string tip = "Claymore II Control";
             if (known) tip += $" · {(level >= 0 ? level : s.Battery)} %" + (charging ? (full ? " · charged" : " · charging") : onCable ? " · on cable" : "");
+            if (s.NoBattery && s.Reachable && s.Connected) tip += " · USB power, no battery";
             if (s.Audio) tip += " · reacting to sound";      // v1.9.4: the sound meter effect is on
             _tray.Text = tip.Length > 63 ? tip[..63] : tip;
             if (badge != _trayBadge) { _trayBadge = badge; SetTrayBadge(badge); }

@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace ClaymoreIIControl;
 
@@ -18,6 +20,11 @@ public sealed class MasonryPanel : Panel
 
     /// <summary>The rectangles of the last arrange, in child order (for drag and drop).</summary>
     public List<Rect> Slots { get; } = new();
+
+    /// <summary>v1.9.5 (user: "they move so quickly"): cards glide to a new place (220 ms). The card being dragged
+    /// (<see cref="Pinned"/>) follows the mouse instead.</summary>
+    public UIElement? Pinned { get; set; }
+    readonly Dictionary<UIElement, Rect> _last = new();
 
     double ColWidth(double width) => Math.Max(40, (width - Gap * (Columns - 1)) / Columns);
     double SpanWidth(double width, int span) => ColWidth(width) * span + Gap * (span - 1);
@@ -45,6 +52,17 @@ public sealed class MasonryPanel : Panel
         return rects;
     }
 
+    public static void Glide(UIElement child, double dx, double dy)
+    {
+        // continue from where a running glide is now, so quick changes don't jump
+        if (child.RenderTransform is TranslateTransform cur && !cur.IsFrozen) { dx += cur.X; dy += cur.Y; }
+        var t = new TranslateTransform(dx, dy);
+        child.RenderTransform = t;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        t.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(dx, 0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
+        t.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(dy, 0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
+    }
+
     protected override Size MeasureOverride(Size available)
     {
         double width = double.IsInfinity(available.Width) ? 900 : available.Width;
@@ -58,7 +76,16 @@ public sealed class MasonryPanel : Panel
         var rects = Pack(final.Width, (c, w) => { c.Measure(new Size(w, double.PositiveInfinity)); return c.DesiredSize.Height; });
         Slots.Clear(); Slots.AddRange(rects);
         int i = 0;
-        foreach (UIElement child in InternalChildren) { var r = rects[i++]; if (!r.IsEmpty) child.Arrange(r); }
+        foreach (UIElement child in InternalChildren)
+        {
+            var r = rects[i++];
+            if (r.IsEmpty) continue;
+            child.Arrange(r);
+            if (_last.TryGetValue(child, out var old) && child != Pinned && (Math.Abs(old.X - r.X) > 0.5 || Math.Abs(old.Y - r.Y) > 0.5))
+                Glide(child, old.X - r.X, old.Y - r.Y);
+            _last[child] = r;
+        }
+        foreach (var gone in _last.Keys.Where(k => !InternalChildren.Contains(k)).ToList()) _last.Remove(gone);
         return final;
     }
 }

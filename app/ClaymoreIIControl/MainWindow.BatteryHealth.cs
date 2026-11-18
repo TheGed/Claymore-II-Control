@@ -69,7 +69,7 @@ public partial class MainWindow
         string link = known ? BatteryMath.LinkShort(s!) : "";
         bool charging = known && s!.BatteryState == 1;
         var run = CurrentRun();
-        string state = !known ? "Keyboard not connected" : charging ? "Charging" : s!.Usb == "wired" ? "On the cable, not charging" : "On battery";
+        string state = s is { NoBattery: true, Connected: true } ? "Runs on USB power · no battery" : !known ? "Keyboard not connected" : charging ? "Charging" : s!.Usb == "wired" ? "On the cable, not charging" : "On battery";
         if (known && run is not null && !charging && s!.Usb == "dongle") state += $" · unplugged {run[0].T:HH:mm} ({Span(DateTime.Now - run[0].T)} ago)";
         BhState.Text = state + (link.Length > 0 ? " · " + link : "");
         BhVolt.Text = known && s!.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" : "—";
@@ -142,7 +142,7 @@ public partial class MainWindow
             c.Children.Add(new Line { X1 = L, X2 = w - 4, Y1 = Y(v), Y2 = Y(v), Stroke = line, StrokeThickness = 1 });
             if (v % 200 == 0 || v == 4300) Text($"{v / 1000.0:0.0} V", 0, Y(v) - 8);
         }
-        var full = new Line { X1 = L, X2 = w - 4, Y1 = Y(4200), Y2 = Y(4200), Stroke = green, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 4 } };
+        var full = new Line { X1 = L, X2 = w - 4, Y1 = Y(4350), Y2 = Y(4350), Stroke = green, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 4 } };
         c.Children.Add(full);
         // time ticks: every 4 h (24 h), every day (7 days), every 5 days (30 days)
         DateTime tick = BhDays == 1 ? from.Date.AddHours((from.Hour / 4 + 1) * 4) : from.Date.AddDays(1);

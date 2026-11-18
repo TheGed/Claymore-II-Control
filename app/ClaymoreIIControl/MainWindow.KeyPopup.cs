@@ -10,8 +10,8 @@ namespace ClaymoreIIControl;
 /// <summary>v1.7 key popup on the keyboard map (user, 2026-11-13; same card look as the ROG logo popup, see Ui.cs).
 /// Lighting: a click opens the colour popup for that key right there (swatches, "More colours…", group chips,
 /// Follow lighting, "Macro for this key →"); Ctrl-click or a drag picks several keys. Home / Profiles: the popup first
-/// asks "Colour" or "Macro or remap"; Colour edits the ACTIVE profile's look. Keys &amp; macros keeps its own click
-/// (macro editor). M1–M4 and the wheel have no light: their popup only links to Keys &amp; macros.
+/// asks "Colour" or "Macro or remap"; Colour edits the ACTIVE profile's look. Macros &amp; wheel keeps its own click
+/// (macro editor). M1–M4 and the wheel have no light: their popup only links to Macros &amp; wheel.
 /// Colours stay per key in the look's [fixed]; groups (Services/KeyGroups.cs) only select keys.</summary>
 public partial class MainWindow
 {
@@ -229,7 +229,7 @@ public partial class MainWindow
         if (!KeyboardLayout.LightOnly.Contains(key))
             row.Children.Add(Tile("", "Macro or remap", does, () => GoToMacro(key)));
         p.Children.Add(row);
-        p.Children.Add(Ui.Foot("Colour changes the preset of the active profile. Macro opens Keys & macros with this key picked."));
+        p.Children.Add(Ui.Foot("Colour changes the preset of the active profile. Macro opens Macros & wheel with this key picked."));
     }
 
     Button Tile(string glyph, string label, string state, Action click)
@@ -259,7 +259,7 @@ public partial class MainWindow
     // ---- M1–M4 and the wheel: no light -------------------------------------------------------------------
     void NoLightContent(StackPanel p, string key)
     {
-        p.Children.Add(Ui.Sub(key == "Wheel" ? "The wheel has no light. What it does is set in Keys & macros › Wheel."
+        p.Children.Add(Ui.Sub(key == "Wheel" ? "The wheel has no light. What it does is set in Macros & wheel › Wheel."
                                              : $"{key} has no light, so it can't get a colour."));
         p.Children.Add(Ui.Link(key == "Wheel" ? "Wheel settings →" : "Macro for this key →", (_, _) => GoToMacro(key)));
     }

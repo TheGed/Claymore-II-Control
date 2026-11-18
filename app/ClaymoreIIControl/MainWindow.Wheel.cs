@@ -117,7 +117,7 @@ public partial class MainWindow
         FlushPending();
         string? own = key == "none" ? null : KeysIni().Get("keys", key);
         StatusText.Text = own is { Length: > 0 }
-            ? $"{key} has its own macro ({own}); remove it in Keys & macros to use it here"
+            ? $"{key} has its own macro ({own}); remove it in Macros & wheel to use it here"
             : key == "none" ? "No key for this job" : $"{key}: " + BuiltInAction(key);
         UpdateKeyTips();
     }

@@ -26,8 +26,11 @@ public partial class MainWindow
         ResetKeyBorders();
     }
 
-    void ShowPaintInfo() =>
+    void ShowPaintInfo()
+    {
         PaintInfo.Text = _fixed.Count == 0 ? "No per-key colours yet." : $"{_fixed.Count} per-key colour(s) — marked with a lock badge on the map.";
+        RenderFixedList();
+    }
 
     /// <summary>Normal thin border on every key; keys with a fixed colour get a lock badge in that colour (the battery
     /// bars and the logo show their colour themselves and get no badge).</summary>

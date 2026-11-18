@@ -79,8 +79,16 @@ Source: "{#Src}\ClaymoreIIBridge.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Src}\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\ClaymoreIIControl.exe"; WorkingDir: "{app}"
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\ClaymoreIIControl.exe"; WorkingDir: "{app}"; AppUserModelID: "ClaymoreIIControl"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\ClaymoreIIControl.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+
+[Registry]
+; v1.9.5: the focus notification's id and its button link (the app also writes these at run time; setting them here
+; means a notification click never depends on how the app was started). Per user, no admin.
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\ClaymoreIIControl"; ValueType: string; ValueName: "DisplayName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\claymoreii-control"; ValueType: string; ValueName: ""; ValueData: "URL:{#AppName}"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\claymoreii-control"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\claymoreii-control\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\ClaymoreIIControl.exe"" ""%1"""
 
 [Run]
 ; Start with Windows = a per-user sign-in task made by the app itself (same code as Settings); updates keep the choice

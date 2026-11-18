@@ -707,7 +707,21 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
   - **Keyboard's own low-battery warning:** manual: below 25 % in wireless mode the logo breathes red and all other
     key lights turn off (fits desk test D2).
   - **Factory reset** (hold Fn + Esc 10–15 s): keyboard only; no command known. Could be shown as a tip on Device.
-- **On hold until the user says so:** battery presence from the voltage reading (keyboard test queued). Seen while
+- **Idea (user, 2026-11-18, for later):** can the bridge see the keyboard's power switch position (on / off) and
+  the cable being plugged into the keyboard, and show it as an indicator? Unverified: check whether `12 01` / `12 00`
+  or an event on 0xFFC0 changes when the switch moves with the cable in (record with POWERRAW like D5).
+- **Battery presence verified (desk test D5, 2026-11-18, on the cable):** with the battery disconnected inside the
+  keyboard, the `12 01` voltage bytes `[12..13]` read `00 00` every time, while the battery % (`[6]`, 74 %) and the
+  charging flag (`[9]` = 1) carried on as if a battery were there. With the battery in: 4.21–4.31 V while charging.
+  So `[12..13]` is the battery voltage (verified, no longer a guess) and voltage 0 on the cable = no battery; the
+  % and charging flag must not be trusted then. Bridge `POWERRAW` returns the raw reply (used for this test).
+  **Built (user):** `STATUS nobat=1` (wired + 0 V) → the bridge reports no level / charging, never turns on the
+  keyboard's own battery display, logs "No battery" / "Battery found again" (both seen on the keyboard 2026-11-18);
+  the app says "No battery · USB power" / "Runs on USB power · no battery". The keyboard's own charging lights still
+  show without a battery (firmware; no command known). Device › Battery has a "Replacing the battery" card (4000 mAh
+  per ASUS, match label / size / plug, iFixit guide). Battery label (read by the user, 2026-11-18): **ASUS C11P1707**, 4000 mAh (= Zenfone Max M1 ZB555KL cell; sellers list 3.85 V Li-polymer, part 0B200-02880000). A 3.85 V cell charges to ~4.35 V, which explains the 4.29–4.33 V seen while charging; **re-scaled (user OK, 2026-11-19):** the voltage-to-% table now tops out at 4.33 V (3.99–4.03 V on the dongle at the keyboard's 72 % → ~70 %, the old table said ~80 %); charge reminder 80 % / 90 % / full = 4.15 / 4.25 / 4.33 V, "charging voltage is high" warning above 4.41 V (was 4.26 V, which would have warned wrongly), graph full line at 4.35 V. Still rough, unverified per level. To do: a way to fake 0 V
+  for testing without opening the case.
+- **(Done, see above)** battery presence from the voltage reading (keyboard test queued). Seen while
   taking the shots: the dongle now reports a voltage (4.05 V), so the `mv=-1` in the handover was probably only early
   readings.
 - **Built (2026-11-18, see above): Google Drive backup option.** Settings › Backup can also save the backup zip to the
@@ -778,6 +792,12 @@ User asked for these before going on with the desk tests, then: run the UI + bri
   `build.ps1 -Release` writes `SHA256SUMS.txt` — **attach it to every GitHub release from now on**.
 - **Unverified on the keyboard:** M1 + M2 chord, the sounds, the notification and its buttons, the brightness
   sliders' look, Home drag and drop by mouse (uitest covers the rest). Desk tests continue after the release.
+- **After the release (user, 2026-11-18):** Home cards glide to their new place (220 ms) and resizing follows the
+  mouse with a dead zone (no more flicker); the notification is shown expanded in the notification centre and the
+  app's Start-menu shortcut now carries its app id (clicking a notification opened the Microsoft Store and the
+  buttons did nothing); Keys › Groups moved to **Lighting › Keys & groups** next to the paint tools, with a
+  **Coloured now** list. Firmware: a broad search found nothing newer than ASUS's forum post (keyboard 30.93.04,
+  dongle 2.00.04, numpad 2.00.03). Armoury Crate in a VM for firmware / forgotten features: open question for the user.
 
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).

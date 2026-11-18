@@ -196,6 +196,8 @@ static class ClaymoreIIBridge
     }
 
     static volatile int battery = -1, batteryState = -1;   // percent, charging state (as reported)
+    static volatile bool noBattery;                     // v1.9.5: cable in, battery voltage 0 = no battery connected (verified)
+    static volatile string powerRaw = "";              // v1.9.5: last 00 12 01 reply as hex (desk test D5, battery presence)
     static volatile int batteryMv = -1;                   // v1.9.2: battery voltage in mV (unverified meaning)
     // read back from the keyboard (-1 = not reported yet)
     static volatile int kbIdle = -1, kbSaving = -1, kbLowLevel = -1, indicatorMode = -1;
@@ -214,12 +216,19 @@ static class ClaymoreIIBridge
             if (n > 17 && buf[1] == 0x12 && buf[2] == 0x01)
             {
                 // power info 00 12 01: [6] battery %, [7] sleep code, [8] power saving, [9] charging, [10] low-battery level
-                if (buf[6] <= 100) { bool changed = battery != buf[6]; battery = buf[6]; batteryState = buf[9]; if (changed) { dirty = true; Wake(); } }
+                // v1.9.5 (desk test D5, verified 2026-11-18 on the cable): with the battery disconnected the voltage bytes
+                // [12..13] read 00 00 while [6] and [9] still claim a level and "charging". Then: no battery, the keyboard
+                // runs on USB power; level and charging are reported as unknown (-1) so nothing shows a made-up level.
+                bool none = usbKind == "wired" && buf[12] == 0 && buf[13] == 0;
+                if (none != noBattery) { noBattery = none; dirty = true; settingsTouched = true; Wake(); Log(none ? "No battery: the keyboard runs on USB power" : "Battery found again"); }
+                if (none) { battery = -1; batteryState = -1; }
+                else if (buf[6] <= 100) { bool changed = battery != buf[6]; battery = buf[6]; batteryState = buf[9]; if (changed) { dirty = true; Wake(); } }
                 kbIdle = buf[7]; kbSaving = buf[8]; kbLowLevel = buf[10];
                 // v1.9.2: [12..13] little-endian looks like the battery voltage in mV (UNVERIFIED: 3.89-3.95 V charging,
                 // 3.66-3.82 V on battery with a new cell). [11] has so far always equalled [6].
                 int mv = buf[12] | (buf[13] << 8);
                 batteryMv = mv >= 2500 && mv <= 4500 ? mv : -1;
+                powerRaw = BitConverter.ToString(buf, 0, Math.Min(n, 24)).Replace("-", " ");
             }
             else if (n > 6 && buf[1] == 0x12 && buf[2] == 0x02) indicatorMode = buf[6];        // 0 follows lighting, 1 battery
             else if (n > 17 && buf[1] == 0x12 && buf[2] == 0x00)
@@ -673,7 +682,7 @@ static class ClaymoreIIBridge
     static void ApplyPower()
     {
         var s = cfg;
-        string sig = s.KbSleep + "|" + s.PowerSaving + "|" + s.Indicator;
+        string sig = s.KbSleep + "|" + s.PowerSaving + "|" + s.Indicator + "|" + noBattery;
         if (sig == appliedPower || ctrl == null) return;
         try
         {
@@ -683,7 +692,7 @@ static class ClaymoreIIBridge
             var saveCodes = new Dictionary<string, byte> { { "off", 0x00 }, { "leds_off", 0x01 }, { "dim", 0x02 } };
             if (saveCodes.TryGetValue(s.PowerSaving, out code)) HidWrite(new byte[] { 0x00, 0x51, 0x39, 0x00, 0x00, code });
             if (s.Indicator == "battery" || s.Indicator == "lighting" || s.Indicator == "levels")
-                HidWrite(new byte[] { 0x00, 0x51, 0x0A, 0x00, 0x00, (byte)(s.Indicator == "battery" ? 1 : 0) });
+                HidWrite(new byte[] { 0x00, 0x51, 0x0A, 0x00, 0x00, (byte)(s.Indicator == "battery" && !noBattery ? 1 : 0) });   // v1.9.5: no battery -> never the keyboard's own charge display
             appliedPower = sig;
             Log("Keyboard settings applied: sleep=" + s.KbSleep + " saving=" + s.PowerSaving + " indicator=" + s.Indicator);
             QueryBattery();                                   // read the values back
@@ -2397,7 +2406,7 @@ static class ClaymoreIIBridge
                     string reply = null;
                     if (req == "STATUS")
                         reply = "STATUS connected=" + (ctrl != null ? 1 : 0) + " side=" + side + " sideraw=" + sideRaw + " battery=" + battery +
-                                " state=" + batteryState + " mv=" + batteryMv + " blackout=" + (blackout ? 1 : 0) + " version=" + VERSION +
+                                " state=" + batteryState + " mv=" + batteryMv + " nobat=" + (noBattery ? 1 : 0) + " blackout=" + (blackout ? 1 : 0) + " version=" + VERSION +
                                 " sync=" + ((DateTime.UtcNow - lastGridTime).TotalSeconds < 3 ? 1 : 0) + " base=" + cfg.Base +
                                 " fw=" + (firmware.Length > 0 ? firmware : "-") + " dongle_fw=" + (dongleFw.Length > 0 ? dongleFw : "-") +
                                 " numpad_fw=" + (numpadFw.Length > 0 ? numpadFw : "-") + " profiles=" + profileCount + " profile=" + activeProfile +
@@ -2407,6 +2416,7 @@ static class ClaymoreIIBridge
                                 " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") + " usb=" + usbKind + " dongle=" + (donglePresent ? 1 : 0) + " released=" + (releasedUntil != DateTime.MinValue ? 1 : 0) + " audio=" + (SoundMeterInUse ? 1 : 0) +
                                 " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString())));
                     else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
+                    else if (req == "POWERRAW") { try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { } Thread.Sleep(150); reply = "POWERRAW " + powerRaw; }   // v1.9.5: D5
                     else if (req == "KEYS") { QuerySide(); reply = KeysReply(); }      // also asks the keyboard for its profile again
                     else if (req == "PAUSE 1" || req == "PAUSE 0")
                     {
