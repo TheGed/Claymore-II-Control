@@ -114,3 +114,24 @@ Effect types: 0 static, 1 breathing, 2 colour cycle, 3 reactive, 4 wave, 5 rippl
   the Claymore II, so the Azoth-style hardware remap (`51 20`, also allows Fn-layer bindings there) is most likely
   missing too — no way found to reach Fn+F12 without the F12 key.
 - Hardware macro sequences: no HID command found. Hardware key remap (`51 20 src… tgt…`, from the Azoth) is untested.
+
+## Onboard macros and hardware remap (research 2026-11-18, nothing sent to the keyboard)
+Sources: ASUS GearLink (the Azoth's web app) bundle, SignalRGB's Claymore II plugin, OpenRGB. Full notes outside the
+repo: `%USERPROFILE%\ClaymoreResearch` + the v1.9.4 session notes. **Everything below is unverified on the Claymore II.**
+- **GearLink has no HID macro command.** Its macros are `.GMAC` files kept by ASUS's local helper service (WebSocket
+  on 127.0.0.1, ports 8800–8820) and bound to a key through that service (`class_id 50010003`, function `1002` =
+  macro). The steps are JSON (`Step`, `Press`/`Release`, key code, delay in ms since the previous step, max 65535).
+  Whether the service writes them into the keyboard or plays them on the PC is not visible; the macro modes
+  (once / toggle / hold / repeat n) look like playback on the PC.
+- **Key remap (Azoth):** `00 51 20 srcLo srcHi tgtLo tgtHi` (firmware key ids, 16-bit little-endian) on the
+  **active** profile; no save command is sent with it. Undo: map the key to itself, or `00 50 60 00 00` (reset the
+  profile's key bindings). Read: `00 25 0D 00 00 srcLo srcHi` → the Claymore II answers `FF AA` (not supported,
+  verified 2026-11-13), so `51 20` is probably missing too.
+- **Azoth firmware key ids** (may differ on the Claymore II): Esc 110, F1–F12 = 112–123 (F9 = 120 = `0x78`),
+  Digit1–0 = 2–11, Q 17, A 31, Z 46, Space 61, Fn 159, Disabled = 0, Default = 255; Fn layer = `0x9F00 | id`.
+- **Don't copy:** SignalRGB's commented-out `macroJunk()` loop sends `51 20 idx 00 00 00` for every key; if target 0
+  means "disabled" it would switch keys off.
+- **Next step (needs the user's OK):** record what Armoury Crate sends when it saves a macro to the Claymore II
+  (Wireshark + USBPcap on a spare PC / VM), or decompile its Claymore II plug-in. First the desk tests H1–H8 and
+  H14–H16 (`docs/desk-tests.md`): if the keyboard's own recorded macros survive with the bridge closed, they are
+  stored onboard and a write command must exist.

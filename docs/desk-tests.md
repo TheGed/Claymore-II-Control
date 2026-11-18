@@ -115,6 +115,9 @@ does and whether anything shows up on the PC.
 | H11 | Fn + ↑/↓ and Fn + ←/→ in **onboard mode** | Brightness / effect change (expected); does the app's Power/STATUS see it? |
 | H12 | **Fn + Win** (Win lock) in app mode | Win key blocked? Which light shows it? Anything in the log / learn window / STATUS? |
 | H13 | Fn + Win again | Unlocks; same questions |
+| H14 | **Hardware remap test** (Claude sends it, only while you watch): `51 20 78 00 7A 00` = F9 → F11 (Azoth key ids, a guess) | Reply `FF AA` = not supported, stop. Otherwise: does F9 now act as F11 (Notepad: nothing / browser: full screen)? |
+| H15 | Undo H14: `51 20 78 00 78 00` (F9 → F9), if that fails `50 60 00 00` (reset key bindings) | F9 normal again? Other keys unchanged? Lighting unchanged? |
+| H16 | After H14/H15: unplug + power off/on | F9 still normal (nothing was saved with `50 55`) |
 
 ## F. Not testable on this PC
 

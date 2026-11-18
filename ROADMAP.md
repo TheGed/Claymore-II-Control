@@ -675,6 +675,10 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
     byte)? Unknown.
   - **Hardware key remap / M1–M4 stored on the keyboard:** Armoury Crate remaps keys and M1–M4; ours is software
     only. The Azoth remap command `51 20` is untested on the Claymore II (`25 0D` read = not supported).
+  - **Onboard macro research done (2026-11-18, `docs/protocol.md` "Onboard macros and hardware remap"):** no public
+    source has a HID command to write macros (ASUS GearLink keeps them in a local ASUS service). Nothing was sent
+    to the keyboard. Next: desk tests H1–H8 and H14–H16, then (only with the user's OK) a USB capture of Armoury
+    Crate saving a macro on a spare PC / VM.
   - **Keyboard's own low-battery warning:** manual: below 25 % in wireless mode the logo breathes red and all other
     key lights turn off (fits desk test D2).
   - **Factory reset** (hold Fn + Esc 10–15 s): keyboard only; no command known. Could be shown as a tip on Device.
