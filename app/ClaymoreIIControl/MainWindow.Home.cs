@@ -52,7 +52,9 @@ public partial class MainWindow
         _app.Save();
     }
 
-    /// <summary>Puts the cards into the grid: left to right, a new row when a card doesn't fit beside the last one.</summary>
+    /// <summary>v1.9.5 (user): puts the cards on the board (MasonryPanel: 3 columns, each card its own height). In edit mode
+    /// a card is dragged to move it, its right edge is dragged to change its width (1–3 columns), ✕ hides it; ↑ / ↓ stay
+    /// for keyboard and screen-reader use. Cards have a soft shadow and lift while dragged.</summary>
     void BuildHome()
     {
         var map = HomeCardMap();
@@ -63,60 +65,162 @@ public partial class MainWindow
             if (!_app.HomeMapCard) { _app.HomeMapCard = true; _app.Save(); }
             _homeCards = ParseCards(_app.HomeCards, map.Keys);
         }
-        var grid = HP.HomeGrid;
+        var board = HP.HomeGrid;
         foreach (var b in map.Values) DetachCard(b);
-        grid.Children.Clear(); grid.RowDefinitions.Clear();
-        int row = -1, col = 3;
+        board.Children.Clear();
         for (int i = 0; i < _homeCards.Count; i++)
         {
             var (id, size) = _homeCards[i];
             int span = size == "L" ? 3 : size == "M" ? 2 : 1;
-            if (col + span > 3) { row++; col = 0; grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); }
-            var cell = new Grid { Margin = new Thickness(col == 0 ? 0 : 6, 0, col + span == 3 ? 0 : 6, 0) };
+            var cell = new Grid { Tag = id, Effect = CardShadow(false) };
             var card = map[id];
-            card.Margin = new Thickness(0, 0, 0, 12);
-            card.VerticalAlignment = VerticalAlignment.Stretch;
+            card.Margin = new Thickness(0);
+            card.VerticalAlignment = VerticalAlignment.Top;
             cell.Children.Add(card);
-            if (_homeEdit) cell.Children.Add(CardTools(i, size));
-            Grid.SetRow(cell, row); Grid.SetColumn(cell, col); Grid.SetColumnSpan(cell, span);
-            grid.Children.Add(cell);
-            col += span;
+            if (_homeEdit) AddEditLayer(cell, i, size);
+            MasonryPanel.SetSpan(cell, span);
+            board.Children.Add(cell);
             if (id == "status") HP.HomeStatusGrid.Columns = size == "L" ? 5 : size == "M" ? 3 : 2;
         }
         HP.HomeEditBtn.Content = _homeEdit ? "Done" : "Edit Home";
         var v = _homeEdit ? Visibility.Visible : Visibility.Collapsed;
-        HP.HomeAddBtn.Visibility = HP.HomeResetBtn.Visibility = HP.HomeEditHint.Visibility = HP.HomeQuickPick.Visibility = v;
+        HP.HomeAddBtn.Visibility = HP.HomeResetBtn.Visibility = HP.HomeEditHint.Visibility = v;
+        HP.HomeQuickPick.Visibility = Visibility.Collapsed;      // v1.9.5: in the card's edit toolbar (the edit layer covers the card)
         HP.HomeAddBtn.IsEnabled = map.Keys.Any(k => !_homeCards.Any(c => c.Id == k));
         UpdateHomeCards();
         if (_page == "Home") { PlaceMap(); PreviewCard.Visibility = HomeHasMap ? Visibility.Visible : Visibility.Collapsed; MapBox.MaxHeight = HomeMapMax(); }
     }
+
+    static System.Windows.Media.Effects.DropShadowEffect CardShadow(bool lifted) =>
+        new() { BlurRadius = lifted ? 28 : 14, ShadowDepth = lifted ? 8 : 2, Opacity = lifted ? 0.35 : 0.16, Direction = 270 };
 
     static void DetachCard(Border b)
     {
         if (b.Parent is Panel p) p.Children.Remove(b);
     }
 
-    /// <summary>The edit tools on a card's top-right corner.</summary>
-    UIElement CardTools(int i, string size)
+    // ---- edit mode: drag to move, right edge = width, tools -------------------------------------------------
+    Grid? _dragCell;
+    Point _dragStart, _dragGrab;
+    bool _dragging;
+
+    void AddEditLayer(Grid cell, int i, string size)
     {
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 8, 8, 0) };
-        Button Tool(string text, string tip, Action a, bool on = true, bool active = false)
+        var accent = (Brush)FindResource("AccentBrush");
+        // a layer over the card: catches the drag (the card's own buttons don't react while editing) and shows the outline
+        var layer = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(18, 128, 128, 128)), BorderBrush = accent, BorderThickness = new Thickness(1.5),
+            CornerRadius = new CornerRadius(12), Cursor = System.Windows.Input.Cursors.SizeAll,
+            ToolTip = "Drag to move this card",
+        };
+        layer.MouseLeftButtonDown += (_, e) => { _dragCell = cell; _dragStart = e.GetPosition(HP.HomeGrid); _dragging = false; layer.CaptureMouse(); e.Handled = true; };
+        layer.MouseMove += (_, e) => { if (_dragCell == cell && layer.IsMouseCaptured) DragMove(cell, e.GetPosition(HP.HomeGrid)); };
+        layer.MouseLeftButtonUp += (_, e) => { layer.ReleaseMouseCapture(); DragEnd(cell); e.Handled = true; };
+        layer.LostMouseCapture += (_, _) => DragEnd(cell);
+        cell.Children.Add(layer);
+
+        // the right edge: drag sideways for 1, 2 or 3 columns
+        var grip = new System.Windows.Controls.Primitives.Thumb
+        {
+            Width = 14, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, -7, 14), Cursor = System.Windows.Input.Cursors.SizeWE,
+            ToolTip = "Drag to make the card wider or narrower (1, 2 or 3 columns)",
+            Template = GripTemplate(),
+        };
+        System.Windows.Automation.AutomationProperties.SetName(grip, "Card width");
+        double startW = 0, total = 0;
+        grip.DragStarted += (_, _) => { startW = cell.ActualWidth; total = 0; cell.Effect = CardShadow(true); };
+        grip.DragDelta += (_, e) =>
+        {
+            total += e.HorizontalChange;
+            double col = (HP.HomeGrid.ActualWidth - HP.HomeGrid.Gap * 2) / 3;
+            int span = Math.Clamp((int)Math.Round((startW + total + HP.HomeGrid.Gap) / (col + HP.HomeGrid.Gap)), 1, 3);
+            int idx = HP.HomeGrid.Children.IndexOf(cell);
+            if (idx >= 0 && span != MasonryPanel.GetSpan(cell))
+            {
+                MasonryPanel.SetSpan(cell, span);
+                _homeCards[idx] = (_homeCards[idx].Id, span == 3 ? "L" : span == 2 ? "M" : "S");
+            }
+        };
+        grip.DragCompleted += (_, _) => { SaveHomeCards(); BuildHome(); };
+        cell.Children.Add(grip);
+
+        var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 8, 12, 0) };
+        Button Tool(string text, string tip, Action a, bool on = true)
         {
             var b = new Button { Content = text, ToolTip = tip, Padding = new Thickness(7, 1, 7, 1), Margin = new Thickness(3, 0, 0, 0), MinWidth = 0, FontSize = 12, IsEnabled = on };
-            if (active && TryFindResource("AccentButtonStyle") is Style s) b.Style = s;
             b.Click += (_, _) => { a(); SaveHomeCards(); BuildHome(); };
             return b;
         }
-        foreach (var sz in new[] { "S", "M", "L" })
+        var label = new TextBlock { Text = size switch { "S" => "1 column", "M" => "2 columns", _ => "3 columns" }, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Opacity = 0.7 };
+        bar.Children.Add(label);
+        if (cell.Tag as string == "quick")
         {
-            string z = sz;
-            bar.Children.Add(Tool(z, z switch { "S" => "Small: a third of the width", "M" => "Medium: two thirds", _ => "Large: the whole width" },
-                                  () => _homeCards[i] = (_homeCards[i].Id, z), true, size == z));
+            var pick = new Button { Content = "Choose switches…", Padding = new Thickness(7, 1, 7, 1), Margin = new Thickness(0, 0, 3, 0), FontSize = 12, ToolTip = "Which switches this card shows" };
+            pick.Click += (s, e) => HomeQuickPick_Click(s, e);
+            bar.Children.Add(pick);
         }
         bar.Children.Add(Tool("↑", "Earlier", () => (_homeCards[i - 1], _homeCards[i]) = (_homeCards[i], _homeCards[i - 1]), i > 0));
         bar.Children.Add(Tool("↓", "Later", () => (_homeCards[i + 1], _homeCards[i]) = (_homeCards[i], _homeCards[i + 1]), i < _homeCards.Count - 1));
         bar.Children.Add(Tool("✕", "Hide this card (+ Add card brings it back)", () => _homeCards.RemoveAt(i)));
-        return bar;
+        cell.Children.Add(bar);
+    }
+
+    static ControlTemplate GripTemplate()
+    {
+        var t = new ControlTemplate(typeof(System.Windows.Controls.Primitives.Thumb));
+        var outer = new FrameworkElementFactory(typeof(Border));
+        outer.SetValue(Border.BackgroundProperty, Brushes.Transparent);
+        var bar = new FrameworkElementFactory(typeof(Border));
+        bar.SetValue(FrameworkElement.WidthProperty, 6.0);
+        bar.SetValue(FrameworkElement.HeightProperty, 44.0);
+        bar.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
+        bar.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+        bar.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+        outer.AppendChild(bar);
+        t.VisualTree = outer;
+        return t;
+    }
+
+    void DragMove(Grid cell, Point p)
+    {
+        var board = HP.HomeGrid;
+        if (!_dragging)
+        {
+            if ((p - _dragStart).Length < 5) return;
+            _dragging = true;
+            int i0 = board.Children.IndexOf(cell);
+            var slot0 = board.Slots[i0];
+            _dragGrab = new Point(_dragStart.X - slot0.X, _dragStart.Y - slot0.Y);
+            Panel.SetZIndex(cell, 10);
+            cell.Effect = CardShadow(true);
+            cell.Opacity = 0.92;
+        }
+        int from = board.Children.IndexOf(cell);
+        // the card under the pointer takes the dragged card's place
+        for (int j = 0; j < board.Slots.Count && j < board.Children.Count; j++)
+        {
+            if (j == from || !board.Slots[j].Contains(p)) continue;
+            var item = _homeCards[from];
+            _homeCards.RemoveAt(from); _homeCards.Insert(j, item);
+            board.Children.RemoveAt(from); board.Children.Insert(j, cell);
+            board.UpdateLayout();
+            from = j;
+            break;
+        }
+        var slot = board.Slots[from];
+        cell.RenderTransform = new TranslateTransform(p.X - _dragGrab.X - slot.X, p.Y - _dragGrab.Y - slot.Y);
+    }
+
+    void DragEnd(Grid cell)
+    {
+        if (_dragCell != cell) return;
+        _dragCell = null;
+        if (!_dragging) return;
+        _dragging = false;
+        cell.RenderTransform = null; cell.Opacity = 1; Panel.SetZIndex(cell, 0); cell.Effect = CardShadow(false);
+        SaveHomeCards();
+        Dispatcher.BeginInvoke(BuildHome);      // indices in the tools' closures changed
     }
 
     internal void HomeEdit_Click(object sender, RoutedEventArgs e) { _homeEdit = !_homeEdit; BuildHome(); }

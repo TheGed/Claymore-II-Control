@@ -21,5 +21,11 @@ public partial class FocusPage : UserControl
     void FocusTryFlash_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusTryFlash(); }
     void FocusDefaults_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusDefaults(); }
     void FocusOpenLog_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusOpenLog(); }
+    void FocusSpent_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSpent_Changed(); }
+    void FocusSpentColor_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSpentColor_Click(); }
+    void FocusBright_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) { if (MainWindow.Ready) MainWindow.Instance.FocusBright_Changed(); }
+    void FocusVolume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) { if (MainWindow.Ready) MainWindow.Instance.FocusVolume_Changed(); }
+    void FocusSound_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSound_Changed(sender); }
+    void FocusSoundTest_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready && sender is Button { Tag: string t }) MainWindow.Instance.FocusSoundTest(t); }
     void FocusClearLog_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusClearLog(); }
 }

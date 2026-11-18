@@ -82,6 +82,7 @@ public static class StartupManager
             case "uninstall":
                 err = Set(null);
                 TrayAtSignIn = false;
+                FocusNotification.Unregister();      // v1.9.5: notification id + link handler in HKCU
                 break;
             default:
                 err = int.TryParse(what, out int s) && s >= 0 ? Set(s) : "unknown --startup value";

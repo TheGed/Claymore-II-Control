@@ -58,6 +58,8 @@ public partial class MainWindow
     internal Button Color2Btn => LightingPage.Color2Btn;
     internal Slider EffSpeed => LightingPage.EffSpeed;
     internal Slider EffBright => LightingPage.EffBright;
+    internal Slider RipBright => LightingPage.RipBright;
+    internal Slider FixedBright => LightingPage.FixedBright;
     internal TextBlock BeamLabel => LightingPage.BeamLabel;
     internal Slider EffBeam => LightingPage.EffBeam;
     internal Slider EffFps => LightingPage.EffFps;
@@ -130,8 +132,8 @@ public partial class MainWindow
     internal StackPanel MacroButtons => MacrosPage.MacroButtons;
     internal ListBox MacroList => MacrosPage.MacroList;
     internal ComboBox MacroSetBox => MacrosPage.MacroSetBox;
-    internal Button MacroSetDelete => MacrosPage.MacroSetDelete;
-    internal Button MacroSetRename => MacrosPage.MacroSetRename;
+    internal MenuItem MacroSetDelete => MacrosPage.MacroSetDelete;
+    internal MenuItem MacroSetRename => MacrosPage.MacroSetRename;
     internal CheckBox MacrosEnabled => MacrosPage.MacrosEnabled;
     internal TextBlock MacroSetFor => MacrosPage.MacroSetFor;
     internal StackPanel WheelPanel => MacrosPage.WheelPanel;

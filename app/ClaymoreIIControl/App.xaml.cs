@@ -17,10 +17,41 @@ public partial class App : Application
             Shutdown(Services.StartupManager.Command(st >= 0 && st + 1 < e.Args.Length ? e.Args[st + 1] : "uninstall"));
             return;
         }
+        // v1.9.5 installer: --updates on|off (the "Check for app updates" choice), then exit
+        int up = Array.FindIndex(e.Args, a => a.Equals("--updates", StringComparison.OrdinalIgnoreCase));
+        if (up >= 0)
+        {
+            var cfg = Services.AppSettings.Load();
+            cfg.UpdateCheck = up + 1 < e.Args.Length && e.Args[up + 1].Equals("on", StringComparison.OrdinalIgnoreCase);
+            cfg.Save();
+            Shutdown(0); return;
+        }
         // single instance: a second launch just brings the existing window to the front
         _single = new Mutex(true, "Local\\ClaymoreIIControlApp", out bool first);
         _show = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClaymoreIIControlAppShow");
-        if (!first) { _show.Set(); Shutdown(); return; }
+        // v1.9.5: a focus-notification button starts the app with "claymoreii-control:focus/<job>"; the running copy does the job
+        string? link = e.Args.FirstOrDefault(a => a.StartsWith(Services.FocusNotification.Scheme + ":", StringComparison.OrdinalIgnoreCase));
+        string job = link is null ? "" : link[(link.LastIndexOf('/') + 1)..].Trim().ToLowerInvariant();
+        if (!first)
+        {
+            if (job is "toggle" or "skip" or "off") { using var ev = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ClaymoreIIControlFocus_" + job); ev.Set(); }
+            else _show.Set();
+            Shutdown(); return;
+        }
+        foreach (var j in new[] { "toggle", "skip", "off" })
+        {
+            string jj = j;
+            var ev = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ClaymoreIIControlFocus_" + jj);
+            new Thread(() =>
+            {
+                while (ev.WaitOne())
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        if (MainWindow is not MainWindow w) return;
+                        if (jj == "toggle") w.FocusToggle(); else if (jj == "skip") w.FocusSkip(); else w.FocusStop();
+                    });
+            }) { IsBackground = true }.Start();
+        }
         // the portable zip has no sign-in task until "Start with Windows" is turned on: the app starts the bridge
         // (the keyboard driver) itself when it isn't running yet
         if (Services.AppSettings.IsPortable && System.Diagnostics.Process.GetProcessesByName("ClaymoreIIBridge").Length == 0)
@@ -58,7 +89,7 @@ public partial class App : Application
             w.Show();
             _ = w.FitCheck(e.Args[fc + 1], fc + 2 < e.Args.Length && double.TryParse(e.Args[fc + 2], out var fw) ? fw : 0);
         }
-        else if (!e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase))) w.Show();
+        else if (!e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)) && link is null) w.Show();
         else Dispatcher.BeginInvoke(new Action(ClaymoreIIControl.MainWindow.TrimMemory), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 }

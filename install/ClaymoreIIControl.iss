@@ -1,4 +1,4 @@
-; Claymore II Control — Windows installer (Inno Setup 6.7+, https://jrsoftware.org/isinfo.php).
+﻿; Claymore II Control — Windows installer (Inno Setup 6.7+, https://jrsoftware.org/isinfo.php).
 ; Built by  .\build.ps1 -Release  (needs build\ from the self-contained build; output in release\).
 ; Decisions (user, 2026-11-13): Inno wizard .exe; .NET bundled (self-contained, nothing else to install, no admin);
 ; "Install for me only" (default, %LOCALAPPDATA%\Programs, no admin) or "for all users" (Program Files, asks for
@@ -7,10 +7,10 @@
 ; %LOCALAPPDATA%\ClaymoreIIControl (never touched by updates); the uninstaller asks whether to delete them (default No).
 
 #ifndef AppVer
-  #define AppVer "1.9.4"
+  #define AppVer "1.9.5"
 #endif
 #ifndef ShortVer
-  #define ShortVer "1.9.4"
+  #define ShortVer "1.9.5"
 #endif
 #define AppName "Claymore II Control"
 #define Src "..\build"
@@ -63,6 +63,7 @@ Name: "startnow";   Description: "Right after I sign in (fastest)"; GroupDescrip
 Name: "startdelay"; Description: "30 seconds after I sign in"; GroupDescription: "Start the keyboard lighting with Windows:"; Flags: exclusive unchecked; Check: IsFreshInstall
 Name: "startoff";   Description: "Off — I start it myself"; GroupDescription: "Start the keyboard lighting with Windows:"; Flags: exclusive unchecked; Check: IsFreshInstall
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
+Name: "updates"; Description: "Check for app updates (at start and once a day; nothing installs without your click)"; GroupDescription: "Updates:"; Flags: unchecked; Check: IsFreshInstall
 
 [InstallDelete]
 ; left over from the v1.6 / v1.7 script install (install-simple.ps1)
@@ -87,6 +88,7 @@ Filename: "{app}\ClaymoreIIControl.exe"; Parameters: "--startup now";  Tasks: st
 Filename: "{app}\ClaymoreIIControl.exe"; Parameters: "--startup 30";   Tasks: startdelay; Flags: runhidden waituntilterminated runasoriginaluser
 Filename: "{app}\ClaymoreIIControl.exe"; Parameters: "--startup off";  Tasks: startoff;   Flags: runhidden waituntilterminated runasoriginaluser
 Filename: "{app}\ClaymoreIIControl.exe"; Parameters: "--startup keep"; Check: not IsFreshInstall; Flags: runhidden waituntilterminated runasoriginaluser
+Filename: "{app}\ClaymoreIIControl.exe"; Parameters: "--updates on"; Tasks: updates; Flags: runhidden waituntilterminated runasoriginaluser
 ; the keyboard driver, running at once
 Filename: "{app}\ClaymoreIIBridge.exe"; WorkingDir: "{app}"; Flags: nowait runasoriginaluser
 ; finish page

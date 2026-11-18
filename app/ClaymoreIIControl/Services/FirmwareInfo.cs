@@ -8,7 +8,9 @@ static class FirmwareInfo
     /// <summary>When the list below was last checked (shown in the app).</summary>
     public const string CheckedOn = "18 Nov 2026";
     public const string Keyboard = "30.93.04", Dongle = "2.00.04", Numpad = "2.00.03";
-    public const string AsusPage = "https://rog.asus.com/keyboards/keyboards/aura-rgb/rog-claymore-ii-model/helpdesk_download/";
+    // v1.9.5 (user): ASUS's ROG forum post with the standalone package ("MA02 FW update.zip", keyboard 30.93.04, dongle
+    // 2.00.04, numpad 2.00.03); the product page only offers Armoury Crate
+    public const string AsusPage = "https://rog-forum.asus.com/t5/gaming-keyboards/rog-claymore-ii-firmware-update-to-improve-battery-longevity/td-p/977958";
 
     /// <summary>-1 = older than the latest, 0 = the same, 1 = newer, null = not known (empty or unreadable).</summary>
     public static int? Compare(string have, string latest)

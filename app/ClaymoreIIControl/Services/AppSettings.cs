@@ -71,6 +71,19 @@ public sealed class AppSettings
     public string? FocusColor { get; set; }
     public string? BreakColor { get; set; }
     public string? LongColor { get; set; }
+    /// <summary>v1.9.5 (user): used-up F keys: "black" | "normal" (the lighting shows through) | RRGGBB.</summary>
+    public string FocusSpent { get; set; } = "black";
+    /// <summary>v1.9.5 (user): brightness of the focus F-row, 10..100.</summary>
+    public int FocusBright { get; set; } = 100;
+    /// <summary>v1.9.5 (user): calm sounds (Services/FocusSounds: off | calm:id | win:file | file:path) and their volume 0..100.</summary>
+    public string FocusSoundEnd { get; set; } = "calm:bowl";
+    public string FocusSoundBreak { get; set; } = "calm:bell";
+    public string FocusSoundWarn { get; set; } = "off";
+    public int FocusVolume { get; set; } = 60;
+
+    /// <summary>v1.9.5 (user): check GitHub for a new app version at start and once a day (off unless turned on).</summary>
+    public bool UpdateCheck { get; set; }
+    public DateTime? LastUpdateCheck { get; set; }
 
     // v1.9.4 Google Drive backup (MainWindow.Drive.cs; the token and Drive state live in their own files, not here)
     /// <summary>Upload a backup once a day when something changed (keeps the last 10). Off by default.</summary>

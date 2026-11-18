@@ -4,6 +4,31 @@
       <TabControl x:Name="KeysTabs" SelectionChanged="Tabs_Changed" Background="Transparent" BorderThickness="0">
         <TabItem Header="Keys" Tag="Keys">
           <StackPanel Margin="0,12,0,0">
+            <!-- v1.9.5 (user): the macro set sits on the Keys tab (no own tab); rare actions in the ⋯ menu like lighting presets -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <WrapPanel>
+                        <TextBlock Text="Macro set" Width="110" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="MacroSetBox" Width="200" SelectionChanged="MacroSet_Changed" AutomationProperties.Name="Macro set"
+                                  ToolTip="A macro set is a group of key assignments. Each profile uses one set; several profiles can share a set."/>
+                        <Button x:Name="MacroSetMore" Content="⋯" Margin="8,0,0,0" Padding="12,4" Click="MacroSetMore_Click" AutomationProperties.Name="Macro set actions"
+                                ToolTip="New, duplicate, rename, reset or delete a macro set">
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="New…" Click="MacroSetNew_Click"/>
+                                    <MenuItem Header="Duplicate…" Click="MacroSetDuplicate_Click" ToolTip="A copy of this set under a new name; the active profile then uses the copy"/>
+                                    <MenuItem x:Name="MacroSetRename" Header="Rename…" Click="MacroSetRename_Click" ToolTip="Profiles, game profiles and app rules that use it keep using it"/>
+                                    <Separator/>
+                                    <MenuItem x:Name="MacroSetReset" Header="Reset all keys…" Click="MacroSetReset_Click" ToolTip="Every key in this set goes back to what it normally does"/>
+                                    <MenuItem x:Name="MacroSetDelete" Header="Delete…" Click="MacroSetDelete_Click"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                        <CheckBox x:Name="MacrosEnabled" Content="Macros and remaps on" Click="MacrosEnabled_Click" VerticalAlignment="Center" Margin="32,0,0,0"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="MacroSetFor" Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
             <!-- v1.9.2 (user picked mockup 2): click a key first, then choose what it does; changed keys on the right -->
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="340"/></Grid.ColumnDefinitions>
@@ -109,25 +134,6 @@
           <StackPanel Margin="0,12,0,0">
             <!-- filled by MainWindow.Groups.cs (v1.8) -->
             <Border Style="{StaticResource Card}"><StackPanel x:Name="GroupsHost"/></Border>
-          </StackPanel>
-        </TabItem>
-        <TabItem Header="Macro sets" Tag="Sets">
-          <StackPanel Margin="0,12,0,0">
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <WrapPanel>
-                        <TextBlock Text="Macro set" Width="110" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="MacroSetBox" Width="200" SelectionChanged="MacroSet_Changed"
-                                  ToolTip="A macro set is a group of key assignments. Each profile uses one set; several profiles can share a set."/>
-                        <Button Content="New…" Click="MacroSetNew_Click" Margin="8,0,0,0"/>
-                        <Button Content="Duplicate…" Click="MacroSetDuplicate_Click" Margin="8,0,0,0" ToolTip="A copy of this set under a new name; the active profile then uses the copy"/>
-                        <Button x:Name="MacroSetRename" Content="Rename…" Click="MacroSetRename_Click" Margin="8,0,0,0" ToolTip="Profiles, game profiles and app rules that use it keep using it"/>
-                        <Button x:Name="MacroSetDelete" Content="Delete" Click="MacroSetDelete_Click" Margin="8,0,0,0"/>
-                        <CheckBox x:Name="MacrosEnabled" Content="Macros and remaps on" Click="MacrosEnabled_Click" VerticalAlignment="Center" Margin="32,0,0,0"/>
-                    </WrapPanel>
-                    <TextBlock x:Name="MacroSetFor" Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap"/>
-                </StackPanel>
-            </Border>
           </StackPanel>
         </TabItem>
         <TabItem Header="Wheel" Tag="Wheel">

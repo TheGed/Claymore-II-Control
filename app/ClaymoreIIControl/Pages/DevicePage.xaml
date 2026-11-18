@@ -99,10 +99,10 @@
                             <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="2. Attach the numpad, so its firmware is updated as well."/>
                             <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="3. Close other RGB programs (OpenRGB, SignalRGB, Armoury Crate)."/>
                             <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="4. Press “Release the keyboard” below, so this app lets go of it."/>
-                            <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="5. Download ASUS's firmware tool from their page, run it and wait until it is done. Don't unplug anything meanwhile."/>
+                            <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="5. Download ASUS's standalone update (MA02 FW update.zip) from their ROG forum post, unzip it, run it and wait until it is done. Don't unplug anything meanwhile."/>
                             <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="6. Press “Done” to give the keyboard back to this app."/>
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <Button Content="Open ASUS's download page" Click="FwAsus_Click"/>
+                                <Button Content="Open ASUS's firmware post" Click="FwAsus_Click" ToolTip="ASUS's ROG forum post with the standalone firmware update (no Armoury Crate needed)"/>
                                 <Button x:Name="FwRelease" Content="Release the keyboard" Margin="8,0,0,0" Click="FwRelease_Click"
                                         ToolTip="This app stops using the keyboard (no lighting from the app) until you press Done, or for 30 minutes at most"/>
                             </StackPanel>

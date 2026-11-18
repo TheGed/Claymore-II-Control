@@ -1,4 +1,4 @@
-// Claymore II Control bridge — keyboard driver for the ASUS ROG Claymore II (keyboard only).
+﻿// Claymore II Control bridge — keyboard driver for the ASUS ROG Claymore II (keyboard only).
 //
 // Runs in the signed-in user's session, no admin rights. Drives the Claymore II (0B05:1934 wired,
 // 0B05:196B 2.4 GHz dongle) over HID: built-in effects, key-press "droplet" ripples on top of any
@@ -37,7 +37,7 @@ static class ClaymoreIIBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568, CONTROL_PORT = 5570;
-    const string VERSION = "1.9.4";
+    const string VERSION = "1.9.5";
     static volatile byte[] lastFrame;
     static readonly ushort[] PIDS = { 0x1934, 0x196B };
 
@@ -706,13 +706,14 @@ static class ClaymoreIIBridge
     // started (all 12 keys faint in the next phase's colour, F1 breathing). The colour comes from the app.
     static string focusPhase = ""; static double focusLeft, focusTotal; static int focusState;
     static byte[] focusColor = { 255, 24, 24 };
+    static byte[] focusSpent = { 0, 0, 0 };                // v1.9.5: used-up keys; null = the normal lighting shows through
     static DateTime focusStamp, focusUntil;
     // presses of a "focus:" key job, read by the app. "stop" = focus mode off, "mode" = focus mode on / off.
     static readonly string[] FOCUS_JOBS = { "toggle", "skip", "stop", "break", "long", "focus", "mode" };
     static readonly int[] focusPresses = new int[7];
-    // numpad keys (M1-M4) with a focus job: a tap runs the job on release, holding 1 s turns focus mode off (user, 2026-11-18)
-    static readonly long[] focusHoldDown = new long[4];
-    static readonly System.Threading.Timer[] focusHoldTimer = new System.Threading.Timer[4];
+    // numpad keys (M1-M4) with a focus job: a tap runs the job on release; two of them pressed together = focus mode
+    // on / off and neither runs its own job (v1.9.5, user: replaces "hold M1 1 s")
+    static readonly long[] focusKeyDown = new long[4];      // 0 up, >0 down since (ticks), -1 used up by a chord
 
     static void CountFocus(string job)
     {
@@ -727,16 +728,17 @@ static class ClaymoreIIBridge
         if (i < 0 || i >= 4) { if (down) CountFocus(job); return; }
         if (down)
         {
-            long t = DateTime.UtcNow.Ticks;
-            Interlocked.Exchange(ref focusHoldDown[i], t);
-            var old = focusHoldTimer[i];
-            focusHoldTimer[i] = new System.Threading.Timer(_ => { if (Interlocked.CompareExchange(ref focusHoldDown[i], -1, t) == t) CountFocus("stop"); }, null, 1000, Timeout.Infinite);
-            if (old != null) old.Dispose();
+            if (Interlocked.Read(ref focusKeyDown[i]) != 0) return;            // the keyboard's repeats while held
+            bool chord = false;
+            for (int j = 0; j < 4; j++)
+                if (j != i && Interlocked.Read(ref focusKeyDown[j]) > 0) { Interlocked.Exchange(ref focusKeyDown[j], -1); chord = true; }
+            if (chord) { Interlocked.Exchange(ref focusKeyDown[i], -1); CountFocus("mode"); }
+            else Interlocked.Exchange(ref focusKeyDown[i], DateTime.UtcNow.Ticks);
         }
         else
         {
-            long t = Interlocked.Exchange(ref focusHoldDown[i], 0);
-            if (t > 0) CountFocus(job);                     // a tap (-1 = the hold already turned focus mode off)
+            long t = Interlocked.Exchange(ref focusKeyDown[i], 0);
+            if (t > 0) CountFocus(job);                     // a tap (-1 = part of a chord, already handled)
         }
     }
     static string flashTarget = ""; static byte[] flashColor; static DateTime flashStart;       // v1.9.4: RELEASE 1 = keyboard closed for ASUS's firmware updater                    // the app renews SHOW while its Onboard page is open
@@ -1186,6 +1188,9 @@ static class ClaymoreIIBridge
         public int Fps = 30;
         public string RippleMode = "auto";          // auto | color | off
         public byte[] RippleColor = { 0xFF, 0xFF, 0xFF };
+        // v1.9.5 (user): [effect] brightness now dims every lighting source (effect, static colour, OpenRGB); ripples and
+        // per-key colours have their own ([ripple] brightness, [keyboard] fixed_brightness, 0..100, saved in the preset)
+        public double RippleBright = 1, FixedBright = 1;
         public double Speed = 16, Width = 1.6, Life = 0.9, Strength = 1.0;
         public bool BlackOnSleep = true, BlackOnShutdown = true;
         public bool PauseLocked = true;             // [power] pause_locked: effects stand still while the PC is locked / the screen is off
@@ -1290,6 +1295,8 @@ static class ClaymoreIIBridge
         "; base = static  -> one colour (base_color)\r\n" +
         "base = effect\r\n" +
         "base_color = 0040FF\r\n" +
+        "; per-key colours ([fixed]) brightness 0..100\r\n" +
+        "fixed_brightness = 100\r\n" +
         "; while OpenRGB controls the keyboard but sends nothing: hold (stay as it is) | effect (show the built-in effect)\r\n" +
         "follow_idle = hold\r\n" +
         "; numpad side: auto (detected live) | left | right\r\n" +
@@ -1314,7 +1321,7 @@ static class ClaymoreIIBridge
         "name = wave\r\n" +
         "color1 = 009BFF\r\n" +
         "color2 = FF008C\r\n" +
-        "; speed 0.1..5, brightness 0..100, reverse = true flips the direction, fps 10..60\r\n" +
+        "; speed 0.1..5, brightness 0..100 (every lighting source: effect, static colour, OpenRGB), reverse = true flips the direction, fps 10..60\r\n" +
         "speed = 1.0\r\n" +
         "brightness = 100\r\n" +
         "reverse = false\r\n" +
@@ -1331,6 +1338,7 @@ static class ClaymoreIIBridge
         "width = 1.6\r\n" +
         "life = 0.9\r\n" +
         "strength = 1.0\r\n" +
+        "brightness = 100\r\n" +
         "\r\n" +
         "[power]\r\n" +
         "; turn the keyboard black on sleep and on shutdown / sign-out\r\n" +
@@ -1576,7 +1584,7 @@ static class ClaymoreIIBridge
                 string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
                 if (mode == 2 && section != "keys") continue;
                 if (section == "profile") { if (k == "look" && mode == 3) s.Look = v; continue; }
-                bool lighting = (section == "effect" && k != "fps") || section == "ripple" || (section == "keyboard" && (k == "base" || k == "base_color"));
+                bool lighting = (section == "effect" && k != "fps") || section == "ripple" || (section == "keyboard" && (k == "base" || k == "base_color" || k == "fixed_brightness"));
                 if (mode >= 4)
                 {
                     // a look: lighting, its fixed keys and lock-key lights; battery lights only when it has its own (mode 5)
@@ -1678,6 +1686,8 @@ static class ClaymoreIIBridge
                     case "width": if (isNum && d > 0) s.Width = d; break;
                     case "life": if (isNum && d > 0) s.Life = d; break;
                     case "strength": if (isNum) s.Strength = Math.Max(0, Math.Min(1, d)); break;
+                    case "brightness": if (isNum && section == "ripple") s.RippleBright = Math.Max(0, Math.Min(100, d)) / 100.0; break;   // v1.9.5
+                    case "fixed_brightness": if (isNum) s.FixedBright = Math.Max(0, Math.Min(100, d)) / 100.0; break;                  // v1.9.5
                     case "black_on_sleep": s.BlackOnSleep = on; break;
                     case "black_on_shutdown": s.BlackOnShutdown = on; break;
                     case "pause_locked": s.PauseLocked = on; break;
@@ -1828,8 +1838,9 @@ static class ClaymoreIIBridge
         {
             int x = pos[i * 2], y = pos[i * 2 + 1];
             byte r, g, b;
-            if (grid != null) { int c = (y * GRID_W + x) * 3; r = grid[c]; g = grid[c + 1]; b = grid[c + 2]; }
-            else if (s.BaseId == BASE_STATIC) { r = s.BaseColor[0]; g = s.BaseColor[1]; b = s.BaseColor[2]; }
+            double bk = s.Brightness;
+            if (grid != null) { int c = (y * GRID_W + x) * 3; r = (byte)(grid[c] * bk); g = (byte)(grid[c + 1] * bk); b = (byte)(grid[c + 2] * bk); }
+            else if (s.BaseId == BASE_STATIC) { r = (byte)(s.BaseColor[0] * bk); g = (byte)(s.BaseColor[1] * bk); b = (byte)(s.BaseColor[2] * bk); }
             else if (effect) EffectColor(s, x, y, i, now, tsec, ref heatLeft, out r, out g, out b);
             else { r = g = b = 0; }
             double amt = 0;
@@ -1848,6 +1859,8 @@ static class ClaymoreIIBridge
                 byte rr, rg, rb;
                 if (rippleOwnColor) { rr = s.RippleColor[0]; rg = s.RippleColor[1]; rb = s.RippleColor[2]; }
                 else Complement(r, g, b, out rr, out rg, out rb);
+                double rbk = s.RippleBright;
+                rr = (byte)(rr * rbk); rg = (byte)(rg * rbk); rb = (byte)(rb * rbk);
                 amt = Math.Min(1, amt);
                 r = (byte)(r + (rr - r) * amt); g = (byte)(g + (rg - g) * amt); b = (byte)(b + (rb - b) * amt);
             }
@@ -1856,8 +1869,9 @@ static class ClaymoreIIBridge
         bool pulsing = DrawBatteryGauge(keyRgb, s, now);
         DrawBatteryBars(keyRgb, s, n);
         // permanent key colours (the look's fixed keys), then the lock-key lights: nothing draws over those
+        double fbk = s.FixedBright;
         foreach (var f in s.Fixed)
-            if (f.Key < n) { keyRgb[f.Key * 3] = f.Value[0]; keyRgb[f.Key * 3 + 1] = f.Value[1]; keyRgb[f.Key * 3 + 2] = f.Value[2]; }
+            if (f.Key < n) { keyRgb[f.Key * 3] = (byte)(f.Value[0] * fbk); keyRgb[f.Key * 3 + 1] = (byte)(f.Value[1] * fbk); keyRgb[f.Key * 3 + 2] = (byte)(f.Value[2] * fbk); }
         if (s.LocksOn)
         {
             lockState = LockState();
@@ -1990,7 +2004,8 @@ static class ClaymoreIIBridge
         for (int i = 0; i < 12; i++)
         {
             int idx = KeyIdx(FROW[i]);
-            if (i < lit) Put(rgb, idx, n, (byte)(r * kk), (byte)(g * kk), (byte)(b * kk)); else Put(rgb, idx, n, 0, 0, 0);
+            var sp = focusSpent;
+            if (i < lit) Put(rgb, idx, n, (byte)(r * kk), (byte)(g * kk), (byte)(b * kk)); else if (sp != null) Put(rgb, idx, n, sp[0], sp[1], sp[2]);
         }
         return pulse || paused;
     }
@@ -2017,7 +2032,8 @@ static class ClaymoreIIBridge
 
     static string FocusCommand(string req)
     {
-        // FOCUS OFF | FOCUS POLL | FOCUS <focus|break|long> <left s> <total s> <state 0 running|1 paused|2 ready> [RRGGBB];
+        // FOCUS OFF | FOCUS POLL | FOCUS <focus|break|long> <left s> <total s> <state 0 running|1 paused|2 ready> [RRGGBB|-]
+        // [used-up keys RRGGBB | none = normal lighting] (v1.9.5);
         // the reply carries the key-job counts
         var p = req.Split(' ');
         if (p.Length >= 2 && p[1] == "OFF") { focusPhase = ""; dirty = true; }
@@ -2030,6 +2046,7 @@ static class ClaymoreIIBridge
                 focusPhase = p[1] == "focus" || p[1] == "long" ? p[1] : "break"; focusLeft = l; focusTotal = t;
                 focusState = p[4] == "1" ? 1 : p[4] == "2" ? 2 : 0;
                 byte[] c = p.Length >= 6 ? Hex(p[5], null) : null;
+                focusSpent = p.Length >= 7 ? (p[6] == "none" ? null : (Hex(p[6], null) ?? new byte[3])) : new byte[3];
                 focusColor = c ?? (focusPhase == "focus" ? new byte[] { 255, 24, 24 } : focusPhase == "long" ? new byte[] { 24, 90, 255 } : new byte[] { 24, 220, 60 });
                 focusStamp = DateTime.UtcNow; focusUntil = focusStamp.AddSeconds(15); dirty = true;
             }

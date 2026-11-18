@@ -62,6 +62,7 @@ public partial class MainWindow : Window
         BuildHome();
         InitFocus();                // MainWindow.Focus.cs
         InitDrive();                // MainWindow.Drive.cs
+        InitUpdates();              // MainWindow.Updates.cs (v1.9.5)
         _frameTimer.Tick += async (_, _) => await RefreshFrame();
         _statusTimer.Tick += async (_, _) => await RefreshStatus();
         _saveTimer.Tick += (_, _) => FlushPending();
@@ -373,6 +374,7 @@ public partial class MainWindow : Window
             (rm == "color" ? RipColor : rm == "off" ? RipOff : RipAuto).IsChecked = true;
             RipSpeed.Value = GetD("ripple", "speed", 16); RipWidth.Value = GetD("ripple", "width", 1.6);
             RipLife.Value = GetD("ripple", "life", 0.9); RipStrength.Value = GetD("ripple", "strength", 1.0);
+            RipBright.Value = GetD("ripple", "brightness", 100); FixedBright.Value = GetD("keyboard", "fixed_brightness", 100);   // v1.9.5
             string g = Get("battery", "gauge", "low");
             (g == "off" ? GaugeOff : g == "always" ? GaugeAlways : GaugeLow).IsChecked = true;
             GaugeLowLevel.Value = GetD("battery", "low", 20);
@@ -1147,6 +1149,7 @@ public partial class MainWindow : Window
         }) { Checked = rip != "off" });
 
         menu.Items.Add(FocusTrayMenu());       // MainWindow.Focus.cs
+        menu.Items.Add(UpdateTrayItem());      // MainWindow.Updates.cs (v1.9.5)
 
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) =>

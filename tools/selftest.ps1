@@ -115,6 +115,17 @@ try {
     [void](Ask 'FLASH esc 00FF00'); Start-Sleep -Milliseconds 100; $f = Frame
     Check 'flash a light (Esc)' ((Key $f 2) -eq '00FF00') "esc=$(Key $f 2)"
     Start-Sleep -Milliseconds 2000
+    # v1.9.5 used-up F keys: a colour, or "none" = the lighting shows through (static effect FFC800 here)
+    [void](Ask 'FOCUS focus 600 1500 0 FF1818 0000FF'); Start-Sleep -Milliseconds 300; $f = Frame
+    $spentColour = Key $f 8
+    [void](Ask 'FOCUS focus 600 1500 0 FF1818 none'); Start-Sleep -Milliseconds 300; $f = Frame
+    Check 'focus used-up keys: colour / lighting' ($spentColour -eq '0000FF' -and (Key $f 8) -eq 'FFC800' -and (Key $f 3) -eq 'FF1818') "colour=$spentColour lighting=$(Key $f 8)"
+    [void](Ask 'FOCUS OFF')
+    # v1.9.5 brightness: [effect] brightness also dims a static colour; per-key colours have their own brightness
+    $dim = ($base -replace 'base = effect', 'base = static' -replace 'brightness = 100', 'brightness = 50' -replace 'base_color = 0040FF', "base_color = 0040FF`r`nfixed_brightness = 50") + "name = static`n[fixed]`nEsc = FF0000`n"
+    SetIni $dim; $f = Frame
+    Check 'brightness: static colour + per-key' ((Key $f 8) -eq '00207F' -and (Key $f 2) -eq '7F0000') "f6=$(Key $f 8) esc=$(Key $f 2)"
+    SetIni ($base + "name = static`n")
     # profiles: Slots\<n>.ini lighting follows the keyboard's active profile; a rule can pick a profile.
     # These switch the keyboard's own profile, so they need it awake (asleep on the dongle it reports profile=0).
     $kbAwake = $st -match ' profile=[1-6]'

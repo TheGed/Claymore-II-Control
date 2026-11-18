@@ -129,15 +129,15 @@ First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minu
 | I2 | Tap **M1** | Timer starts: F1–F12 full red, page shows Pause |
 | I3 | Tap M1 again | Paused: lit keys dim + slow breathing (~4 s); tap again = resumes |
 | I4 | Tap **M2** | Skips to the short break: F keys green |
-| I5 | **Hold M1 ~1 s** | Focus mode off: F keys back to normal lighting, page switch off; nothing else happens on release |
+| I5 | **Press M1 + M2 together** (v1.9.5, replaces "hold M1") | Focus mode off: F keys back to normal lighting, page switch off; neither M1 nor M2 runs its own job. Again = on |
 | I6 | Focus mode off, tap M1 | Turns focus mode on **and** starts |
 | I7 | Last minute of a phase / end of a phase | F keys pulse in the last minute; the chosen light flashes at the end + Windows notification |
 | I8 | Settings › Colours: pick another focus colour | F-row uses it at once (also the ready look) |
 | I9 | Home card switch + tray "Focus mode" item | Same on / off as the page |
 | I10 | Same as I2–I5 on the **dongle** | Same behaviour (M keys over the dongle unverified) |
-| I11 | Re-run `tools\selftest.ps1` with the app closed, without touching the PC | "app rule switches on" + "game profile switches on" PASS (failed on 2026-11-18 only because Character Map could not come to the front while the PC was in use) |
-
-## F. Not testable on this PC
-
-- Wheel "Screen brightness" (needs a DDC/CI monitor).
-- Fresh-install wizard pages and migration from an old version (best on another Windows user account).
+| I11 | Re-run `tools\selftest.ps1` with the app closed, without touching the PC | "app rule switches on" + "game profile switches on" PASS (failed on 2026-11-18 only because Character Map could not come to the front while the PC was in use) — ✅ 2026-11-18 (v1.9.5 build, automatic): both PASS with the PC untouched |
+| I12 | Sounds (v1.9.5): ▶ next to each sound, then let a 1-minute phase end | Calm and quiet; the right sound per event; volume slider works |
+| I13 | Notification (v1.9.5): focus mode on, open the Windows notification centre | One "Claymore II Control" notification: phase, time left, progress bar; Pause / Skip / Focus mode off buttons work; it pops up only at the end of a phase; gone when focus mode is off |
+| I14 | Used-up keys + F-row brightness (v1.9.5) | Black / your colour / normal lighting on the passed F keys; the slider dims the F-row |
+| I15 | Brightness sliders (v1.9.5): Lighting › Presets › Brightness with Effect, Static colour and OpenRGB; ripple and per-key brightness | Each dims its own part; switching source keeps the value; another preset has its own value |
+| I16 | Home board (v1.9.5): Edit Home, drag a card, drag a right edge | Card follows the mouse with a shadow, others make room; width snaps to 1/2/3 columns; no stretched empty cards |

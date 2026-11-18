@@ -51,6 +51,7 @@ public partial class MainWindow
         foreach (var box in new[] { FP.FocusFlashBox, FP.NotifyFlashBox })
             foreach (var (tag, label) in FlashLights) box.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
         LoadFocusSettings();
+        LoadFocusExtras();
         _focusLoading = false;
         _focusTimer.Tick += async (_, _) => await FocusTick();
         _focusTimer.Start();
@@ -77,10 +78,13 @@ public partial class MainWindow
         _focusBusy = true;
         try
         {
+            double before = _focus.Active && !_focus.Paused && !_focus.Ready ? _focus.LeftSeconds : -1;
             string ended = _focus.Tick();
             if (ended.Length > 0) PhaseEnded(ended);
+            else if (before > 60 && _focus.LeftSeconds <= 60 && !_focus.Paused) FocusSounds.Play(_app.FocusSoundWarn, _app.FocusVolume);
             await FocusBridge();
             ShowFocus();
+            FocusToast(false);
         }
         finally { _focusBusy = false; }
     }
@@ -99,7 +103,7 @@ public partial class MainWindow
         if (_focus.Active && _app.FocusFRow)
         {
             cmd = string.Create(CultureInfo.InvariantCulture,
-                $"FOCUS {_focus.Phase} {_focus.LeftSeconds:0.0} {_focus.TotalSeconds:0} {(_focus.Ready ? 2 : _focus.Paused ? 1 : 0)} {PhaseColor(_focus.Phase)}");
+                $"FOCUS {_focus.Phase} {_focus.LeftSeconds:0.0} {_focus.TotalSeconds:0} {(_focus.Ready ? 2 : _focus.Paused ? 1 : 0)} {Dim(PhaseColor(_focus.Phase))} {SpentArg()}");
             _focusBridgeOn = true;
         }
         else if (_focusBridgeOn) { cmd = "FOCUS OFF"; _focusBridgeOn = false; }
@@ -130,13 +134,50 @@ public partial class MainWindow
         string next = _focus!.Phase switch { "long" => "a long break", "break" => "a short break", _ => "the next focus session" };
         if (_app.FocusFlash != "off")
             _ = _bridge.CommandAsync($"FLASH {_app.FocusFlash} {PhaseColor(ended)}");
+        FocusSounds.Play(ended == "focus" ? _app.FocusSoundEnd : _app.FocusSoundBreak, _app.FocusVolume);
         if (_app.FocusNotify)
-            Notify(ended == "focus" ? "Focus session done" : "Break over",
-                ended == "focus" ? $"Time for {next}." + (_app.FocusAutoNext ? "" : " Start it when you're ready.")
-                                 : "Back to focus." + (_app.FocusAutoNext ? "" : " Start when you're ready."),
-                WinForms.ToolTipIcon.Info);
+        {
+            string title = ended == "focus" ? "Focus session done" : "Break over";
+            string body = ended == "focus" ? $"Time for {next}." + (_app.FocusAutoNext ? "" : " Start it when you're ready.")
+                                           : "Back to focus." + (_app.FocusAutoNext ? "" : " Start when you're ready.");
+            if (!FocusToast(true, title, body)) Notify(title, body, WinForms.ToolTipIcon.Info);     // no notification centre: a tray balloon
+        }
         if (ended == "focus" && _page == "Focus") ShowFocusLog();
     }
+
+    /// <summary>v1.9.5: the focus notification (Services/FocusNotification): quiet in the notification centre while focus
+    /// mode is on, refreshed every 10 s or when something changes; pops up only when a phase ends. Returns false when
+    /// Windows' notifications can't be used (then the caller shows a tray balloon).</summary>
+    bool FocusToast(bool popUp, string? title = null, string? body = null)
+    {
+        if (_focus is null) return false;
+        if (!_focus.Active || !_app.FocusNotify) { FocusNotification.Hide(); _toastKey = ""; return true; }
+        int sec = (int)Math.Ceiling(_focus.LeftSeconds);
+        string start = _focus.Ready ? "Start" : _focus.Paused ? "Resume" : "Pause";
+        string key = $"{_focus.Phase}|{start}|{_focus.Session}";
+        bool due = popUp || key != _toastKey || (DateTime.UtcNow - _toastAt).TotalSeconds >= 10;
+        if (!due) return true;
+        _toastKey = key; _toastAt = DateTime.UtcNow;
+        string phase = _focus.Phase switch { "focus" => "Focus", "long" => "Long break", _ => "Short break" };
+        title ??= _focus.Ready ? $"Focus mode · {phase.ToLowerInvariant()} ready" : _focus.Paused ? $"{phase} · paused" : phase;
+        body ??= _focus.Ready ? "Press Start (or your start key) when you're ready."
+                              : $"Session {_focus.Session} of {Math.Max(1, _app.LongBreakEvery)}" + (_focus.Paused ? "" : $" · ends {_focus.EndsAt:HH:mm}");
+        double done = _focus.TotalSeconds > 0 ? 1 - _focus.LeftSeconds / _focus.TotalSeconds : 0;
+        return FocusNotification.Show(title, body, phase, _focus.Ready ? 0 : done, $"{sec / 60:00}:{sec % 60:00} left", start, popUp);
+    }
+    string _toastKey = "";
+    DateTime _toastAt;
+
+    /// <summary>A colour at the F-row brightness (Focus page › F-row brightness).</summary>
+    string Dim(string hex)
+    {
+        double k = Math.Clamp(_app.FocusBright, 10, 100) / 100.0;
+        var c = FromHex(hex);
+        return $"{(byte)(c.R * k):X2}{(byte)(c.G * k):X2}{(byte)(c.B * k):X2}";
+    }
+
+    /// <summary>The bridge's used-up-keys argument: RRGGBB or "none" (the normal lighting shows through).</summary>
+    string SpentArg() => _app.FocusSpent == "normal" ? "none" : Dim(Hex6(_app.FocusSpent, "000000"));
 
     /// <summary>The phase colours (Focus page › Colours; user default red / green / blue).</summary>
     string PhaseColor(string phase) => Hex6(phase switch { "focus" => _app.FocusColor, "long" => _app.LongColor, _ => _app.BreakColor },
@@ -144,8 +185,8 @@ public partial class MainWindow
     static string Hex6(string? v, string def) => v is { Length: 6 } && v.All(Uri.IsHexDigit) ? v.ToUpperInvariant() : def;
 
     // ---- start / pause / skip / stop (page, Home card, tray, key job) ------------------------------------
-    internal void FocusToggle() { if (_focus is null) return; _focus.Toggle(); _ = FocusNow(); }
-    internal void FocusSkip() { if (_focus is null || !_focus.Active) return; _focus.Skip(); _ = FocusNow(); if (_page == "Focus") ShowFocusLog(); }
+    internal void FocusToggle() { if (_focus is null) return; _focus.Toggle(); _ = FocusNow(); FocusToast(false); }
+    internal void FocusSkip() { if (_focus is null || !_focus.Active) return; _focus.Skip(); _ = FocusNow(); FocusToast(false); if (_page == "Focus") ShowFocusLog(); }
     internal void FocusStop() => FocusMode(false);
     internal void FocusMode_Changed(bool on) { if (!_focusLoading) FocusMode(on); }
 
@@ -155,6 +196,7 @@ public partial class MainWindow
         if (_focus is null || on == _focus.Active) { ShowFocus(); return; }
         if (on) _focus.TurnOn(); else _focus.TurnOff();
         _ = FocusNow();
+        FocusToast(false);
         if (_page == "Focus") ShowFocusLog();
     }
 
@@ -178,7 +220,7 @@ public partial class MainWindow
         int sec = (int)Math.Ceiling(left);
         string time = $"{sec / 60:00}:{sec % 60:00}";
         string session = $"session {_focus.Session} of {Math.Max(1, _app.LongBreakEvery)}";
-        string phase = !_focus.Active ? "Focus mode is off · the F-row shows your lighting"
+        string phase = !_focus.Active ? "Focus mode off · F-row shows your lighting"
             : _focus.Ready ? FocusPhaseLabel + " · press Start"
             : FocusPhaseLabel + (_focus.Paused ? "" : $" · ends {_focus.EndsAt:HH:mm}");
         string start = !_focus.Active || _focus.Ready ? "Start" : _focus.Paused ? "Resume" : "Pause";
@@ -259,9 +301,12 @@ public partial class MainWindow
         _app.LongBreakEvery = d.LongBreakEvery; _app.FocusAutoNext = d.FocusAutoNext; _app.FocusFRow = d.FocusFRow;
         _app.FocusNotify = d.FocusNotify; _app.FocusLog = d.FocusLog; _app.FocusFlash = d.FocusFlash; _app.NotifyFlash = d.NotifyFlash;
         _app.FocusColor = _app.BreakColor = _app.LongColor = null;
+        _app.FocusSpent = d.FocusSpent; _app.FocusBright = d.FocusBright; _app.FocusVolume = d.FocusVolume;
+        _app.FocusSoundEnd = d.FocusSoundEnd; _app.FocusSoundBreak = d.FocusSoundBreak; _app.FocusSoundWarn = d.FocusSoundWarn;
         ShowFocusColors();
         _app.Save();
         LoadFocusSettings();
+        LoadFocusExtras();
         ShowFocus();
     }
 
@@ -443,8 +488,13 @@ public partial class MainWindow
                 .Where(kv => kv.Value.TrimStart().StartsWith("focus:", StringComparison.OrdinalIgnoreCase))
                 .Select(kv => (Key: kv.Key, Job: kv.Value.Trim()[6..].Trim().ToLowerInvariant()))
                 .OrderBy(x => x.Key)
-                .Select(x => $"{KeyboardLayout.DisplayName(x.Key)}: {FocusJobLabel(x.Job).ToLowerInvariant()}" + (x.Key is "M1" or "M2" or "M3" or "M4" ? " (hold 1 s: off)" : ""))
+                .Select(x => $"{KeyboardLayout.DisplayName(x.Key)}: {FocusJobLabel(x.Job).ToLowerInvariant()}")
                 .ToList();
+            // v1.9.5 (user): two M keys with a focus job pressed together = focus mode on / off (replaces "hold M1")
+            var mKeys = KeysIni().Entries("keys")
+                .Where(kv => kv.Key is "M1" or "M2" or "M3" or "M4" && kv.Value.TrimStart().StartsWith("focus:", StringComparison.OrdinalIgnoreCase))
+                .Select(kv => kv.Key).OrderBy(k => k).ToList();
+            if (mKeys.Count >= 2) parts.Add($"{mKeys[0]} + {mKeys[1]} together: focus mode on / off");
             return parts.Count == 0 ? "No timer keys yet: pick them under Timer keys, or use M1 + M2." : "Keys: " + string.Join(" · ", parts);
         }
         catch { return ""; }

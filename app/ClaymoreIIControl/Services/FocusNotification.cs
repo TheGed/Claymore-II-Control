@@ -1,0 +1,117 @@
+using System.IO;
+using System.Security;
+using Microsoft.Win32;
+using Windows.Data.Xml.Dom;
+using Windows.UI.Notifications;
+
+namespace ClaymoreIIControl.Services;
+
+/// <summary>v1.9.5 (user): while focus mode is on, one Windows notification stays quietly in the notification centre
+/// (phase, time left, a progress bar, Pause / Skip / Off buttons) and pops up only when a session or break ends.
+/// No package and no admin: the app registers its id under HKCU\Software\Classes\AppUserModelId (name + icon) and a
+/// per-user link handler (claymoreii-control:) for the buttons; a button click starts the app with the link, and that
+/// second copy hands the job to the running one (App.xaml.cs) and closes. <see cref="Unregister"/> removes both.</summary>
+public static class FocusNotification
+{
+    public const string Aumid = "ClaymoreIIControl";
+    public const string Scheme = "claymoreii-control";
+    const string Tag = "focus", Group = "focus";
+    static ToastNotifier? _notifier;
+    static bool _shown;
+    static string _lastButtons = "";
+    static uint _seq;
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern int SetCurrentProcessExplicitAppUserModelID(string id);
+
+    /// <summary>Registers the app id and the link handler for this user (cheap; done once per start).</summary>
+    static ToastNotifier? Notifier()
+    {
+        if (_notifier is not null) return _notifier;
+        try
+        {
+            string exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "ClaymoreIIControl.exe");
+            using (var k = Registry.CurrentUser.CreateSubKey($@"Software\Classes\AppUserModelId\{Aumid}"))
+            {
+                k.SetValue("DisplayName", "Claymore II Control");
+                string icon = Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "notification-icon.png");
+                if (!File.Exists(icon))
+                    using (var ic = System.Drawing.Icon.ExtractAssociatedIcon(exe))
+                    using (var bmp = ic?.ToBitmap())
+                        bmp?.Save(icon, System.Drawing.Imaging.ImageFormat.Png);
+                if (File.Exists(icon)) k.SetValue("IconUri", icon);
+            }
+            using (var k = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{Scheme}"))
+            {
+                k.SetValue("", "URL:Claymore II Control");
+                k.SetValue("URL Protocol", "");
+                using var c = k.CreateSubKey(@"shell\open\command");
+                c.SetValue("", $"\"{exe}\" \"%1\"");
+            }
+            SetCurrentProcessExplicitAppUserModelID(Aumid);
+            _notifier = ToastNotificationManager.CreateToastNotifier(Aumid);
+        }
+        catch (Exception ex) { AppLog.Write("Focus notification unavailable: " + ex.Message); }
+        return _notifier;
+    }
+
+    /// <summary>Shows or refreshes the focus notification. <paramref name="popUp"/> = true only when a phase ended.
+    /// Between those, only the bound text and the progress bar change (no new toast, nothing pops up).</summary>
+    public static bool Show(string title, string body, string phase, double progress, string valueText, string startLabel, bool popUp)
+    {
+        var n = Notifier();
+        if (n is null) return false;
+        try
+        {
+            var data = new NotificationData { SequenceNumber = ++_seq };
+            data.Values["title"] = title; data.Values["body"] = body; data.Values["phase"] = phase;
+            data.Values["value"] = Math.Clamp(progress, 0, 1).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
+            data.Values["valueText"] = valueText;
+            if (_shown && !popUp && startLabel == _lastButtons && n.Update(data, Tag, Group) == NotificationUpdateResult.Succeeded) return true;
+            _lastButtons = startLabel;
+            string E(string s) => SecurityElement.Escape(s) ?? "";
+            string link(string job) => $"{Scheme}:focus/{job}";
+            var xml = new XmlDocument();
+            xml.LoadXml($"""
+                <toast launch="{link("open")}" activationType="protocol">
+                  <visual><binding template="ToastGeneric">
+                    <text>{"{title}"}</text>
+                    <text>{"{body}"}</text>
+                    <progress title="{"{phase}"}" value="{"{value}"}" valueStringOverride="{"{valueText}"}" status=""/>
+                  </binding></visual>
+                  <actions>
+                    <action content="{E(startLabel)}" arguments="{link("toggle")}" activationType="protocol"/>
+                    <action content="Skip" arguments="{link("skip")}" activationType="protocol"/>
+                    <action content="Focus mode off" arguments="{link("off")}" activationType="protocol"/>
+                  </actions>
+                  <audio silent="true"/>
+                </toast>
+                """);
+            var toast = new ToastNotification(xml)
+            {
+                Tag = Tag, Group = Group, Data = data, SuppressPopup = !popUp,
+                ExpirationTime = DateTimeOffset.Now.AddDays(1),
+            };
+            n.Show(toast);
+            _shown = true;
+            return true;
+        }
+        catch (Exception ex) { AppLog.Write("Focus notification: " + ex.Message); _notifier = null; return false; }
+    }
+
+    /// <summary>Takes the focus notification out of the notification centre (focus mode off).</summary>
+    public static void Hide()
+    {
+        if (!_shown) return;
+        _shown = false; _lastButtons = "";
+        try { ToastNotificationManager.History.Remove(Tag, Group, Aumid); } catch { }
+    }
+
+    /// <summary>Uninstall: removes the app id and the link handler from HKCU.</summary>
+    public static void Unregister()
+    {
+        try { Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\AppUserModelId\{Aumid}", false); } catch { }
+        try { Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\{Scheme}", false); } catch { }
+        try { ToastNotificationManager.History.Clear(Aumid); } catch { }
+    }
+}

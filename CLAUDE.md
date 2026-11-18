@@ -51,6 +51,11 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   names hidden) + app log `ClaymoreIIControl.log` (`Services/AppLog.cs`, errors/connection changes only).
   v1.9.4: Focus page (Pomodoro: `MainWindow.Focus.cs`, `Services/FocusTimer.cs`), Sound meter effect (bridge reads only the Windows output
   level meter, never a microphone), Google Drive backup (`MainWindow.Drive.cs`, `Services/DriveBackup.cs`; needs the owner's Google client, `docs/google-drive-setup.md`).
+  v1.9.5: Focus sounds (`Services/FocusSounds.cs`, calm sounds made in code) + notification-centre toast with buttons
+  (`Services/FocusNotification.cs`, per-user link `claymoreii-control:`), Home board (`MasonryPanel.cs`, drag to move /
+  edge to resize), one lighting brightness for every source + ripple / per-key / F-row brightness, app updater
+  (`Services/Updater.cs`, `MainWindow.Updates.cs`; via `gh` while the repo is private; release needs `SHA256SUMS.txt`).
+  The app targets `net10.0-windows10.0.19041.0` (Windows SDK pack from nuget.org at build time — user decision).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).
 - `install/install-simple.ps1` — per-user install to `%LOCALAPPDATA%\Programs\ClaymoreIIControl` (no admin), for source

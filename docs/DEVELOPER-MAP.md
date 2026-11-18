@@ -528,6 +528,39 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 - **Tests:** uitest adds the tour (Next twice → Lighting) and the Timer keys list; selftest adds sound meter (3), focus F-row / off / flash; uitest adds Drive "not set up" and focus
   start/stop (reads FRAME from the bridge).
 
+## 5p. v1.9.5 user fixes, sounds, notification, Home board, brightness, updater (2026-11-18)
+
+- **Keys:** macro set card at the top of the Keys tab (`MacroSetMore` ⋯ ContextMenu, `MacroSetRename/Reset/Delete`
+  are MenuItems); `MacroSetReset_Click` (MainWindow.Apps.cs) empties `[keys]` of the selected set after `Dialog.Confirm`.
+  uitest: `MenuPick` helper (the menu is its own popup under the desktop root).
+- **Focus:** `Services/FocusSounds.cs` (choices `off | calm:<id> | win:<file> | file:<path>`; calm sounds synthesised
+  once into `%TEMP%\ClaymoreIIControl-sounds\<id>-1.wav`, bump `-1` when a sound changes; WPF MediaPlayer for volume),
+  `MainWindow.FocusSounds.cs` (page handlers, used-up keys, F-row brightness). `Services/FocusNotification.cs`
+  (Windows.UI.Notifications; AUMID `ClaymoreIIControl` registered under HKCU\Software\Classes\AppUserModelId with
+  DisplayName + IconUri = `notification-icon.png` next to the settings; tag/group `focus`; `SuppressPopup` except at a
+  phase end; bound data `title/body/phase/value/valueText` updated with `ToastNotifier.Update`, a new toast only when
+  the Pause/Resume label changes; protocol `claymoreii-control:focus/<toggle|skip|off|open>`). App.xaml.cs: a second
+  start with that link sets the named event `Local\ClaymoreIIControlFocus_<job>`; the running app waits on those.
+  `--uninstall` calls `FocusNotification.Unregister()`. `FocusToast()` in MainWindow.Focus.cs (every 10 s or on a change).
+  Bridge: `FOCUS … [colour|-] [spent RRGGBB|none]` (none = lighting shows through); `FocusKeyEdge` = chord: a second
+  M key with a focus job going down while one is held counts `mode` and both releases do nothing (`focusKeyDown[]`,
+  -1 = used by a chord); the 1 s hold timer is gone. The app scales the phase / spent colours by `FocusBright`.
+- **Home:** `MasonryPanel.cs` (attached `Span` 1–3, skyline packing: a card goes where it sits highest, left first;
+  `Slots` = last arrange rects). `MainWindow.Home.cs` `AddEditLayer`: a transparent layer over each card catches the
+  drag (`DragMove` swaps with the card under the pointer, `TranslateTransform` follows the mouse), a `Thumb` on the
+  right edge sets the span, ↑ / ↓ / ✕ stay for keyboard users. `CardShadow(lifted)`.
+- **Brightness:** bridge `Settings.RippleBright`, `FixedBright`; `[effect] brightness` now also scales the static colour
+  and the OpenRGB grid in `Render`. App: `EffBright` moved under Source, `RipBright`, `FixedBright`;
+  `ProfileStore.Keys` has `ripple/brightness` and `keyboard/fixed_brightness` so they live in the preset.
+- **Updater:** `Services/Updater.cs` (GitHub API `releases/latest`; 404 = private → `gh release view/download`;
+  SHA-256 against `SHA256SUMS.txt`), `MainWindow.Updates.cs` (Settings › Updates card, hourly timer, first check 1 min
+  after start, tray item). `AppSettings.UpdateCheck / LastUpdateCheck`; installer task `updates` → `--updates on`.
+- **Build:** TFM `net10.0-windows10.0.19041.0` (Windows SDK projection; the first build after a clean cache downloads
+  Microsoft.Windows.SDK.NET.Ref from nuget.org). `build.ps1 -Release` writes `release\SHA256SUMS.txt`.
+- **Firmware link:** `FirmwareInfo.AsusPage` = ROG forum post 977958 (standalone "MA02 FW update.zip").
+- **Tests:** selftest adds used-up keys (colour / none) and brightness (static colour + per-key); uitest adds the
+  macro set ⋯ menu (duplicate, rename, reset all keys).
+
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 
 Goal (ROADMAP): someone else can install it from GitHub. Release builds, README with screenshots, licence,

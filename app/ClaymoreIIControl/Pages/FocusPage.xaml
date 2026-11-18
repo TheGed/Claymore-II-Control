@@ -33,7 +33,7 @@
                         <Button Content="Focus" Margin="8,0,0,0" Click="FocusBreakNow_Click" Tag="focus"/>
                     </StackPanel>
                     <TextBlock x:Name="FocusToday" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
-                    <TextBlock x:Name="FocusKeysHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="FocusKeysHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Tag="wrap"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
@@ -85,8 +85,10 @@
                 <DockPanel Margin="0,10,0,0"><CheckBox x:Name="FocusFRow" DockPanel.Dock="Right" Style="{StaticResource Switch}" Tag="frow" Click="FocusSwitch_Click" AutomationProperties.Name="Show the timer on the F-row"/>
                     <StackPanel><TextBlock Text="Show the timer on the F-row"/>
                         <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="F12 goes out first; paused = dim, breathing"/></StackPanel></DockPanel>
-                <DockPanel Margin="0,10,0,0"><CheckBox x:Name="FocusNotify" DockPanel.Dock="Right" Style="{StaticResource Switch}" Tag="notify" Click="FocusSwitch_Click" AutomationProperties.Name="Windows notification at the end"/>
-                    <TextBlock Text="Windows notification at the end" VerticalAlignment="Center"/></DockPanel>
+                <DockPanel Margin="0,10,0,0"><CheckBox x:Name="FocusNotify" DockPanel.Dock="Right" Style="{StaticResource Switch}" Tag="notify" Click="FocusSwitch_Click" AutomationProperties.Name="Windows notification"/>
+                    <StackPanel><TextBlock Text="Windows notification"/>
+                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Waits in the notification centre, pops up at the end"
+                                   ToolTip="While focus mode is on, one notification stays in the Windows notification centre (time left, progress, Pause / Skip / Off). It pops up only when a session or break ends."/></StackPanel></DockPanel>
                 <DockPanel Margin="0,10,0,0"><CheckBox x:Name="FocusLogOn" DockPanel.Dock="Right" Style="{StaticResource Switch}" Tag="log" Click="FocusSwitch_Click" AutomationProperties.Name="Keep a session log"/>
                     <TextBlock Text="Keep a session log" VerticalAlignment="Center"/></DockPanel>
                 <DockPanel Margin="0,12,0,0">
@@ -100,6 +102,42 @@
                     </StackPanel>
                     <TextBlock Text="Colours" VerticalAlignment="Center"/>
                 </DockPanel>
+                <!-- v1.9.5 (user): used-up keys colour, F-row brightness -->
+                <DockPanel Margin="0,10,0,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <ComboBox x:Name="FocusSpentBox" Width="150" SelectionChanged="FocusSpent_Changed" AutomationProperties.Name="Used-up keys">
+                            <ComboBoxItem Tag="black">Off (black)</ComboBoxItem>
+                            <ComboBoxItem Tag="color">A colour</ComboBoxItem>
+                            <ComboBoxItem Tag="normal">Normal lighting</ComboBoxItem>
+                        </ComboBox>
+                        <Button x:Name="FocusSpentColor" Width="40" Height="28" Margin="6,0,0,0" Click="FocusSpentColor_Click" ToolTip="Pick the colour" AutomationProperties.Name="Used-up keys colour"/>
+                    </StackPanel>
+                    <TextBlock Text="Used-up keys" VerticalAlignment="Center" ToolTip="The F keys whose time has passed"/>
+                </DockPanel>
+                <DockPanel Margin="0,10,0,0">
+                    <TextBlock x:Name="FocusBrightValue" DockPanel.Dock="Right" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                    <Slider x:Name="FocusBrightSlider" DockPanel.Dock="Right" Width="170" Minimum="10" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                            VerticalAlignment="Center" ValueChanged="FocusBright_Changed" AutomationProperties.Name="F-row brightness"/>
+                    <TextBlock Text="F-row brightness" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,8" Text="Sounds"/>
+                <Grid x:Name="FocusSoundGrid">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                    <TextBlock Text="When a session ends" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="SoundEndBox" Grid.Column="1" Width="170" Tag="end" SelectionChanged="FocusSound_Changed" AutomationProperties.Name="Sound when a session ends"/>
+                    <Button Grid.Column="2" Content="▶" Margin="6,0,0,0" Tag="end" Click="FocusSoundTest_Click" ToolTip="Play it" AutomationProperties.Name="Play the session-end sound"/>
+                    <TextBlock Grid.Row="1" Text="When a break ends" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                    <ComboBox x:Name="SoundBreakBox" Grid.Row="1" Grid.Column="1" Width="170" Margin="0,8,0,0" Tag="break" SelectionChanged="FocusSound_Changed" AutomationProperties.Name="Sound when a break ends"/>
+                    <Button Grid.Row="1" Grid.Column="2" Content="▶" Margin="6,8,0,0" Tag="break" Click="FocusSoundTest_Click" ToolTip="Play it" AutomationProperties.Name="Play the break-end sound"/>
+                    <TextBlock Grid.Row="2" Text="One minute left" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                    <ComboBox x:Name="SoundWarnBox" Grid.Row="2" Grid.Column="1" Width="170" Margin="0,8,0,0" Tag="warn" SelectionChanged="FocusSound_Changed" AutomationProperties.Name="Sound one minute before the end"/>
+                    <Button Grid.Row="2" Grid.Column="2" Content="▶" Margin="6,8,0,0" Tag="warn" Click="FocusSoundTest_Click" ToolTip="Play it" AutomationProperties.Name="Play the one-minute sound"/>
+                    <TextBlock Grid.Row="3" Text="Volume" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                    <Slider x:Name="FocusVolumeSlider" Grid.Row="3" Grid.Column="1" Width="170" Margin="0,8,0,0" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                            VerticalAlignment="Center" ValueChanged="FocusVolume_Changed" AutomationProperties.Name="Sound volume"/>
+                    <TextBlock x:Name="FocusVolumeValue" Grid.Row="3" Grid.Column="2" Margin="6,8,0,0" VerticalAlignment="Center"/>
+                </Grid>
                 <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,8" Text="Flash a light"/>
                 <DockPanel>
                     <ComboBox x:Name="FocusFlashBox" DockPanel.Dock="Right" Width="170" Tag="focus" SelectionChanged="FlashLight_Changed"/>

@@ -228,6 +228,20 @@ public partial class MainWindow
         LoadMacroSets();
     }
 
+    /// <summary>v1.9.5 (user): clears every key of the selected macro set after a warning (the set itself stays).</summary>
+    internal void MacroSetReset_Click(object sender, RoutedEventArgs e)
+    {
+        if (MacroSetBox.SelectedItem is not string name) return;
+        var ini = KeysIni();
+        int n = ini.Entries("keys").Count;
+        if (n == 0) { MacroSetFor.Text = $"“{name}” has no changed keys — nothing to reset."; return; }
+        if (!Dialog.Confirm(this, $"Reset all keys in “{name}”?", $"{n} changed key{(n == 1 ? "" : "s")} (macros, remaps, focus jobs) go back to what they normally do. This can't be undone (a backup in Settings › Backup can bring them back).",
+                "Reset all keys", danger: true)) return;
+        ini.RemoveSection("keys"); ini.Save();
+        RefreshMacroList();
+        MacroSetFor.Text = $"✓ All {n} keys in “{name}” are back to normal.";
+    }
+
     internal void MacroSetDelete_Click(object sender, RoutedEventArgs e)
     {
         if (MacroSetBox.SelectedItem is not string name || MacroSetStore.IsDefault(name)) return;

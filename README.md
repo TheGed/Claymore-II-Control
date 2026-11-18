@@ -12,7 +12,8 @@ profiles, battery and power, and the detachable numpad. It works on its own and 
   settings.
 - **Private.** Key presses stay on this PC and are used only for ripples and macros. Nothing is logged or sent
   anywhere, and the app never connects to the internet, unless you turn on the optional Google Drive backup
-  (then it talks only to Google, and sees only its own backup folder).
+  (then it talks only to Google, and sees only its own backup folder) or the optional update check (then it asks
+  GitHub for the latest release).
 
 Version 1.9.x. See [how it compares with Armoury Crate](#compared-with-armoury-crate).
 
@@ -104,7 +105,8 @@ battery (level, voltage and an estimate) and **Lighting control**, which decides
 - **Onboard memory**: the keyboard shows only the lighting stored on it, and Fn + 1…5 / Default switch its stored
   profiles. Macros keep working.
 
-**Edit Home** lets you arrange the cards: make each one small, medium or large (the map card too), move or hide it,
+**Edit Home** lets you arrange the cards on a three-column board where each card keeps its own height (v1.9.5): drag
+a card to move it, drag its right edge to make it one, two or three columns wide (the map card too), hide it with ✕,
 add cards back with **+ Add card**, choose which **quick switches** you see (ripples, lock-key lights, macros, OpenRGB
 sync, battery level on the indicator bars) or **Reset** to the standard layout.
 
@@ -140,18 +142,19 @@ editing a preset changes every profile that uses it. Make new presets with **New
 
 - **Presets:**
   - **Lighting source:** an **effect**, a **static colour**, or **OpenRGB** (sync with your PC). Ripples, macros and
-    the battery gauge work with all three.
+    the battery gauge work with all three. The **Brightness** slider right under it works for all three and is saved
+    in the preset (v1.9.5).
   - **Effects:** static, breathing, colour cycle, rainbow wave, two-colour wave, Visor (a beam sweeping over a
     background), Gradient (a still blend of two colours, no CPU), Aurora (slow soft bands), Fire (flames rising from
     the bottom row) and Typing heatmap (keys you use often glow warmer; the counts stay in memory only while the
     effect runs and are never saved) and Sound meter (new in v1.9.4: the lights spread from the middle as loud as
     your speakers play; it reads only the volume meter Windows shows: no recording, never the microphone, and the
-    app does not show up under Windows' microphone privacy settings). Each has colours, speed, brightness, frame rate and direction.
+    app does not show up under Windows' microphone privacy settings). Each has colours, speed, frame rate and direction.
   - **Ripples:** a ring spreads from every key you press, in a colour of your choice or one that contrasts with the
-    lighting.
+    lighting, with its own speed, width, fade time, strength and brightness.
   - **Lock-key lights:** Caps, Num and Scroll Lock light up in a colour of your choice while they are on.
 - **Per-key colours:** keys that keep their colour whatever happens: effects, OpenRGB sync, ripples and the battery
-  gauge never change them. Turn on **Paint keys** and click or drag over the map, or use the key popup. **Eraser** and
+  gauge never change them; they have their own **Brightness**. Turn on **Paint keys** and click or drag over the map, or use the key popup. **Eraser** and
   **Clear all** give keys back to the lighting. Per-key colours belong to the preset.
 - **Battery lights:** the battery level on the keys (Esc pulses red when low, or F1–F10 always show the level), and
   the keyboard's own **battery indicator** (the four bars next to the logo), which can show the level in your colours
@@ -182,9 +185,10 @@ function (previous track, next track, play/pause, mute).
   keys, and your own). Pick one and its keys are outlined on the map; click keys on the map to add or remove them.
   Then colour them all at once, give them back to the lighting, or save the pick as a group of your own (you can
   rename and delete your own groups).
-- **Macro sets:** named sets of key jobs. Each profile uses one, and profiles can share a set. **New…**,
-  **Duplicate…** (a copy to change, for example for a second game), **Rename…** (profiles and app rules follow) and
-  **Delete**. **Macros and remaps on** switches them all off at once.
+- **Macro sets** (at the top of the Keys tab): named sets of key jobs. Each profile uses one, and profiles can share a
+  set. The **⋯** menu has **New…**, **Duplicate…** (a copy to change, for example for a second game), **Rename…**
+  (profiles and app rules follow), **Reset all keys…** (every key of the set back to normal, after a warning) and
+  **Delete…**. **Macros and remaps on** switches them all off at once.
 - **Wheel:** per profile, the numpad wheel does Volume (the keyboard's own), Scroll, Sideways scroll, Zoom, Screen
   brightness (the monitor under the mouse, over DDC/CI; not tested yet) or your own up/down macros. A next-mode key
   (M3) and a hold key (M4) switch modes on the fly; both can be moved to other keys. A small note near the mouse can
@@ -215,7 +219,8 @@ keyboard don't change.
   pause effects while the PC is locked or the screen is off. **Power (wireless)**: the keyboard's own sleep timer and
   power saving, which are stored in the keyboard and read back from it. **Firmware**: the versions of the keyboard,
   the dongle and the numpad, compared with the latest versions ASUS had when this app version came out (no online
-  check). **How to update** lists ASUS's steps, opens ASUS's download page and lets the background service let go of
+  check). **How to update** lists ASUS's steps, opens ASUS's ROG forum post with the standalone update (no Armoury
+Crate needed) and lets the background service let go of
   the keyboard for 30 minutes while ASUS's updater runs. Also the keyboard's own **factory reset** (hold Fn + Esc).
 - **Battery:** the level, voltage, estimate, how fast it drops and the time left. **Charge reminder**: tell me to
   unplug the cable at 80 %, 90 % or full (or off), remind me to plug in at 20 %, warn me if the charging voltage is
@@ -239,12 +244,17 @@ lighting again and the timer stops (the rest of the keyboard never changes). Jus
 faintly in the next phase's colour and F1 breathes ("press Start"). While it runs, **F1–F12 count down** (F12 goes out
 first, the last minute pulses); paused, the lit keys go dim and breathe slowly. Colours are yours to pick (default red
 focus, green break, blue long break). At the end, a light of your choice **flashes** (Esc, the ROG logo, the battery
-bars, the F-row, the whole keyboard, or off) and a Windows notification says what's next. **Start the next session or
-break by itself** is off by default. Focus mode, start / pause and skip also from a **Home card** (add it with Edit
-Home), the **tray menu** and keys: **Timer keys** gives each job a key (start / pause, skip, short break now, long
-break now, focus session now, focus mode on / off, focus mode off); **Use M1 + M2** sets the suggested pair: **M1** =
-start / pause (with focus mode off it turns it on and starts), **hold M1 for 1 s** = focus mode off, **M2** = skip.
-Holding any numpad M key that has a timer job for 1 s turns focus mode off.
+bars, the F-row, the whole keyboard, or off) and a calm **sound** plays (v1.9.5: singing bowl, soft bell, wind chime,
+marimba or rain drops made by the app, a Windows sound or your own file; one for the end of a session, one for the
+end of a break, an optional one a minute before the end, and a volume). While focus mode is on, a **Windows
+notification** waits quietly in the notification centre with the time left, a progress bar and **Pause / Skip /
+Focus mode off** buttons; it pops up only when a session or break ends. The **used-up keys** can be black, a colour
+of your own or your normal lighting, and the F-row has its own **brightness**. **Start the next session or break by
+itself** is off by default. Focus mode, start / pause and skip also from a **Home card** (add it with Edit Home), the
+**tray menu** and keys: **Timer keys** gives each job a key (start / pause, skip, short break now, long break now,
+focus session now, focus mode on / off, focus mode off); **Use M1 + M2** sets the suggested pair: **M1** = start /
+pause (with focus mode off it turns it on and starts), **M2** = skip, and **M1 + M2 pressed together** = focus mode
+on / off (any two numpad M keys with timer jobs).
 Any key can also get the job **Focus timer** in Keys & macros. A **session log** (on this PC
 only, `focus-log.csv`; can be switched off or cleared) shows this week's minutes per day and the last sessions.
 
@@ -265,6 +275,11 @@ only, `focus-log.csv`; can be switched off or cleared) shows this week's minutes
     once a day** (only when something changed, keeps the last 10). The app can see only its own folder "Claymore II
     Control backups" in your Drive, the access is stored encrypted for your Windows account, and **Disconnect**
     removes it. *Not available in this build yet: the project's Google sign-in client still has to be set up.*
+  - **Updates** (new in v1.9.5, off unless you or the installer turn it on): **Check for updates** at start and once
+    a day, **Check now**, and **Install** when a new version is out (the setup is downloaded, its SHA-256 checked
+    against the release's checksum file, then the per-user installer opens; nothing installs without your click). The
+    tray menu has **Check for updates** too. While the GitHub page is private, the check works only on a PC where the
+    GitHub CLI (`gh`) is signed in with access to it.
   - **More:** open the settings file or the log folder, **Save logs for a bug report…** (see
     [Reporting a problem](#reporting-a-problem)) and **Run first-time setup** again (layout, numpad side, start with
     Windows, tray icon, starting preset) and **Show the app tour** (a short walk through every page; it also opens
@@ -285,7 +300,7 @@ myself after using Armoury Crate with my own Claymore II (the cells that say "I"
 | **Admin rights to install** | ✅ None (per-user; "for all users" is optional) | ❌ Required: the installer's manifest asks for administrator rights (checked by this project) |
 | **What runs in the background** | ✅ One small program for your account. No services, no drivers | ❌ Windows services: Armoury Crate (or Lite) Service, ASUS Framework Service, Aura Service, ROG Live Service [1] |
 | **Kernel driver** | ✅ None | ❌ AsIO3.sys, which had a privilege-escalation flaw (CVE-2025-3464, fixed June 2025) [3] |
-| **Internet and account** | ✅ Never connects to the internet; no account (only the optional Google Drive backup goes online) | Needs the internet to install [1]; offers sign-in with an ASUS, Google or Facebook account [1] |
+| **Internet and account** | ✅ Never connects to the internet; no account (only the optional Google Drive backup and update check go online) | Needs the internet to install [1]; offers sign-in with an ASUS, Google or Facebook account [1] |
 | **Memory and CPU in the background** | ✅ About 30–40 MB of RAM and next to no CPU (0.0 % measured over 20 s); the tray icon is optional (about 40 MB) | ❌ If you're reading this, you know how much it uses 😄 (users on ASUS's forum report high memory use [7]) |
 | **Download and size** | ✅ Setup.exe 49 MB, about 160 MB installed (.NET included) | Downloads the app and services during setup [1]; the full package for ASUS laptops is about 4 GB [4] |
 | **Per-key colours that stay over effects** | ✅ Yes, any key, the logo and the battery bars | ❌ No, I could never keep single keys in their own colour over an effect |
@@ -380,12 +395,13 @@ In the files, a preset is still called a "look" and a per-key colour a "fixed" k
 | | `numpad` | `auto`, `left` or `right` |
 | | `layout` | `iso` (default) or `ansi` |
 | | `follow_idle` | `hold` (keep the last OpenRGB colours) or `effect` |
+| | `fixed_brightness` | Brightness of the per-key colours, 0–100 |
 | `[effect]` | `name` | `static`, `breathing`, `cycle`, `rainbow`, `wave`, `visor`, `gradient`, `aurora`, `fire`, `heatmap`, `audio` (sound meter) |
 | | `color1`, `color2` | Hex RRGGBB |
-| | `speed` / `brightness` / `fps` | 0.1–5 / 0–100 / 10–60 |
+| | `speed` / `brightness` / `fps` | 0.1–5 / 0–100 (every lighting source) / 10–60 |
 | | `reverse`, `beam_width` | Direction; Visor beam half-width 0.03–0.6 |
 | `[ripple]` | `mode` | `auto` (contrasts with the lighting), `color` or `off` |
-| | `color`, `speed`, `width`, `life`, `strength` | Colour, keys per second, width in keys, seconds, 0–1 |
+| | `color`, `speed`, `width`, `life`, `strength`, `brightness` | Colour, keys per second, width in keys, seconds, 0–1, 0–100 |
 | `[fixed]` | `<key> = RRGGBB` | Per-key colour (in the preset). Also `LogoLeft`, `LogoRight`, `Bar1`–`Bar4` |
 | `[locks]` | `on`, `color` | Lock-key lights (in the preset) |
 | `[battery]` | `gauge`, `low` | `off`, `low` (Esc pulses red below `low` %) or `always` (F1–F10) |

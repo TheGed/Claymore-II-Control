@@ -2,14 +2,16 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <!-- v1.9.5: Windows SDK projection (Windows.UI.Notifications) for the focus notification; downloaded once at build time -->
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ClaymoreIIControl</AssemblyName>
     <RootNamespace>ClaymoreIIControl</RootNamespace>
-    <Version>1.9.4</Version>
+    <Version>1.9.5</Version>
     <Product>Claymore II Control</Product>
     <Description>Lightweight control app for the ASUS ROG Claymore II (works with OpenRGB)</Description>
     <!-- Fluent ThemeMode is still flagged experimental in WPF -->

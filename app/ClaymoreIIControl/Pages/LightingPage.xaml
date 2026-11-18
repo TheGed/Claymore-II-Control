@@ -41,6 +41,15 @@
                         <RadioButton x:Name="SrcFollow" GroupName="src" Content="OpenRGB" Checked="Source_Changed" Style="{StaticResource ChipRadio}"
                                      ToolTip="The keyboard follows whatever OpenRGB shows (sync with the rest of your PC)."/>
                     </StackPanel>
+                    <!-- v1.9.5 (user): one brightness for every source (effect, static colour, OpenRGB), saved in the preset -->
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="70"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="Brightness" VerticalAlignment="Center"/>
+                        <Slider x:Name="EffBright" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Left" Width="460" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+                                ValueChanged="Slider_Changed" Tag="effect:brightness:F0" AutomationProperties.Name="Lighting brightness"
+                                ToolTip="How bright the lighting is, whatever the source. Saved in this preset. Ripples and per-key colours have their own brightness."/>
+                        <TextBlock Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=EffBright, StringFormat={}{0:F0} %}"/>
+                    </Grid>
                 </StackPanel>
             </Border>
             <Border x:Name="EffectCard" Style="{StaticResource Card}">
@@ -71,9 +80,6 @@
                     <TextBlock Grid.Row="3" Style="{StaticResource RowLabel}" Text="Speed"/>
                     <Slider x:Name="EffSpeed" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Stretch" Minimum="0.1" Maximum="5" TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="effect:speed:F1"/>
                     <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=EffSpeed, StringFormat={}{0:F1}}"/>
-                    <TextBlock Grid.Row="4" Style="{StaticResource RowLabel}" Text="Brightness"/>
-                    <Slider x:Name="EffBright" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Stretch" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="effect:brightness:F0"/>
-                    <TextBlock Grid.Row="4" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=EffBright, StringFormat={}{0:F0}}"/>
                     <TextBlock x:Name="BeamLabel" Grid.Row="5" Style="{StaticResource RowLabel}" Text="Beam width"/>
                     <Slider x:Name="EffBeam" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Stretch" Minimum="0.03" Maximum="0.6" TickFrequency="0.01" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="effect:beam_width:F2"/>
                     <TextBlock Grid.Row="6" Style="{StaticResource RowLabel}" Text="Frame rate (fps)" ToolTip="Frames per second. Lower uses less CPU."/>
@@ -119,7 +125,7 @@
                     </WrapPanel>
                     <Grid Margin="0,8,0,0">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="64"/></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Style="{StaticResource RowLabel}" Text="Ripple colour"/>
                         <Button x:Name="RippleColorBtn" Grid.Column="1" Width="64" Height="28" HorizontalAlignment="Left" Margin="0,5" Click="PickColor_Click" Tag="ripple:color"/>
                         <TextBlock Grid.Row="1" Style="{StaticResource RowLabel}" Text="Speed (keys per second)"/>
@@ -134,6 +140,10 @@
                         <TextBlock Grid.Row="4" Style="{StaticResource RowLabel}" Text="Strength"/>
                         <Slider x:Name="RipStrength" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Stretch" Minimum="0.1" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="ripple:strength:F2"/>
                         <TextBlock Grid.Row="4" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipStrength, StringFormat={}{0:F2}}"/>
+                        <TextBlock Grid.Row="5" Style="{StaticResource RowLabel}" Text="Brightness"/>
+                        <Slider x:Name="RipBright" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Stretch" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+                                ValueChanged="Slider_Changed" Tag="ripple:brightness:F0" AutomationProperties.Name="Ripple brightness" ToolTip="How bright the rings are (v1.9.5). Saved in this preset."/>
+                        <TextBlock Grid.Row="5" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipBright, StringFormat={}{0:F0} %}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -161,6 +171,13 @@
                         <Button Content="Clear all" Click="PaintClear_Click" Margin="0,0,12,0"/>
                         <TextBlock x:Name="PaintInfo" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
                     </WrapPanel>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="Brightness" VerticalAlignment="Center"/>
+                        <Slider x:Name="FixedBright" Grid.Column="1" VerticalAlignment="Center" Width="360" HorizontalAlignment="Left" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+                                ValueChanged="Slider_Changed" Tag="keyboard:fixed_brightness:F0" AutomationProperties.Name="Per-key colour brightness" ToolTip="How bright the painted keys are (v1.9.5). Saved in this preset."/>
+                        <TextBlock Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=FixedBright, StringFormat={}{0:F0} %}"/>
+                    </Grid>
                 </StackPanel>
             </Border>
           </StackPanel>

@@ -1,6 +1,7 @@
 <UserControl x:Class="ClaymoreIIControl.Pages.HomePage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:ClaymoreIIControl">
       <!-- v1.9 editable Home (user picked mockup 2A): the cards below are moved into HomeGrid by MainWindow.Home.cs
            in the saved order and size (S = 1 of 3 columns, M = 2, L = 3). "Edit Home" shows size / move / remove tools. -->
       <StackPanel>
@@ -10,11 +11,10 @@
                         ToolTip="Back to the standard cards"/>
                 <Button x:Name="HomeAddBtn" DockPanel.Dock="Right" Content="+ Add card" Margin="0,0,8,0" Click="HomeAdd_Click" Visibility="Collapsed"/>
                 <TextBlock x:Name="HomeEditHint" DockPanel.Dock="Left" Style="{StaticResource Hint}" VerticalAlignment="Center" Visibility="Collapsed"
-                           Text="S / M / L = width, arrows = order, ✕ = hide. Saved on this PC."/>
+                           Text="Drag a card to move it, drag its right edge to make it wider or narrower, ✕ = hide. Saved on this PC."/>
             </DockPanel>
-            <Grid x:Name="HomeGrid">
-                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-            </Grid>
+            <!-- v1.9.5 (user): a board of 3 columns; every card keeps its own height (MasonryPanel) -->
+            <local:MasonryPanel x:Name="HomeGrid" Margin="0,0,0,12"/>
             <TextBlock Style="{StaticResource Hint}" Text="Live preview of the keyboard. Click a key to assign a macro."/>
 
             <!-- the cards (moved into HomeGrid at start) -->

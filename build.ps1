@@ -1,4 +1,4 @@
-# Builds everything into .\build (in-box .NET Framework csc + .NET 10 SDK).
+﻿# Builds everything into .\build (in-box .NET Framework csc + .NET 10 SDK).
 #   .\build.ps1            everyday build: the app uses the installed .NET 10 Desktop Runtime (no downloads)
 #   .\build.ps1 -Release   self-contained app (runtime bundled, no prerequisites for users), then in .\release the
 #                          installer (ClaymoreIIControl-<ver>-Setup.exe, needs Inno Setup 6.7+) and the portable zip
@@ -41,6 +41,7 @@ if (-not $iscc) { throw 'Inno Setup 6 not found (winget install JRSoftware.InnoS
 & $iscc /Q "/DAppVer=$verFull" "/DShortVer=$ver" "$root\install\ClaymoreIIControl.iss"
 if ($LASTEXITCODE) { throw 'installer build failed' }
 $setup = "$root\release\ClaymoreIIControl-$ver-Setup.exe"
+# v1.9.5: the app's updater only runs a Setup whose SHA-256 is in SHA256SUMS.txt (written after the zip, below)
 
 # 2) portable zip: unzip anywhere and run; Portable.txt makes the bridge and the app keep everything in .\Data
 $name = "ClaymoreIIControl-$ver-Portable"
@@ -63,4 +64,7 @@ $zip = "$root\release\$name.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue
 Compress-Archive -Path $stage -DestinationPath $zip
 Remove-Item $stage -Recurse -Force
+# v1.9.5: checksums for the app's updater (attach SHA256SUMS.txt to every GitHub release)
+$sums = "$root\release\SHA256SUMS.txt"
+Set-Content $sums -Encoding ASCII -Value @($setup, $zip | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $_ -Leaf) })
 foreach ($f in $setup, $zip) { Write-Host ("Release: {0} ({1:N0} MB)" -f $f, ((Get-Item $f).Length / 1MB)) }

@@ -17,6 +17,7 @@ public static class ProfileStore
         ("effect", "speed", "1.0"), ("effect", "brightness", "100"), ("effect", "reverse", "false"), ("effect", "beam_width", "0.175"),
         ("ripple", "mode", "auto"), ("ripple", "color", "FFFFFF"), ("ripple", "speed", "16"), ("ripple", "width", "1.6"),
         ("ripple", "life", "0.9"), ("ripple", "strength", "1.0"),
+        ("ripple", "brightness", "100"), ("keyboard", "fixed_brightness", "100"),     // v1.9.5
     };
 
     public static string Dir => Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "Profiles");

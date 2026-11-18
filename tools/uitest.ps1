@@ -45,6 +45,15 @@ function SelectItem($combo, $text) {
     (Pat $combo ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Collapse(); Start-Sleep -Milliseconds 300
 }
 function Click($el) { (Pat $el ([System.Windows.Automation.InvokePattern]::Pattern)).Invoke(); Start-Sleep -Milliseconds 400 }
+# v1.9.5: opens a ⋯ button's menu and picks an item (the menu is its own popup window under the desktop)
+function MenuPick($win, $btnId, $item) {
+    Click (ById $win $btnId); Start-Sleep -Milliseconds 300
+    $m = $AE::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.AndCondition(
+        (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $item)),
+        (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)))))
+    if (-not $m) { throw "menu item '$item' not found" }
+    Click $m
+}
 function Page($win, $contains) {
     $nav = ById $win 'Nav'
     $items = $nav.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
@@ -76,7 +85,7 @@ try {
     foreach ($pg in 'Home', 'Profiles', 'Lighting', 'Keys', 'Apps', 'Device', 'Settings') { Page $win $pg; $p.Refresh(); if ($p.HasExited) { throw "crashed on page $pg" } }
     Page $win 'Profiles'; Click (ByName $win 'Edit onboard profiles'); Click (ByName $win 'Close the editor')
     Page $win 'Lighting'; foreach ($t in 'Presets', 'Per-key colours', 'Battery lights') { Tab $win $t }
-    Page $win 'Keys'; foreach ($t in 'Keys', 'Groups', 'Macro sets', 'Wheel') { Tab $win $t }
+    Page $win 'Keys'; foreach ($t in 'Keys', 'Groups', 'Wheel') { Tab $win $t }
     Page $win 'Device'; foreach ($t in 'Overview', 'Battery', 'Layout & checks') { Tab $win $t }
     Page $win 'Settings'; foreach ($t in 'Appearance', 'General') { Tab $win $t }
     $p.Refresh()
@@ -133,10 +142,8 @@ try {
     Check 'unset key shows Default action' ($sel.Count -eq 1 -and $sel[0].Current.Name -like 'Default*') "shown=$($sel[0].Current.Name)"
     SelectItem (ById $win 'MacroKey') 'Wheel'
     Check 'wheel: direction row + link to its settings' ((ById $win 'WheelEditNote') -ne $null -and (ByName $win 'Wheel settings…') -ne $null) "$((ById $win 'WheelEditNote').Current.Name)"
-    Tab $win 'Macro sets'
     $sets = ById $win 'MacroSetBox'
-    Check 'macro set selector' ($sets -ne $null) "for=$((ById $win 'MacroSetFor').Current.Name)"
-    Tab $win 'Keys'
+    Check 'macro set selector on the Keys tab (v1.9.5)' ($sets -ne $null -and (ById $win 'MacroSetMore') -ne $null) "for=$((ById $win 'MacroSetFor').Current.Name)"
     SelectItem (ById $win 'MacroKey') 'Bar1'
     $note = ById $win 'MacroLightNote'; $type = ById $win 'MacroTypeChips'
     Check 'light-only editor (Bar1)' ($note -and -not $note.Current.IsOffscreen -and (-not $type -or $type.Current.IsOffscreen) -and (ById $win 'MacroFixed').Current.IsEnabled) ''
@@ -215,12 +222,20 @@ try {
         Start-Sleep -Milliseconds 600
     }
     $msets = "$data\Macros"
-    Page $win 'Keys'; Tab $win 'Macro sets'
-    Click (ByName $win 'Duplicate…'); NameDialog 'Duplicate macro set' 'UiTest set'
+    Page $win 'Keys'; Tab $win 'Keys'
+    MenuPick $win 'MacroSetMore' 'Duplicate…'; NameDialog 'Duplicate macro set' 'UiTest set'
     $dupOk = (Test-Path "$msets\UiTest set.ini") -and ((SlotText) -match '(?m)^set = UiTest set\s*$')
-    Click (ByName $win 'Rename…'); NameDialog 'Rename macro set' 'UiTest renamed'
+    MenuPick $win 'MacroSetMore' 'Rename…'; NameDialog 'Rename macro set' 'UiTest renamed'
     $renOk = (Test-Path "$msets\UiTest renamed.ini") -and -not (Test-Path "$msets\UiTest set.ini") -and ((SlotText) -match '(?m)^set = UiTest renamed\s*$')
     Check 'macro set duplicated + renamed' ($dupOk -and $renOk) "dup=$dupOk rename=$renOk"
+    # v1.9.5: ⋯ › Reset all keys… asks first, then empties the set's [keys]
+    Add-Content "$msets\UiTest renamed.ini" "`r`n[keys]`r`nF13 = text:uitest`r`n"
+    MenuPick $win 'MacroSetMore' 'Reset all keys…'; Start-Sleep -Milliseconds 500
+    $btn = $AE::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.AndCondition(
+        (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'Reset all keys')),
+        (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)))))
+    $asked = $btn -ne $null; if ($btn) { Click $btn; Start-Sleep -Milliseconds 400 }
+    Check 'macro set: reset all keys asks, then clears' ($asked -and -not ((Get-Content "$msets\UiTest renamed.ini" -Raw) -match 'F13')) "asked=$asked"
     Remove-Item "$msets\UiTest set.ini", "$msets\UiTest renamed.ini" -ErrorAction SilentlyContinue
     if (-not (Get-ChildItem $msets -ErrorAction SilentlyContinue)) { Remove-Item $msets -ErrorAction SilentlyContinue }
 

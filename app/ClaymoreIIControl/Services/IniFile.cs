@@ -86,8 +86,13 @@ public sealed class IniFile
 
     public void RemoveSection(string section)
     {
-        var (s, e) = Section(section);
-        if (s >= 0) _lines.RemoveRange(s, e - s);
+        // v1.9.5: a hand-edited file can have the same section twice; remove every copy
+        for (int guard = 0; guard < 50; guard++)
+        {
+            var (s, e) = Section(section);
+            if (s < 0) break;
+            _lines.RemoveRange(s, e - s);
+        }
     }
 
     public List<KeyValuePair<string, string>> Entries(string section)

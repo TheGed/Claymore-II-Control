@@ -19,6 +19,8 @@ public partial class KeysPage : UserControl
     void MacroSetDuplicate_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSetDuplicate_Click(sender, e); }
     void MacroSetRename_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSetRename_Click(sender, e); }
     void MacroSetDelete_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSetDelete_Click(sender, e); }
+    void MacroSetReset_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSetReset_Click(sender, e); }
+    void MacroSetMore_Click(object sender, RoutedEventArgs e) { if (sender is Button { ContextMenu: { } m } b) { m.PlacementTarget = b; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true; } }
     void MacroSetNew_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSetNew_Click(sender, e); }
     void MacroSet_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSet_Changed(sender, e); }
     void MacroTypeChips_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroTypeChips_Changed(sender, e); }

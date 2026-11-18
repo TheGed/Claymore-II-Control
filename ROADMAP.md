@@ -747,6 +747,38 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
     other RGB software); a button lets the background service release the keyboard while ASUS's tool runs, "Done"
     takes it back. Latest known today: keyboard 30.93.04, dongle 2.00.04, numpad 2.00.03.
 
+### v1.9.5 (started 2026-11-18) — user's fixes before the desk tests
+User asked for these before going on with the desk tests, then: run the UI + bridge tests and release 1.9.5.
+- **Keys:** the Macro sets tab is gone; the macro set picker sits at the top of the Keys tab with a **⋯** menu like
+  the lighting presets (New, Duplicate, Rename, **Reset all keys…** with a warning, Delete).
+- **Focus:** **calm sounds** made by the app (singing bowl, soft bell, wind chime, marimba, rain drops; also Windows
+  sounds and an own file) for "session ends", "break ends" and an optional "one minute left", with a volume (user
+  picks: per event + own file; made by the app). **Used-up keys**: black / a colour / normal lighting; **F-row
+  brightness**. **M1 + M2 together = focus mode on / off** (any two numpad M keys with timer jobs), replaces "hold M1".
+  **Windows notification** (user: not on screen all the time): while focus mode is on, one notification waits in the
+  notification centre (phase, time left, progress bar, Pause / Skip / Focus mode off buttons) and pops up only when a
+  phase ends. Needs Windows' toast API → the app now targets `net10.0-windows10.0.19041.0` (Microsoft's Windows SDK
+  reference pack, one NuGet download at build time; **user decision, changes the "no NuGet downloads" build rule**).
+  Buttons work without admin through a per-user link handler (`claymoreii-control:`), removed on uninstall.
+- **Home:** a 3-column board where each card keeps its own height (no stretching to the tallest card in a row);
+  in Edit Home drag a card to move it, drag its right edge for 1 / 2 / 3 columns, ✕ hides; soft card shadows, a card
+  lifts while dragged (user pick: "Columns + drag").
+- **Brightness (user: "we don't have a static colour and OpenRGB brightness bar"):** one Brightness slider right
+  under Source on Lighting › Presets, for effect, static colour and OpenRGB alike, saved in the preset
+  (`[effect] brightness`, now applied to every source). User: ripples, per-key colours and the focus row have their
+  own brightness: `[ripple] brightness`, `[keyboard] fixed_brightness` (both in the preset), Focus page › F-row
+  brightness. Lock-key lights and battery bars stay at full brightness.
+- **Firmware link:** Device › Firmware opens ASUS's ROG forum post with the standalone update ("MA02 FW update.zip")
+  instead of the product page (which only offers Armoury Crate).
+- **App updates (built-in updater, moved up from v2.0 by the user):** Settings › Updates: "Check for updates" (at
+  start and once a day; off unless the user or the installer's new "Check for app updates" box turns it on), Check
+  now, Install (downloads the Setup, checks its SHA-256 against the release's `SHA256SUMS.txt`, opens the per-user
+  installer); tray "Check for updates" / "Install update x.y.z". While the repo is private it asks the GitHub CLI
+  signed in on this PC (user pick; no token in the app); once public (v2.0) it reads GitHub directly.
+  `build.ps1 -Release` writes `SHA256SUMS.txt` — **attach it to every GitHub release from now on**.
+- **Unverified on the keyboard:** M1 + M2 chord, the sounds, the notification and its buttons, the brightness
+  sliders' look, Home drag and drop by mouse (uitest covers the rest). Desk tests continue after the release.
+
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).
 - **Bug (big) [v1.5]:** M1–M4 still run their built-in media functions (mute, play/pause, …) as well as their macro
