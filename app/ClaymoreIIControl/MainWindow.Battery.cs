@@ -15,7 +15,10 @@ namespace ClaymoreIIControl;
 /// Thresholds come from the voltage reading (12 01 [12..13], meaning UNVERIFIED) — a typical Li-ion cell.</summary>
 public partial class MainWindow
 {
-    const int FullMv = 4150;      // while charging: about 90 % (CV phase starts at 4.2 V); unplugging here is kind to the cell
+    // v1.9.3: the "unplug" level the user picked (Device › Battery). While charging the charger lifts the reading, so
+    // these are rough (UNVERIFIED): 80 % ~ 4.05 V, 90 % ~ 4.15 V, full = 4.20 V for 30 minutes or charging stopped.
+    int UnplugMv => _app.UnplugAt switch { 80 => 4050, 90 => 4150, _ => 4200 };
+    DateTime _fullSince = DateTime.MaxValue;
     const int HighMv = 4260;      // while charging: above the normal 4.20 V +-1 % end voltage
     const int LowPct = 20;
 
@@ -33,14 +36,17 @@ public partial class MainWindow
             BatteryWatch(await _bridge.StatusAsync());
         };
         _batteryTimer.Start();
-        BatteryCare.IsChecked = _app.ChargeNotify;
+        if (_app.UnplugAt < 0) _app.UnplugAt = _app.ChargeNotify ? 90 : 0;      // v1.9.3: from the v1.9.2 switch
+        _app.LowNotify ??= _app.ChargeNotify;
+        (_app.UnplugAt switch { 80 => Unplug80, 100 => Unplug100, 0 => Unplug0, _ => Unplug90 }).IsChecked = true;
+        BatLowNotify.IsChecked = _app.LowNotify;
         VoltageWarn.IsChecked = _app.VoltageWarn;
         TrayBatteryIcon.IsChecked = _app.TrayBatteryIcon;
     }
 
     internal void BatteryCare_Click(object sender, RoutedEventArgs e)
     {
-        _app.ChargeNotify = BatteryCare.IsChecked == true;
+        _app.LowNotify = BatLowNotify.IsChecked == true;
         _app.VoltageWarn = VoltageWarn.IsChecked == true;
         _app.TrayBatteryIcon = TrayBatteryIcon.IsChecked == true;
         _app.Save();
@@ -56,7 +62,10 @@ public partial class MainWindow
         bool charging = known && s.BatteryState == 1;
         bool onCable = known && s.Usb == "wired";
         // charged: the voltage reached ~90 % while charging, or the keyboard stopped charging while on the cable
-        bool full = charging ? s.Mv >= FullMv : onCable;
+        bool reached = charging && s.Mv >= UnplugMv;
+        if (reached) { if (_fullSince == DateTime.MaxValue) _fullSince = DateTime.UtcNow; } else _fullSince = DateTime.MaxValue;
+        if (_app.UnplugAt == 100) reached = reached && DateTime.UtcNow - _fullSince > TimeSpan.FromMinutes(30);
+        bool full = onCable && (!charging || reached);
         int level = known ? Level(s) : -1;
         bool low = known && !onCable && !charging && level is >= 0 and <= LowPct;
         bool highNow = charging && s.Mv >= HighMv;
@@ -74,13 +83,13 @@ public partial class MainWindow
                 _highTold = true;
                 Notify("Charging voltage is high", $"The battery reads {s.Mv / 1000.0:0.00} V while charging (normal: up to 4.20 V). Unplug the USB cable. If the keyboard's back looks swollen, stop using it.", WinForms.ToolTipIcon.Warning);
             }
-            else if (_app.ChargeNotify && full && !_fullTold)
+            else if (_app.UnplugAt > 0 && full && !_fullTold)
             {
                 _fullTold = true;
-                Notify("Keyboard charged", "Unplug the USB cable: staying on the charger all the time wears out the battery." +
+                Notify(_app.UnplugAt == 100 || !charging ? "Keyboard charged" : $"Keyboard at about {_app.UnplugAt} %", "Unplug the USB cable: staying on the charger all the time wears out the battery." +
                        (s.DonglePresent ? " The keyboard keeps working on the dongle." : ""), WinForms.ToolTipIcon.Info);
             }
-            else if (_app.ChargeNotify && low && !_lowTold)
+            else if (_app.LowNotify == true && low && !_lowTold)
             {
                 _lowTold = true;
                 Notify("Keyboard battery low", $"About {level} % left. Connect the USB cable to charge.", WinForms.ToolTipIcon.Warning);

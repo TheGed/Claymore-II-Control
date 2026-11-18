@@ -41,6 +41,10 @@ public sealed class AppSettings
     public string? QuickSwitches { get; set; }
     /// <summary>v1.9.2 battery care (MainWindow.Battery.cs): notifications "charged, unplug" / "low, plug in"</summary>
     public bool ChargeNotify { get; set; } = true;
+    /// <summary>v1.9.3: "unplug the cable" reminder at 80 / 90 / 100 (full) %, 0 = off; -1 = not set yet (from ChargeNotify)</summary>
+    public int UnplugAt { get; set; } = -1;
+    /// <summary>v1.9.3: "plug it in" reminder at 20 %; null = not set yet (from ChargeNotify)</summary>
+    public bool? LowNotify { get; set; }
     /// <summary>v1.9.2: warn when the charging voltage stays above 4.26 V</summary>
     public bool VoltageWarn { get; set; } = true;
     /// <summary>v1.9.2: charging / charged / low badge on the tray icon</summary>

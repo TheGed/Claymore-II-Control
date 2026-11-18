@@ -78,6 +78,72 @@
                       </StackPanel>
           </Grid>
         </TabItem>
+        <!-- v1.9.3 (user picked the mockup, 2026-11-18): battery health. Data = battery-history.csv, written by the bridge
+             once a minute ([battery] history); MainWindow.BatteryHealth.cs -->
+        <TabItem Header="Battery" Tag="Battery">
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="12"/><RowDefinition Height="Auto"/><RowDefinition Height="12"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Border Style="{StaticResource Card}" VerticalAlignment="Stretch">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Now"/>
+                    <TextBlock x:Name="BhBig" FontSize="40" FontWeight="SemiBold" Text="—"/>
+                    <TextBlock x:Name="BhState" Style="{StaticResource Hint}"/>
+                    <WrapPanel Margin="0,10,0,0">
+                        <StackPanel Margin="0,0,28,6"><TextBlock Style="{StaticResource Hint}" Text="Voltage"/><TextBlock x:Name="BhVolt" FontSize="18" Text="—"/></StackPanel>
+                        <StackPanel Margin="0,0,28,6"><TextBlock Style="{StaticResource Hint}" Text="Estimated"/><TextBlock x:Name="BhEst" FontSize="18" Text="—"/></StackPanel>
+                        <StackPanel Margin="0,0,28,6"><TextBlock Style="{StaticResource Hint}" Text="Dropping"/><TextBlock x:Name="BhRate" FontSize="18" Text="—"/></StackPanel>
+                        <StackPanel Margin="0,0,0,6"><TextBlock Style="{StaticResource Hint}" Text="Left"/><TextBlock x:Name="BhLeft" FontSize="18" Text="—"/></StackPanel>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Estimates from the voltage (unverified). Rate needs 30 min on battery."/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Stretch">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Charge reminder"/>
+                    <TextBlock Text="Tell me to unplug the cable at"/>
+                    <WrapPanel Margin="0,6,0,8">
+                        <RadioButton x:Name="Unplug80" GroupName="unplug" Tag="80" Content="80 %" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
+                                     ToolTip="About 4.05 V while charging (estimate, unverified)"/>
+                        <RadioButton x:Name="Unplug90" GroupName="unplug" Tag="90" Content="90 %" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
+                                     ToolTip="About 4.15 V while charging (estimate, unverified)"/>
+                        <RadioButton x:Name="Unplug100" GroupName="unplug" Tag="100" Content="Full" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
+                                     ToolTip="When the keyboard stops charging, or after 30 minutes at 4.20 V or more"/>
+                        <RadioButton x:Name="Unplug0" GroupName="unplug" Tag="0" Content="Off" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Checked="Unplug_Changed"/>
+                    </WrapPanel>
+                    <CheckBox x:Name="BatLowNotify" Content="Remind me to plug in at 20 %" Click="BatteryCare_Click"/>
+                    <CheckBox x:Name="VoltageWarn" Content="Warn me if the charging voltage is high" Click="BatteryCare_Click" Margin="0,6,0,0"
+                              ToolTip="Above 4.26 V for 5 minutes while charging. The voltage reading is not yet confirmed on the keyboard."/>
+                    <CheckBox x:Name="TrayBatteryIcon" Content="Show the battery state on the tray icon" Click="BatteryCare_Click" Margin="0,6,0,0"/>
+                    <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="No command to limit charging was found. Reminders need the app in the tray."/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel>
+                        <CheckBox x:Name="BatHistory" DockPanel.Dock="Right" Content="Record battery readings" Click="BatHistory_Click"
+                                  ToolTip="The background service saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses."/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="Voltage" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" Margin="16,0,0,0">
+                            <RadioButton x:Name="BhRange1" GroupName="bhrange" Tag="1" Content="24 h" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" IsChecked="True" Checked="BhRange_Changed"/>
+                            <RadioButton x:Name="BhRange7" GroupName="bhrange" Tag="7" Content="7 days" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="BhRange_Changed"/>
+                            <RadioButton x:Name="BhRange30" GroupName="bhrange" Tag="30" Content="30 days" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Checked="BhRange_Changed"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Canvas x:Name="BhChart" Height="200" Margin="0,10,0,0" ClipToBounds="True" SizeChanged="BhChart_SizeChanged"/>
+                    <TextBlock x:Name="BhChartHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="4" Grid.ColumnSpan="3" Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Charges"/>
+                    <Grid x:Name="BhCharges"/>
+                    <TextBlock x:Name="BhChargesHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,0" Text="One row each time the cable comes out."/>
+                </StackPanel>
+            </Border>
+          </Grid>
+        </TabItem>
         <TabItem Header="Layout &amp; checks" Tag="Layout">
           <StackPanel Margin="0,12,0,0">
             <Border Style="{StaticResource Card}">

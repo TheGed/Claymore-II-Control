@@ -129,6 +129,7 @@ public partial class MainWindow : Window
         UpdateKeyboardReadback(s);
         UpdateStatusCard(s);
         BatteryWatch(s);
+        UpdateBatteryHealth(s);
         if (!s.Reachable)
         {
             StatusText.Text = "";
@@ -227,6 +228,7 @@ public partial class MainWindow : Window
         CloseKeyPopup();
         GroupsShown();
         if (OnDeviceOverview) UpdateBatteryShows();
+        UpdateBatteryHealth(_last, force: true);
         if (OnTab("Looks") && SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
         UpdateTimers();
     }
@@ -349,7 +351,8 @@ public partial class MainWindow : Window
             GaugeLowLevel.Value = GetD("battery", "low", 20);
             BlackSleep.IsChecked = GetB("power", "black_on_sleep", true);
             BlackShutdown.IsChecked = GetB("power", "black_on_shutdown", true);
-            PauseLocked.IsChecked = GetB("power", "pause_locked", true);            SelectTag(KbSleep, Get("power", "keyboard_sleep", "default"));
+            PauseLocked.IsChecked = GetB("power", "pause_locked", true);
+            BatHistory.IsChecked = GetB("battery", "history", true);            SelectTag(KbSleep, Get("power", "keyboard_sleep", "default"));
             SelectTag(KbSaving, Get("power", "power_saving", "default"));
             SelectTag(IndicatorBox, Get("battery", "indicator", "default"));
             SelectTag(FollowIdleBox, Get("keyboard", "follow_idle", "hold"));

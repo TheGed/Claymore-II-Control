@@ -12,7 +12,8 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   icons) go to cheap subagents (haiku) — always check their work. Be token-efficient.
 - Principles (non-negotiable, see ROADMAP): keyboard only (never control other RGB devices), **no admin rights**
   anywhere, vanilla OpenRGB for sync, light on resources, local/private.
-- Commit only when the user asks. GitHub repo must be **private** when published.
+- Commit only when the user asks. GitHub repo stays **private** until **v2.0**, which goes public after every
+  roadmap goal, the legal research and the "safe to install" checks are done (ROADMAP "v2.0 = going public").
 - Every important setting must be reachable in the app's UI (not only the .ini).
 - Never write a hardware behaviour down as fact unless it was confirmed on the keyboard; mark guesses "unverified"
   and give the user a way to check them (the user is often away from the desk — queue keyboard tests for later).
@@ -23,7 +24,8 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   Runs per-user (sign-in task "Claymore II Control"), HID writes to the keyboard, built-in effects, key-press ripples,
   macros/remap (low-level keyboard hook), battery gauge, black on sleep/shutdown, wake recovery with I/O time limits,
   fixed key colours (`[fixed]`), macro sets (`[macros] set`, files in `Macros`), app rules (`Apps.ini`, foreground-window
-  event hook: a rule lays a lighting profile + macro set over the settings while its program is in front).
+  event hook: a rule lays a lighting profile + macro set over the settings while its program is in front),
+  battery history (v1.9.3: `battery-history.csv`, one reading a minute, `[battery] history`, shown on Device › Battery).
   Ports (127.0.0.1 only): 5568 E1.31 in (OpenRGB sync), 5570 control for the app (v1.9: every request starts with the key from `control.key`; `STATUS`, `FRAME`,
   `ONBOARD SYNC | SWITCH n | SHOW 1|0`, `IND ROUND n | SHOW ids | OFF` = indicator-light finder,
   `LEARN ON|GET|OFF` = numpad-key learner, `PAUSE 1|0` = macros off while recording, `KEYS` = counts for the

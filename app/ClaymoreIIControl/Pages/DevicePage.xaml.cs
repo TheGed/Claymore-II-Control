@@ -14,5 +14,10 @@ public partial class DevicePage : UserControl
     void KeyboardCheck_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.KeyboardCheck_Click(sender, e); }
     void Labels_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Labels_Changed(sender, e); }
     void Layout_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Layout_Changed(sender, e); }
+    void BatteryCare_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BatteryCare_Click(sender, e); }
+    void Unplug_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Unplug_Changed(sender, e); }
+    void BhRange_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhRange_Changed(sender, e); }
+    void BhChart_SizeChanged(object sender, SizeChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhChart_SizeChanged(sender, e); }
+    void BatHistory_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BatHistory_Click(sender, e); }
     void Tabs_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Tabs_Changed(sender, e); }
 }

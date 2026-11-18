@@ -1,0 +1,245 @@
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using ClaymoreIIControl.Services;
+
+namespace ClaymoreIIControl;
+
+/// <summary>v1.9.3 Device › Battery (user picked the mockup, 2026-11-18). The bridge writes battery-history.csv once a
+/// minute while [battery] history = true ("time,percent,charging,mv,usb"; kept 90 days, no key data). This tab reads
+/// it: "Now" (level, voltage, estimate, drop rate, time left), a voltage chart (24 h / 7 / 30 days, amber = charging,
+/// blue = on battery) and one row per time the cable came out. The voltage meaning (12 01 [12..13]) is UNVERIFIED,
+/// so every estimate says so.</summary>
+public partial class MainWindow
+{
+    record BhRow(DateTime T, int Pct, int State, int Mv, string Usb)
+    {
+        public bool OnBattery => Usb == "dongle" && State != 1;
+    }
+
+    List<BhRow> _bhRows = new();
+    DateTime _bhRead = DateTime.MinValue;
+
+    bool OnDeviceBattery => _page == "Device" && OnTab("Battery");
+    static string HistoryPath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "battery-history.csv");
+
+    static List<BhRow> ReadHistory()
+    {
+        var list = new List<BhRow>();
+        try
+        {
+            if (!File.Exists(HistoryPath)) return list;
+            using var fs = new FileStream(HistoryPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var r = new StreamReader(fs);
+            string? line;
+            while ((line = r.ReadLine()) is not null)
+            {
+                var p = line.Split(',');
+                if (p.Length < 5 || !DateTime.TryParseExact(p[0], "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)) continue;
+                if (!int.TryParse(p[1], out int pct) || !int.TryParse(p[2], out int st) || !int.TryParse(p[3], out int mv)) continue;
+                list.Add(new BhRow(t, pct, st, mv, p[4].Trim()));
+            }
+        }
+        catch (IOException) { }
+        return list;
+    }
+
+    /// <summary>Called when the tab is shown and from RefreshStatus while it is open (the file is re-read at most once a minute).</summary>
+    void UpdateBatteryHealth(BridgeStatus? s, bool force = false)
+    {
+        if (!OnDeviceBattery) return;
+        if (force || DateTime.UtcNow - _bhRead > TimeSpan.FromSeconds(60))
+        {
+            _bhRead = DateTime.UtcNow;
+            _bhRows = ReadHistory();
+            DrawBhChart();
+            FillCharges();
+        }
+        FillNow(s);
+    }
+
+    void FillNow(BridgeStatus? s)
+    {
+        bool known = s is { Reachable: true, Connected: true } && s.Battery >= 0;
+        BhBig.Text = known ? $"{s!.Battery} %" : "—";
+        string link = known ? BatteryMath.LinkShort(s!) : "";
+        bool charging = known && s!.BatteryState == 1;
+        var run = CurrentRun();
+        string state = !known ? "Keyboard not connected" : charging ? "Charging" : s!.Usb == "wired" ? "On the cable, not charging" : "On battery";
+        if (known && run is not null && !charging && s!.Usb == "dongle") state += $" · unplugged {run[0].T:HH:mm} ({Span(DateTime.Now - run[0].T)} ago)";
+        BhState.Text = state + (link.Length > 0 ? " · " + link : "");
+        BhVolt.Text = known && s!.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" : "—";
+        int est = known && !charging && s!.Mv > 0 ? BatteryMath.Estimate(s.Mv) : -1;
+        BhEst.Text = est >= 0 ? $"about {(est + 2) / 5 * 5} %" : charging ? "while charging: —" : "—";
+        double rate = run is null || charging ? 0 : DropRate(run);
+        BhRate.Text = rate > 0 ? $"~{rate:0.#} % / h" : "—";
+        BhLeft.Text = rate > 0 && est > 0 ? $"about {Span(TimeSpan.FromHours(est / rate))}" : "—";
+    }
+
+    /// <summary>The rows of the battery run going on now (the last rows on the dongle, not charging), or null.</summary>
+    List<BhRow>? CurrentRun()
+    {
+        if (_bhRows.Count == 0 || !_bhRows[^1].OnBattery || DateTime.Now - _bhRows[^1].T > TimeSpan.FromMinutes(10)) return null;
+        int i = _bhRows.Count - 1;
+        while (i > 0 && _bhRows[i - 1].OnBattery) i--;
+        return _bhRows.GetRange(i, _bhRows.Count - i);
+    }
+
+    /// <summary>Estimated % per hour over the last 2 hours of a run (needs 30 minutes and a voltage).</summary>
+    static double DropRate(List<BhRow> run)
+    {
+        var last = run[^1];
+        var first = run.FirstOrDefault(r => last.T - r.T <= TimeSpan.FromHours(2) && r.Mv > 0);
+        if (first is null || last.Mv <= 0) return 0;
+        double h = (last.T - first.T).TotalHours;
+        if (h < 0.5) return 0;
+        // average a few readings at each end: the voltage jitters by ~0.03 V
+        double a = run.Where(r => r.Mv > 0 && Math.Abs((r.T - first.T).TotalMinutes) <= 5).Average(r => BatteryMath.Estimate(r.Mv));
+        double b = run.Where(r => r.Mv > 0 && (last.T - r.T).TotalMinutes <= 10).Average(r => BatteryMath.Estimate(r.Mv));
+        double rate = (a - b) / h;
+        return rate > 0.1 ? rate : 0;
+    }
+
+    static string Span(TimeSpan t) => t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes:00} min" : $"{Math.Max(0, t.Minutes)} min";
+
+    internal void BhRange_Changed(object sender, RoutedEventArgs e) { if (BhChart is not null) DrawBhChart(); }
+    internal void BhChart_SizeChanged(object sender, SizeChangedEventArgs e) => DrawBhChart();
+
+    int BhDays => BhRange7.IsChecked == true ? 7 : BhRange30.IsChecked == true ? 30 : 1;
+
+    void DrawBhChart()
+    {
+        var c = BhChart;
+        c.Children.Clear();
+        double w = c.ActualWidth, h = c.ActualHeight;
+        if (w < 50 || h < 50) return;
+        var muted = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray);
+        var line = (Brush)(TryFindResource("LineBrush") ?? Brushes.DimGray);
+        var amber = new SolidColorBrush(Color.FromRgb(0xE7, 0xA5, 0x30));
+        var blue = new SolidColorBrush(Color.FromRgb(0x5A, 0xA7, 0xFF));
+        var green = new SolidColorBrush(Color.FromRgb(0x4C, 0xC2, 0x6A));
+        DateTime to = DateTime.Now, from = to.AddDays(-BhDays);
+        var raw = _bhRows.Where(r => r.T >= from && r.Mv > 0).ToList();
+        // the reading jitters by ~0.03-0.05 V from minute to minute: draw the median of 7 neighbours (same state only)
+        var pts = raw.Select((r, i) =>
+        {
+            var win = raw.Skip(Math.Max(0, i - 3)).Take(7).Where(q => q.State == r.State).Select(q => q.Mv).OrderBy(v => v).ToList();
+            return r with { Mv = win[win.Count / 2] };
+        }).ToList();
+        // downsample to about one point per 2 px
+        int step = Math.Max(1, pts.Count / Math.Max(1, (int)(w / 2)));
+        if (step > 1) pts = pts.Where((_, i) => i % step == 0).ToList();
+        const double L = 46, B = 20, T = 6, vmin = 3500, vmax = 4400;
+        double X(DateTime t) => L + (t - from).TotalMinutes / (to - from).TotalMinutes * (w - L - 4);
+        double Y(double v) => T + (vmax - Math.Clamp(v, vmin, vmax)) / (vmax - vmin) * (h - T - B);
+        void Text(string s, double x, double y) { var tb = new TextBlock { Text = s, FontSize = 11, Foreground = muted }; Canvas.SetLeft(tb, x); Canvas.SetTop(tb, y); c.Children.Add(tb); }
+        for (int v = 3500; v <= 4400; v += 100)
+        {
+            c.Children.Add(new Line { X1 = L, X2 = w - 4, Y1 = Y(v), Y2 = Y(v), Stroke = line, StrokeThickness = 1 });
+            if (v % 200 == 0 || v == 4300) Text($"{v / 1000.0:0.0} V", 0, Y(v) - 8);
+        }
+        var full = new Line { X1 = L, X2 = w - 4, Y1 = Y(4200), Y2 = Y(4200), Stroke = green, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 4 } };
+        c.Children.Add(full);
+        // time ticks: every 4 h (24 h), every day (7 days), every 5 days (30 days)
+        DateTime tick = BhDays == 1 ? from.Date.AddHours((from.Hour / 4 + 1) * 4) : from.Date.AddDays(1);
+        var stepT = BhDays == 1 ? TimeSpan.FromHours(4) : TimeSpan.FromDays(BhDays == 7 ? 1 : 5);
+        for (; tick < to; tick += stepT) Text(BhDays == 1 ? tick.ToString("HH:mm") : tick.ToString("d MMM"), X(tick) - 14, h - 16);
+        // segments, coloured by state; no line across gaps (PC off / keyboard away) longer than 10 minutes
+        Polyline? pl = null; int curState = -2;
+        for (int i = 0; i < pts.Count; i++)
+        {
+            var r = pts[i];
+            int st = r.State == 1 ? 1 : 0;
+            bool gap = i > 0 && r.T - pts[i - 1].T > TimeSpan.FromMinutes(10 * step);
+            if (pl is null || st != curState || gap)
+            {
+                var prev = pl is not null && !gap && i > 0 ? pts[i - 1] : null;
+                pl = new Polyline { Stroke = st == 1 ? amber : blue, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
+                if (prev is not null) pl.Points.Add(new Point(X(prev.T), Y(prev.Mv)));
+                c.Children.Add(pl); curState = st;
+            }
+            pl.Points.Add(new Point(X(r.T), Y(r.Mv)));
+        }
+        BhChartHint.Text = pts.Count == 0
+            ? (BatHistory.IsChecked == true ? "No readings in this time yet. The service saves one a minute while the keyboard is connected." : "Recording is off.")
+            : "Amber = charging, blue = on battery or on the cable not charging. Dashed line = 4.20 V, a normally full Li-ion cell. The voltage reading is unverified.";
+    }
+
+    /// <summary>One row per run on battery (dongle, not charging), newest first, at most 10.</summary>
+    void FillCharges()
+    {
+        var g = BhCharges;
+        g.Children.Clear(); g.RowDefinitions.Clear(); g.ColumnDefinitions.Clear();
+        var runs = new List<List<BhRow>>();
+        List<BhRow>? cur = null;
+        foreach (var r in _bhRows)
+        {
+            if (r.OnBattery) { cur ??= new(); cur.Add(r); }
+            else if (cur is not null) { runs.Add(cur); cur = null; }
+        }
+        if (cur is not null) runs.Add(cur);
+        runs = runs.Where(r => r[^1].T - r[0].T >= TimeSpan.FromMinutes(5)).ToList();
+        if (runs.Count == 0) { BhChargesHint.Text = "No time on battery recorded yet. One row appears each time the cable comes out."; return; }
+        BhChargesHint.Text = "One row each time the cable comes out. Average = estimated % per hour from the voltage (unverified).";
+        string[] heads = { "Unplugged", "Ran for", "Voltage", "Keyboard %", "Average" };
+        foreach (var _ in heads) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var muted = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray);
+        void Cell(string s, int row, int col, bool head = false)
+        {
+            var tb = new TextBlock { Text = s, Margin = new Thickness(0, 3, 8, 3), TextTrimming = TextTrimming.CharacterEllipsis };
+            if (head) tb.Foreground = muted;
+            Grid.SetRow(tb, row); Grid.SetColumn(tb, col); g.Children.Add(tb);
+        }
+        g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (int i = 0; i < heads.Length; i++) Cell(heads[i], 0, i, true);
+        int row = 1;
+        bool running = CurrentRun() is not null;
+        for (int k = runs.Count - 1; k >= 0 && row <= 10; k--, row++)
+        {
+            var run = runs[k];
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var a = run[0]; var b = run[^1];
+            string day = a.T.Date == DateTime.Today ? "Today" : a.T.Date == DateTime.Today.AddDays(-1) ? "Yesterday" : a.T.ToString("d MMM");
+            Cell($"{day} {a.T:HH:mm}", row, 0);
+            Cell(Span(b.T - a.T) + (k == runs.Count - 1 && running ? " (running)" : ""), row, 1);
+            Cell(a.Mv > 0 && b.Mv > 0 ? $"{a.Mv / 1000.0:0.00} → {b.Mv / 1000.0:0.00} V" : "—", row, 2);
+            Cell($"{a.Pct} → {b.Pct} %", row, 3);
+            double rate = AvgRate(run);
+            Cell(rate > 0 ? $"~{rate:0.#} % / h" : "—", row, 4);
+        }
+    }
+
+    /// <summary>Estimated % per hour over a whole run (first and last 5 minutes averaged).</summary>
+    static double AvgRate(List<BhRow> run)
+    {
+        var withV = run.Where(r => r.Mv > 0).ToList();
+        if (withV.Count < 2) return 0;
+        double h = (withV[^1].T - withV[0].T).TotalHours;
+        if (h < 0.5) return 0;
+        double a = withV.Where(r => (r.T - withV[0].T).TotalMinutes <= 5).Average(r => BatteryMath.Estimate(r.Mv));
+        double b = withV.Where(r => (withV[^1].T - r.T).TotalMinutes <= 5).Average(r => BatteryMath.Estimate(r.Mv));
+        double rate = (a - b) / h;
+        return rate > 0.1 ? rate : 0;
+    }
+
+    internal void BatHistory_Click(object sender, RoutedEventArgs e)
+    {
+        Set("battery", "history", BatHistory.IsChecked == true ? "true" : "false");
+        DrawBhChart();
+    }
+
+    internal void Unplug_Changed(object sender, RoutedEventArgs e)
+    {
+        if (sender is not RadioButton { Tag: string tag } || !int.TryParse(tag, out int v) || _app.UnplugAt == v) return;
+        _app.UnplugAt = v;
+        _fullTold = false;
+        _app.Save();
+        if (_last is not null) BatteryWatch(_last);
+    }
+
+    internal void OpenBatteryTab_Click(object sender, RoutedEventArgs e) => Select("Device", "Battery");
+}

@@ -34,13 +34,8 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery care"/>
-                    <CheckBox x:Name="BatteryCare" Content="Notify me when the battery is charged (unplug the USB cable) or low (plug it in)" Click="BatteryCare_Click"
-                              ToolTip="Charged = about 90 % (estimated from the voltage) while charging. Low = 20 % or less on battery."/>
-                    <CheckBox x:Name="VoltageWarn" Content="Warn me if the charging voltage is high" Click="BatteryCare_Click" Margin="0,6,0,0"
-                              ToolTip="Above 4.26 V for 5 minutes while charging. The voltage reading is not yet confirmed on the keyboard."/>
-                    <CheckBox x:Name="TrayBatteryIcon" Content="Show the battery state on the tray icon" Click="BatteryCare_Click" Margin="0,6,0,0"/>
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="The keyboard can't stop charging by itself, and no app can switch it off. Leaving it on the USB cable all the time wears the battery."/>
-                    <TextBlock Style="{StaticResource Hint}" Text="Notifications need the app running in the tray."/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Charge reminders, the voltage chart and the charge history are on Device › Battery."/>
+                    <Button Content="Open Device › Battery" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OpenBatteryTab_Click"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">

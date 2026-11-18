@@ -553,6 +553,68 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
 - **Seen while testing:** after a selftest run on the dongle the keyboard stayed on onboard profile 2 (the test had
   switched back to 1) → set back by hand. Look at the selftest's profile restore on the dongle (v1.9.3).
 - **Released as v1.9.2 (2026-11-18).**
+- **After the release (built, installed, not committed; goes into the first v1.9.3 commit):** Profiles › "Edit the
+  active profile" holds every profile-bound setting: Preset, Macro set (+ "Edit keys"), Wheel (+ "Wheel settings"),
+  Onboard line (the slot's stored effect, + "Edit onboard"). fitcheck 1300 extra 0, selftest 24/24, uitest 38/38.
+
+### v2.0 = going public (user decision, 2026-11-18)
+- **The repo goes public with v2.0.** Every open goal in this roadmap is done (or dropped by the user) before that;
+  until then the repo and releases stay private.
+- **Legal research before going public:** ASUS / ROG / Claymore / Armoury Crate trademarks (name, icon, logo drawing,
+  docs wording, "not affiliated with ASUS"), the protocol re-implemented from public SignalRGB / OpenRGB / ASUS
+  GearLink code and their licences (what we may copy, what credit is owed), our own licence, warranty / liability
+  wording, firmware (never shipped or flashed by us). Ask the user before deciding any of it.
+- **Proof that it is safe to install (no keylogger):** research and pick with the user, e.g.
+  - code signing (free for open source via SignPath Foundation, or Azure Trusted Signing) so Windows SmartScreen
+    and antivirus trust the installer;
+  - scan the installer / zip on VirusTotal and submit it to Microsoft Defender's file analysis (uploading makes the
+    file public: ask the user each time);
+  - open code + build from GitHub Actions (anyone can see the release is built from the public code), CodeQL /
+    OpenSSF Scorecard on the repo;
+  - an independent review of the key hook and everything that reads key presses (the community, or a paid
+    security review), plus a plain "Privacy" page: what the key hook does, that nothing is logged or sent.
+
+### v1.9.3 (started 2026-11-18, user) — battery health + charge care
+- **Battery health (user picked suggestion 1 + the mockup, 2026-11-18) — built:** Device › **Battery** tab: "Now"
+  (keyboard %, voltage, estimate, drop rate, time left), "Charge reminder" (unplug at 80 % / 90 % / Full / Off +
+  plug-in at 20 %, high-voltage warning, tray badge — moved here from Settings, whose Battery care card now links
+  here), voltage chart 24 h / 7 / 30 days (amber charging, blue battery, 7-reading median), "Charges" (one row per
+  time the cable came out). The **bridge records** one reading a minute in `battery-history.csv` (kept 90 days),
+  switch "Record battery readings" on the tab (`[battery] history`, user: on by default, user can turn it off).
+  Today's test log was copied in once. Unplug levels while charging are rough (80 % ≈ 4.05 V, 90 % ≈ 4.15 V,
+  Full = not charging or 4.20 V for 30 min) — **unverified**. The voltage-based drop rate on the flat top of the
+  curve reads low (1.7 %/h while the keyboard's own % fell ~8 %/h): judge after a full discharge.
+  selftest 24/24, uitest 38/38, fitcheck 1300 extra 0.
+- **Firmware (user asked, 2026-11-18):** ASUS's battery-longevity firmware (ROG forum post, standalone
+  `MA02_FW_Update.zip` → `FW_Update_Tool_KB.exe`) lists Dongle 2.00.04, Keyboard 30.93.04, Keypad 2.00.03. The
+  user's keyboard reports **30.93.04** → the fix is already installed. Dongle / keypad versions can't be read yet.
+- **Charge care (suggestion 2):** v1.9.2 already notifies "charged" at a fixed 4.15 V while charging (~90 %, voltage
+  meaning unverified). Now: the user picks the unplug level.
+  **Research (2026-11-18, notes folder `charge-limit-research.md`):** no charge-limit command or setting found for the
+  Claymore II or its siblings (protocol.md, FINDINGS, GearLink JS, SignalRGB, OpenRGB, decompiled installer). GearLink
+  mouse code has `fullChargingEffect` (a "charged" light, not a limit). **ASUS posted a Claymore II firmware update "to
+  prolong battery health"** that changes charging while the keyboard is kept topped up (ROG forum; version not found).
+  The user's keyboard runs **30.93.04** (STATUS `fw=`); whether that already has the fix is unknown. Seen in today's
+  log: at ~06:55 the voltage fell 4.33 → 4.12 V while still flagged charging → the keyboard probably ends the charge
+  itself (unverified). Never flash firmware unless the user decides.
+- **Armoury Crate for research (if needed):** only the installer is decompiled (`ClaymoreResearch\decomp\acinst`);
+  the Claymore II device plugin / firmware package comes only through Armoury Crate. If the research needs it:
+  install Armoury Crate on a spare PC / VM (or let it download the package without installing, if the installer
+  allows it), examine the plugin read-only, then uninstall. Ask the user first (it installs services and drivers).
+  The installer fetches device packages from ASUS's live service (signed-in token, encrypted), so there is no
+  read-only shortcut. Armoury Crate is also the only way to see the latest firmware version and its notes.
+- **Moved to later (user, 2026-11-18), not in v1.9.3:**
+  - selftest leaves the keyboard on onboard profile 2 on the dongle (restore the active profile reliably).
+  - UX mockup leftovers: Keys "Action" as chips, Onboard memory as a footer card on Profiles, Home quick switches as
+    toggle switches + status line, header "Switched to n" feedback, `ux-review.md` items 4, 6, 11, 12, 14.
+  - Feature ideas (suggested 2026-11-18, not decided): **notification flash** (a key / the logo blinks on a Windows
+    notification from chosen apps, local only); **timer / focus lighting** (F-row countdown); **audio-reactive
+    effect** (WASAPI loopback, no admin, off by default — costs some CPU); **firmware update check** (already listed
+    under "Later (after v1.9)").
+  - Still open from earlier: wake reconnect without "Allow this device to wake the computer" (research, no admin);
+    README comparison table vs Armoury Crate (needs the user); publishing research; code health (19 empty `catch`
+    blocks, the one large bridge class, version number in four places); Fn+F12 and hardware macros/remap (no
+    command found, see M3 decisions).
 
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).

@@ -457,6 +457,25 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 - Wording: the UI says "preset" for a look (code, files and ini keys still say look), "per-key colours" for fixed
   keys, "App control" / "Onboard memory", "Wired" / "Wireless". uitest uses the new tab names.
 
+## 5n. v1.9.3 battery health (2026-11-18, in progress)
+
+- **Profiles card (after v1.9.2):** "Edit the active profile" holds Preset, Macro set (`ProfileMacroBox`), Wheel
+  (`ProfileWheelBox`) and the Onboard line (`ProfileOnbText`); `FillProfileSettings` in `MainWindow.ProfileCards.cs`.
+  Changes go through the Keys page's `MacroSetBox` / `WheelModeBox` so saving stays in one place.
+- **Bridge:** `VERSION` 1.9.3. `WriteHistory()` (worker loop, every 60 s while connected and `cfg.BatteryHistory`):
+  appends `time,percent,charging,mv,usb` (local `yyyy-MM-dd HH:mm`) to `battery-history.csv` next to the ini; once a
+  day rows older than 90 days are dropped. `[battery] history = true|false`.
+- **App:** `MainWindow.BatteryHealth.cs` — Device › Battery tab (`DevicePage.xaml`, Tag "Battery"). `ReadHistory`
+  (shared read), `UpdateBatteryHealth` (from `PageShown` forced, from `RefreshStatus` at most once a minute),
+  `FillNow`, `CurrentRun` / `DropRate` / `AvgRate` (estimate % per hour from `BatteryMath.Estimate`), `DrawBhChart`
+  (Canvas, 7-reading median, gaps > 10 min break the line), `FillCharges` (runs = rows on the dongle, not charging,
+  ≥ 5 min). Reminders: `AppSettings.UnplugAt` (80/90/100/0, -1 = take from the old `ChargeNotify`), `LowNotify`;
+  `MainWindow.Battery.cs` `UnplugMv` + `_fullSince` (Full = 4.20 V for 30 min or charging stopped). The Battery
+  care checkboxes moved from Settings to this tab (`MainWindow.Controls.cs` forwards to `DevicePage`); Settings keeps
+  a link button (`OpenBatteryTab_Click` → `Select("Device", "Battery")`). Toggle-button chips = `RadioButton` with
+  `Style="{StaticResource {x:Type ToggleButton}}"`.
+- uitest visits the Battery tab.
+
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 
 Goal (ROADMAP): someone else can install it from GitHub. Release builds, README with screenshots, licence,

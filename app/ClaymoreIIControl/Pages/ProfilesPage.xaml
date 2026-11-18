@@ -15,12 +15,31 @@
                         <Button x:Name="ProfileRename" Content="Rename…" Click="ProfileRename_Click" Margin="0,0,8,8"/>
                     </WrapPanel>
                     <WrapPanel>
-                        <TextBlock Text="Preset" Width="60" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock Text="Preset" Width="90" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <ComboBox x:Name="ProfileLookBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileLook_Changed" ToolTip="The lighting preset this profile uses"/>
                         <Button Content="Edit preset" Click="ProfileEditLook_Click" Margin="0,0,8,8"/>
                     </WrapPanel>
+                    <!-- v1.9.2 (user): every setting that belongs to a profile, in one place -->
+                    <WrapPanel>
+                        <TextBlock Text="Macro set" Width="90" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <ComboBox x:Name="ProfileMacroBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileMacro_Changed"
+                                  ToolTip="The key assignments this profile uses. Several profiles can share a set."/>
+                        <Button Content="Edit keys" Click="ProfileEditKeys_Click" Margin="0,0,8,8" ToolTip="Change this set's keys on Keys &amp; macros"/>
+                    </WrapPanel>
+                    <WrapPanel>
+                        <TextBlock Text="Wheel" Width="90" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <ComboBox x:Name="ProfileWheelBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileWheel_Changed"
+                                  ToolTip="What the numpad wheel does in this profile"/>
+                        <Button Content="Wheel settings" Click="ProfileEditWheel_Click" Margin="0,0,8,8" ToolTip="Next-mode key, hold key and shortcuts"/>
+                    </WrapPanel>
+                    <WrapPanel>
+                        <TextBlock Text="Onboard" Width="90" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="ProfileOnbText" Width="240" VerticalAlignment="Center" Margin="0,0,8,8" TextTrimming="CharacterEllipsis"
+                                   ToolTip="The lighting stored in the keyboard for this profile (shown when the app isn't running)"/>
+                        <Button Content="Edit onboard" Click="ProfileEditOnboard_Click" Margin="0,0,8,8"/>
+                    </WrapPanel>
                     <TextBlock x:Name="ProfileHint" Style="{StaticResource Hint}" TextWrapping="Wrap"
-                               Text="A profile uses a preset (lighting, edited on Lighting), a macro set (Keys &amp; macros › Macro sets) and wheel settings. Profile 6 = the keyboard's Default profile."/>
+                               Text="Everything here belongs to this profile only. Profile 6 = the keyboard's Default profile."/>
                 </StackPanel>
             </Border>
           </StackPanel>

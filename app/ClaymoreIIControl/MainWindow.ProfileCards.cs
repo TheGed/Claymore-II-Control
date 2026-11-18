@@ -65,5 +65,52 @@ public partial class MainWindow
             };
             host.Children.Add(card);
         }
+        FillProfileSettings();
     }
+
+    // ---- "Edit the active profile": every profile-bound setting in one card (user, 2026-11-18) -----------------
+    // Preset is ProfileLookBox (MainWindow.Backup.cs). Macro set and wheel mode go through the Keys page's own
+    // MacroSetBox / WheelModeBox, so saving and the other pages stay exactly as before.
+    void FillProfileSettings()
+    {
+        var pp = ProfilesPage;
+        bool was = _loading; _loading = true;
+        try
+        {
+            string set = SlotStore.MacroSet(_slot);
+            pp.ProfileMacroBox.Items.Clear();
+            foreach (var n in MacroSetStore.List()) pp.ProfileMacroBox.Items.Add(new ComboBoxItem { Content = n, Tag = n });
+            SelectTag(pp.ProfileMacroBox, MacroSetStore.Exists(set) ? set : MacroSetStore.Default);
+            if (pp.ProfileMacroBox.SelectedItem is null && pp.ProfileMacroBox.Items.Count > 0) pp.ProfileMacroBox.SelectedIndex = 0;
+
+            if (pp.ProfileWheelBox.Items.Count == 0)
+                foreach (ComboBoxItem it in WheelModeBox.Items) pp.ProfileWheelBox.Items.Add(new ComboBoxItem { Content = it.Content, Tag = it.Tag });
+            SelectTag(pp.ProfileWheelBox, new IniFile(SlotStore.FileOf(_slot)).Get("wheel", "mode") ?? "volume");
+
+            var onb = OnboardStore.Load();
+            string fx = _slot - 1 < onb.Length ? onb[_slot - 1].Effect : "";
+            pp.ProfileOnbText.Text = OnboardStore.Effects.FirstOrDefault(e => e.Tag == fx).Label ?? "Leave unchanged";
+        }
+        finally { _loading = was; }
+    }
+
+    internal void ProfileMacro_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || ProfilesPage.ProfileMacroBox.SelectedItem is not ComboBoxItem { Tag: string name }) return;
+        var item = MacroSetBox.Items.Cast<string>().FirstOrDefault(n => n.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (item is null) { LoadMacroSets(); item = MacroSetBox.Items.Cast<string>().FirstOrDefault(n => n.Equals(name, StringComparison.OrdinalIgnoreCase)); }
+        if (item is not null) MacroSetBox.SelectedItem = item;      // MacroSet_Changed saves it in this profile
+        BuildProfileCards();
+    }
+
+    internal void ProfileWheel_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || ProfilesPage.ProfileWheelBox.SelectedItem is not ComboBoxItem { Tag: string mode }) return;
+        SelectTag(WheelModeBox, mode);                               // WheelMode_Changed saves it in this profile
+        BuildProfileCards();
+    }
+
+    internal void ProfileEditKeys_Click(object sender, RoutedEventArgs e) => Select("Macros", "Keys");
+    internal void ProfileEditWheel_Click(object sender, RoutedEventArgs e) => Select("Macros", "Wheel");
+    internal void ProfileEditOnboard_Click(object sender, RoutedEventArgs e) => Select("Profiles", "Onboard");
 }

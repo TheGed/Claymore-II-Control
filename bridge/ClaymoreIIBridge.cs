@@ -37,7 +37,7 @@ static class ClaymoreIIBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568, CONTROL_PORT = 5570;
-    const string VERSION = "1.9.2";
+    const string VERSION = "1.9.3";
     static volatile byte[] lastFrame;
     static readonly ushort[] PIDS = { 0x1934, 0x196B };
 
@@ -1136,6 +1136,7 @@ static class ClaymoreIIBridge
         public bool BlackOnSleep = true, BlackOnShutdown = true;
         public bool PauseLocked = true;             // [power] pause_locked: effects stand still while the PC is locked / the screen is off
         public string Gauge = "low";                // off | low | always
+        public bool BatteryHistory = true;          // v1.9.3 [battery] history: one reading a minute into battery-history.csv
         public int GaugeLow = 20;
         public string KbSleep = "default", PowerSaving = "default";
         public string Indicator = "default";       // battery indicator: default | battery | lighting | levels (v1.6: the bridge draws the bars per level)
@@ -1296,6 +1297,8 @@ static class ClaymoreIIBridge
         "indicator = default\r\n" +
         "; LED ids of the indicator lights, left to right: auto, or the ids found by the app's \"Find the indicator lights\" test\r\n" +
         "indicator_leds = auto\r\n" +
+        "; record one battery reading a minute in battery-history.csv (kept 90 days) for the app's Battery tab\r\n" +
+        "history = true\r\n" +
         "\r\n" +
         "[fixed]\r\n" +
         "; <key> = RRGGBB   keys that always keep this colour, whatever the lighting does (paint them in the app)\r\n" +
@@ -1625,6 +1628,7 @@ static class ClaymoreIIBridge
                     case "black_on_shutdown": s.BlackOnShutdown = on; break;
                     case "pause_locked": s.PauseLocked = on; break;
                     case "gauge": s.Gauge = v.ToLowerInvariant(); break;
+                    case "history": if (section == "battery") s.BatteryHistory = on; break;
                     case "keyboard_sleep": s.KbSleep = v.ToLowerInvariant(); break;
                     case "power_saving": s.PowerSaving = v.ToLowerInvariant(); break;
                     case "indicator": s.Indicator = v.ToLowerInvariant(); break;
@@ -2022,7 +2026,7 @@ static class ClaymoreIIBridge
         var buf = new byte[1500];
         var list = new List<Socket>(2);
         byte[] sentFrame = null; object sentSide = null, sentTest = null, sentIds = null;   // what the keyboard shows now
-        DateTime lastQuery = DateTime.MinValue, lastSend = DateTime.MinValue, lastIni = DateTime.MinValue, lastBattery = DateTime.MinValue;
+        DateTime lastQuery = DateTime.MinValue, lastSend = DateTime.MinValue, lastIni = DateTime.MinValue, lastBattery = DateTime.MinValue, lastHistory = DateTime.UtcNow;
         bool animating = false;
         // While the keyboard is gone the loop doesn't sleep: it waits for the next open try in Socket.Select, so app
         // commands are still answered and OpenRGB packets don't pile up.
@@ -2079,6 +2083,7 @@ static class ClaymoreIIBridge
                 { Log("USB cable plugged in: switching from the dongle to the cable"); CloseKeyboard(); retryAt = now.AddSeconds(1); continue; }
             }
             if (ctrl != null && (now - lastBattery).TotalSeconds > 30) { QueryBattery(); lastBattery = now; }
+            if (ctrl != null && cfg.BatteryHistory && (now - lastHistory).TotalSeconds >= 60) { WriteHistory(); lastHistory = now; }
 
             list.Clear(); list.Add(e131); list.Add(control);
             // Wait: one frame time while animating. Otherwise until the next once-a-second frame is due - other threads
@@ -2471,6 +2476,34 @@ static class ClaymoreIIBridge
     // written at every start to control.key in the data folder (readable by this user only); the app and the test
     // scripts put it in front of every request, and requests without it are ignored.
     static string keyPath, controlKey;
+
+    // ---- v1.9.3 battery history -------------------------------------------------------------------
+    // One line a minute while the keyboard is connected: local time, keyboard %, charging state, mV (unverified meaning),
+    // wired|dongle. Rows older than 90 days are dropped once a day. No key data, only the battery.
+    static string historyPath;
+    static DateTime historyTrimmed = DateTime.MinValue;
+    static void WriteHistory()
+    {
+        if (historyPath == null || battery < 0) return;
+        try
+        {
+            DateTime t = DateTime.Now;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (!File.Exists(historyPath)) File.WriteAllText(historyPath, "time,percent,charging,mv,usb\r\n");
+            File.AppendAllText(historyPath, t.ToString("yyyy-MM-dd HH:mm", inv) + "," + battery + "," + batteryState + "," + batteryMv + "," + usbKind + "\r\n");
+            if (t.Date != historyTrimmed.Date)
+            {
+                historyTrimmed = t;
+                string cut = t.AddDays(-90).ToString("yyyy-MM-dd HH:mm", inv);
+                string[] lines = File.ReadAllLines(historyPath);
+                var keep = new List<string>(lines.Length);
+                for (int i = 0; i < lines.Length; i++)
+                    if (i == 0 || string.CompareOrdinal(lines[i], 0, cut, 0, cut.Length) >= 0) keep.Add(lines[i]);
+                if (keep.Count < lines.Length) File.WriteAllLines(historyPath, keep.ToArray());
+            }
+        }
+        catch (Exception ex) { Log("Battery history: " + ex.Message); }
+    }
     static void WriteControlKey()
     {
         var bytes = new byte[16];
@@ -2689,6 +2722,7 @@ static class ClaymoreIIBridge
         iniPath = Path.Combine(dir, "ClaymoreIIBridge.ini");
         logPath = Path.Combine(dir, "ClaymoreIIBridge.log");
         keyPath = Path.Combine(dir, "control.key");
+        historyPath = Path.Combine(dir, "battery-history.csv");
         if (test) return Test();
 
         bool created;

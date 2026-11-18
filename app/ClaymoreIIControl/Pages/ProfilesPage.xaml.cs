@@ -19,5 +19,10 @@ public partial class ProfilesPage : UserControl
     void Profile_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Profile_Changed(sender, e); }
     void Tabs_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Tabs_Changed(sender, e); }
     void ProfileLook_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileLook_Changed(sender, e); }
+    void ProfileMacro_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileMacro_Changed(sender, e); }
+    void ProfileWheel_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileWheel_Changed(sender, e); }
+    void ProfileEditKeys_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileEditKeys_Click(sender, e); }
+    void ProfileEditWheel_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileEditWheel_Click(sender, e); }
+    void ProfileEditOnboard_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileEditOnboard_Click(sender, e); }
     void ProfileEditLook_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileEditLook_Click(sender, e); }
 }
