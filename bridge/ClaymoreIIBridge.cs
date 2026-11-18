@@ -703,7 +703,8 @@ static class ClaymoreIIBridge
     // <RRGGBB> flashes a light three times (target: esc | logo | bars | frow | all).
     static string focusPhase = ""; static double focusLeft, focusTotal; static bool focusPaused;
     static DateTime focusStamp, focusUntil;
-    static int focusToggles, focusSkips, focusStops;          // presses of a "focus:" key job, read by the app
+    static readonly int[] focusPresses = new int[6];          // presses of a "focus:" key job, read by the app
+    static readonly string[] FOCUS_JOBS = { "toggle", "skip", "stop", "break", "long", "focus" };
     static string flashTarget = ""; static byte[] flashColor; static DateTime flashStart;       // v1.9.4: RELEASE 1 = keyboard closed for ASUS's firmware updater                    // the app renews SHOW while its Onboard page is open
     static readonly string[] FX_NAMES = { "static", "breathing", "cycle", "reactive", "wave", "ripple", "starry", "quicksand", "current", "raindrop" };
     // speed presets per effect (slow -> fast), from ASUS's code; static has none
@@ -1984,7 +1985,7 @@ static class ClaymoreIIBridge
                 focusStamp = DateTime.UtcNow; focusUntil = focusStamp.AddSeconds(15); dirty = true;
             }
         }
-        return "FOCUS toggles=" + focusToggles + " skips=" + focusSkips + " stops=" + focusStops;
+        return "FOCUS toggles=" + focusPresses[0] + " skips=" + focusPresses[1] + " stops=" + focusPresses[2] + " breaks=" + focusPresses[3] + " longs=" + focusPresses[4] + " focuses=" + focusPresses[5];
     }
 
     static string FlashCommand(string req)
@@ -2552,7 +2553,7 @@ static class ClaymoreIIBridge
             string kind = (colon < 0 ? action : action.Substring(0, colon)).Trim().ToLowerInvariant();
             string arg = colon < 0 ? "" : action.Substring(colon + 1).Trim();
             // v1.9.4: "focus:toggle|skip|stop" = a key job for the app's focus timer; the app reads the count
-            if (kind == "focus") { if (arg == "skip") Interlocked.Increment(ref focusSkips); else if (arg == "stop") Interlocked.Increment(ref focusStops); else Interlocked.Increment(ref focusToggles); return; }
+            if (kind == "focus") { int j = Array.IndexOf(FOCUS_JOBS, arg.ToLowerInvariant()); Interlocked.Increment(ref focusPresses[j < 0 ? 0 : j]); return; }
             var list = new List<INPUT>();
             if (kind == "key" || kind == "media")
             {

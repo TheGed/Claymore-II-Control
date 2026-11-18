@@ -9,6 +9,8 @@ public sealed class AppSettings
     public bool CloseToTray { get; set; }
     public bool AskedCloseBehaviour { get; set; }
     public bool FirstRunDone { get; set; }
+    /// <summary>v1.9.4: the app tour was shown once (after the first-time setup); Settings › More plays it again.</summary>
+    public bool TourDone { get; set; }
     /// <summary>Last applied lighting profile (shown in the Lighting page and tray).</summary>
     public string? ActiveProfile { get; set; }
     /// <summary>Recently picked colours (hex RRGGBB, newest first).</summary>

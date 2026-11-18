@@ -11,6 +11,8 @@ public partial class FocusPage : UserControl
     void FocusStart_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusToggle(); }
     void FocusSkip_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSkip(); }
     void FocusStop_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusStop(); }
+    void FocusBreakNow_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready && sender is Button { Tag: string p }) MainWindow.Instance.FocusStartNow(p); }
+    void FocusSuggestedKeys_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSuggestedKeys(); }
     void FocusNum_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusNum_Changed(sender); }
     void FocusNumSel_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusNum_Changed(sender); }
     void FocusSwitch_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSwitch_Click(sender); }

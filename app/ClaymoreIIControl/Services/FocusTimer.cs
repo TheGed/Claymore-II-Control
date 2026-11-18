@@ -54,6 +54,13 @@ sealed class FocusTimer
         Next(paused: !_app.FocusAutoNext);
     }
 
+    /// <summary>Starts a phase right now ("focus", "break" or "long"); a running phase ends as skipped.</summary>
+    public void StartNow(string phase)
+    {
+        if (Active) Log(Phase, "skipped"); else Done = 0;
+        Begin(phase is "break" or "long" ? phase : "focus", false);
+    }
+
     public void Stop()
     {
         if (!Active) return;

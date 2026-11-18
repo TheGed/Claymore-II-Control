@@ -238,7 +238,9 @@ sessions, all changeable. While it runs, **F1–F12 count down** on the keyboard
 break; F12 goes out first, the last minute pulses). At the end, a light of your choice **flashes** (Esc, the ROG logo,
 the battery bars, the F-row, the whole keyboard, or off) and a Windows notification says what's next. **Start the next
 session or break by itself** is off by default. Start / pause, skip and stop also from a **Home card** (add it with
-Edit Home), the **tray menu** and any key with the job **Focus timer** (Keys & macros). A **session log** (on this PC
+Edit Home), the **tray menu** and keys: **Timer keys** gives each job a key (start / pause, skip, short break now,
+long break now, focus session now, stop); **Use M1 + M2** sets the suggested pair (M1 = start / pause, M2 = skip).
+Any key can also get the job **Focus timer** in Keys & macros. A **session log** (on this PC
 only, `focus-log.csv`; can be switched off or cleared) shows this week's minutes per day and the last sessions.
 
 ### Settings
@@ -260,7 +262,8 @@ only, `focus-log.csv`; can be switched off or cleared) shows this week's minutes
     removes it. *Not available in this build yet: the project's Google sign-in client still has to be set up.*
   - **More:** open the settings file or the log folder, **Save logs for a bug report…** (see
     [Reporting a problem](#reporting-a-problem)) and **Run first-time setup** again (layout, numpad side, start with
-    Windows, tray icon, starting preset).
+    Windows, tray icon, starting preset) and **Show the app tour** (a short walk through every page; it also opens
+    once after the first-time setup).
 - **Appearance:** seven **window themes** (Windows, which follows dark/light mode and your accent colour; Graphite,
   Midnight, Ember, Aurora, Paper, Mono) and seven **keyboard styles** for the map (Glow, 3D, 3D soft, Real, Fill,
   Outline, Minimal), shown on your real map with its live lighting. Also the accent colour, the page list (side or

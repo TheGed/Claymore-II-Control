@@ -73,7 +73,10 @@
                             <ComboBox x:Name="MacroFocus" Width="200" Visibility="Collapsed" AutomationProperties.Name="Focus timer job">
                                 <ComboBoxItem Tag="toggle">Start / pause</ComboBoxItem>
                                 <ComboBoxItem Tag="skip">Skip to the next</ComboBoxItem>
-                                <ComboBoxItem Tag="stop">Stop</ComboBoxItem>
+                                <ComboBoxItem Tag="break">Short break now</ComboBoxItem>
+                                <ComboBoxItem Tag="long">Long break now</ComboBoxItem>
+                                <ComboBoxItem Tag="focus">Focus session now</ComboBoxItem>
+                                <ComboBoxItem Tag="stop">Stop the timer</ComboBoxItem>
                             </ComboBox>
                             <TextBlock x:Name="MacroValueHint" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                         </WrapPanel>

@@ -511,7 +511,14 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   until the owner makes the client (`docs/google-drive-setup.md`); Settings has an advanced own-client field
   (`AppSettings.DriveClientId/Secret`, hidden in log exports). `RestoreFromZip(path)` (MainWindow.Backup.cs) is shared
   by file and Drive restore. `Dialog.PickOne` = radio list.
-- **Tests:** selftest adds sound meter (3), focus F-row / off / flash; uitest adds Drive "not set up" and focus
+- **Focus key jobs (later on 2026-11-18):** `focus:toggle|skip|break|long|focus|stop`; the bridge counts them in
+  `focusPresses[]` (order = `FOCUS_JOBS`) and replies `toggles= skips= stops= breaks= longs= focuses=`. Focus page
+  "Timer keys" (`BuildFocusKeys` / `AssignFocusKeys` in MainWindow.Focus.cs): one key per job in the active
+  profile's macro set; "Use M1 + M2" = `FocusSuggested` (M1 = start/pause, M2 = skip; M keys do nothing without a
+  macro, so nothing is lost; asks before replacing a key's other job). `FocusTimer.StartNow(phase)`.
+- **App tour:** `TourWindow.cs` (non-modal card, bottom-right of the window, `Steps` = page + text, `Select()` per
+  step). Shown once after the first-time setup (`AppSettings.TourDone`); Settings › More › "Show the app tour".
+- **Tests:** uitest adds the tour (Next twice → Lighting) and the Timer keys list; selftest adds sound meter (3), focus F-row / off / flash; uitest adds Drive "not set up" and focus
   start/stop (reads FRAME from the bridge).
 
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)

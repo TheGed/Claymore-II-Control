@@ -26,6 +26,7 @@ public partial class SettingsPage : UserControl
     void Backup_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Backup_Click(sender, e); }
     void GoLighting_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.GoLighting_Click(sender, e); }
     void Restore_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Restore_Click(sender, e); }
+    void Tour_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Tour_Click(sender, e); }
     void DriveConnect_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.DriveConnect(); }
     void DriveNow_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.DriveNow(); }
     void DriveRestore_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.DriveRestore(); }

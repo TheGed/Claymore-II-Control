@@ -345,6 +345,15 @@ public static bool Fill(IntPtr dlg, string path)
     Page $win 'Settings'; Tab $win 'General'
     $dc = ByName $win 'Connect Google Drive…'; $ds = ById $win 'DriveStatus'
     Check 'drive: not set up, connect off' ($dc -ne $null -and -not $dc.Current.IsEnabled -and $ds.Current.Name -like 'Not available*') "status=$($ds.Current.Name)"
+    # v1.9.4 app tour: Settings › More opens it, Next walks the pages, Close ends it
+    Page $win 'Settings'; Tab $win 'General'
+    Click (ByName $win 'Show the app tour'); Start-Sleep -Milliseconds 1500
+    $tw = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'App tour')))
+    if (-not $tw) { $tw = $win.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'App tour'))) }   # an owned window may sit under the main window
+    if ($tw) { Click (ByName $tw 'Next'); Click (ByName $tw 'Next'); Start-Sleep -Milliseconds 500 }
+    $title = (ById $win 'PageTitle').Current.Name
+    if ($tw) { Click (ByName $tw 'Close') }
+    Check 'app tour walks the pages' ($tw -ne $null -and $title -eq 'Lighting') "tour=$([bool]$tw) page=$title"
     # v1.9.4 focus timer: Start draws the F-row (F1 red), Stop clears it; a stop at once isn't logged
     Page $win 'Focus'
     Click (ByName $win 'Start'); Start-Sleep -Milliseconds 1800
@@ -352,6 +361,8 @@ public static bool Fill(IntPtr dlg, string path)
     Click (ByName $win 'Stop'); Start-Sleep -Milliseconds 1800
     $fr2 = ((Ask 'FRAME') -split ' ')[2]
     Check 'focus timer start / stop' ($f1 -eq 'FF1818' -and $fr2.Substring(3 * 6, 6) -ne 'FF1818') "f1 while running=$f1 after=$($fr2.Substring(18, 6))"
+    $kg = ByName $win 'Key for Start / pause'
+    Check 'focus: timer keys listed' ($kg -ne $null) ''
     Page $win 'Lighting'; Tab $win 'Battery lights'
     Check 'indicator finder gone' ((($win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like 'Find the indicator*' }) -eq $null)) ''
     $p.Refresh(); Check 'app still running' (-not $p.HasExited) ''

@@ -610,7 +610,7 @@ public partial class MainWindow : Window
                 "mute" => "mute", "volup" => "volume up", "voldown" => "volume down", _ => v
             },
             "wheel" => "wheel: " + v,
-            "focus" => "focus timer: " + v switch { "skip" => "skip", "stop" => "stop", _ => "start / pause" },
+            "focus" => "focus timer: " + FocusJobLabel(v).ToLowerInvariant(),
             "disabled" => "turned off",
             "own" => "keyboard's own function",
             "default" => "default",
@@ -1245,12 +1245,25 @@ public partial class MainWindow : Window
 
     internal void FirstRun_Click(object sender, RoutedEventArgs e) => RunFirstRun();
 
+    // v1.9.4 app tour (TourWindow.cs): once after the first-time setup, again from Settings › More
+    TourWindow? _tour;
+    internal void Tour_Click(object sender, RoutedEventArgs e) => ShowTour();
+    void ShowTour()
+    {
+        if (_tour is not null) { _tour.Activate(); return; }
+        if (!IsVisible) ShowFromTray();
+        _tour = new TourWindow(this, st => Select(st.Page, st.Tab));
+        _tour.Closed += (_, _) => _tour = null;
+        _tour.Show();
+    }
+
     void RunFirstRun()
     {
         FlushPending();
         var w = new FirstRunWindow(_ini, _app) { Owner = this };
         bool done = w.ShowDialog() == true;
         _app.FirstRunDone = true; _app.Save();     // skipping also counts; it can be run again from Settings
+        if (!_app.TourDone) { _app.TourDone = true; _app.Save(); Dispatcher.BeginInvoke(ShowTour, System.Windows.Threading.DispatcherPriority.ApplicationIdle); }
         if (!done) return;
         _ini.Load();
         SetLayout(!string.Equals(_ini.Get("keyboard", "layout"), "ansi", StringComparison.OrdinalIgnoreCase));

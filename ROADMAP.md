@@ -656,6 +656,14 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
   research written up (`docs/protocol.md`, desk tests H14–H16); **Google Drive backup** (browser sign-in + PKCE,
   `drive.file`, daily keep 10, off by default) — **not testable until the owner makes the Google client**
   (`docs/google-drive-setup.md`); publishing research reviewed (`docs/publishing-research.md`).
+- **New goal (user, 2026-11-18): built-in updater — later.** Only if the user opts in: a "Check for updates" choice in
+  the installer and in Settings (on/off + **Check now**), and **Check for updates** in the tray menu. Every update
+  button lives in Settings. Notes: the repo is private until v2.0, so a GitHub-release check only works once it is
+  public; download over HTTPS, check the SHA-256 (and the signature once signed, v2.0), run the per-user installer
+  (no admin), nothing goes online unless switched on. Plan for v2.0.
+- **Done (user, 2026-11-18): Focus key jobs** (start/pause, skip, short / long break now, focus now, stop) with
+  suggested keys M1 = start/pause, M2 = skip / break early; and a **first-launch tour** that can be replayed from
+  Settings (see DEVELOPER-MAP 5o).
 - **Still needs the user / the desk:** the Google client for Drive backup (then its test list); keyboard checks of the
   F-row countdown + flash (selftest checks the frames only); desk tests G and H; the Windows-notification flash waits
   for code signing (v2.0).

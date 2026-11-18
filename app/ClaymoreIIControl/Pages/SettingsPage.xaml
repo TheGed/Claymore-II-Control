@@ -103,6 +103,7 @@
                             <Button Content="Save logs for a bug report…" Click="SaveLogs_Click" Margin="0,0,8,8"
                                     ToolTip="One zip to attach to a GitHub issue: the app and keyboard-driver logs and a short summary. No pressed keys, macros or typed text."/>
                             <Button Content="Run first-time setup" Click="FirstRun_Click" Margin="0,0,8,8"/>
+                            <Button Content="Show the app tour" Click="Tour_Click" Margin="0,0,8,8" ToolTip="A short walk through every page"/>
                         </WrapPanel>
                         <TextBlock x:Name="LogsInfo" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Something wrong? Save the logs and attach the zip to a GitHub issue. Pressed keys, macros and typed text are never included."/>
                         <TextBlock x:Name="AboutText" Style="{StaticResource Hint}" Margin="0,8,0,0"/>

@@ -21,7 +21,19 @@ public partial class MainWindow
     readonly DispatcherTimer _focusTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     bool _focusLoading, _focusBridgeOn, _hasFocusKey, _focusBusy;
     int _focusKeyCheck;
-    (int T, int S, int P)? _focusCounts;
+    int[]? _focusCounts;
+
+    /// <summary>The "Focus timer" key jobs (Keys &amp; macros and the Focus page's "Timer keys"); tags = focus:&lt;job&gt;.</summary>
+    static readonly (string Job, string Label)[] FocusJobs =
+    {
+        ("toggle", "Start / pause"), ("skip", "Skip to the next"), ("break", "Short break now"),
+        ("long", "Long break now"), ("focus", "Focus session now"), ("stop", "Stop the timer"),
+    };
+    static string FocusJobLabel(string job) => FocusJobs.FirstOrDefault(j => j.Job == job.Trim().ToLowerInvariant()).Label ?? "Start / pause";
+
+    /// <summary>Keys offered on the Focus page (M1 / M2 suggested: without a macro they do nothing, so nothing is lost).</summary>
+    static readonly string[] FocusKeyChoices = { "M1", "M2", "M3", "M4", "Pause", "ScrollLock", "Insert" };
+    static readonly (string Job, string Key)[] FocusSuggested = { ("toggle", "M1"), ("skip", "M2") };
 
     Pages.FocusPage FP => FocusPage;
 
@@ -96,13 +108,18 @@ public partial class MainWindow
         string? reply = await _bridge.CommandAsync(cmd);
         if (reply is null || !reply.StartsWith("FOCUS ")) return;
         int Num(string k) { int i = reply.IndexOf(k + "="); return i < 0 ? 0 : int.TryParse(new string(reply[(i + k.Length + 1)..].TakeWhile(char.IsDigit).ToArray()), out int n) ? n : 0; }
-        var now = (Num("toggles"), Num("skips"), Num("stops"));
-        if (_focusCounts is { } was && now.Item1 >= was.T && now.Item2 >= was.S && now.Item3 >= was.P)
+        // same order as the bridge's FOCUS_JOBS: toggle, skip, stop, break, long, focus
+        int[] now = { Num("toggles"), Num("skips"), Num("stops"), Num("breaks"), Num("longs"), Num("focuses") };
+        if (_focusCounts is { } was && now.Zip(was).All(p => p.First >= p.Second))
         {
-            // more than one press between two polls counts once (a double press shouldn't start and pause at once)
-            if (now.Item3 > was.P) FocusStop();
-            else if (now.Item2 > was.S) FocusSkip();
-            else if (now.Item1 > was.T) FocusToggle();
+            // several presses between two polls count once, the strongest job wins (stop > start a phase > skip > toggle)
+            bool Pressed(int i) => now[i] > was[i];
+            if (Pressed(2)) FocusStop();
+            else if (Pressed(4)) FocusStartNow("long");
+            else if (Pressed(3)) FocusStartNow("break");
+            else if (Pressed(5)) FocusStartNow("focus");
+            else if (Pressed(1)) FocusSkip();
+            else if (Pressed(0)) FocusToggle();
         }
         _focusCounts = now;                 // first reply (or a restarted bridge): only the baseline
     }
@@ -237,6 +254,7 @@ public partial class MainWindow
     /// <summary>This week's minutes per day as bars (Monday first), today's total and the last sessions.</summary>
     void ShowFocusLog()
     {
+        BuildFocusKeys();
         var log = FocusTimer.ReadLog();
         var today = DateTime.Today;
         var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
@@ -287,6 +305,81 @@ public partial class MainWindow
         ShowFocus();
     }
 
+    internal void FocusStartNow(string phase) { if (_focus is null) return; _focus.StartNow(phase); _ = FocusNow(); if (_page == "Focus") ShowFocusLog(); }
+
+    // ---- Timer keys (Focus page): which key does which focus job, in the active profile's macro set ----------------
+    bool _focusKeysLoading;
+
+    /// <summary>One row per job: its key ("None" or one of <see cref="FocusKeyChoices"/>), read from [keys].</summary>
+    void BuildFocusKeys()
+    {
+        _focusKeysLoading = true;
+        try
+        {
+            var grid = FP.FocusKeysGrid;
+            grid.Children.Clear(); grid.RowDefinitions.Clear();
+            var entries = KeysIni().Entries("keys").ToList();
+            for (int r = 0; r < FocusJobs.Length; r++)
+            {
+                var (job, label) = FocusJobs[r];
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, r == 0 ? 0 : 6, 0, 0) };
+                Grid.SetRow(text, r); grid.Children.Add(text);
+                var box = new ComboBox { Width = 150, Tag = job, Margin = new Thickness(0, r == 0 ? 0 : 6, 0, 0) };
+                System.Windows.Automation.AutomationProperties.SetName(box, "Key for " + label);
+                box.Items.Add(new ComboBoxItem { Content = "None", Tag = "" });
+                string? current = entries.FirstOrDefault(kv => kv.Value.Trim().Equals("focus:" + job, StringComparison.OrdinalIgnoreCase)).Key;
+                var keys = FocusKeyChoices.ToList();
+                if (current is not null && !keys.Contains(current)) keys.Add(current);         // set in Keys & macros on another key
+                foreach (var k in keys) box.Items.Add(new ComboBoxItem { Content = KeyboardLayout.DisplayName(k), Tag = k });
+                SelectByTag(box, current ?? "");
+                box.SelectionChanged += FocusKey_Changed;
+                Grid.SetRow(box, r); Grid.SetColumn(box, 1); grid.Children.Add(box);
+            }
+            FP.FocusKeysSet.Text = "In the macro set of the active profile: " + (Get("macros", "set", "") is { Length: > 0 } set ? set : "the main settings");
+        }
+        catch { }
+        finally { _focusKeysLoading = false; }
+    }
+
+    void FocusKey_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_focusKeysLoading || sender is not ComboBox { Tag: string job, SelectedItem: ComboBoxItem { Tag: string key } }) return;
+        if (!AssignFocusKeys(new[] { (job, key) })) { BuildFocusKeys(); return; }
+        BuildFocusKeys();
+    }
+
+    internal void FocusSuggestedKeys()
+    {
+        AssignFocusKeys(FocusSuggested);
+        BuildFocusKeys();
+    }
+
+    /// <summary>Gives each job its key (key "" = none). A key that already has another job is only replaced after asking.
+    /// Returns false when the user said no.</summary>
+    bool AssignFocusKeys(IEnumerable<(string Job, string Key)> pairs)
+    {
+        var ini = KeysIni();
+        var list = pairs.ToList();
+        var taken = list.Where(p => p.Key.Length > 0)
+            .Select(p => (p.Key, Old: ini.Get("keys", p.Key) ?? ""))
+            .Where(x => x.Old.Trim().Length > 0 && !x.Old.Trim().StartsWith("focus:", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (taken.Count > 0 && !Dialog.Confirm(this, "Replace the key's job?",
+                string.Join("\n", taken.Select(t => $"{KeyboardLayout.DisplayName(t.Key)} now: {DescribeAction(t.Old)}")) + "\n\nIt gets the focus timer job instead.", "Replace"))
+            return false;
+        foreach (var (job, key) in list)
+        {
+            // one key per job: the job leaves the key it had before
+            foreach (var (k, v) in ini.Entries("keys").ToList())
+                if (v.Trim().Equals("focus:" + job, StringComparison.OrdinalIgnoreCase)) ini.Remove("keys", k);
+            if (key.Length > 0) ini.Set("keys", key, "focus:" + job);
+        }
+        ini.Save();
+        _focusKeyCheck = 0;
+        RefreshMacroList();
+        return true;
+    }
+
     // ---- tray ---------------------------------------------------------------------------------------------
     WinForms.ToolStripMenuItem FocusTrayMenu()
     {
@@ -297,6 +390,8 @@ public partial class MainWindow
         string start = f is null || !f.Active ? "Start a focus session" : f.Paused ? "Resume" : "Pause";
         m.DropDownItems.Add(new WinForms.ToolStripMenuItem(start, null, (_, _) => Dispatcher.Invoke(FocusToggle)));
         m.DropDownItems.Add(new WinForms.ToolStripMenuItem("Skip to the next", null, (_, _) => Dispatcher.Invoke(FocusSkip)) { Enabled = f?.Active == true });
+        m.DropDownItems.Add(new WinForms.ToolStripMenuItem("Short break now", null, (_, _) => Dispatcher.Invoke(() => FocusStartNow("break"))));
+        m.DropDownItems.Add(new WinForms.ToolStripMenuItem("Long break now", null, (_, _) => Dispatcher.Invoke(() => FocusStartNow("long"))));
         m.DropDownItems.Add(new WinForms.ToolStripMenuItem("Stop", null, (_, _) => Dispatcher.Invoke(FocusStop)) { Enabled = f?.Active == true });
         m.DropDownItems.Add(new WinForms.ToolStripSeparator());
         m.DropDownItems.Add(new WinForms.ToolStripMenuItem("Open the Focus page", null, (_, _) => Dispatcher.Invoke(() => { ShowFromTray(); Select("Focus"); })));
