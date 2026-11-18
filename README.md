@@ -250,8 +250,8 @@ was found, which is why the app reminds you to unplug instead.
 ## Compared with Armoury Crate
 
 Armoury Crate is ASUS's official app for the Claymore II (and for many other ASUS devices). The table is ordered by
-what matters most. It only states what the linked sources say, what this project checked itself, or what the
-project owner found using Armoury Crate with this keyboard ("owner"). **?** = not checked yet.
+what matters most. It only states what the linked sources say, what this project checked itself, or what I found
+myself after using Armoury Crate with my own Claymore II (the cells that say "I").
 
 | | Claymore II Control | Armoury Crate |
 |---|---|---|
@@ -261,18 +261,18 @@ project owner found using Armoury Crate with this keyboard ("owner"). **?** = no
 | **Internet and account** | ✅ Never connects to the internet; no account | Needs the internet to install [1]; offers sign-in with an ASUS, Google or Facebook account [1] |
 | **Memory and CPU in the background** | ✅ About 30–40 MB of RAM and next to no CPU (0.0 % measured over 20 s); the tray icon is optional (about 40 MB) | ❌ If you're reading this, you know how much it uses 😄 (users on ASUS's forum report high memory use [7]) |
 | **Download and size** | ✅ Setup.exe 49 MB, about 160 MB installed (.NET included) | Downloads the app and services during setup [1]; the full package for ASUS laptops is about 4 GB [4] |
-| **Per-key colours that stay over effects** | ✅ Yes, any key, the logo and the battery bars | ❌ No (owner) |
-| **Macros** | ✅ Yes, run by the background service; no hardware macros | ⚠️ Yes [2], but they broke after Armoury Crate updates (owner; similar reports on ASUS's forum [5]) |
-| **Numpad wheel and M1–M4** | ✅ Volume, scroll, sideways scroll, zoom, screen brightness or your own macros, per profile. Switch modes on the fly with M3 (next mode) and M4 (hold), or any other key you pick | ❌ No wheel options (owner) |
-| **Key-press ripples** | ✅ A layer over any effect, static colour or OpenRGB sync | ❌ Only a ripple effect of its own, on a black background (owner) |
-| **Lock-key lights** (Caps / Num / Scroll) | ✅ Yes, in a colour you pick | ❌ No (owner) |
-| **Key groups** | ✅ WASD, arrows, F keys, numpad … and your own: select, colour or reset a whole group at once | ❌ No (owner) |
-| **Battery** | ✅ Level, voltage, estimate, drop rate, time left, 90-day chart, charge reminders, tray badge | ⚠️ Level and a low-battery notification [6]; no voltage or battery health (owner) |
-| **Profiles that switch with the game** | ✅ Yes, also with a game's own profile | ❌ Not for the keyboard as far as the owner has seen; maybe through Aura Sync (unverified) |
+| **Per-key colours that stay over effects** | ✅ Yes, any key, the logo and the battery bars | ❌ No, I could never keep single keys in their own colour over an effect |
+| **Macros** | ✅ Yes, run by the background service; no hardware macros | ⚠️ Yes [2], but mine broke after Armoury Crate updates (others report macro trouble on ASUS's forum too [5]) |
+| **Numpad wheel and M1–M4** | ✅ Volume, scroll, sideways scroll, zoom, screen brightness or your own macros, per profile. Switch modes on the fly with M3 (next mode) and M4 (hold), or any other key you pick | ❌ No wheel options that I could find |
+| **Key-press ripples** | ✅ A layer over any effect, static colour or OpenRGB sync | ❌ Only a ripple effect of its own, on a black background, as far as I've seen |
+| **Lock-key lights** (Caps / Num / Scroll) | ✅ Yes, in a colour you pick | ❌ No, I've never had them |
+| **Key groups** | ✅ WASD, arrows, F keys, numpad … and your own: select, colour or reset a whole group at once | ❌ No, I've never had them |
+| **Battery** | ✅ Level, voltage, estimate, drop rate, time left, 90-day chart, charge reminders, tray badge | ⚠️ Level and a low-battery notification [6]; I never got voltage or battery health |
+| **Profiles that switch with the game** | ✅ Yes, also with a game's own profile | ❌ Not for the keyboard as far as I've seen; maybe through Aura Sync, but I doubt it |
 | **Profiles stored on the keyboard** | ✅ All six: edit and sync | ✅ Up to six [2] |
 | **Effects** | ✅ 10 app effects; 9 of the keyboard's built-in effects for its memory | ✅ 10 built-in effects [2][6] |
 | **Sync with your other RGB** | ✅ Through [OpenRGB](https://openrgb.org): free and open source, works with many brands without their own software, and is light [8]. Optional; nothing else is needed for the keyboard alone | ⚠️ Aura Sync: ASUS and Aura-compatible devices only, wireless too [2]; it comes with Armoury Crate (Aura Service) [1] |
-| **Fast charging / USB passthrough (Fn + F12)** | ❌ No (no command found) | ❌ No setting in the app (owner); the keyboard switches it with Fn + F12 [2] |
+| **Fast charging / USB passthrough (Fn + F12)** | ❌ No (no command found) | ❌ I never found a setting for it in the app; the keyboard switches it with Fn + F12 [2] |
 | **Firmware updates** | ❌ Shows the versions only | ✅ Checks for and installs keyboard firmware [6] |
 | **Uninstall** | ✅ Windows' Installed apps; asks whether to keep your settings | Each part in Installed apps, or a separate Uninstall Tool, then a restart [1] |
 | **Source code** | ✅ Open (MIT) | ❌ Not published |

@@ -653,8 +653,15 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
   manifest asks for admin) or the owner's use ("owner": no per-key colours over effects, no lock-key lights, no key
   groups, no wheel options, ripples only as an effect on black, macros broke after updates, no Fn + F12, no battery
   voltage/health, no game profiles for the keyboard).
-- **Next (user):** battery presence from the voltage reading (keyboard test queued). Seen while taking the shots: the
-  dongle now reports a voltage (4.05 V), so the `mv=-1` in the handover was probably only early readings.
+- **On hold until the user says so:** battery presence from the voltage reading (keyboard test queued). Seen while
+  taking the shots: the dongle now reports a voltage (4.05 V), so the `mv=-1` in the handover was probably only early
+  readings.
+- **New goal (user, 2026-11-18): Google Drive backup option.** Settings › Backup can also save the backup zip to the
+  user's Google Drive (and restore from it). Off by default; nothing goes online unless the user turns it on. Still to
+  decide with the user: how to connect without admin and without shipping secrets (e.g. Google sign-in in the browser
+  vs. simply saving into the local Google Drive for desktop folder), automatic or only on request, how many backups to
+  keep. **When it is built, change the README** ("Private" bullet, comparison table "Internet and account") from
+  "never connects to the internet" to "never connects to the internet unless you turn on Google Drive backup".
 
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).
