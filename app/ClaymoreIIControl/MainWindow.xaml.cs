@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -421,11 +421,12 @@ public partial class MainWindow : Window
         StaticCard.Visibility = SrcStatic.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         FollowHint.Visibility = SrcFollow.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         string eff = (EffectBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "wave";
-        bool two = eff is "wave" or "visor" or "gradient" or "aurora" or "fire" or "heatmap";
+        bool two = eff is "wave" or "visor" or "gradient" or "aurora" or "fire" or "heatmap" or "audio";
         bool one = eff is "static" or "breathing" || two;
-        Color1Label.Text = eff switch { "visor" => "Beam", "fire" => "Hot core", "heatmap" => "Hot keys", "gradient" => "Left", _ => "Colour 1" };
-        Color2Label.Text = eff switch { "visor" => "Background", "fire" => "Flame", "heatmap" => "Idle keys", "gradient" => "Right", _ => "Colour 2" };
+        Color1Label.Text = eff switch { "visor" => "Beam", "fire" => "Hot core", "heatmap" => "Hot keys", "gradient" => "Left", "audio" => "Middle", _ => "Colour 1" };
+        Color2Label.Text = eff switch { "visor" => "Background", "fire" => "Flame", "heatmap" => "Idle keys", "gradient" => "Right", "audio" => "Loud (edges)", _ => "Colour 2" };
         EffectNote.Text = eff == "heatmap" ? "Keys you use often glow warmer and cool down again. The counts stay in memory only while this effect is on; nothing is saved."
+                        : eff == "audio" ? "Follows how loud your speakers play. Reads only the volume meter Windows shows: nothing is recorded, the microphone is never used."
                         : eff == "gradient" ? "A still blend from one colour to the other; it uses no CPU." : "";
         EffectNote.Visibility = EffectNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         BeamLabel.Visibility = EffBeam.Visibility = eff == "visor" ? Visibility.Visible : Visibility.Collapsed;
@@ -1101,7 +1102,7 @@ public partial class MainWindow : Window
 
     static readonly (string tag, string name)[] TrayEffects =
         { ("static", "Static"), ("breathing", "Breathing"), ("cycle", "Colour cycle"), ("rainbow", "Rainbow wave"), ("wave", "Two-colour wave"), ("visor", "Visor"),
-          ("gradient", "Gradient"), ("aurora", "Aurora"), ("fire", "Fire"), ("heatmap", "Typing heatmap") };
+          ("gradient", "Gradient"), ("aurora", "Aurora"), ("fire", "Fire"), ("heatmap", "Typing heatmap"), ("audio", "Sound meter") };
 
     /// <summary>Tray quick-switch: profiles, effects, who controls the keyboard, ripples on/off.</summary>
     void BuildTrayMenu(WinForms.ContextMenuStrip menu)

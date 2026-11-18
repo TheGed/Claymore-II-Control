@@ -62,6 +62,7 @@
                         <ComboBoxItem Tag="aurora">Aurora</ComboBoxItem>
                         <ComboBoxItem Tag="fire">Fire</ComboBoxItem>
                         <ComboBoxItem Tag="heatmap">Typing heatmap</ComboBoxItem>
+                        <ComboBoxItem Tag="audio">Sound meter</ComboBoxItem>
                     </ComboBox>
                     <TextBlock x:Name="Color1Label" Grid.Row="1" Style="{StaticResource RowLabel}" Text="Colour 1"/>
                     <Button x:Name="Color1Btn" Grid.Row="1" Grid.Column="1" Width="64" Height="28" HorizontalAlignment="Left" Margin="0,5" Click="PickColor_Click" Tag="effect:color1"/>

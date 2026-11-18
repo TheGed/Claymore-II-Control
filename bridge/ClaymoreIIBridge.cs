@@ -1133,8 +1133,8 @@ static class ClaymoreIIBridge
     // The effect / base / ripple mode as numbers, worked out once when settings load (Settings.BuildSpecial), so
     // drawing a frame doesn't compare text for every key. An unknown effect name draws as "static".
     const int FX_STATIC = 0, FX_BREATHING = 1, FX_CYCLE = 2, FX_RAINBOW = 3, FX_WAVE = 4, FX_VISOR = 5,
-              FX_GRADIENT = 6, FX_AURORA = 7, FX_FIRE = 8, FX_HEATMAP = 9;
-    static readonly string[] APP_FX_NAMES = { "static", "breathing", "cycle", "rainbow", "wave", "visor", "gradient", "aurora", "fire", "heatmap" };
+              FX_GRADIENT = 6, FX_AURORA = 7, FX_FIRE = 8, FX_HEATMAP = 9, FX_AUDIO = 10;
+    static readonly string[] APP_FX_NAMES = { "static", "breathing", "cycle", "rainbow", "wave", "visor", "gradient", "aurora", "fire", "heatmap", "audio" };
     const int BASE_NONE = 0, BASE_EFFECT = 1, BASE_FOLLOW = 2, BASE_STATIC = 3;
     const int RIPPLE_OFF = 0, RIPPLE_AUTO = 1, RIPPLE_COLOR = 2;
 
@@ -1144,7 +1144,7 @@ static class ClaymoreIIBridge
 
         public string Base = "effect";              // effect | follow | static
         public byte[] BaseColor = { 0x00, 0x40, 0xFF };
-        public string Effect = "wave";              // static | breathing | cycle | rainbow | wave | visor | gradient | aurora | fire | heatmap
+        public string Effect = "wave";              // static | breathing | cycle | rainbow | wave | visor | gradient | aurora | fire | heatmap | audio (v1.9.4 sound meter)
         public byte[] Color1 = { 0x00, 0x9B, 0xFF }, Color2 = { 0xFF, 0x00, 0x8C };
         public double EffectSpeed = 1.0, Brightness = 1.0;
         public bool Reverse;
@@ -1275,7 +1275,7 @@ static class ClaymoreIIBridge
         "hint = 1\r\n" +
         "\r\n" +
         "[effect]\r\n" +
-        "; name = static | breathing | cycle | rainbow | wave | visor | gradient | aurora | fire | heatmap\r\n" +
+        "; name = static | breathing | cycle | rainbow | wave | visor | gradient | aurora | fire | heatmap | audio\r\n" +
         "name = wave\r\n" +
         "color1 = 009BFF\r\n" +
         "color2 = FF008C\r\n" +
@@ -1788,6 +1788,7 @@ static class ClaymoreIIBridge
         bool ripplesOn = s.RippleId != RIPPLE_OFF, rippleOwnColor = s.RippleId == RIPPLE_COLOR;
         bool heatLeft = false;
         double tsec = (now - startTime).TotalSeconds;
+        if (effect && s.FxId == FX_AUDIO) ReadSoundMeter(now); else DropSoundMeter();
         for (int i = 0; i < n; i++)
         {
             int x = pos[i * 2], y = pos[i * 2 + 1];
@@ -1836,6 +1837,89 @@ static class ClaymoreIIBridge
         bool effectAnimates = effect && (s.FxId == FX_HEATMAP ? heatLeft : s.FxId != FX_STATIC && s.FxId != FX_GRADIENT);
         onlyEffectAnimates = effectAnimates && live.Count == 0 && !pulsing && !focusMoves && !flashing;
         return live.Count > 0 || pulsing || effectAnimates || focusMoves || flashing;
+    }
+
+    // ---- v1.9.4 sound meter effect ---------------------------------------------------------------
+    // Reads ONLY the loudness meter of the default speaker / headphone output (IAudioMeterInformation: the same peak
+    // value the Windows volume mixer shows). No sound is recorded or captured, the microphone is never opened, and
+    // nothing is kept: two numbers (left / right level) live in memory for the next frame. Used only while the
+    // "Sound meter" effect is drawn; STATUS reports audio=1 while it is.
+    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumeratorCom { }
+    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IMMDeviceEnumerator
+    {
+        [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
+        [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice endpoint);
+    }
+    [Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IMMDevice
+    {
+        [PreserveSig] int Activate(ref Guid iid, int clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
+    }
+    [Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IAudioMeterInformation
+    {
+        [PreserveSig] int GetPeakValue(out float peak);
+        [PreserveSig] int GetMeteringChannelCount(out int count);
+        [PreserveSig] int GetChannelsPeakValues(int count, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] float[] peaks);
+    }
+
+    static IAudioMeterInformation audioMeter;
+    static DateTime audioMeterAt = DateTime.MinValue, audioUsedAt = DateTime.MinValue, audioLastFrame = DateTime.MinValue;
+    static double audioL, audioR;
+    static readonly float[] audioPeaks = new float[8];
+
+    /// <summary>Updates audioL / audioR (0..1, fast rise, slow fall) from the output's meter. Silent = 0 when there is
+    /// no output device. The endpoint is looked up again every 3 s, so a switch to headphones is followed.</summary>
+    static void ReadSoundMeter(DateTime now)
+    {
+        audioUsedAt = now;
+        double dt = audioLastFrame == DateTime.MinValue ? 0.05 : Math.Min(0.5, (now - audioLastFrame).TotalSeconds);
+        audioLastFrame = now;
+        double l = 0, r = 0;
+        try
+        {
+            if (audioMeter == null || (now - audioMeterAt).TotalSeconds > 3)
+            {
+                audioMeterAt = now;
+                if (audioMeter != null) { Marshal.ReleaseComObject(audioMeter); audioMeter = null; }
+                var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+                IMMDevice dev;
+                if (en.GetDefaultAudioEndpoint(0 /* eRender: output only */, 1 /* eMultimedia */, out dev) == 0 && dev != null)
+                {
+                    Guid iid = typeof(IAudioMeterInformation).GUID; object o;
+                    if (dev.Activate(ref iid, 23 /* CLSCTX_ALL */, IntPtr.Zero, out o) == 0) audioMeter = (IAudioMeterInformation)o;
+                    Marshal.ReleaseComObject(dev);
+                }
+                Marshal.ReleaseComObject(en);
+            }
+            if (audioMeter != null)
+            {
+                int ch;
+                if (audioMeter.GetMeteringChannelCount(out ch) == 0 && ch >= 2)
+                {
+                    ch = Math.Min(ch, audioPeaks.Length);
+                    if (audioMeter.GetChannelsPeakValues(ch, audioPeaks) == 0) { l = audioPeaks[0]; r = audioPeaks[1]; }
+                }
+                else { float p; if (audioMeter.GetPeakValue(out p) == 0) l = r = p; }
+            }
+        }
+        catch { audioMeter = null; }
+        // a curve so quiet music still moves the lights, then fast rise / slow fall like a VU meter
+        l = Math.Pow(Math.Max(0, Math.Min(1, l)), 0.6); r = Math.Pow(Math.Max(0, Math.Min(1, r)), 0.6);
+        double fall = Math.Exp(-dt * 2.5);
+        audioL = Math.Max(l, audioL * fall); audioR = Math.Max(r, audioR * fall);
+    }
+
+    /// <summary>True while the sound meter was read in the last 2 s (STATUS audio=1; the app shows a note then).</summary>
+    static bool SoundMeterInUse { get { return (DateTime.UtcNow - audioUsedAt).TotalSeconds < 2; } }
+
+    /// <summary>Releases the meter when the effect is no longer drawn.</summary>
+    static void DropSoundMeter()
+    {
+        if (audioMeter == null || SoundMeterInUse) return;
+        try { Marshal.ReleaseComObject(audioMeter); } catch { }
+        audioMeter = null; audioL = audioR = 0; audioLastFrame = DateTime.MinValue;
     }
 
     // ---- v1.9.4 focus timer and flash overlays ----------------------------------------------------
@@ -1982,6 +2066,15 @@ static class ClaymoreIIBridge
                         lock (heatLock) h = heatVal[key] * Math.Exp(-(now - heatTime[key]).TotalSeconds / HEAT_FADE);
                     if (h > 0.01) heatLeft = true;
                     Mix(s.Color2, s.Color1, h, out r, out g, out b);
+                    break;
+                }
+            case FX_AUDIO:      // v1.9.4 sound meter: lights spread from the middle with the left / right loudness
+                {
+                    double dist = Math.Abs(fx - 0.5) * 2, level = fx < 0.5 ? audioL : audioR;
+                    double amt = Math.Max(0, Math.Min(1, (level * 1.05 - dist) * 6));
+                    byte br, bg, bb; Mix(s.Color1, s.Color2, dist, out br, out bg, out bb);
+                    Mix(BLACK, s.Color1, 0.08, out r, out g, out b);                  // a faint glow while it's quiet
+                    r = (byte)(r + (br - r) * amt); g = (byte)(g + (bg - g) * amt); b = (byte)(b + (bb - b) * amt);
                     break;
                 }
             default:
@@ -2244,7 +2337,7 @@ static class ClaymoreIIBridge
                                 " fx=" + onboardFx + " idle=" + kbIdle + " saving=" + kbSaving + " lowlevel=" + kbLowLevel +
                                 " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0) +
                                 " paused=" + ((sessionLocked || displayOff) && cfg.PauseLocked ? 1 : 0) +
-                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") + " usb=" + usbKind + " dongle=" + (donglePresent ? 1 : 0) + " released=" + (releasedUntil != DateTime.MinValue ? 1 : 0) +
+                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") + " usb=" + usbKind + " dongle=" + (donglePresent ? 1 : 0) + " released=" + (releasedUntil != DateTime.MinValue ? 1 : 0) + " audio=" + (SoundMeterInUse ? 1 : 0) +
                                 " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString())));
                     else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
                     else if (req == "KEYS") { QuerySide(); reply = KeysReply(); }      // also asks the keyboard for its profile again

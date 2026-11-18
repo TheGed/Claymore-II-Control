@@ -102,6 +102,7 @@ public partial class MainWindow
         {
             string tip = "Claymore II Control";
             if (known) tip += $" · {(level >= 0 ? level : s.Battery)} %" + (charging ? (full ? " · charged" : " · charging") : onCable ? " · on cable" : "");
+            if (s.Audio) tip += " · reacting to sound";      // v1.9.4: the sound meter effect is on
             _tray.Text = tip.Length > 63 ? tip[..63] : tip;
             if (badge != _trayBadge) { _trayBadge = badge; SetTrayBadge(badge); }
         }

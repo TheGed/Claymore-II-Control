@@ -143,7 +143,9 @@ editing a preset changes every profile that uses it. Make new presets with **New
   - **Effects:** static, breathing, colour cycle, rainbow wave, two-colour wave, Visor (a beam sweeping over a
     background), Gradient (a still blend of two colours, no CPU), Aurora (slow soft bands), Fire (flames rising from
     the bottom row) and Typing heatmap (keys you use often glow warmer; the counts stay in memory only while the
-    effect runs and are never saved). Each has colours, speed, brightness, frame rate and direction.
+    effect runs and are never saved) and Sound meter (new in v1.9.4: the lights spread from the middle as loud as
+    your speakers play; it reads only the volume meter Windows shows: no recording, never the microphone, and the
+    app does not show up under Windows' microphone privacy settings). Each has colours, speed, brightness, frame rate and direction.
   - **Ripples:** a ring spreads from every key you press, in a colour of your choice or one that contrasts with the
     lighting.
   - **Lock-key lights:** Caps, Num and Scroll Lock light up in a colour of your choice while they are on.
@@ -353,7 +355,7 @@ In the files, a preset is still called a "look" and a per-key colour a "fixed" k
 | | `numpad` | `auto`, `left` or `right` |
 | | `layout` | `iso` (default) or `ansi` |
 | | `follow_idle` | `hold` (keep the last OpenRGB colours) or `effect` |
-| `[effect]` | `name` | `static`, `breathing`, `cycle`, `rainbow`, `wave`, `visor`, `gradient`, `aurora`, `fire`, `heatmap` |
+| `[effect]` | `name` | `static`, `breathing`, `cycle`, `rainbow`, `wave`, `visor`, `gradient`, `aurora`, `fire`, `heatmap`, `audio` (sound meter) |
 | | `color1`, `color2` | Hex RRGGBB |
 | | `speed` / `brightness` / `fps` | 0.1–5 / 0–100 / 10–60 |
 | | `reverse`, `beam_width` | Direction; Visor beam half-width 0.03–0.6 |

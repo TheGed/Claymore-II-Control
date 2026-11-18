@@ -196,6 +196,7 @@ public partial class MainWindow
             case "gradient": s.Effect = "static"; s.Color1 = c1; missing = "Gradient"; break;
             case "heatmap": s.Effect = "reactive"; s.Color1 = c1; s.Color2 = c2; missing = "Typing heatmap"; break;
             case "fire": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; missing = "Fire"; break;
+            case "audio": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; missing = "Sound meter"; break;
             case "aurora": s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; missing = "Aurora"; break;
             default: s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; missing = "Visor"; break;
         }

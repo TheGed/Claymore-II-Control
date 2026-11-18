@@ -93,6 +93,15 @@ try {
     SetIni ($base + "name = static`n[fixed]`nBar1 = 112233`nBar4 = 445566`n")
     $f = Frame; Check 'fixed colour on indicator bars' ((Key $f 108) -eq '112233' -and (Key $f 111) -eq '445566') "bar1=$(Key $f 108) bar4=$(Key $f 111)"
 
+    # v1.9.4 sound meter: draws (a faint glow when quiet), reports audio=1, and never shows up as a microphone user
+    SetIni ($base + "name = audio`n"); Start-Sleep -Milliseconds 600; $f = Frame; $st = Ask 'STATUS'
+    $mic = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged' -EA SilentlyContinue | Where-Object { $_.PSChildName -match 'Claymore' }
+    Check 'sound meter effect' ($st -match ' audio=1' -and (Key $f 2) -ne '000000' -and -not $mic) "$(([regex]' audio=\d').Match($st).Value.Trim()) esc=$(Key $f 2) micEntry=$([bool]$mic)"
+    # plays a Windows sound: the frame should change (shown only, not a FAIL: the PC's sound may be off or muted)
+    $sp = New-Object Media.SoundPlayer "$env:WINDIR\Media\Alarm01.wav"; $sp.PlayLooping(); Start-Sleep -Milliseconds 900; $loud = Frame; $sp.Stop()
+    '{0,-34} {1}  {2}' -f 'sound meter reacts to sound', 'INFO', "frame changed while a sound played: $($loud -ne $f)"
+    SetIni ($base + "name = static`n"); Start-Sleep -Milliseconds 2500
+    Check 'sound meter released' ((Ask 'STATUS') -match ' audio=0') ''
     # v1.9.4 focus timer: F1..F12 show the time left (600 of 1500 s = 5 keys red, the rest black); FLASH lights Esc
     SetIni ($base + "name = static`n")
     [void](Ask 'FOCUS focus 600 1500 0'); Start-Sleep -Milliseconds 300; $f = Frame

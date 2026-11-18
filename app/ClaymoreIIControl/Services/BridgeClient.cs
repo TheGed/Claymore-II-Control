@@ -27,6 +27,7 @@ public sealed record BridgeStatus(bool Reachable, bool Connected, string Side, i
     public int Mv { get; init; } = -1;                  // battery voltage in mV, -1 = not reported (v1.9.2, meaning unverified)
     public string Usb { get; init; } = "-";             // wired | dongle | - (v1.9.1)
     public string Control { get; init; } = "app";       // app | onboard (onboard-memory mode)                 // profile in use now (an app rule can differ from the keyboard's)
+    public bool Audio { get; init; }                     // v1.9.4: the sound meter effect is reading the output level
     public bool Released { get; init; }                  // v1.9.4: the bridge let go of the keyboard for a firmware update
     public string App { get; init; } = "";               // program whose app rule is active right now ("" = none)
 }
@@ -87,7 +88,7 @@ public sealed class BridgeClient : IDisposable
             LowLevel = I("lowlevel"), Indicator = I("indicator"), Onboard = kv.GetValueOrDefault("onboard", "idle"),
             ShowingOnboard = I("show") == 1, IndicatorLeds = kv.GetValueOrDefault("indleds", "auto"),
             Usb = kv.GetValueOrDefault("usb", "-"), Mv = I("mv"), DonglePresent = I("dongle") == 1,
-            Slot = I("slot"), Control = kv.GetValueOrDefault("control", "app"), Released = I("released") == 1,
+            Slot = I("slot"), Control = kv.GetValueOrDefault("control", "app"), Released = I("released") == 1, Audio = I("audio") == 1,
             App = kv.GetValueOrDefault("app", "-") is var app && app != "-" ? app : ""
         };
     }
