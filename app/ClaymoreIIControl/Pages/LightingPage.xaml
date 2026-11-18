@@ -175,7 +175,7 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
                         <TextBlock Text="Brightness" VerticalAlignment="Center"/>
                         <Slider x:Name="FixedBright" Grid.Column="1" VerticalAlignment="Center" Width="360" HorizontalAlignment="Left" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
-                                ValueChanged="Slider_Changed" Tag="keyboard:fixed_brightness:F0" AutomationProperties.Name="Per-key colour brightness" ToolTip="How bright the painted keys are (v1.9.5). Saved in this preset."/>
+                                ValueChanged="Slider_Changed" Tag="keyboard:fixed_brightness:F0" AutomationProperties.Name="Per-key colour brightness" ToolTip="How bright the per-key colours are. Saved in this preset."/>
                         <TextBlock Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=FixedBright, StringFormat={}{0:F0} %}"/>
                     </Grid>
                 </StackPanel>

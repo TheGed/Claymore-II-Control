@@ -38,9 +38,20 @@ public static class BatteryMath
     }
 
     /// <summary>"USB cable" / "2.4 GHz dongle" / "".</summary>
-    public static string Link(BridgeStatus s) => s.Usb == "wired" ? (s.DonglePresent ? "wired: USB cable and dongle both plugged in, the cable is used" : "wired (USB cable)")
+    public static string Link(BridgeStatus s) => s.Usb == "wired" ? (s.DonglePresent ? "wired (USB cable), dongle on standby" : "wired (USB cable)")
         : s.Usb == "dongle" ? "wireless (2.4 GHz dongle)" : "";
 
-    /// <summary>Short form for Home and the sidebar: "Wired" / "Wired (both plugged in)" / "Wireless" / "".</summary>
-    public static string LinkShort(BridgeStatus s) => s.Usb == "wired" ? (s.DonglePresent ? "Wired (both plugged in)" : "Wired") : s.Usb == "dongle" ? "Wireless" : "";
+    /// <summary>Short form for Home and the sidebar: "Wired" / "Wired · dongle on standby" / "Wireless" / "".</summary>
+    public static string LinkShort(BridgeStatus s) => s.Usb == "wired" ? (s.DonglePresent ? "Wired · dongle on standby" : "Wired") : s.Usb == "dongle" ? "Wireless" : "";
+
+    /// <summary>v1.9.5 (user: one wording everywhere): "Charging" / "Charged · on the cable" / "On battery" /
+    /// "No battery · USB power" / "" (unknown). The keyboard's charging flag stays on at 100 % (it means "on USB power",
+    /// seen 2026-11-19), so on the cable 100 % counts as charged.</summary>
+    public static string State(BridgeStatus s) =>
+        !s.Reachable || !s.Connected ? "" : s.NoBattery ? "No battery · USB power" : s.Battery < 0 ? ""
+        : s.Usb == "wired" ? (s.Battery >= 100 ? "Charged · on the cable" : s.BatteryState == 1 ? "Charging" : "On the cable")
+        : "On battery";
+
+    /// <summary>True while the battery is really taking charge (on the cable, below 100 %).</summary>
+    public static bool Charging(BridgeStatus s) => s.Connected && !s.NoBattery && s.Battery is >= 0 and < 100 && s.BatteryState == 1;
 }

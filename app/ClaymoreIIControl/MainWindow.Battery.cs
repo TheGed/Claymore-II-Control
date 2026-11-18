@@ -12,13 +12,10 @@ namespace ClaymoreIIControl;
 /// cable", "battery low — plug it in", "charging voltage high", and a tray icon with a small badge for charging /
 /// charged / low / high voltage. All three can be switched off (Settings › Battery care). While the window is hidden
 /// a 30 s timer asks the bridge; while it is open RefreshStatus calls <see cref="BatteryWatch"/>.
-/// Thresholds come from the voltage reading (12 01 [12..13], meaning UNVERIFIED) — a typical Li-ion cell.</summary>
+/// The low level comes from the voltage reading (12 01 [12..13], verified as the voltage in v1.9.5; ASUS C11P1707, 4.35 V full).</summary>
 public partial class MainWindow
 {
-    // v1.9.3: the "unplug" level the user picked (Device › Battery). While charging the charger lifts the reading, so
-    // these are rough (UNVERIFIED): 80 % ~ 4.15 V, 90 % ~ 4.25 V, full = 4.35 V for 30 minutes or charging stopped.
-    // v1.9.5: the cell is a 3.85 V / 4.35 V-full C11P1707 (user read the label), so every step moved up from the 4.2 V values.
-    int UnplugMv => _app.UnplugAt switch { 80 => 4150, 90 => 4250, _ => 4330 };
+    // v1.9.3: the "unplug" level the user picked (Device › Battery); v1.9.5: judged by the keyboard's own % (see BatteryWatch).
     DateTime _fullSince = DateTime.MaxValue;
     const int HighMv = 4410;      // while charging: above the 4.35 V end voltage +-1 % (C11P1707, v1.9.5)
     const int LowPct = 20;
@@ -62,8 +59,10 @@ public partial class MainWindow
         bool known = s.Reachable && s.Connected && s.Battery >= 0;
         bool charging = known && s.BatteryState == 1;
         bool onCable = known && s.Usb == "wired";
-        // charged: the voltage reached ~90 % while charging, or the keyboard stopped charging while on the cable
-        bool reached = charging && s.Mv >= UnplugMv;
+        // charged: the keyboard's own % reached the chosen level while charging, or it stopped charging on the cable.
+        // v1.9.5 (seen 2026-11-18/19): while charging, the voltage reads 4.33-4.40 V from ~81 % on (charger pushing), so
+        // the voltage cannot tell 80 % from 100 %; the keyboard's % climbed smoothly 74 -> 100 and is used instead.
+        bool reached = charging && s.Battery >= Math.Min(100, _app.UnplugAt is > 0 ? _app.UnplugAt : 100);
         if (reached) { if (_fullSince == DateTime.MaxValue) _fullSince = DateTime.UtcNow; } else _fullSince = DateTime.MaxValue;
         if (_app.UnplugAt == 100) reached = reached && DateTime.UtcNow - _fullSince > TimeSpan.FromMinutes(30);
         bool full = onCable && (!charging || reached);
@@ -102,8 +101,9 @@ public partial class MainWindow
         if (_tray is not null)
         {
             string tip = "Claymore II Control";
-            if (known) tip += $" · {(level >= 0 ? level : s.Battery)} %" + (charging ? (full ? " · charged" : " · charging") : onCable ? " · on cable" : "");
-            if (s.NoBattery && s.Reachable && s.Connected) tip += " · USB power, no battery";
+            string st = BatteryMath.State(s);       // v1.9.5: same words as the app ("charging", "charged · on the cable", …)
+            if (known) tip += $" · {(level >= 0 ? level : s.Battery)} %" + (st.Length > 0 ? " · " + char.ToLowerInvariant(st[0]) + st[1..] : "");
+            if (s.NoBattery && s.Reachable && s.Connected) tip += " · no battery · USB power";
             if (s.Audio) tip += " · reacting to sound";      // v1.9.4: the sound meter effect is on
             _tray.Text = tip.Length > 63 ? tip[..63] : tip;
             if (badge != _trayBadge) { _trayBadge = badge; SetTrayBadge(badge); }

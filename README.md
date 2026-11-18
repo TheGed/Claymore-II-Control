@@ -159,7 +159,7 @@ editing a preset changes every profile that uses it. Make new presets with **New
   **Groups:** every key group as a chip (WASD, arrows, F keys, numbers, letters, numpad, modifiers, battery bars, all
   keys, and your own). Pick one and its keys are outlined on the map; click keys on the map to add or remove them.
   Then colour them all at once, give them back to the lighting, or save the pick as a group of your own (you can
-  rename and delete your own groups). **Coloured now** lists what has a fixed colour: whole groups first, then the
+  rename and delete your own groups). **Coloured now** lists what has a per-key colour: whole groups first, then the
   other keys by colour, each with **Pick** and **Follow lighting**.
 - **Battery lights:** the battery level on the keys (Esc pulses red when low, or F1–F10 always show the level), and
   the keyboard's own **battery indicator** (the four bars next to the logo), which can show the level in your colours
@@ -180,7 +180,7 @@ Click a key on the map (or pick it from the list) and give it a new job. M1–M4
 - send a **media key**, or **turn the key off**.
 
 **Record** captures a key combination as you press it (Esc cancels), and **Pick a key…** lists every key, including
-F13–F24 and the media keys. **Fixed colour for this key** gives a macro key a per-key colour in the same step.
+F13–F24 and the media keys. **Per-key colour for this key** gives a macro key a per-key colour in the same step.
 **Changed keys** lists every key of the macro set in words ("PageDown → remapped to Tab"); click one to edit it.
 
 M1–M4 do nothing unless you give them a job. One of the choices is **Keyboard's own**, which keeps their media

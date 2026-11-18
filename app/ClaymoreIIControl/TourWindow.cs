@@ -19,7 +19,7 @@ public sealed class TourWindow : Window
             "Six profiles, the same six as the keyboard's own (Fn + 1…5 and Default switch them). Each picks a lighting " +
             "preset, a macro set and what the numpad wheel does. The Onboard card edits what is stored in the keyboard itself."),
         new("Lighting", null, "Lighting",
-            "Presets with effects, a static colour or OpenRGB sync. Click any key on the map to give it a fixed colour. " +
+            "Presets with effects, a static colour or OpenRGB sync. Click any key on the map to give it a per-key colour. " +
             "Ripples, lock-key lights and the battery lights are on the tabs here."),
         new("Macros", null, "Macros & wheel",
             "Click a key to change what it does: another key or shortcut, typed text, open a program or website, a media " +

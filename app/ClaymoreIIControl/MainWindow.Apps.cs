@@ -148,7 +148,7 @@ public partial class MainWindow
     internal void MacroFixedColor_Click(object sender, RoutedEventArgs e)
     {
         if (MacroKey.SelectedItem is not string key) { StatusText.Text = "Pick a key first"; return; }
-        if (PickColour(MacroFixedBtn, "Fixed colour for " + key) is not { } hex) return;
+        if (PickColour(MacroFixedBtn, "Per-key colour for " + key) is not { } hex) return;
         _showingFixed = true; MacroFixed.IsChecked = true; _showingFixed = false;   // picking a colour switches it on
         SetFixed(key, hex);
         FlushPending();

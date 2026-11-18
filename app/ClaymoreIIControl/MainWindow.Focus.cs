@@ -479,7 +479,7 @@ public partial class MainWindow
 
     static Color FromHex(string hex) => Color.FromRgb(Convert.ToByte(hex[..2], 16), Convert.ToByte(hex[2..4], 16), Convert.ToByte(hex[4..6], 16));
 
-    /// <summary>"M1: start / pause (hold: focus mode off) · M2: skip" from the keys that have a focus job.</summary>
+    /// <summary>"M1: start / pause (M1 + M2: focus mode on / off) · M2: skip" from the keys that have a focus job.</summary>
     string FocusKeysHint()
     {
         try

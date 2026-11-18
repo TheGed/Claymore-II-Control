@@ -69,7 +69,7 @@ public partial class MainWindow
         string link = known ? BatteryMath.LinkShort(s!) : "";
         bool charging = known && s!.BatteryState == 1;
         var run = CurrentRun();
-        string state = s is { NoBattery: true, Connected: true } ? "Runs on USB power · no battery" : !known ? "Keyboard not connected" : charging ? "Charging" : s!.Usb == "wired" ? "On the cable, not charging" : "On battery";
+        string state = s is { Reachable: true, Connected: true } && BatteryMath.State(s) is { Length: > 0 } st ? st : "Keyboard not connected";
         if (known && run is not null && !charging && s!.Usb == "dongle") state += $" · unplugged {run[0].T:HH:mm} ({Span(DateTime.Now - run[0].T)} ago)";
         BhState.Text = state + (link.Length > 0 ? " · " + link : "");
         BhVolt.Text = known && s!.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" : "—";
@@ -153,7 +153,7 @@ public partial class MainWindow
         for (int i = 0; i < pts.Count; i++)
         {
             var r = pts[i];
-            int st = r.State == 1 ? 1 : 0;
+            int st = r.State == 1 && r.Pct < 100 ? 1 : 0;   // v1.9.5: the flag stays on at 100 % (= on USB power), so 100 % counts as charged
             bool gap = i > 0 && r.T - pts[i - 1].T > TimeSpan.FromMinutes(10 * step);
             if (pl is null || st != curState || gap)
             {
@@ -166,7 +166,7 @@ public partial class MainWindow
         }
         BhChartHint.Text = pts.Count == 0
             ? (BatHistory.IsChecked == true ? "No readings in this time yet. The service saves one a minute while the keyboard is connected." : "Recording is off.")
-            : "Amber = charging, blue = on battery or on the cable not charging. Dashed line = 4.20 V, a normally full Li-ion cell. The voltage reading is unverified.";
+            : "Amber = charging, blue = on battery or charged. Dashed line = 4.35 V, full for this battery (ASUS C11P1707).";
     }
 
     /// <summary>One row per run on battery (dongle, not charging), newest first, at most 10.</summary>

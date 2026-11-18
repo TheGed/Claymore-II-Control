@@ -56,7 +56,7 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
-            <Border x:Name="CardLook" Style="{StaticResource Card}" Tag="Current look">
+            <Border x:Name="CardLook" Style="{StaticResource Card}" Tag="Current preset">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Current preset"/>
                     <TextBlock x:Name="HomeLookName" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/>

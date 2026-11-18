@@ -147,10 +147,10 @@ public partial class MainWindow : Window
             return;
         }
         // v1.9.4 (mockup 8): plain words in the sidebar; the service version is under Settings › More
-        StatusText.Text = s.Connected ? (s.Usb == "wired" ? (s.DonglePresent ? "Wired · dongle in too" : "Wired") : s.Usb == "dongle" ? "Wireless" : "Connected") : "";   // v1.9.5 (user): short, fits the card
+        StatusText.Text = s.Connected ? (s.Usb == "wired" ? (s.DonglePresent ? "Wired · dongle on standby" : "Wired") : s.Usb == "dongle" ? "Wireless" : "Connected") : "";   // v1.9.5 (user): short, fits the card
         AboutText.Text = $"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  background service {s.Version}  ·  settings: {_ini.Path}";
         HomeConn.Text = !s.Connected ? "Not connected" : BatteryMath.LinkShort(s) is { Length: > 0 } l ? l : "Connected";
-        HomeConn.ToolTip = s.Usb == "wired" && s.DonglePresent ? "Wired: the USB cable is in use. The 2.4 GHz dongle is plugged in and takes over if you unplug the cable." : null;
+        HomeConn.ToolTip = s.Usb == "wired" && s.DonglePresent ? "Wired (USB cable). The 2.4 GHz dongle is on standby and takes over if you unplug the cable." : null;
         HomeSide.Text = s.Side switch { "left" => "Left", "none" => "Not attached", _ => "Right" };
         HomeBattery.Text = s.NoBattery ? "No battery" : s.Battery >= 0 ? $"{s.Battery}%" : "Not reported";
         // the keyboard's profile was switched (with its own key, or elsewhere): follow it
@@ -177,7 +177,7 @@ public partial class MainWindow : Window
         BatState.Text = s.NoBattery ? "No battery · runs on USB power"
             : s.Battery < 0
             ? "The keyboard hasn't reported a level (wired mode may not report one)."
-            : (s.BatteryState == 1 ? "Charging" : s.Usb == "wired" ? "Not charging" : "On battery") + (link.Length > 0 ? " · " + link : "");
+            : BatteryMath.State(s) + (link.Length > 0 ? " · " + link : "");
         BatVolt.Text = BatteryMath.Line(s);
         BatVolt.Visibility = BatVoltHint.Visibility = BatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (s.BatteryState == 1) BatVoltHint.Visibility = Visibility.Collapsed;
@@ -664,7 +664,7 @@ public partial class MainWindow : Window
         MacroLightNote.Visibility = lightOnly ? Visibility.Visible : Visibility.Collapsed;
         MacroLightNote.Text = LightNoteText;
         MacroColourLabel.Text = lightOnly ? "Colour" : "Key colour";
-        MacroFixed.Content = lightOnly ? "Fixed colour for this light" : "Fixed colour for this key";
+        MacroFixed.Content = lightOnly ? "Per-key colour for this light" : "Per-key colour for this key";
         // M1–M4: without a macro they do nothing (or their wheel job); "Keyboard's own" gives back their media function
         string? media = MKeyMedia(key);
         MacroTypeOwn.Visibility = media is null ? Visibility.Collapsed : Visibility.Visible;
@@ -689,7 +689,7 @@ public partial class MainWindow : Window
         if (_specialTiles.TryGetValue(sel, out var st)) { st.BorderBrush = Brushes.White; st.BorderThickness = new Thickness(2); }
     }
 
-    const string LightNoteText = "This is a light without a key, so it has no macro. Give it a fixed colour below, or leave it off so it follows the lighting (the battery bars do that when the battery indicator is set to “follows the lighting”).";
+    const string LightNoteText = "This is a light without a key, so it has no macro. Give it a per-key colour below, or leave it off so it follows the lighting (the battery bars do that when the battery indicator is set to “follows the lighting”).";
 
     /// <summary>The editor's action type of a [keys] entry: default (none), own, disabled, key, text, run, media, wheel.</summary>
     static string MacroTypeOf(string a)
@@ -814,7 +814,7 @@ public partial class MainWindow : Window
                 if (WheelMode != "macros") return $"Numpad wheel\n{mode}\nClick to change";
                 return $"Numpad wheel — own macros\nUp: {keys.Get("keys", "WheelUp") ?? "—"}\nDown: {keys.Get("keys", "WheelDown") ?? "—"}\nClick to edit";
             }
-            string fix = _fixed.TryGetValue(name, out var hex) ? $"\nFixed colour #{hex}" : "";
+            string fix = _fixed.TryGetValue(name, out var hex) ? $"\nPer-key colour #{hex}" : "";
             return $"{label}\n" + KeyDoes(keys, name) + fix + "\nClick to edit";
         }
         foreach (var (_, (b, _)) in _keys) if (b.Tag is string n && !KeyboardLayout.LightOnly.Contains(n)) b.ToolTip = Tip(n);

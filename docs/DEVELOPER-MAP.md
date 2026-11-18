@@ -562,8 +562,8 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   back to 0; `Pinned` = the dragged card), swaps at most every 260 ms, rebuild 300 ms after a drop; resize uses the
   mouse X on the board with 24 px hysteresis. `Services/StartMenuLink.cs` (IShellLinkW + IPropertyStore) gives the
   Start-menu shortcut to the exe `System.AppUserModel.ID = ClaymoreIIControl` (or makes a per-user one) — without it
-  Windows sends notification clicks to the Microsoft Store. Inno: `AppUserModelID` on the Programs icon. Toast copy
-  in the notification centre uses `scenario="reminder"` (expanded). Groups host moved to LightingPage (`GroupsHost`,
+  Windows sends notification clicks to the Microsoft Store. Inno: `AppUserModelID` on the Programs icon.
+  Toast: no `Update`; `FocusToast` re-shows the full toast (same tag, `SuppressPopup` unless a phase ended) every 10 s so it stays newest (user kept this; Windows still folds the buttons). Groups host moved to LightingPage (`GroupsHost`,
   `FixedListHost`), `OnGroupsTab => OnFixedKeys`; `RenderFixedList()` runs from `ShowPaintInfo`; on that tab a map
   click toggles the pick instead of opening the key popup.
 - **Tests:** selftest adds used-up keys (colour / none) and brightness (static colour + per-key); uitest adds the

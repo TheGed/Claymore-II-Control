@@ -133,7 +133,7 @@ public partial class MainWindow
         string? same = cols.All(c => c is not null && c == cols[0]) ? cols[0] : null;
         bool anyFixed = cols.Any(c => c is not null);
         string state = !anyFixed ? (keys.Length == 1 ? "Follows the lighting now. Choose a colour:" : "They follow the lighting now. Choose a colour for all:")
-                     : same is not null ? $"Fixed colour #{same}. Choose another:" : "Mixed colours. Choose one for all:";
+                     : same is not null ? $"Per-key colour #{same}. Choose another:" : "Mixed colours. Choose one for all:";
         p.Children.Add(Ui.Sub(state));
 
         var sw = new WrapPanel();

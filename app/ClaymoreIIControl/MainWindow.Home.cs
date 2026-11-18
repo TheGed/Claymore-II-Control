@@ -310,7 +310,7 @@ public partial class MainWindow
 
         var s = _last;
         HP.HomeBatBig.Text = s is { Reachable: true, Battery: >= 0 } ? $"{s.Battery}%" : "—";
-        HP.HomeBatState.Text = s is null || !s.Reachable ? "Service not running" : s.NoBattery ? "Runs on USB power · no battery" : s.Battery < 0 ? "Not reported (wired)" : s.BatteryState == 1 ? "Charging · wired" : s.Usb == "wired" ? "Not charging · wired" : s.Usb == "dongle" ? "On battery · wireless" : "On battery";
+        HP.HomeBatState.Text = s is null || !s.Reachable ? "Service not running" : BatteryMath.State(s) is { Length: > 0 } st ? st : "Not reported";
         HP.HomeBatVolt.Text = s is { Reachable: true } ? BatteryMath.Line(s).Replace("Voltage ", "").Replace("estimated about", "about") : "";
         HP.HomeBatVolt.Visibility = HP.HomeBatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 

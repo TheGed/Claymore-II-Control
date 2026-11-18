@@ -99,7 +99,7 @@ public partial class MainWindow
     {
         if (LightingPage?.FixedListHost is not { } host) return;
         host.Children.Clear();
-        if (_fixed.Count == 0) { host.Children.Add(Ui.Sub("No keys have a fixed colour in this preset.", 0, 0)); return; }
+        if (_fixed.Count == 0) { host.Children.Add(Ui.Sub("No per-key colours in this preset.", 0, 0)); return; }
         var left = new HashSet<string>(_fixed.Keys, StringComparer.OrdinalIgnoreCase);
         var rows = new List<(string Name, string[] Keys)>();
         foreach (var g in Groups().Where(g => g.Keys.Length > 1).OrderByDescending(g => g.Keys.Length))

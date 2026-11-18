@@ -117,7 +117,7 @@ public partial class MainWindow
         StatusDot.Fill = s.Connected ? ok : Brushes.Goldenrod;
         StatusBatteryRow.Visibility = s.Connected && (s.Battery >= 0 || s.NoBattery) ? Visibility.Visible : Visibility.Collapsed;   // v1.9.4: no cut-off "not reported"
         StatusBatteryBar.Visibility = s.NoBattery ? Visibility.Collapsed : Visibility.Visible;   // v1.9.5: no bar for a missing battery
-        StatusBattery.Text = s.NoBattery ? "No battery · USB power" : s.Battery >= 0 ? $"{s.Battery} %{(s.BatteryState == 1 ? " · charging" : "")}" : "battery not reported";
+        StatusBattery.Text = s.NoBattery ? "No battery · USB power" : s.Battery >= 0 ? $"{s.Battery} %{(BatteryMath.Charging(s) ? " · charging" : s.Battery >= 100 && s.Usb == "wired" ? " · charged" : "")}" : "battery not reported";
         StatusBatteryFill.Width = 56 * Math.Clamp(s.Battery, 0, 100) / 100.0;
         StatusBatteryFill.Background = s.Battery is >= 0 and <= 20 ? Brushes.IndianRed : ok;
     }

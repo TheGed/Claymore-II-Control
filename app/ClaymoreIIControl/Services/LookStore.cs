@@ -67,8 +67,8 @@ public static class LookStore
             string sig = string.Join("|", values.Select(v => v.Value));
             if (!made.TryGetValue(sig, out var name))
             {
-                name = SlotStore.Name(n) + " look";
-                for (int i = 2; ProfileStore.Exists(name); i++) name = $"{SlotStore.Name(n)} look {i}";
+                name = SlotStore.Name(n) + " lighting preset";
+                for (int i = 2; ProfileStore.Exists(name); i++) name = $"{SlotStore.Name(n)} lighting preset {i}";
                 var p = new IniFile(FileOf(name));
                 foreach (var (s, k, v) in values) p.Set(s, k, v);
                 foreach (var (k, v) in fixedKeys) p.Set("fixed", k, v);

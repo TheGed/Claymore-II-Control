@@ -108,7 +108,7 @@
                         </WrapPanel>
                         <TextBlock x:Name="MacroColourLabel" Grid.Row="4" Text="Key colour" VerticalAlignment="Center" Margin="0,8,0,0"/>
                         <StackPanel x:Name="MacroColourRow" Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
-                            <CheckBox x:Name="MacroFixed" Content="Fixed colour for this key" Checked="MacroFixed_Click" Unchecked="MacroFixed_Click" VerticalAlignment="Center"
+                            <CheckBox x:Name="MacroFixed" Content="Per-key colour for this key" Checked="MacroFixed_Click" Unchecked="MacroFixed_Click" VerticalAlignment="Center"
                                       ToolTip="Applies right away, in every macro set: the key keeps this colour whatever the lighting does."/>
                             <Button x:Name="MacroFixedBtn" Width="64" Height="28" Margin="12,0,0,0" Click="MacroFixedColor_Click" ToolTip="Pick the colour"/>
                         </StackPanel>

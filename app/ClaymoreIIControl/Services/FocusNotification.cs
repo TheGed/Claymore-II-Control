@@ -69,26 +69,29 @@ public static class FocusNotification
             data.Values["title"] = title; data.Values["body"] = body; data.Values["phase"] = phase;
             data.Values["value"] = Math.Clamp(progress, 0, 1).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
             data.Values["valueText"] = valueText;
-            if (_shown && !popUp && !_lastPopUp && startLabel == _lastButtons && n.Update(data, Tag, Group) == NotificationUpdateResult.Succeeded) return true;
             _lastButtons = startLabel; _lastPopUp = popUp;
-            // user: shown expanded (buttons visible) without pressing the arrow. "reminder" toasts are pre-expanded; it is
-            // used only for the quiet copy in the notification centre (a reminder that pops up would stay on screen)
-            string scenario = popUp ? "" : " scenario=\"reminder\"";
+            // user (v1.9.5): buttons visible without the expand arrow. Windows folds older notifications in the notification
+            // centre, so instead of updating the same toast in place, every refresh (10 s) silently replaces it with a new
+            // one (same tag, SuppressPopup) so it stays the newest. UNVERIFIED that Windows then keeps it open.
             string E(string s) => SecurityElement.Escape(s) ?? "";
             string link(string job) => $"{Scheme}:focus/{job}";
+            string bodyLine = "<text>{body}</text>";
+            string actions = $"""
+                <actions>
+                  <action content="{E(startLabel)}" arguments="{link("toggle")}" activationType="protocol"/>
+                  <action content="Skip" arguments="{link("skip")}" activationType="protocol"/>
+                  <action content="Focus mode off" arguments="{link("off")}" activationType="protocol"/>
+                </actions>
+                """;
             var xml = new XmlDocument();
             xml.LoadXml($"""
-                <toast launch="{link("open")}" activationType="protocol"{scenario}>
+                <toast launch="{link("open")}" activationType="protocol">
                   <visual><binding template="ToastGeneric">
                     <text>{"{title}"}</text>
-                    <text>{"{body}"}</text>
+                    {bodyLine}
                     <progress title="{"{phase}"}" value="{"{value}"}" valueStringOverride="{"{valueText}"}" status=""/>
                   </binding></visual>
-                  <actions>
-                    <action content="{E(startLabel)}" arguments="{link("toggle")}" activationType="protocol"/>
-                    <action content="Skip" arguments="{link("skip")}" activationType="protocol"/>
-                    <action content="Focus mode off" arguments="{link("off")}" activationType="protocol"/>
-                  </actions>
+                  {actions}
                   <audio silent="true"/>
                 </toast>
                 """);

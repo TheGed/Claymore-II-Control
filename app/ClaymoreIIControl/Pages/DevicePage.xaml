@@ -133,7 +133,7 @@
                         <StackPanel Margin="0,0,28,6"><TextBlock Style="{StaticResource Hint}" Text="Dropping"/><TextBlock x:Name="BhRate" FontSize="18" Text="—"/></StackPanel>
                         <StackPanel Margin="0,0,0,6"><TextBlock Style="{StaticResource Hint}" Text="Left"/><TextBlock x:Name="BhLeft" FontSize="18" Text="—"/></StackPanel>
                     </WrapPanel>
-                    <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Estimates from the voltage (unverified). Rate needs 30 min on battery."/>
+                    <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Estimates from the voltage (rough). Rate needs 30 min on battery."/>
                 </StackPanel>
             </Border>
             <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Stretch">
@@ -142,16 +142,16 @@
                     <TextBlock Text="Tell me to unplug the cable at"/>
                     <WrapPanel Margin="0,6,0,8">
                         <RadioButton x:Name="Unplug80" GroupName="unplug" Tag="80" Content="80 %" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
-                                     ToolTip="About 4.15 V while charging (estimate, unverified)"/>
+                                     ToolTip="When the keyboard reports 80 % while charging"/>
                         <RadioButton x:Name="Unplug90" GroupName="unplug" Tag="90" Content="90 %" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
-                                     ToolTip="About 4.25 V while charging (estimate, unverified)"/>
+                                     ToolTip="When the keyboard reports 90 % while charging"/>
                         <RadioButton x:Name="Unplug100" GroupName="unplug" Tag="100" Content="Full" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
-                                     ToolTip="When the keyboard stops charging, or after 30 minutes at 4.33 V or more"/>
+                                     ToolTip="When the keyboard reports 100 % (kept 30 minutes) or stops charging"/>
                         <RadioButton x:Name="Unplug0" GroupName="unplug" Tag="0" Content="Off" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Checked="Unplug_Changed"/>
                     </WrapPanel>
                     <CheckBox x:Name="BatLowNotify" Content="Remind me to plug in at 20 %" Click="BatteryCare_Click"/>
                     <CheckBox x:Name="VoltageWarn" Content="Warn me if the charging voltage is high" Click="BatteryCare_Click" Margin="0,6,0,0"
-                              ToolTip="Above 4.26 V for 5 minutes while charging. The voltage reading is not yet confirmed on the keyboard."/>
+                              ToolTip="Above 4.41 V for 5 minutes while charging (full is 4.35 V)."/>
                     <CheckBox x:Name="TrayBatteryIcon" Content="Show the battery state on the tray icon" Click="BatteryCare_Click" Margin="0,6,0,0"/>
                     <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"
                                Text="No command to limit charging was found. Reminders need the app in the tray."/>
