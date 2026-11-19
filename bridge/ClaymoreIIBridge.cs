@@ -1679,6 +1679,7 @@ static class ClaymoreIIBridge
                 appliedSig = sig;
                 cfg = s;
                 dirty = true; resendFrame = true;
+                lastBridgeActivity = DateTime.UtcNow;            // a settings change counts as activity (idle pause)
                 Log("Settings loaded: profile=" + s.Slot + " base=" + s.Base + " effect=" + s.Effect + " macros=" + s.MacroSet);
                 if (s.RuleExe != loggedRule)
                 {
@@ -1942,11 +1943,11 @@ static class ClaymoreIIBridge
     }
 
     static bool onlyEffectAnimates;                     // the last frame moves only because of the effect (no ripple, no pulse)
-    static volatile bool sessionLocked, displayOff;
+    static volatile bool sessionLocked, displayOff;     // from the hidden window's session / display notifications
     // v1.9.6 (user: "the sleep is broken"): in app mode we send a frame at least once a second and ask for the status
     // every 3 s; that probably counts as activity, so the keyboard's own sleep timer (keyboard_sleep) never ran out.
     // UNVERIFIED on the keyboard (desk test G3). Now, when a sleep time is set and nobody has touched the PC for a
-    // minute (GetLastInputInfo: only the time of the last input, never which key), the bridge stops writing to the
+    // 10 s (user; was 1 min) (GetLastInputInfo: only the time of the last input, never which key), the bridge stops writing to the
     // keyboard; the first input afterwards resumes at once.
     [StructLayout(LayoutKind.Sequential)] struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
     [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO li);
@@ -1958,7 +1959,9 @@ static class ClaymoreIIBridge
     }
     static bool kbIdlePaused;
     static DateTime lastPowerFix = DateTime.MinValue;
-    const double IdlePauseAfter = 60;     // from the hidden window's session / display notifications
+    static DateTime lastBridgeActivity = DateTime.UtcNow;   // settings changes and app orders (PREVIEW, FOCUS, ...) also end the idle pause
+    // user (2026-11-19): 10 s, not 1 min, so the keyboard sleeps close to its own sleep time; no setting (hidden)
+    const double IdlePauseAfter = 10;
     static byte[] frameBuf;
     static readonly List<Ripple> liveRipples = new List<Ripple>();
     static readonly byte[] BLACK = new byte[3];
@@ -2777,11 +2780,11 @@ static class ClaymoreIIBridge
             }
             // status query (numpad side, active profile): every 3 s, so switching the profile on the keyboard is picked up
             // quickly (UNVERIFIED whether the keyboard also sends an event for that; the learn window shows it)
-            bool idleNow = ctrl != null && !blackout && cfg.KbSleep != "never" && IdleSeconds() >= IdlePauseAfter;
+            bool idleNow = ctrl != null && !blackout && cfg.KbSleep != "never" && Math.Min(IdleSeconds(), (DateTime.UtcNow - lastBridgeActivity).TotalSeconds) >= IdlePauseAfter;
             if (idleNow != kbIdlePaused)
             {
                 kbIdlePaused = idleNow;
-                if (idleNow) Log("PC idle for a minute: keyboard left alone so its own sleep timer (keyboard_sleep = " + cfg.KbSleep + ") can run");
+                if (idleNow) Log("PC idle for " + IdlePauseAfter + " s: keyboard left alone so its own sleep timer (keyboard_sleep = " + cfg.KbSleep + ") can run");
                 else { dirty = true; resendFrame = true; lastQuery = DateTime.MinValue; Log("Input again: lighting resumed"); }
             }
             if (ctrl != null && !kbIdlePaused && (now - lastQuery).TotalSeconds > 3)
@@ -2859,6 +2862,8 @@ static class ClaymoreIIBridge
                     // only this Windows user may give orders: every request starts with the key from control.key
                     if (controlKey == null || !req.StartsWith(controlKey + " ", StringComparison.Ordinal)) continue;
                     req = req.Substring(controlKey.Length + 1).Trim();
+                    // an order from the app (not a question) counts as "someone is using it" for the idle pause
+                    if (req != "STATUS" && req != "FRAME" && req != "KEYS" && req != "LEARN GET" && req != "FOCUS POLL") lastBridgeActivity = DateTime.UtcNow;
                     string reply = null;
                     if (req == "STATUS")
                         reply = "STATUS connected=" + (ctrl != null ? 1 : 0) + " side=" + side + " sideraw=" + sideRaw + " battery=" + battery +

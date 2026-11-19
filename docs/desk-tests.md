@@ -75,7 +75,7 @@ back afterwards.
 |---|---|---|
 | G1 | Sleep 1 min, **cable + dongle** | Do the lights go off after ~1 min on the cable, or does it stay awake (USB power)? |
 | G2 | Sleep 1 min, **dongle only** | Lights off after ~1 min; a key press wakes it and our lighting comes back within a second or two |
-| G3 | Our lighting keeps it awake? (v1.9.6 fix, user: "the sleep is broken") | App mode, dongle only, sleep 1 or 3 min: don't touch the PC. After 1 min the bridge log says "PC idle for a minute: keyboard left alone…" and stops sending; does the keyboard now go dark after its sleep time (so ~1 + n min)? A key press must bring it back within a second or two ("Input again: lighting resumed"). Also: does a mouse move alone wake the keyboard (frames resume)? If it still never sleeps, the status queries or the dongle itself keep it awake: note it |
+| G3 | Our lighting keeps it awake? (v1.9.6 fix, user: "the sleep is broken") | App mode, dongle only, sleep 1 or 3 min: don't touch the PC. After 10 s the bridge log says "PC idle for 10 s: keyboard left alone…" and stops sending; does the keyboard now go dark after its sleep time (so ~n min + 10 s)? Effects freeze during the pause: OK for the user (hidden feature, no setting). A key press must bring it back within a second or two ("Input again: lighting resumed"). Also: does a mouse move alone wake the keyboard (frames resume)? If it still never sleeps, the status queries or the dongle itself keep it awake: note it |
 | G4 | Sleep "Never", dongle only | Stays lit for 15+ min |
 | G5 | Read-back | After each change the Power card's read-back line shows the new value (also after unplugging / replugging) |
 

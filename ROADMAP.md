@@ -828,12 +828,15 @@ Changelog (user asks during the desk tests; details in DEVELOPER-MAP "v1.9.6 …
 - **Fixes:** header profile buttons sometimes jumped back or lagged (the keyboard drops a switch while it still loads
   the last one: the bridge re-sends it; the app waits for the asked-for profile); ending a preset preview took up to
   10 s; the keyboard's indicator setting could be lost with a profile switch (now re-sent when the read-back differs);
-  **keyboard sleep** (user: "the sleep is broken"): the bridge leaves the keyboard alone after a minute without input
+  **keyboard sleep** (user: "the sleep is broken"): the bridge leaves the keyboard alone after 10 s without input (user; first 1 min)
   so its own sleep timer can run (unverified, desk test G3).
 - **Connection quality** on the dongle: answer time (ms) and lost answers of the status query, shown as
   "Wireless · good (7 ms)" on Home, Device › Overview and Device › Battery (the keyboard reports no RSSI).
 - **Window** opens taller (1000 px). **Tests:** selftest (~30 s) and uitest (~85 s) wait for events instead of fixed
   sleeps and cover the new features; README screenshots renewed.
+- **Hotfix (same version, new build, 2026-11-19):** the idle pause starts after 10 s, not 1 min (user; no setting,
+  hidden), and app orders / settings changes count as activity; the app tour describes the v1.9.6 features (and no
+  longer says "hold M1 = off" or puts Groups under Macros).
 - **Still to test on the keyboard (v1.9.7 chat):** desk tests I1–I10, I12–I16, I18, I20–I28, blocks A, B, C, E, G
   (sleep: G1–G5), H, and D over days.
 

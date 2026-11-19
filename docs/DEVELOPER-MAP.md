@@ -644,9 +644,11 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   second and a status query every 3 s, which probably counts as activity, so the keyboard's own sleep timer
   (`keyboard_sleep`) never ran out (UNVERIFIED, desk test G3). Now: when `keyboard_sleep` isn't `never` and
   `GetLastInputInfo` (time of the last input only, never which key) says the PC has been idle for `IdlePauseAfter`
-  = 60 s, `kbIdlePaused` stops all writes (frames, status and battery queries; the frame is still drawn once a second
-  for FRAME / the app's map). The first input resumes at once (`resendFrame`). Log: "PC idle for a minute: keyboard
-  left alone …" / "Input again: lighting resumed". Not during a blackout (its black frame still goes out). The PC
+  = 10 s (user, 2026-11-19: was 60 s; no setting on purpose), `kbIdlePaused` stops all writes (frames, status and battery queries; the frame is still drawn once a second
+  for FRAME / the app's map). The first input resumes at once (`resendFrame`). Log: "PC idle for 10 s: keyboard
+  left alone …" / "Input again: lighting resumed". Also counts as activity (`lastBridgeActivity`): a settings load
+  and every app order except the questions STATUS / FRAME / KEYS / LEARN GET / FOCUS POLL (so the selftest and a
+  running focus timer or preset preview keep it awake). Not during a blackout (its black frame still goes out). The PC
   itself (S3 only, idle sleep "never" on the test PC) wasn't involved: no PC sleep since 2026-11-13.
 - **v1.9.6 indicator read-back:** the keyboard read back "shows the battery" (`indicator=1`) while `lighting_levels`
   was set: the `51 0A` write came together with a profile switch and was dropped while the keyboard loaded the profile.

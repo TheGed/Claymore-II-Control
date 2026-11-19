@@ -245,8 +245,8 @@ keyboard don't change.
   with an estimate from it. **Battery display** draws the ROG logo and the four bars as on the keyboard, with their
   live colours, and says what the keys show. **Turn lights off** when the PC sleeps, shuts down or you sign out, and
   pause effects while the PC is locked or the screen is off. **Power (wireless)**: the keyboard's own sleep timer and
-  power saving, which are stored in the keyboard and read back from it. (v1.9.6: when the PC hasn't been used for a
-  minute, the background service stops sending to the keyboard, so that its own sleep timer can run out; the first
+  power saving, which are stored in the keyboard and read back from it. (v1.9.6: when the PC hasn't been used for 10
+  seconds, the background service stops sending to the keyboard, so that its own sleep timer can run out; the first
   key press or mouse move brings the lighting back. Still to be checked on the keyboard.) **Connection** on the
   dongle: how long the keyboard takes to answer (ms) and how many answers got lost, as good / fair / weak. **Firmware**: the versions of the keyboard,
   the dongle and the numpad, compared with the latest versions ASUS had when this app version came out (no online

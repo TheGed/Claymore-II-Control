@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 
 namespace ClaymoreIIControl;
@@ -14,21 +14,25 @@ public sealed class TourWindow : Window
     {
         new("Home", null, "Welcome to Claymore II Control",
             "This tour shows what each page does — about a minute. Home shows what the keyboard is doing right now. " +
-            "Edit Home lets you add, move, resize and hide cards (the focus timer card too)."),
+            "On the dongle it also shows how good the wireless connection is. Edit Home lets you add, move, resize and hide " +
+            "cards (the focus timer card too)."),
         new("Profiles", null, "Profiles",
-            "Six profiles, the same six as the keyboard's own (Fn + 1…5 and Default switch them). Each picks a lighting " +
-            "preset, a macro set and what the numpad wheel does. The Onboard card edits what is stored in the keyboard itself."),
+            "Six profiles, the same six as the keyboard's own (Fn + 1…5 and Default, or the Active profile buttons at the top, " +
+            "switch them). Each picks a lighting preset, a macro set, what the numpad wheel does and its own battery lights. " +
+            "The Onboard card edits what is stored in the keyboard itself."),
         new("Lighting", null, "Lighting",
-            "Presets with effects, a static colour or OpenRGB sync. Click any key on the map to give it a per-key colour. " +
-            "Ripples, lock-key lights and the battery lights are on the tabs here."),
+            "Presets with an effect (1–6 colours, or a ready-made palette), a solid colour, OpenRGB sync or Off. Picking " +
+            "another preset previews it on the keyboard. Click any key on the map to give it a per-key colour; Keys & groups " +
+            "colours whole sets of keys. The Battery lights tab sets what the 4 bars next to the ROG logo show."),
         new("Macros", null, "Macros & wheel",
             "Click a key to change what it does: another key or shortcut, typed text, open a program or website, a media " +
-            "key, the wheel, or the focus timer. Groups colour whole sets of keys; macro sets keep different jobs per profile."),
+            "key, the wheel, or the focus timer. Macro sets keep different jobs per profile."),
         new("Apps", null, "Apps & games",
             "Pick a program and the keyboard switches to a profile while that program is in front — and back when it isn't."),
         new("Focus", null, "Focus timer",
             "A Pomodoro timer. Switch focus mode on and F1–F12 count down; off, they show your lighting again. " +
-            "Timer keys (suggested: M1 = start / pause, hold M1 = off, M2 = skip) work it without opening the app."),
+            "Timer keys (suggested: M1 = start / pause, M2 = skip, M1 + M2 together = focus mode on / off) work it without " +
+            "opening the app."),
         new("Device", null, "Device",
             "Battery level, voltage and charge reminders, the keyboard's own sleep timer, firmware versions with ASUS's " +
             "update steps, numpad side and layout, and the Keyboard check."),
