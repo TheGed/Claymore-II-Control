@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ClaymoreIIControl.Services;
@@ -299,7 +299,8 @@ public partial class MainWindow
         string fxName = bas switch
         {
             "follow" => "Colours from OpenRGB",
-            "static" => "Static colour",
+            "static" => "Solid colour",
+            "off" => "Lights off",
             _ => TrayEffects.FirstOrDefault(t => t.Item1 == eff).Item2 ?? eff
         };
         HP.HomeLookFx.Text = fxName;
@@ -307,6 +308,7 @@ public partial class MainWindow
         HP.HomeLookC2.Background = Sw(Hex(look.Get("effect", "color2"), "FF008C"));
         HP.HomeLookC1.Visibility = HP.HomeLookC2.Visibility = bas == "follow" || eff is "rainbow" or "cycle" ? Visibility.Collapsed : Visibility.Visible;
         if (bas == "static") HP.HomeLookC2.Visibility = Visibility.Collapsed;
+        if (bas == "off") HP.HomeLookC1.Visibility = HP.HomeLookC2.Visibility = Visibility.Collapsed;
 
         var s = _last;
         HP.HomeBatBig.Text = s is { Reachable: true, Battery: >= 0 } ? $"{s.Battery}%" : "—";
@@ -328,7 +330,7 @@ public partial class MainWindow
                 "locks" => look.Get("locks", "on") is "true" or "1",
                 "macros" => (_ini.Get("macros", "enabled") ?? "true") is "true" or "1",
                 "openrgb" => bas == "follow",
-                _ => Get("battery", "indicator", "default") is "battery" or "levels",
+                _ => Get("battery", "indicator", "default") is "battery" or "levels" or "lighting_levels",
             };
             // v1.9.4 (user picked mockup 3): a switch with a line saying what it does right now
             string status = id switch
@@ -378,7 +380,7 @@ public partial class MainWindow
             case "battery":
                 string cur = Get("battery", "indicator", "default");
                 if (on) TrayWrite(("battery", "indicator", IndicatorOn()));
-                else if (cur is "battery" or "levels") TrayWrite(("battery", "indicator_on", cur), ("battery", "indicator", "lighting"));
+                else if (cur is "battery" or "levels" or "lighting_levels") TrayWrite(("battery", "indicator_on", cur), ("battery", "indicator", "lighting"));
                 else TrayWrite(("battery", "indicator", "lighting"));
                 break;
         }

@@ -1,4 +1,4 @@
-# Claymore II Control — developer map
+﻿# Claymore II Control — developer map
 
 A guide for whoever continues this project (normally Claude Opus; a stronger model reviews once in a while).
 Read `CLAUDE.md` (rules), `ROADMAP.md` (goals, decisions) and this file before changing code.
@@ -247,14 +247,14 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   colours are fixed colours of the edited look. Wheel: knurled roller, hand cursor, hover glow, mode badge
   (`UpdateWheelBadge`), click → Keys › Wheel.
 - **Looks** (`Services/LookStore.cs`, `MainWindow.Looks.cs`): `Profiles\<name>.ini` holds ALL lighting: effect,
-  colours, ripples, `[keyboard] base`, `[fixed]`, `[locks] on/color`, and battery lights only with `[battery] own = true`.
+  colours, ripples, `[keyboard] base`, `[fixed]`, `[locks] on/color` (battery lights: per profile since v1.9.6; `[battery] own` in a look is ignored).
   A profile names it: `Slots\<n>.ini [profile] look`. `FileFor(section,key)` routes every setting: look keys →
   `_lookIni` (the look being edited, `EditLook`), profile keys (look, macro set, wheel) → `_slotIni`, rest → `_ini`.
   Editing a look changes every profile using it (`LookStore.UsedBy`). Delete is blocked while a profile uses it.
   `LookStore.Migrate` (first v1.6 start): each profile's old lighting becomes "<profile name> look" (identical lighting
   shared), main `[fixed]` copied into each look and removed from the main file, backup `ClaymoreIIBridge.ini.v15-backup`.
   Old slot files keep their lighting keys (ignored once a look is named; the bridge falls back to them without a look).
-- **Bridge**: ParseIni mode 3 reads `[profile] look`; mode 4 = look, 5 = look with its own battery lights. Layers:
+- **Bridge**: ParseIni mode 3 reads `[profile] look`; mode 4 = look (mode 5 / `LookHasOwnBattery` unused since v1.9.6). Layers:
   gauge → battery bars (`[battery] indicator = levels`, `bar_colors` = 4,3,2,1 bars) → fixed keys → lock-key lights
   (`GetKeyState`, loop polls 4×/s while `[locks] on`). `LOCK_KEYS` is a lazy property (KEY_NAMES is declared later:
   a static initialiser crashed the bridge). Level steps 75/50/25 % and "levels" = keyboard mode 0 are **unverified**.
@@ -580,6 +580,87 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   2 s after the effect stops. `heatFade = 25 / speed`; sound meter fall uses speed. `EffBeam` is the "size" slider
   (visor beam, spot size, star count, rain trail). App: `MainWindow.Effects.cs` (`Fx` table: colour labels, speed /
   size / reverse texts, note; `ShowEffectControls`; `MigrateStaticEffect`), `RippleSettings` collapses when off.
+- **v1.9.6 colours (user asks):** `[effect] colors` = 1–6 hex (comma list), `background`, `all_colours` (rainbow / cycle),
+  all look keys (`ProfileStore.Keys`). Bridge `BuildSpecial` makes `Fg` (list, or colour1 / colour1+2 when missing —
+  single-colour effects: breathing, visor, spot, starry, rain, heatmap), `Bg` (background, else colour 2; rain: black),
+  `FireRamp` / `HeatRamp`; `Pal` (linear along the list), `PalLoop` (looped, smooth), `Pick` (one colour per star /
+  column). `breathe2` = Breathing (app migrates it to `breathing` + two colours). App writes color1 / color2 too
+  (Home swatches, onboard sync). Per-effect speed / size / reverse: `[effect] speed_<fx>`, `beam_width_<fx>`,
+  `reverse_<fx>` in the look (`EffectSwitch`; also from the tray), bridge reads only the plain keys.
+  `Services/ColourLibrary.cs`: palettes (2 / 3 / 4+ colours, accent + optional background), single-colour sets,
+  `Recommend` (palette accent or the colour-wheel gap) and `RecommendBackground` (palette's, else a deep shade).
+  `ColorPickerWindow`: recommended row ("✓ in use"), recent, colour-set tabs, palette tabs (`palettes: true` returns
+  `SelectedPalette`), hex + RGB, double-click = OK. Effect card: chips + / −, Background with "Use" suggestion,
+  ripple card "Goes with your effect colours". `MinColours` (wave, gradient, music, own-colour rainbow / cycle need 2:
+  checked in the bridge, one colour stands still). Per-key picker: `KeyColourRecommendation`. Focus: `ColourLibrary.
+  FocusPresets` (focus / short / long) in `ShowFocusPresets`. `--shots` now runs off-screen and also saves
+  `colour-picker.png`.
+- **v1.9.6 lights off:** `[keyboard] base = off` (Lighting › Source › Off, `SrcOff`): the bridge's `BASE_NONE` draws
+  black, per-key colours / lock keys / ripples / battery bars still go on top (checked by FRAME: only those lit).
+  `[battery] indicator = off`: keyboard set to "follow lighting" (`51 0A` 0) and `DrawBatteryBars` keeps the 4 bars
+  black. Onboard sync stores Off as static black. Coloured now: "Edit" (outline + colour picker); group colour picker
+  shows the recommended colour.
+- **v1.9.6 preset preview (user picked "live preview + banner"):** bridge `PREVIEW <look>|-` (`PreviewLook()`, in the
+  settings signature; replaces the profile's look while it lasts, ends 15 s after the last repeat). App
+  (`MainWindow.Looks.cs`): `Previewing` = the preset being edited isn't the profile's; `UpdatePreview` (from
+  `FillLooks`) shows `PreviewBanner` + sends PREVIEW only on Lighting › Presets with the window shown; `RefreshStatus`
+  repeats it; `EndPreviewIfAway` (from `PageShown` / `UpdateTimers`) goes back to the profile's preset on any page /
+  tab change or when hidden. Wording: "Source" → "Lighting mode" (Effect · Solid colour · OpenRGB sync · Off).
+- **v1.9.6 bars follow the lighting + show the charge:** `[battery] indicator = lighting_levels` (UI: "Follows the
+  lighting" + the `IndicatorLevelsBox` checkbox; `ShowIndicator` / `IndicatorChanged` in `MainWindow.xaml.cs` map it
+  to the combo + checkbox). Bridge: keyboard set to "follow lighting" (`51 0A` 0), `DrawBatteryBars` blacks out the
+  bars above the charge (4 > 75 %, 3 > 50 %, 2 > 25 %, else 1), lit ones keep the frame's colours (FRAME check
+  2026-11-19 at 69 %: 3 lit, 1 dark). Since v1.9.6 every battery-light key (`gauge`, `low`, `indicator`,
+  `indicator_on`, `bar_colors`, `bar_steps`) is a profile key (`SlotStore.IsProfileKey`; bridge mode 3). The "This preset
+  has its own battery lights" checkbox is gone (user); `LookStore.MigrateBattery` copied a look's own values (or the
+  PC-wide ones) into each profile once (`[battery] per_profile = true`, backup `ClaymoreIIBridge.ini.v196-backup`).
+- **v1.9.6 battery card (user):** "Leave as it is" removed (an old `default` shows as "Shows the battery level",
+  nothing written until changed). One description per mode (`ShowIndicatorParts`, `IndicatorHint`); the colour row
+  (`BarColorsPanel`, labels "4 bars · over 75 %" …) + `ColourLibrary.BatteryPresets` (6 four-colour sets) only for
+  "in my colours". `[battery] bar_steps = 75,50,25` (`BarSteps`/`BarSteps_Commit` in `MainWindow.Looks.cs`, bridge
+  `BarsLit`, part of the battery keys a preset can own): the % for 4 / 3 / 2 bars, used by "in my colours" and by
+  "follows the lighting + charge"; the keyboard's own mode keeps its firmware steps. Those steps aren't published
+  (ASUS manual only: below 25 % the logo breathes red); one forum report saw 3 bars at 71 %, which fits 75/50/25.
+  FRAME check at 68 % with 80,70,60: 2 bars in both modes. `--shots` also saves `battery-card-<mode>.png`.
+- **v1.9.6 Focus used-up keys:** "A colour" opens the picker with `ColourLibrary.RecommendSpent` (hue furthest from
+  the 3 phase colours = middle of the biggest gap on the wheel, dim and a little muted: HSV(h, 0.7, 0.32); no clear
+  hues → dim violet). Classic red / green / blue → dim purple.
+- **v1.9.6 profile switch (user: "sometimes didn't apply and turned back to the old one, sometimes lags"):** cause:
+  the keyboard's first status reply after a switch can still name the old profile, a reply can be lost on the dongle,
+  and a switch sent while the keyboard still loads the previous one is dropped (seen in the UI test: 3, 4, 3 at 150 ms
+  ended on 4). Bridge `SwitchProfileTo` (Fn + n and `ONBOARD SWITCH`): takes effect at once (lighting follows without
+  waiting), ignores replies naming another profile for 2.5 s, asks again, and re-sends the switch twice at most while
+  the keyboard still reports another one ("Profile switch to n sent again"); after that the keyboard's word wins
+  ("not confirmed" in the log). App `SelectProfile`: doesn't follow another profile until the bridge reports the one
+  asked for (`_switchTarget`) or 5 s pass. Header profile buttons react to Checked / Unchecked (so a UI Automation
+  toggle switches too). Also fixed: `PREVIEW -` now reloads at once (`settingsTouched`; it waited up to 10 s).
+- **v1.9.6 link quality (user: "ms or rssi … dongle connection quality"):** the keyboard reports no signal strength
+  we know of, so the bridge measures the answer time of its status query (`00 12`, every 3 s; `LinkQuerySent` in
+  `HidWrite`, `LinkReplied` in the reader) and the share of the last 20 with no answer within 1 s. STATUS
+  `link_ms` (median) `link_lost` (%) `link_n`. App: `BatteryMath.LinkQuality` (our own thresholds: Weak = 20 %+ lost;
+  Fair = 5 %+ lost or 40 ms+; Good) shown as "Wireless · good (7 ms)" on Home, Device › Overview and Device › Battery,
+  details in the tooltip (`LinkDetail`). Measured 2026-11-19 on the dongle: 7–18 ms, 0 % lost.
+- **v1.9.6 keyboard sleep (user: "the sleep is broken"):** in app mode the bridge sends a frame at least once a
+  second and a status query every 3 s, which probably counts as activity, so the keyboard's own sleep timer
+  (`keyboard_sleep`) never ran out (UNVERIFIED, desk test G3). Now: when `keyboard_sleep` isn't `never` and
+  `GetLastInputInfo` (time of the last input only, never which key) says the PC has been idle for `IdlePauseAfter`
+  = 60 s, `kbIdlePaused` stops all writes (frames, status and battery queries; the frame is still drawn once a second
+  for FRAME / the app's map). The first input resumes at once (`resendFrame`). Log: "PC idle for a minute: keyboard
+  left alone …" / "Input again: lighting resumed". Not during a blackout (its black frame still goes out). The PC
+  itself (S3 only, idle sleep "never" on the test PC) wasn't involved: no PC sleep since 2026-11-13.
+- **v1.9.6 indicator read-back:** the keyboard read back "shows the battery" (`indicator=1`) while `lighting_levels`
+  was set: the `51 0A` write came together with a profile switch and was dropped while the keyboard loaded the profile.
+  The loop now compares the read-back with what the setting needs (battery = 1 unless no battery, the other modes 0)
+  and re-applies (`appliedPower = ""`) at most every 10 s, not within 3 s of an apply ("Keyboard's indicator setting
+  read back as …: sent again").
+- **v1.9.6 window / screenshots:** default window height 1000 (was 880; capped to the work area). `--shots` also
+  saves every inner tab of each page (`<theme>-<Page>-<tab>.png`); README pictures come from it.
+- **v1.9.6 tests (user: faster, cover the new features):** selftest waits for the bridge's "Settings loaded" line
+  (`WaitLoaded`) or polls (`Until`) instead of fixed sleeps: ~30 s (was several minutes); new: all effects, colour
+  lists, lights off, battery bars (off / follow + charge / my colours with own steps / per profile), profile switch
+  sticks, preset preview. uitest polls too (~85 s) and adds colours +/−, picker palettes + recommended, lighting mode
+  Off, preset preview banner, battery card, link quality, header profile switch. Both print a pass / fail total.
+  Note: uitest still takes the keyboard focus for a moment when dialogs open (file dialogs, name dialog, picker).
 - **Tests:** selftest adds used-up keys (colour / none) and brightness (static colour + per-key); uitest adds the
   macro set ⋯ menu (duplicate, rename, reset all keys).
 

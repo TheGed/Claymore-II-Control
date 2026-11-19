@@ -80,6 +80,8 @@ public partial class App : Application
         {
             // developer check: pictures of every page, then exit ("--shots <folder> [theme,theme,…]")
             string[] themes = shots + 2 < e.Args.Length ? e.Args[shots + 2].Split(',') : new[] { w.CurrentTheme };
+            // v1.9.6: off the screen, no front, no taskbar button (pictures are rendered, not screen-captured)
+            w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = -6000; w.Top = 0; w.ShowActivated = false; w.ShowInTaskbar = false;
             w.Show();
             _ = w.SaveShots(e.Args[shots + 1], themes);
         }

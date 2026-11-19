@@ -1,4 +1,4 @@
-# Claymore II Control — Roadmap
+﻿# Claymore II Control — Roadmap
 
 ## Vision
 A lightweight, free Armoury Crate replacement for the **ASUS ROG Claymore II** that works fully on its own
@@ -809,6 +809,33 @@ Wording (user picks, 2026-11-19): "dongle on standby" (cable + dongle both in), 
   No battery · USB power, "per-key colour" (not "fixed colour"), "lighting preset" instead of "look" in labels and new
   auto names (user suggested "light preset"; Lighting page already says "Lighting presets"). Notification (2026-11-19): click + buttons work (user, from the Start-menu copy of the app). Windows folds the buttons behind the arrow in the notification centre whatever we do (tried: reminder scenario, a button-less copy, replacing it to stay newest); the user kept "replace every 10 s, stays on top". Firmware: a broad search found nothing newer than ASUS's forum post (keyboard 30.93.04,
   dongle 2.00.04, numpad 2.00.03). Armoury Crate in a VM for firmware / forgotten features: open question for the user.
+
+### v1.9.6 (2026-11-19) — colours, battery lights per profile, fixes from the desk tests
+Changelog (user asks during the desk tests; details in DEVELOPER-MAP "v1.9.6 …"):
+- **Colours:** effects take 1–6 colours (+ / −) and a background where it fits; **Palettes…** (2 / 3 / 4+ colours)
+  sets them all at once; rainbow / colour cycle with all colours or only yours. The colour picker has a
+  **★ Recommended** colour, recent colours, colour sets and palettes; per-key and group colours get a recommendation
+  too. Focus has colour presets, and the used-up keys' "A colour" recommends a dim hue far from the 3 phase colours.
+- **Lighting mode Off** (keys dark; per-key colours, lock keys, ripples and battery bars still on top). "Source" is
+  now called "Lighting mode".
+- **Preset preview:** picking another preset on Lighting › Presets shows it on the keyboard with a banner; leaving
+  the page / tab goes back to the profile's preset.
+- **Battery indicator:** "Follows the lighting" + **Also show the charge** (lit bars = charge), **in my colours** with
+  six 4-colour presets, **changeable steps** (default 75 / 50 / 25 %, ranges shown high to low "75–51 %"), each mode
+  described with its bars and percents, "Leave as it is" removed. **Battery lights are per profile** (the "This preset
+  has its own battery lights" box is gone; values were moved into each profile once, backup `.v196-backup`).
+  The keyboard's own 4-bar steps aren't published: 75 / 50 / 25 is assumed (desk test I25).
+- **Fixes:** header profile buttons sometimes jumped back or lagged (the keyboard drops a switch while it still loads
+  the last one: the bridge re-sends it; the app waits for the asked-for profile); ending a preset preview took up to
+  10 s; the keyboard's indicator setting could be lost with a profile switch (now re-sent when the read-back differs);
+  **keyboard sleep** (user: "the sleep is broken"): the bridge leaves the keyboard alone after a minute without input
+  so its own sleep timer can run (unverified, desk test G3).
+- **Connection quality** on the dongle: answer time (ms) and lost answers of the status query, shown as
+  "Wireless · good (7 ms)" on Home, Device › Overview and Device › Battery (the keyboard reports no RSSI).
+- **Window** opens taller (1000 px). **Tests:** selftest (~30 s) and uitest (~85 s) wait for events instead of fixed
+  sleeps and cover the new features; README screenshots renewed.
+- **Still to test on the keyboard (v1.9.7 chat):** desk tests I1–I10, I12–I16, I18, I20–I28, blocks A, B, C, E, G
+  (sleep: G1–G5), H, and D over days.
 
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).

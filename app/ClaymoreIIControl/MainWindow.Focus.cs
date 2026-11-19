@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -473,8 +473,42 @@ public partial class MainWindow
 
     void ShowFocusColors()
     {
+        ShowFocusPresets();
         foreach (var (btn, phase) in new[] { (FP.FocusColorFocus, "focus"), (FP.FocusColorBreak, "break"), (FP.FocusColorLong, "long") })
             if (btn.Content is StackPanel { Children.Count: > 0 } sp && sp.Children[0] is Border sw) sw.Background = new SolidColorBrush(FromHex(PhaseColor(phase)));
+    }
+
+    /// <summary>v1.9.6 (user: "3 colour presets for focus too"): focus / short break / long break in one click; the
+    /// preset in use is outlined.</summary>
+    void ShowFocusPresets()
+    {
+        var panel = FP.FocusPresets;
+        panel.Children.Clear();
+        var cur = new List<string> { PhaseColor("focus"), PhaseColor("break"), PhaseColor("long") };
+        var accent = TryFindResource("AccentFillColorDefaultBrush") as Brush ?? Brushes.DodgerBlue;
+        foreach (var p in Services.ColourLibrary.FocusPresets)
+        {
+            bool on = Services.ColourLibrary.Same(p.Colors, cur);
+            var bar = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (var h in p.Colors) bar.Children.Add(new Border { Width = 14, Height = 18, Background = new SolidColorBrush(FromHex(h)) });
+            var b = new Button
+            {
+                Content = bar, Padding = new Thickness(3), Margin = new Thickness(6, 0, 0, 6), MinWidth = 0,
+                BorderThickness = new Thickness(on ? 2 : 1),
+                ToolTip = $"{p.Name}: focus, short break, long break" + (on ? " (in use)" : ""),
+            };
+            if (on) b.BorderBrush = accent;
+            System.Windows.Automation.AutomationProperties.SetName(b, "Focus colours " + p.Name);
+            var cols = p.Colors;
+            b.Click += (_, _) =>
+            {
+                _app.FocusColor = cols[0]; _app.BreakColor = cols[1]; _app.LongColor = cols[2];
+                _app.Save();
+                ShowFocusColors();
+                _ = FocusNow();
+            };
+            panel.Children.Add(b);
+        }
     }
 
     static Color FromHex(string hex) => Color.FromRgb(Convert.ToByte(hex[..2], 16), Convert.ToByte(hex[2..4], 16), Convert.ToByte(hex[4..6], 16));

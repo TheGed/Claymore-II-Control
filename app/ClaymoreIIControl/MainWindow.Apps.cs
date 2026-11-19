@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -109,7 +109,8 @@ public partial class MainWindow
     string? PickColour(Button swatch, string title)
     {
         var cur = (swatch.Background as SolidColorBrush)?.Color ?? Colors.White;
-        var dlg = new ColorPickerWindow(cur, _app.RecentColors, title) { Owner = this };
+        var dlg = new ColorPickerWindow(cur, _app.RecentColors, title, recommended: KeyColourRecommendation(),
+                                        recommendedWhy: "Stands out from your lighting") { Owner = this };
         if (dlg.ShowDialog() != true) return null;
         string hex = ColorPickerWindow.Hex(dlg.SelectedColor);
         SetSwatch(swatch, hex);

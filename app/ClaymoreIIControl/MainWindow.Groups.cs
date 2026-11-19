@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using ClaymoreIIControl.Services;
 
@@ -123,8 +123,9 @@ public partial class MainWindow
             var off = new Button { Content = "Follow lighting", Margin = new Thickness(6, 0, 0, 0), ToolTip = "Give these keys back to the lighting effect" };
             off.Click += (_, _) => { EditActiveLook(); foreach (var k in keys) SetFixed(k, null); FlushPending(); RenderGroups(); };
             DockPanel.SetDock(off, Dock.Right); row.Children.Add(off);
-            var pick = new Button { Content = "Pick", Margin = new Thickness(6, 0, 0, 0), ToolTip = "Outline these keys on the map" };
-            pick.Click += (_, _) => PickGroup(name, keys);
+            // v1.9.6 (user: "remove Pick, make it Edit, and it opens the colour picker"): outlines the keys and opens the picker
+            var pick = new Button { Content = "Edit", Margin = new Thickness(6, 0, 0, 0), ToolTip = "Change the colour of these keys" };
+            pick.Click += (_, _) => { PickGroup(name, keys); EditActiveLook(); PickFixedColour(name, keys); RenderGroups(); };
             DockPanel.SetDock(pick, Dock.Right); row.Children.Add(pick);
             row.Children.Add(Ui.Themed(new TextBlock { Text = $"{name} · {keys.Length} key{(keys.Length == 1 ? "" : "s")}", VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
                 TextBlock.ForegroundProperty, "TextBrush"));

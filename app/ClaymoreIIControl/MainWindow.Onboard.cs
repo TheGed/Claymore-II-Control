@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -185,11 +185,15 @@ public partial class MainWindow
         s.Direction = GetB("effect", "reverse", false) ? "left" : "right";
         // the keyboard's own effects can't show these app effects: take the closest and say so on the slot (user, v1.9)
         string? missing = null;
-        if (bas == "static") { s.Effect = "static"; s.Color1 = Get("keyboard", "base_color", "0040FF").TrimStart('#').ToUpperInvariant(); s.Brightness = 100; }
+        if (bas == "off") { s.Effect = "static"; s.Color1 = "000000"; s.Brightness = 0; }      // v1.9.6: lights off
+        else if (bas == "static") { s.Effect = "static"; s.Color1 = Get("keyboard", "base_color", "0040FF").TrimStart('#').ToUpperInvariant(); s.Brightness = 100; }
         else switch (eff)
         {
             case "static": s.Effect = "static"; s.Color1 = c1; break;
-            case "breathing": s.Effect = "breathing"; s.Color1 = c1; break;
+            case "breathing":                                                                        // v1.9.6: Breathing takes a colour list
+                s.Effect = "breathing"; s.Color1 = c1;
+                if (Get("effect", "colors", "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is { Length: > 1 } bl) { s.Color2 = bl[1].TrimStart('#').ToUpperInvariant(); if (bl.Length > 2) missing = "Breathing with more than two colours (the keyboard takes two)"; }
+                break;
             case "breathe2": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; break;          // v1.9.5 (keyboard's breathing takes two colours)
             case "starry": s.Effect = "starry"; s.Color1 = c1; s.Color2 = c2; missing = "Starry night (the keyboard's own Starry looks different)"; break;
             case "rain": s.Effect = "raindrop"; s.Color1 = c1; s.Color2 = c2; missing = "Rain (the keyboard's own Raindrop looks different)"; break;

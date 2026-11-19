@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 
 namespace ClaymoreIIControl.Services;
 
@@ -12,12 +12,12 @@ public static class LookStore
 {
     public static string Dir => ProfileStore.Dir;
     public static string FileOf(string name) => Path.Combine(Dir, name + ".ini");
-    /// <summary>Battery-light settings a look can override ([battery] own = true); otherwise they are PC-wide.</summary>
-    public static readonly string[] BatteryKeys = { "gauge", "low", "indicator", "bar_colors" };
+    /// <summary>Battery-light settings: per profile since v1.9.6 (before: PC-wide, or a look's own with [battery] own = true).</summary>
+    public static readonly string[] BatteryKeys = { "gauge", "low", "indicator", "bar_colors", "bar_steps" };
 
-    public static bool IsLookKey(string section, string key, bool ownBattery) =>
+    public static bool IsLookKey(string section, string key) =>
         ProfileStore.Keys.Any(k => k.Section == section && k.Key == key) || section is "fixed" or "locks"
-        || (section == "battery" && (key == "own" || (ownBattery && BatteryKeys.Contains(key))));
+        || (section == "effect" && (key.StartsWith("speed_") || key.StartsWith("beam_width_") || key.StartsWith("reverse_")));   // v1.9.6: per effect
 
     public static string? LookOf(int slot) => new IniFile(SlotStore.FileOf(slot)).Get("profile", "look") is { Length: > 0 } l ? l : null;
 
@@ -50,6 +50,32 @@ public static class LookStore
     /// <summary>First v1.6 start: each profile's own lighting (v1.4 kept it in the profile file) becomes a look named
     /// "&lt;profile name&gt; look" (profiles with identical lighting share one), with the PC-wide fixed keys copied in
     /// (fixed keys belong to looks now) and lock-key lights on. The main settings file is backed up first.</summary>
+    /// <summary>v1.9.6 (user: "each profile can have its own battery indicator, no need PC-wide"): once, every profile
+    /// gets its own copy of the battery lights: a look's own ones ([battery] own = true) if it had them, else the
+    /// PC-wide ones. The PC-wide values stay as the starting point for profiles that have none.</summary>
+    public static void MigrateBattery(IniFile main)
+    {
+        main.Load();
+        if (main.Get("battery", "per_profile") == "true" || !Directory.Exists(SlotStore.Dir)) return;
+        try { File.Copy(main.Path, main.Path + ".v196-backup", false); } catch { }
+        for (int n = 1; n <= SlotStore.Count; n++)
+        {
+            if (!File.Exists(SlotStore.FileOf(n))) continue;
+            var slot = new IniFile(SlotStore.FileOf(n));
+            IniFile? look = LookOf(n) is { } l && File.Exists(FileOf(l)) ? new IniFile(FileOf(l)) : null;
+            bool own = look?.Get("battery", "own") == "true";
+            foreach (var k in BatteryKeys)
+            {
+                string? v = own ? look!.Get("battery", k) : null;
+                if (v is not null) slot.Set("battery", k, v);
+                else if (slot.Get("battery", k) is null && main.Get("battery", k) is { } m) slot.Set("battery", k, m);
+            }
+            slot.Save();
+        }
+        main.Set("battery", "per_profile", "true");
+        main.Save();
+    }
+
     public static void Migrate(IniFile main)
     {
         if (!Directory.Exists(SlotStore.Dir)) return;

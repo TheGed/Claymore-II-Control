@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -89,9 +89,8 @@ public partial class MainWindow
 
             if (pp.ProfileIndicatorBox.Items.Count == 0)
                 foreach (ComboBoxItem it in IndicatorBox.Items) pp.ProfileIndicatorBox.Items.Add(new ComboBoxItem { Content = it.Content, Tag = it.Tag });
-            SelectTag(pp.ProfileIndicatorBox, Get("battery", "indicator", "default"));
-            pp.ProfileIndicatorBox.IsEnabled = !LookOwnsBattery;
-            pp.ProfileIndicatorBox.ToolTip = LookOwnsBattery ? $"The preset “{_look}” has its own battery lights (Lighting › Battery lights)" : "What the 4 bars next to the ROG logo show in this profile";
+            SelectTag(pp.ProfileIndicatorBox, Get("battery", "indicator", "default") is "lighting_levels" ? "lighting" : Get("battery", "indicator", "default"));
+            pp.ProfileIndicatorBox.ToolTip = "What the 4 bars next to the ROG logo show in this profile";
 
             var onb = OnboardStore.Load();
             string fx = _slot - 1 < onb.Length ? onb[_slot - 1].Effect : "";

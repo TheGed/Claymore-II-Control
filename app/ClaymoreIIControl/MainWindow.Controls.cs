@@ -1,4 +1,4 @@
-using System.Windows.Controls;
+﻿using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using ClaymoreIIControl.Pages;
 
@@ -50,12 +50,10 @@ public partial class MainWindow
     internal RadioButton SrcEffect => LightingPage.SrcEffect;
     internal RadioButton SrcStatic => LightingPage.SrcStatic;
     internal RadioButton SrcFollow => LightingPage.SrcFollow;
+    internal RadioButton SrcOff => LightingPage.SrcOff;
     internal Border EffectCard => LightingPage.EffectCard;
     internal ComboBox EffectBox => LightingPage.EffectBox;
-    internal TextBlock Color1Label => LightingPage.Color1Label;
-    internal Button Color1Btn => LightingPage.Color1Btn;
-    internal TextBlock Color2Label => LightingPage.Color2Label;
-    internal Button Color2Btn => LightingPage.Color2Btn;
+    internal Button BgColorBtn => LightingPage.BgColorBtn;     // v1.9.6: the colour list is built in MainWindow.Effects.cs
     internal Slider EffSpeed => LightingPage.EffSpeed;
     internal Slider EffBright => LightingPage.EffBright;
     internal Slider RipBright => LightingPage.RipBright;
@@ -80,7 +78,8 @@ public partial class MainWindow
     internal TextBlock LookInfo => LightingPage.LookInfo;
     internal CheckBox LocksOnBox => LightingPage.LocksOnBox;
     internal Button LockColorBtn => LightingPage.LockColorBtn;
-    internal CheckBox OwnBatteryBox => LightingPage.OwnBatteryBox;
+    internal CheckBox IndicatorLevelsBox => LightingPage.IndicatorLevelsBox;
+    internal TextBlock IndicatorHint => LightingPage.IndicatorHint;
     internal TextBlock OwnBatteryNote => LightingPage.OwnBatteryNote;
     internal Button Bar4Btn => LightingPage.Bar4Btn;
     internal Button Bar3Btn => LightingPage.Bar3Btn;

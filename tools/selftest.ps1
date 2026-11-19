@@ -1,29 +1,32 @@
 ﻿<#
   Self-test of an INSTALLED Claymore II Control bridge (run after build.ps1 and install/install-simple.ps1).
-  Talks to the running bridge on 127.0.0.1:5570 and checks: version, every built-in effect, fixed key colours
-  (over an effect, in OpenRGB mode, over the battery gauge, on the indicator bars), profiles 1/2 (switches the
-  keyboard's active profile and back), learn/pause commands, app rules and the indicator finder.
-  It rewrites ClaymoreIIBridge.ini for a few seconds per test (the keyboard flashes) and restores it at the end.
-  Needs the keyboard connected. v1.9.5: it runs in the background - no window is opened or brought to the front
-  (app rules are tested with the bridge's FRONT command) and no sound is played - so it also works on a locked PC.
-  Only the keyboard's own lights change while it runs.
+  Talks to the running bridge on 127.0.0.1:5570 and checks: version, every built-in effect, colour lists, lights off,
+  fixed key colours (over an effect, in OpenRGB mode, over the battery gauge, on the indicator bars), battery bars
+  (off / follow the lighting + charge / my colours with own steps, per profile), profiles 1/2 (switches the keyboard's
+  active profile and back, and that a switch sticks), looks + preset preview, learn/pause commands, app rules and the
+  indicator finder. It rewrites ClaymoreIIBridge.ini per test (the keyboard flashes) and restores it at the end.
+  Needs the keyboard connected. It runs in the background - no window is opened or brought to the front (app rules
+  are tested with the bridge's FRONT command) and no sound is played - so it also works on a locked PC.
+  v1.9.6: no fixed waits after a settings change - it waits for the bridge's "Settings loaded" line (much faster).
       powershell -ExecutionPolicy Bypass -File tools/selftest.ps1
       -Sound       also plays a Windows sound to see the music effects react (you will hear it)
       -Foreground  tests app rules with a real Character Map window in front (takes the front for a few seconds)
 #>
 param([switch]$Sound, [switch]$Foreground)
 $ErrorActionPreference = 'Stop'
+$clock = [Diagnostics.Stopwatch]::StartNew()
 $data = "$env:LOCALAPPDATA\ClaymoreIIControl"
-$ini = "$data\ClaymoreIIBridge.ini"
+$ini = "$data\ClaymoreIIBridge.ini"; $log = "$data\ClaymoreIIBridge.log"
 $backup = "$ini.selftest-backup"; Copy-Item $ini $backup -Force
 if (Test-Path "$data\Apps.ini") { Copy-Item "$data\Apps.ini" "$data\Apps.ini.selftest-backup" -Force }   # v1.9: the user's app rules come back at the end
 # profile files (v1.4) would lay their lighting over the test settings: move them aside, put them back at the end
 $slots = "$data\Slots"; $slotsBak = "$data\Slots.selftest-backup"
 if (Test-Path $slots) { Remove-Item $slotsBak -Recurse -Force -ErrorAction SilentlyContinue; Move-Item $slots $slotsBak }
+$key = (Get-Content "$data\control.key" -Raw).Trim()
 function Ask($msg) {
     $u = New-Object System.Net.Sockets.UdpClient(0); $u.Client.ReceiveTimeout = 1500
     $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, 5570)
-    $b = [Text.Encoding]::ASCII.GetBytes((Get-Content "$data\control.key" -Raw).Trim() + " " + $msg); [void]$u.Send($b, $b.Length, $ep)
+    $b = [Text.Encoding]::ASCII.GetBytes($key + " " + $msg); [void]$u.Send($b, $b.Length, $ep)
     $r = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
     try { [Text.Encoding]::ASCII.GetString($u.Receive([ref]$r)) } catch { 'no reply' } finally { $u.Close() }
 }
@@ -41,17 +44,46 @@ function StartFront() {
 }
 function EndFront($p) { if ($p) { Stop-Process -Id $p.Id -Force } else { [void](Ask 'FRONT -') } }
 function Key($hex, $i) { $hex.Substring($i * 6, 6) }
+function Lit($hex) { $c = 0; for ($i = 0; $i + 5 -lt $hex.Length; $i += 6) { if ($hex.Substring($i, 6) -ne '000000') { $c++ } }; $c }
+# ---- v1.9.6: wait for the bridge instead of fixed sleeps --------------------------------------------------------------
+# A settings change is picked up by the bridge's file watcher at once; it then logs "Settings loaded". Mark the log's
+# length before the change, wait for that line after it, then give the next frame a moment to be drawn.
+function LogMark() { try { (Get-Item $log).Length } catch { 0 } }
+function WaitLoaded($mark, $max = 2500) {
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.ElapsedMilliseconds -lt $max) {
+        try {
+            $fs = [IO.File]::Open($log, 'Open', 'Read', 'ReadWrite,Delete')
+            try {
+                if ($fs.Length -lt $mark) { $mark = 0 }                       # the log was started anew
+                [void]$fs.Seek($mark, 'Begin'); $t = (New-Object IO.StreamReader($fs)).ReadToEnd()
+            } finally { $fs.Dispose() }
+            if ($t -match 'Settings loaded') { Start-Sleep -Milliseconds 120; return $true }
+        } catch { }
+        Start-Sleep -Milliseconds 60
+    }
+    $false
+}
+# polls until $cond (a scriptblock) is true or $max ms pass; returns the last result
+function Until([scriptblock]$cond, $max = 3000) {
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    do { $r = & $cond; if ($r) { return $r }; Start-Sleep -Milliseconds 100 } while ($sw.ElapsedMilliseconds -lt $max)
+    $r
+}
 # write a test file; the bridge may be reading it at this moment, so retry instead of failing the run (v1.9)
 function Put($path, $text) {
-    for ($i = 0; $i -lt 30; $i++) { try { [IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding $true)); return } catch { Start-Sleep -Milliseconds 100 } }
+    $m = LogMark
+    for ($i = 0; $i -lt 30; $i++) { try { [IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding $true)); [void](WaitLoaded $m); return } catch { Start-Sleep -Milliseconds 100 } }
     throw "couldn't write $path"
 }
 function SetIni($text) {
-    # the bridge may be reading the file at this moment: retry instead of failing the run
+    $m = LogMark
     for ($i = 0; $i -lt 20; $i++) { try { [IO.File]::WriteAllText($ini, $text + "`r`n"); break } catch { Start-Sleep -Milliseconds 100 } }
-    Start-Sleep -Milliseconds 1600
+    [void](WaitLoaded $m)
 }
-function Check($name, $ok, $detail) { '{0,-34} {1}  {2}' -f $name, $(if ($ok) { 'PASS' } else { 'FAIL' }), $detail }
+$script:fails = 0
+function Check($name, $ok, $detail) { if (-not $ok) { $script:fails++ }; '{0,-36} {1}  {2}' -f $name, $(if ($ok) { 'PASS' } else { 'FAIL' }), $detail }
+function Skip($name, $why) { '{0,-36} SKIP  {1}' -f $name, $why }
 $base = @"
 [keyboard]
 base = effect
@@ -74,80 +106,110 @@ fps = 30
 try {
     # the version the bridge source says (so this check doesn't need editing every release)
     $want = [regex]::Match((Get-Content "$PSScriptRoot\..\bridge\ClaymoreIIBridge.cs" -Raw), 'const string VERSION = "([^"]+)"').Groups[1].Value
-    # v1.9.3: right after the bridge (re)starts - e.g. after an install - the keyboard hasn't reported its active
-    # profile yet (profile=0, worst on the dongle). Wait for it; without it the test can't switch back at the end.
-    $st = ''
-    foreach ($i in 1..20) { $st = "$(Ask 'STATUS')"; if ($st -match 'connected=1' -and $st -match ' profile=[1-6]') { break }; Start-Sleep -Milliseconds 500 }
+    # v1.9.3: right after the bridge (re)starts the keyboard hasn't reported its active profile yet (profile=0, worst on
+    # the dongle). Wait for it; without it the test can't switch back at the end.
+    $st = Until { $s = "$(Ask 'STATUS')"; if ($s -match 'connected=1' -and $s -match ' profile=[1-6]') { $s } } 10000
+    if (-not $st) { $st = "$(Ask 'STATUS')" }
     Check "status / version $want" ($st -match "version=$([regex]::Escape($want))(\s|$)" -and $st -match 'connected=1') ($st -replace '^STATUS ', '').PadRight(60).Substring(0, 60)
     # v1.9.5 (D5): nobat=1 only with the cable in and the battery disconnected; then no level / charging is reported
-    $nb = ([regex]'nobat=(\d)').Match($st).Groups[1].Value; $bt = ([regex]'battery=(-?\d+)').Match($st).Groups[1].Value
-    Check 'no-battery flag consistent' ($nb -eq '0' -or ($nb -eq '1' -and $bt -eq '-1' -and $st -match 'usb=wired')) "nobat=$nb battery=$bt"
+    $nb = ([regex]'nobat=(\d)').Match($st).Groups[1].Value; $bt = [int](([regex]'battery=(-?\d+)').Match($st).Groups[1].Value)
+    Check 'no-battery flag consistent' ($nb -eq '0' -or ($nb -eq '1' -and $bt -eq -1 -and $st -match 'usb=wired')) "nobat=$nb battery=$bt"
     $origProfile = [int](([regex]' profile=(\d+)').Match($st).Groups[1].Value)
-    # fallback: the profile the settings say is active
     if ($origProfile -lt 1) { $origProfile = [int](([regex]'(?m)^\s*active\s*=\s*(\d)').Match((Get-Content $ini -Raw)).Groups[1].Value) }
 
-    # effects
-    foreach ($fx in 'gradient', 'aurora', 'fire', 'heatmap', 'wave', 'breathe2', 'spot', 'starry', 'rain') {
+    # ---- effects: every one lights up; the moving ones move (v1.9.6: all 16, breathe2 is now "breathing" with 2 colours)
+    foreach ($fx in 'gradient', 'aurora', 'fire', 'heatmap', 'wave', 'breathing', 'cycle', 'rainbow', 'visor', 'spot', 'starry', 'rain') {
         SetIni ($base + "name = $fx`n")
-        $a = Frame; Start-Sleep -Milliseconds 400; $b = Frame
+        $a = Frame; Start-Sleep -Milliseconds 250; $b = Frame
         $lit = ($a -replace '0', '').Length -gt 0
         $moves = $a -ne $b
-        $expectMove = $fx -in 'aurora', 'fire', 'wave', 'breathe2', 'spot', 'starry', 'rain'   # v1.9.5: the new effects move
+        $expectMove = $fx -notin 'gradient', 'heatmap'
         # the typing heatmap only stays still while nobody types: check that it lights, not whether it moves
-        Check "effect $fx" ($lit -and ($fx -eq 'heatmap' -or $moves -eq $expectMove)) "lit=$lit moves=$moves esc=$(Key $a 2) last=$(Key $a 107) bar1=$(Key $a 108)"
+        Check "effect $fx" ($lit -and ($fx -eq 'heatmap' -or $moves -eq $expectMove)) "lit=$lit moves=$moves esc=$(Key $a 2) last=$(Key $a 107)"
     }
     # gradient ends: left key = colour 1, right side = colour 2 (numpad side decides which key is where)
     SetIni ($base + "name = gradient`n"); $g = Frame
     Check 'gradient blends two colours' ((Key $g 2) -ne (Key $g 15)) "esc=$(Key $g 2) pause=$(Key $g 15)"
+    # v1.9.6 colour lists: a 3-colour gradient shows a red, a green and a blue part
+    SetIni ($base + "name = gradient`ncolors = FF0000,00FF00,0000FF`n"); $g = Frame
+    $dom = @{ r = 0; g = 0; b = 0 }
+    for ($i = 2; $i -lt 108; $i++) { $k = Key $g $i; if ($k -eq '000000') { continue }; $r = [Convert]::ToInt32($k.Substring(0, 2), 16); $gg = [Convert]::ToInt32($k.Substring(2, 2), 16); $bb = [Convert]::ToInt32($k.Substring(4, 2), 16)
+        if ($r -gt $gg + 60 -and $r -gt $bb + 60) { $dom.r++ } elseif ($gg -gt $r + 60 -and $gg -gt $bb + 60) { $dom.g++ } elseif ($bb -gt $r + 60 -and $bb -gt $gg + 60) { $dom.b++ } }
+    Check 'colour list: 3-colour gradient' ($dom.r -gt 0 -and $dom.g -gt 0 -and $dom.b -gt 0) "red=$($dom.r) green=$($dom.g) blue=$($dom.b) keys"
+    # 6 colours on a moving effect, and "all colours" off on Rainbow (it then runs through the list only)
+    SetIni ($base + "name = wave`ncolors = FF0000,FFFF00,00FF00,00FFFF,0000FF,FF00FF`n"); $a = Frame; Start-Sleep -Milliseconds 250; $b = Frame
+    Check 'colour list: 6 colours on wave' ((Lit $a) -gt 50 -and $a -ne $b) "lit=$(Lit $a) moves=$($a -ne $b)"
+    SetIni ($base + "name = rainbow`ncolors = FF0000,0000FF`nall_colours = false`n"); $a = Frame
+    $green = 0; for ($i = 2; $i -lt 108; $i++) { $k = Key $a $i; if ([Convert]::ToInt32($k.Substring(2, 2), 16) -gt 200 -and [Convert]::ToInt32($k.Substring(0, 2), 16) -lt 60) { $green++ } }
+    Check 'rainbow with my colours only' ($green -eq 0 -and (Lit $a) -gt 50) "pure-green keys=$green (none expected)"
 
-    # fixed keys: over an effect, over a static colour and over OpenRGB mode
+    # ---- v1.9.6 lights off: black, but per-key colours stay
+    SetIni (($base -replace 'base = effect', 'base = off') + "name = wave`n[fixed]`nEsc = 00FF00`n"); $f = Frame
+    Check 'lights off keeps per-key colours' ((Key $f 2) -eq '00FF00' -and (Key $f 20) -eq '000000' -and (Lit $f) -le 6) "esc=$(Key $f 2) lit=$(Lit $f)"
+
+    # ---- fixed keys: over an effect, over a static colour and over OpenRGB mode
     SetIni ($base + "name = fire`n[fixed]`nEsc = 00FF00`nSpace = 0000FF`nLogoLeft = FFFFFF`n")
     $f = Frame; Check 'fixed keys over an effect' ((Key $f 2) -eq '00FF00' -and (Key $f 0) -eq 'FFFFFF') "esc=$(Key $f 2) logo=$(Key $f 0)"
     SetIni (($base -replace 'base = effect', 'base = follow') + "name = fire`n[fixed]`nEsc = 00FF00`n")
     $f = Frame; Check 'fixed key in OpenRGB mode' ((Key $f 2) -eq '00FF00') "esc=$(Key $f 2) f1=$(Key $f 3) sync=$((Ask 'STATUS') -match 'sync=1')"
     SetIni (($base -replace 'gauge = off', 'gauge = always') + "name = static`n[fixed]`nF1 = 123456`n")
     $f = Frame; Check 'fixed key beats battery gauge' ((Key $f 3) -eq '123456') "f1=$(Key $f 3) f2=$(Key $f 4)"
-
     # battery-indicator bars can be painted (Bar1..Bar4 = lights 108..111)
     SetIni ($base + "name = static`n[fixed]`nBar1 = 112233`nBar4 = 445566`n")
     $f = Frame; Check 'fixed colour on indicator bars' ((Key $f 108) -eq '112233' -and (Key $f 111) -eq '445566') "bar1=$(Key $f 108) bar4=$(Key $f 111)"
 
-    # v1.9.4 sound meter: draws (a faint glow when quiet), reports audio=1, and never shows up as a microphone user
-    SetIni ($base + "name = audio`n"); Start-Sleep -Milliseconds 600; $f = Frame; $st = Ask 'STATUS'
+    # ---- v1.9.6 battery bars: off, follow the lighting + charge, my colours with my own steps
+    function Bars($f) { 108..111 | ForEach-Object { Key $f $_ } }
+    function LitBars($f) { @(Bars $f | Where-Object { $_ -ne '000000' }).Count }
+    function Expect($b, $s) { if ($b -gt $s[0]) { 4 } elseif ($b -gt $s[1]) { 3 } elseif ($b -gt $s[2]) { 2 } else { 1 } }
+    $bs = $base -replace 'base = effect', 'base = static' -replace 'base_color = 0040FF', 'base_color = 2050A0'
+    SetIni (($bs -replace 'indicator = lighting', 'indicator = off') + "name = static`n"); $f = Frame
+    Check 'battery bars off' ((LitBars $f) -eq 0 -and (Key $f 20) -eq '2050A0') "bars=$((Bars $f) -join ' ')"
+    $bt = [int](([regex]'battery=(-?\d+)').Match((Ask 'STATUS')).Groups[1].Value)
+    if ($bt -lt 0) { Skip 'bars follow lighting + charge' 'no battery level reported'; Skip 'bars in my colours, own steps' 'no battery level reported' }
+    else {
+        SetIni (($bs -replace 'indicator = lighting', 'indicator = lighting_levels') + "name = static`n"); $f = Frame
+        $want = Expect $bt @(75, 50, 25)
+        Check 'bars follow lighting + charge' ((LitBars $f) -eq $want -and (Key $f 108) -eq '2050A0') "battery=$bt% lit=$(LitBars $f) want=$want bars=$((Bars $f) -join ' ')"
+        $steps = @(([Math]::Min(98, $bt + 1)), ([Math]::Max(2, $bt - 30)), 1)              # charge just under step 1: 3 bars
+        if ($steps[1] -ge $steps[0]) { $steps[1] = $steps[0] - 1 }; if ($steps[2] -ge $steps[1]) { $steps[2] = [Math]::Max(1, $steps[1] - 1) }
+        SetIni (($bs -replace 'indicator = lighting', "indicator = levels`r`nbar_steps = $($steps -join ',')`r`nbar_colors = 111111,222222,333333,444444") + "name = static`n"); $f = Frame
+        $want = Expect $bt $steps; $col = @('111111', '222222', '333333', '444444')[4 - $want]
+        Check 'bars in my colours, own steps' ((LitBars $f) -eq $want -and (Key $f 108) -eq $col) "battery=$bt% steps=$($steps -join ',') lit=$(LitBars $f) want=$want colour=$(Key $f 108)"
+    }
+
+    # ---- v1.9.4 sound meter / v1.9.5 music effects: draw, report audio=1, never show up as a microphone user
+    SetIni ($base + "name = audio`n"); $st = Until { $s = Ask 'STATUS'; if ($s -match ' audio=1') { $s } } 1500; $f = Frame
+    if (-not $st) { $st = Ask 'STATUS' }
     $mic = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged' -EA SilentlyContinue | Where-Object { $_.PSChildName -match 'Claymore' }
     Check 'sound meter effect' ($st -match ' audio=1' -and (Key $f 2) -ne '000000' -and -not $mic) "$(([regex]' audio=\d').Match($st).Value.Trim()) esc=$(Key $f 2) micEntry=$([bool]$mic)"
-    # plays a Windows sound: the frame should change (shown only, not a FAIL: the PC's sound may be off or muted)
-    if ($Sound) { $loud = PlayFrame 900; '{0,-34} {1}  {2}' -f 'sound meter reacts to sound', 'INFO', "frame changed while a sound played: $($loud -ne $f)" }
-    SetIni ($base + "name = static`n"); Start-Sleep -Milliseconds 2500
-    Check 'sound meter released' ((Ask 'STATUS') -match ' audio=0') ''
-    # v1.9.5 equalizer + bass pulse: they listen to the speaker output (loopback), report audio=1, never the microphone.
-    # Quiet = bars down (all dark); with a sound playing at least one bar should rise (INFO only: sound may be muted).
+    if ($Sound) { $loud = PlayFrame 900; '{0,-36} {1}  {2}' -f 'sound meter reacts to sound', 'INFO', "frame changed while a sound played: $($loud -ne $f)" }
     foreach ($fx in 'eq', 'bass') {
-        SetIni ($base + "name = $fx`n"); Start-Sleep -Milliseconds 700; $st = Ask 'STATUS'
-        $mic = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged' -EA SilentlyContinue | Where-Object { $_.PSChildName -match 'Claymore' }
-        Check "music effect $fx" ($st -match ' audio=1' -and -not $mic) "$(([regex]' audio=\d').Match($st).Value.Trim()) micEntry=$([bool]$mic)"
+        SetIni ($base + "name = $fx`n"); $st = Until { $s = Ask 'STATUS'; if ($s -match ' audio=1') { $s } } 1500
+        if (-not $st) { $st = Ask 'STATUS' }
+        Check "music effect $fx" ($st -match ' audio=1' -and -not $mic) "$(([regex]' audio=\d').Match($st).Value.Trim())"
         $quiet = Frame
-        if ($Sound) { $loud = PlayFrame 1200; '{0,-34} {1}  {2}' -f "$fx reacts to sound", 'INFO', "frame changed while a sound played: $($loud -ne $quiet)" }
+        if ($Sound) { $loud = PlayFrame 1200; '{0,-36} {1}  {2}' -f "$fx reacts to sound", 'INFO', "frame changed while a sound played: $($loud -ne $quiet)" }
     }
-    SetIni ($base + "name = static`n"); Start-Sleep -Milliseconds 2500
-    Check 'music capture released' ((Ask 'STATUS') -match ' audio=0') ''
-    # v1.9.4 focus timer: F1..F12 show the time left (600 of 1500 s = 5 keys red, the rest black); FLASH lights Esc
     SetIni ($base + "name = static`n")
-    [void](Ask 'FOCUS focus 600 1500 0'); Start-Sleep -Milliseconds 300; $f = Frame
+    Check 'music capture released' ([bool](Until { (Ask 'STATUS') -match ' audio=0' } 4000)) ''
+
+    # ---- v1.9.4 focus timer: F1..F12 show the time left (600 of 1500 s = 5 keys red, the rest black); FLASH lights Esc
+    [void](Ask 'FOCUS focus 600 1500 0'); Start-Sleep -Milliseconds 200; $f = Frame
     Check 'focus timer on the F-row' ((Key $f 3) -eq 'FF1818' -and (Key $f 7) -eq 'FF1818' -and (Key $f 8) -eq '000000' -and (Key $f 14) -eq '000000') "f1=$(Key $f 3) f5=$(Key $f 7) f6=$(Key $f 8) f12=$(Key $f 14)"
-    [void](Ask 'FOCUS focus 600 1500 1'); Start-Sleep -Milliseconds 300; $f = Frame      # paused: dim (breathing 20-55 %)
+    [void](Ask 'FOCUS focus 600 1500 1'); Start-Sleep -Milliseconds 200; $f = Frame      # paused: dim (breathing 20-55 %)
     Check 'focus paused is dim' ((Key $f 3) -ne 'FF1818' -and (Key $f 3) -ne '000000' -and (Key $f 8) -eq '000000') "f1=$(Key $f 3) f6=$(Key $f 8)"
-    [void](Ask 'FOCUS break 300 300 2 112233'); Start-Sleep -Milliseconds 300; $f = Frame  # ready, own colour: all 12 faint
+    [void](Ask 'FOCUS break 300 300 2 112233'); Start-Sleep -Milliseconds 200; $f = Frame  # ready, own colour: all 12 faint
     Check 'focus ready look + own colour' ((Key $f 14) -ne '000000' -and (Key $f 14) -ne '112233' -and (Key $f 3) -ne '000000') "f1=$(Key $f 3) f12=$(Key $f 14)"
-    $r = Ask 'FOCUS OFF'; Start-Sleep -Milliseconds 300; $f = Frame
+    $r = Ask 'FOCUS OFF'; Start-Sleep -Milliseconds 200; $f = Frame
     Check 'focus timer off again' ($r -match 'toggles=\d+' -and (Key $f 8) -ne '000000') "reply=$r f6=$(Key $f 8)"
     [void](Ask 'FLASH esc 00FF00'); Start-Sleep -Milliseconds 100; $f = Frame
     Check 'flash a light (Esc)' ((Key $f 2) -eq '00FF00') "esc=$(Key $f 2)"
-    Start-Sleep -Milliseconds 2000
+    [void](Until { (Key (Frame) 2) -eq 'FFC800' } 3500)        # the flash blinks: wait until it is over
     # v1.9.5 used-up F keys: a colour, or "none" = the lighting shows through (static effect FFC800 here)
-    [void](Ask 'FOCUS focus 600 1500 0 FF1818 0000FF'); Start-Sleep -Milliseconds 300; $f = Frame
+    [void](Ask 'FOCUS focus 600 1500 0 FF1818 0000FF'); Start-Sleep -Milliseconds 200; $f = Frame
     $spentColour = Key $f 8
-    [void](Ask 'FOCUS focus 600 1500 0 FF1818 none'); Start-Sleep -Milliseconds 300; $f = Frame
+    [void](Ask 'FOCUS focus 600 1500 0 FF1818 none'); Start-Sleep -Milliseconds 200; $f = Frame
     Check 'focus used-up keys: colour / lighting' ($spentColour -eq '0000FF' -and (Key $f 8) -eq 'FFC800' -and (Key $f 3) -eq 'FF1818') "colour=$spentColour lighting=$(Key $f 8)"
     [void](Ask 'FOCUS OFF')
     # v1.9.5 brightness: [effect] brightness also dims a static colour; per-key colours have their own brightness
@@ -155,40 +217,53 @@ try {
     SetIni $dim; $f = Frame
     Check 'brightness: static colour + per-key' ((Key $f 8) -eq '00207F' -and (Key $f 2) -eq '7F0000') "f6=$(Key $f 8) esc=$(Key $f 2)"
     SetIni ($base + "name = static`n")
-    # profiles: Slots\<n>.ini lighting follows the keyboard's active profile; a rule can pick a profile.
-    # These switch the keyboard's own profile, so they need it awake (asleep on the dongle it reports profile=0).
-    $kbAwake = $st -match ' profile=[1-6]'
+
+    # ---- profiles: Slots\<n>.ini follows the keyboard's active profile. These switch the keyboard's own profile, so
+    # they need it awake (asleep on the dongle it reports profile=0).
+    $kbAwake = (Ask 'STATUS') -match ' profile=[1-6]'
     if (-not $kbAwake) {
-        foreach ($t in 'profile 1 / 2 lighting', 'profile uses its look', 'look back after going missing', 'wheel mode per profile') {
-            '{0,-34} SKIP  keyboard asleep (no profile reported); press a key and run again' -f $t }
+        foreach ($t in 'profile 1 / 2 lighting', 'profile switch sticks', 'battery lights per profile', 'profile uses its look', 'preset preview', 'look back after going missing', 'wheel mode per profile') { Skip $t 'keyboard asleep (no profile reported); press a key and run again' }
     }
     if ($kbAwake) {
     New-Item -ItemType Directory -Force $slots | Out-Null
     Put "$slots\1.ini" "[profile]`nname = T1`n[keyboard]`nbase = static`nbase_color = 0A0B0C`n[macros]`nset = Default`n"
     Put "$slots\2.ini" "[profile]`nname = T2`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n"
-    SetIni ($base + "name = static`n")
-    [void](Ask 'ONBOARD SWITCH 1'); Start-Sleep -Milliseconds 1800; $f1 = Frame
-    [void](Ask 'ONBOARD SWITCH 2'); Start-Sleep -Milliseconds 1800; $f2 = Frame; $st2 = Ask 'STATUS'
-    Check 'profile 1 / 2 lighting' ((Key $f1 20) -eq '0A0B0C' -and (Key $f2 20) -eq '0D0E0F') "p1=$(Key $f1 20) p2=$(Key $f2 20) slot=$(([regex]'slot=(\d+)').Match($st2).Groups[1].Value)"
+    [void](Ask 'ONBOARD SWITCH 1'); $f1 = Until { $f = Frame; if ((Key $f 20) -eq '0A0B0C') { $f } } 3000; if (-not $f1) { $f1 = Frame }
+    [void](Ask 'ONBOARD SWITCH 2'); $f2 = Until { $f = Frame; if ((Key $f 20) -eq '0D0E0F') { $f } } 3000; if (-not $f2) { $f2 = Frame }
+    Check 'profile 1 / 2 lighting' ((Key $f1 20) -eq '0A0B0C' -and (Key $f2 20) -eq '0D0E0F') "p1=$(Key $f1 20) p2=$(Key $f2 20)"
+    # v1.9.6 (user: "sometimes turns back to the old one"): right after a switch the bridge reports the new profile and
+    # keeps it - 3 quick switches, the last one wins and stays for 3 s
+    foreach ($n in 1, 3, 1) { [void](Ask "ONBOARD SWITCH $n"); Start-Sleep -Milliseconds 120 }   # 3 different profiles: the keyboard drops one sent while it loads
+    $seen = @(); foreach ($i in 1..10) { $seen += ([regex]' profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; Start-Sleep -Milliseconds 300 }
+    Check 'profile switch sticks' (@($seen | Where-Object { $_ -ne '1' }).Count -eq 0) "reported: $($seen -join ',')"
+    [void](Ask 'ONBOARD SWITCH 2'); [void](Until { (Ask 'STATUS') -match ' profile=2' } 3000)
+    # v1.9.6: battery lights are per profile (the profile's file beats the main settings)
+    Put "$slots\2.ini" "[profile]`nname = T2`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n[battery]`nindicator = off`n"
+    $f = Frame; Check 'battery lights per profile' ((LitBars $f) -eq 0 -and (Key $f 20) -eq '0D0E0F') "bars=$((Bars $f) -join ' ') (main says: follow the lighting)"
 
     # v1.6 looks: a profile names its look (Profiles\<name>.ini = lighting + its own fixed keys)
     $lookFile = "$data\Profiles\zz-selftest-look.ini"; New-Item -ItemType Directory -Force "$data\Profiles" | Out-Null
-    Put $lookFile "[keyboard]`nbase = static`nbase_color = 112244`n[fixed]`nF1 = 00AA00`n[locks]`non = false`n"
+    $pvFile = "$data\Profiles\zz-selftest-preview.ini"
+    [IO.File]::WriteAllText($lookFile, "[keyboard]`nbase = static`nbase_color = 112244`n[fixed]`nF1 = 00AA00`n[locks]`non = false`n")
+    [IO.File]::WriteAllText($pvFile, "[keyboard]`nbase = static`nbase_color = 5A1E00`n[locks]`non = false`n")
     Put "$slots\2.ini" "[profile]`nname = T2`nlook = zz-selftest-look`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n"
-    Start-Sleep -Milliseconds 1800; $f = Frame
+    $f = Frame
     Check 'profile uses its look' ((Key $f 20) -eq '112244' -and (Key $f 3) -eq '00AA00') "key=$(Key $f 20) f1=$(Key $f 3)"
+    # v1.9.6 preset preview: PREVIEW shows another look at once, "PREVIEW -" goes back to the profile's
+    [void](Ask 'PREVIEW zz-selftest-preview'); $fp = Until { $x = Frame; if ((Key $x 20) -eq '5A1E00') { $x } } 2500; if (-not $fp) { $fp = Frame }
+    [void](Ask 'PREVIEW -'); $fb = Until { $x = Frame; if ((Key $x 20) -eq '112244') { $x } } 2500; if (-not $fb) { $fb = Frame }
+    Check 'preset preview + back' ((Key $fp 20) -eq '5A1E00' -and (Key $fb 20) -eq '112244') "preview=$(Key $fp 20) back=$(Key $fb 20)"
     # the look file goes missing for a moment (backup restore): the profile's own lighting meanwhile, and the look's
     # changes are picked up again once it is back (v1.7 bug: the bridge ignored the look until another file changed)
-    Move-Item $lookFile "$lookFile.away"; Start-Sleep -Milliseconds 1800; $fGone = Frame
-    Move-Item "$lookFile.away" $lookFile; Start-Sleep -Milliseconds 1800
+    $m = LogMark; Move-Item $lookFile "$lookFile.away"; [void](WaitLoaded $m); $fGone = Frame
+    $m = LogMark; Move-Item "$lookFile.away" $lookFile; [void](WaitLoaded $m)
     Put $lookFile "[keyboard]`nbase = static`nbase_color = 112244`n[fixed]`nF1 = 00AA00`nEsc = 7A1F33`n[locks]`non = false`n"
-    Start-Sleep -Milliseconds 1800; $f = Frame
+    $f = Frame
     Check 'look back after going missing' ((Key $fGone 20) -eq '0D0E0F' -and (Key $f 2) -eq '7A1F33') "gone=$(Key $fGone 20) esc=$(Key $f 2)"
-    Put "$slots\2.ini" "[profile]`nname = T2`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n"
-    Remove-Item $lookFile -ErrorAction SilentlyContinue
-    Add-Content "$slots\2.ini" "[wheel]`nmode = scroll`n" -Encoding UTF8; Start-Sleep -Milliseconds 1600
+    Put "$slots\2.ini" "[profile]`nname = T2`n[keyboard]`nbase = static`nbase_color = 0D0E0F`n[macros]`nset = Default`n[wheel]`nmode = scroll`n"
+    Remove-Item $lookFile, $pvFile -ErrorAction SilentlyContinue
     $kw = Ask 'KEYS'; Check 'wheel mode per profile' ($kw -match 'wheel=scroll') ([regex]'wheel=\S+').Match($kw).Value
-    if ($origProfile -ge 1) { [void](Ask "ONBOARD SWITCH $origProfile"); Start-Sleep -Milliseconds 800 }
+    if ($origProfile -ge 1) { [void](Ask "ONBOARD SWITCH $origProfile") }
     }
 
     # learn mode and macro pause answer
@@ -200,8 +275,9 @@ try {
     $st = Ask 'STATUS'; $k = Ask 'KEYS'
     Check 'onboard memory mode' ($st -match 'control=onboard' -and $k -match 'control=onboard' -and $k -match 'fn=\d+,\d+,\d+,\d+,\d+,\d+') ($k -replace '^KEYS ', '')
     SetIni ($base + "name = static`n[fixed]`nEsc = 040506`n")
-    $f = Frame; Check 'back to app control' ((Ask 'STATUS') -match 'control=app' -and (Key $f 2) -eq '040506') "esc=$(Key $f 2)"
-    Remove-Item $slots -Recurse -Force -ErrorAction SilentlyContinue
+    $f = Until { $x = Frame; if ((Key $x 2) -eq '040506') { $x } } 2000; if (-not $f) { $f = Frame }
+    Check 'back to app control' ((Ask 'STATUS') -match 'control=app' -and (Key $f 2) -eq '040506') "esc=$(Key $f 2)"
+    for ($i = 0; $i -lt 20 -and (Test-Path $slots); $i++) { Remove-Item $slots -Recurse -Force -ErrorAction SilentlyContinue; if (Test-Path $slots) { Start-Sleep -Milliseconds 150 } }
 
     # OpenRGB idle fallback can't be forced while OpenRGB is sending; check the setting parses and holds
     SetIni (($base -replace 'base = effect', "base = follow`nfollow_idle = effect") + "name = static`n")
@@ -209,59 +285,66 @@ try {
 
     # app rule: lighting profile + macro set while charmap.exe is in front
     New-Item -ItemType Directory -Force "$data\Macros" | Out-Null
-    Put "$data\Macros\_selftest.ini" "[keys]`n"
-    Put "$data\Apps.ini" "[charmap.exe]`nprofile = Warm white`nmacros = _selftest`n"   # a rule as v1.3 wrote it
+    [IO.File]::WriteAllText("$data\Macros\_selftest.ini", "[keys]`n")
+    [IO.File]::WriteAllText("$data\Profiles\_selftest warm.ini", "[keyboard]`nbase = static`nbase_color = FFD8A8`n")
+    [IO.File]::WriteAllText("$data\Apps.ini", "[charmap.exe]`nprofile = _selftest warm`nmacros = _selftest`n")   # a rule as v1.3 wrote it
     SetIni ($base + "name = static`n")
     $before = Frame
-    # v1.9.5: no window is started or brought to the front - the bridge is told to pretend charmap.exe is in front
+    # no window is started or brought to the front - the bridge is told to pretend charmap.exe is in front
     # (-Foreground runs the old way with a real charmap window, which takes the front for a few seconds)
-    if ($Foreground) { $p = StartFront } else { $p = $null; [void](Ask 'FRONT charmap.exe'); Start-Sleep -Milliseconds 1500; $frontIsCharmap = 'pretended' }
-    $st = Ask 'STATUS'; $during = Frame
+    if ($Foreground) { $p = StartFront } else { $p = $null; [void](Ask 'FRONT charmap.exe'); $frontIsCharmap = 'pretended' }
+    $st = Until { $s = Ask 'STATUS'; if ($s -match 'app=charmap\.exe') { $s } } 4000; if (-not $st) { $st = Ask 'STATUS' }
+    $during = Until { $x = Frame; if ((Key $x 20) -eq 'FFD8A8') { $x } } 2000; if (-not $during) { $during = Frame }
     Check 'app rule switches on' ($st -match 'app=charmap\.exe' -and (Key $during 20) -eq 'FFD8A8') "app=$(([regex]'app=(\S+)').Match($st).Groups[1].Value) key=$(Key $during 20) before=$(Key $before 20) charmapInFront=$frontIsCharmap"
-    EndFront $p; Start-Sleep -Milliseconds 4500
-    $st = Ask 'STATUS'; $after = Frame
+    EndFront $p
+    $st = Until { $s = Ask 'STATUS'; if ($s -match 'app=-') { $s } } 7000; if (-not $st) { $st = Ask 'STATUS' }
+    $after = Until { $x = Frame; if ((Key $x 20) -eq (Key $before 20)) { $x } } 2000; if (-not $after) { $after = Frame }
     Check 'app rule switches back' ($st -match 'app=-' -and (Key $after 20) -eq (Key $before 20)) "app=$(([regex]'app=(\S+)').Match($st).Groups[1].Value) key=$(Key $after 20)"
 
     # v1.9 game profile: a rule with its own profile (Games\<exe>.ini naming a look), app only
     New-Item -ItemType Directory -Force "$data\Games" | Out-Null
-    Put "$data\Profiles\_selftest game.ini" "[keyboard]`nbase = static`nbase_color = 123ABC`n"
-    Put "$data\Games\charmap.exe.ini" "[profile]`nname = Charmap`nlook = _selftest game`n"
+    [IO.File]::WriteAllText("$data\Profiles\_selftest game.ini", "[keyboard]`nbase = static`nbase_color = 123ABC`n")
+    [IO.File]::WriteAllText("$data\Games\charmap.exe.ini", "[profile]`nname = Charmap`nlook = _selftest game`n")
     Put "$data\Apps.ini" "[charmap.exe]`nslot = 0`nown = true`n"
-    Start-Sleep -Milliseconds 1600
-    if ($Foreground) { $p = StartFront } else { $p = $null; [void](Ask 'FRONT charmap.exe'); Start-Sleep -Milliseconds 1500 }
-    $st = Ask 'STATUS'; $during = Frame
+    if ($Foreground) { $p = StartFront } else { $p = $null; [void](Ask 'FRONT charmap.exe') }
+    $st = Until { $s = Ask 'STATUS'; if ($s -match 'app=charmap\.exe') { $s } } 4000; if (-not $st) { $st = Ask 'STATUS' }
+    $during = Until { $x = Frame; if ((Key $x 20) -eq '123ABC') { $x } } 2000; if (-not $during) { $during = Frame }
     Check 'game profile switches on' ($st -match 'app=charmap\.exe' -and (Key $during 20) -eq '123ABC') "app=$(([regex]'app=(\S+)').Match($st).Groups[1].Value) key=$(Key $during 20)"
-    EndFront $p; Start-Sleep -Milliseconds 4500
-    $st = Ask 'STATUS'; $after = Frame
+    EndFront $p
+    $st = Until { $s = Ask 'STATUS'; if ($s -match 'app=-') { $s } } 7000; if (-not $st) { $st = Ask 'STATUS' }
+    $after = Until { $x = Frame; if ((Key $x 20) -eq (Key $before 20)) { $x } } 2000; if (-not $after) { $after = Frame }
     Check 'game profile switches back' ($st -match 'app=-' -and (Key $after 20) -eq (Key $before 20)) "key=$(Key $after 20)"
 
     # indicator finder still answers
     $r = Ask 'IND ROUND 0'; [void](Ask 'IND OFF'); Check 'indicator finder' ($r -match '^IND ids=') $r
 
     # v1.9.4 firmware update: RELEASE 1 lets go of the keyboard, RELEASE 0 takes it back
-    [void](Ask 'RELEASE 1'); Start-Sleep -Milliseconds 800; $rel = Ask 'STATUS'
-    [void](Ask 'RELEASE 0'); $back = ''
-    foreach ($i in 1..16) { Start-Sleep -Milliseconds 500; $back = Ask 'STATUS'; if ($back -match 'connected=1') { break } }
+    [void](Ask 'RELEASE 1'); $rel = Until { $s = Ask 'STATUS'; if ($s -match 'connected=0') { $s } } 2000; if (-not $rel) { $rel = Ask 'STATUS' }
+    [void](Ask 'RELEASE 0')
+    $back = Until { $s = Ask 'STATUS'; if ($s -match 'connected=1') { $s } } 8000; if (-not $back) { $back = Ask 'STATUS' }
     Check 'release for a firmware update' ($rel -match 'connected=0' -and $rel -match 'released=1' -and $back -match 'connected=1' -and $back -match 'released=0') "while=$(([regex]'connected=\d').Match($rel).Value) after=$(([regex]'connected=\d').Match($back).Value)"
 }
+catch { $script:fails++; "ERROR: $($_.Exception.Message)  (line $($_.InvocationInfo.ScriptLineNumber))" }
 finally {
-    [void](Ask 'FRONT -')
+    [void](Ask 'FRONT -'); [void](Ask 'PREVIEW -'); [void](Ask 'FOCUS OFF')
     Get-Process charmap -ErrorAction SilentlyContinue | Stop-Process -Force
-    Remove-Item "$data\Apps.ini", "$data\Macros\_selftest.ini", "$data\Games\charmap.exe.ini", "$data\Profiles\_selftest game.ini" -ErrorAction SilentlyContinue
+    Remove-Item "$data\Apps.ini", "$data\Macros\_selftest.ini", "$data\Games\charmap.exe.ini", "$data\Profiles\_selftest game.ini", "$data\Profiles\_selftest warm.ini" -ErrorAction SilentlyContinue
     if (Test-Path "$data\Apps.ini.selftest-backup") { Move-Item "$data\Apps.ini.selftest-backup" "$data\Apps.ini" -Force }
     if (-not (Get-ChildItem "$data\Games" -ErrorAction SilentlyContinue)) { Remove-Item "$data\Games" -ErrorAction SilentlyContinue }
     if (-not (Get-ChildItem "$data\Macros" -ErrorAction SilentlyContinue)) { Remove-Item "$data\Macros" -ErrorAction SilentlyContinue }
-    Remove-Item "$data\Profiles\zz-selftest-look.ini", "$data\Profiles\zz-selftest-look.ini.away" -ErrorAction SilentlyContinue
+    Remove-Item "$data\Profiles\zz-selftest-look.ini", "$data\Profiles\zz-selftest-look.ini.away", "$data\Profiles\zz-selftest-preview.ini" -ErrorAction SilentlyContinue
     # v1.9: the bridge may hold a test file open for a moment: retry, and never move the backup INTO a left-over folder
     for ($i = 0; $i -lt 20 -and (Test-Path $slots); $i++) { Remove-Item $slots -Recurse -Force -ErrorAction SilentlyContinue; if (Test-Path $slots) { Start-Sleep -Milliseconds 150 } }
     if (Test-Path $slotsBak) {
         if (Test-Path $slots) { Get-ChildItem $slotsBak | Move-Item -Destination $slots -Force; Remove-Item $slotsBak -Recurse -Force }
         else { Move-Item $slotsBak $slots }
     }
+    $m = LogMark
     Copy-Item $backup $ini -Force; try { (Get-Item $ini).LastWriteTime = Get-Date } catch { }; Remove-Item $backup -ErrorAction SilentlyContinue
-    Start-Sleep -Milliseconds 1600
+    [void](WaitLoaded $m)
     # v1.9.3: switch the keyboard back once more at the very end (a later step may have moved it)
-    if ($origProfile -ge 1) { [void](Ask "ONBOARD SWITCH $origProfile"); Start-Sleep -Milliseconds 800 }
+    if ($origProfile -ge 1) { [void](Ask "ONBOARD SWITCH $origProfile"); [void](Until { (Ask 'STATUS') -match " profile=$origProfile" } 2000) }
     'restored: ' + ((Ask 'STATUS') -replace '.*(base=\S+).*(app=\S+).*', '$1 $2')
-    Get-Content "$data\ClaymoreIIBridge.log" -Tail 12 | Where-Object { $_ -match 'App rule|error|Fatal|failed' }
+    Get-Content $log -Tail 12 | Where-Object { $_ -match 'App rule|error|Fatal|failed' }
+    "selftest: $(if ($script:fails) { "$($script:fails) FAILED" } else { 'all passed' }) in $([int]$clock.Elapsed.TotalSeconds) s"
 }

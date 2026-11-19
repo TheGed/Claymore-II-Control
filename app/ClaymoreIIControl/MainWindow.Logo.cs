@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -84,7 +84,8 @@ public partial class MainWindow
     {
         var old = lights.ToDictionary(l => l, l => _fixed.TryGetValue(l, out var v) ? v : null);
         string start = old.Values.FirstOrDefault(v => v is not null) ?? _app.PaintColor;
-        var dlg = new ColorPickerWindow((Color)ColorConverter.ConvertFromString("#" + start), _app.RecentColors, title)
+        var dlg = new ColorPickerWindow((Color)ColorConverter.ConvertFromString("#" + start), _app.RecentColors, title,
+                                        recommended: KeyColourRecommendation(), recommendedWhy: "Stands out from your lighting")   // v1.9.6 (user)
         {
             Owner = this,
             Preview = c => { foreach (var l in lights) Set("fixed", l, ColorPickerWindow.Hex(c)); }   // live on the keyboard (debounced save)

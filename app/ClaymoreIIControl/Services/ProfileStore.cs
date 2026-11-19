@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 
 namespace ClaymoreIIControl.Services;
 
@@ -15,6 +15,7 @@ public static class ProfileStore
         ("keyboard", "base", "effect"), ("keyboard", "base_color", "0040FF"),
         ("effect", "name", "wave"), ("effect", "color1", "009BFF"), ("effect", "color2", "FF008C"),
         ("effect", "speed", "1.0"), ("effect", "brightness", "100"), ("effect", "reverse", "false"), ("effect", "beam_width", "0.175"),
+        ("effect", "colors", ""), ("effect", "background", ""), ("effect", "all_colours", "true"),     // v1.9.6
         ("ripple", "mode", "auto"), ("ripple", "color", "FFFFFF"), ("ripple", "speed", "16"), ("ripple", "width", "1.6"),
         ("ripple", "life", "0.9"), ("ripple", "strength", "1.0"),
         ("ripple", "brightness", "100"), ("keyboard", "fixed_brightness", "100"),     // v1.9.5
@@ -108,7 +109,7 @@ public static class SlotStore
     /// <summary>Settings that belong to a profile (v1.6): its look, macro set and wheel. All lighting is in the look.</summary>
     public static bool IsProfileKey(string section, string key) =>
         (section == "macros" && key == "set") || (section == "wheel" && key != "hint") || (section == "profile" && key == "look") ||
-        (section == "battery" && key is "indicator" or "indicator_on");      // v1.9.3 (user): battery bars per profile
+        (section == "battery" && key is "indicator" or "indicator_on" or "gauge" or "low" or "bar_colors" or "bar_steps");   // v1.9.6 (user): all battery lights per profile
 
     /// <summary>The profile's name; slot 6 starts as "Default" (the keyboard's legend for slot 6 reads "Default", not "6").</summary>
     public static string Name(int n) => new IniFile(FileOf(n)).Get("profile", "name") is { Length: > 0 } s && !(n == Count && s == "Profile " + n) ? s : DefaultName(n);

@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
@@ -31,6 +31,8 @@ public partial class MainWindow
             "battery" => "The battery level.",
             "lighting" => "Follow the lighting.",
             "levels" => "Level in your colours.",
+            "lighting_levels" => "Follows the lighting, lit bars = charge.",
+            "off" => "Off (dark).",
             _ => "The keyboard's own.",
         };
         string g = Get("battery", "gauge", "low") ?? "low";

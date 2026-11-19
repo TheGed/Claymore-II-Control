@@ -48,6 +48,7 @@ public partial class MainWindow : Window
         try { ProfileStore.EnsureStarters(); } catch { }
         try { SlotStore.EnsureCreated(_ini); } catch { }
         try { LookStore.Migrate(_ini); } catch { }
+        try { LookStore.MigrateBattery(_ini); } catch { }
         _slot = SlotStore.ActiveFromIni(_ini);
         _slotIni = new IniFile(SlotStore.FileOf(_slot));
         EditLook(LookStore.LookOf(_slot));
@@ -86,6 +87,7 @@ public partial class MainWindow : Window
         bool preview = visible && (PreviewCard.Visibility == Visibility.Visible || OnDeviceOverview);   // Device › Overview shows live bars
         if (preview) _frameTimer.Start(); else _frameTimer.Stop();
         if (visible) _statusTimer.Start(); else _statusTimer.Stop();
+        if (!visible && Previewing) EndPreviewIfAway();         // v1.9.6: hidden / minimised = back to the profile's preset
     }
 
     // ---- keyboard preview: MainWindow.Map.cs ----
@@ -102,12 +104,15 @@ public partial class MainWindow : Window
                 int slot = n;
                 var b = new System.Windows.Controls.Primitives.ToggleButton { MinWidth = 36, Margin = new Thickness(4, 0, 0, 0), Padding = new Thickness(10, 4, 10, 4) };
                 System.Windows.Automation.AutomationProperties.SetName(b, "Profile " + n);
-                b.Click += async (_, _) =>
+                // v1.9.6: Checked / Unchecked instead of Click, so a toggle from UI Automation (screen readers, uitest)
+                // switches too; setting IsChecked from code for the active profile changes nothing (slot == _slot)
+                b.Checked += async (_, _) =>
                 {
-                    if (slot == _slot) { b.IsChecked = true; return; }      // a click on the active one changes nothing
+                    if (slot == _slot) return;
                     await SelectProfile(slot);
                     UpdateHeaderProfiles();
                 };
+                b.Unchecked += (_, _) => { if (slot == _slot) b.IsChecked = true; };   // a click on the active one changes nothing
                 HeaderProfiles.Children.Add(b);
             }
         }
@@ -128,6 +133,7 @@ public partial class MainWindow : Window
 
     async Task RefreshStatus()
     {
+        if (_previewSent && _look is not null) _ = _bridge.CommandAsync("PREVIEW " + _look);   // v1.9.6: keeps the preview alive
         var s = await _bridge.StatusAsync();
         // v1.9.5 (user: "says unavailable, then immediately comes alive"): a poll that lands while another request (live
         // preview frame) is in flight, or a reply that is a little late, is not a dead bridge. Keep the last status
@@ -150,10 +156,12 @@ public partial class MainWindow : Window
         StatusText.Text = s.Connected ? (s.Usb == "wired" ? (s.DonglePresent ? "Wired · dongle on standby" : "Wired") : s.Usb == "dongle" ? "Wireless" : "Connected") : "";   // v1.9.5 (user): short, fits the card
         AboutText.Text = $"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  background service {s.Version}  ·  settings: {_ini.Path}";
         HomeConn.Text = !s.Connected ? "Not connected" : BatteryMath.LinkShort(s) is { Length: > 0 } l ? l : "Connected";
-        HomeConn.ToolTip = s.Usb == "wired" && s.DonglePresent ? "Wired (USB cable). The 2.4 GHz dongle is on standby and takes over if you unplug the cable." : null;
+        HomeConn.ToolTip = (s.Usb == "wired" && s.DonglePresent ? "Wired (USB cable). The 2.4 GHz dongle is on standby and takes over if you unplug the cable. " : "")
+            + (s.Connected ? BatteryMath.LinkDetail(s) : "");
         HomeSide.Text = s.Side switch { "left" => "Left", "none" => "Not attached", _ => "Right" };
         HomeBattery.Text = s.NoBattery ? "No battery" : s.Battery >= 0 ? $"{s.Battery}%" : "Not reported";
         // the keyboard's profile was switched (with its own key, or elsewhere): follow it
+        if (s.Profile == _switchTarget) { _switchTarget = 0; _switchingUntil = DateTime.MinValue; }   // v1.9.6: the bridge confirmed our switch
         if (s.Connected && s.Profile is >= 1 and <= SlotStore.Count && s.Profile != _slot && s.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil)
         {
             UseSlot(s.Profile);
@@ -164,7 +172,8 @@ public partial class MainWindow : Window
         HomeMode.Text = s.Control == "onboard" ? "Onboard memory" : (ActiveLookIni().Get("keyboard", "base") ?? "effect") switch
         {
             "follow" => s.Sync ? "OpenRGB (synced)" : "OpenRGB (waiting)",
-            "static" => "Static colour",
+            "static" => "Solid colour",
+            "off" => "Lights off",
             _ => "Built-in effect"
         };
         if (OnTab("Looks") && SrcFollow.IsChecked == true && !_orgbBusy) _ = RefreshOpenRgbStatus();
@@ -178,6 +187,7 @@ public partial class MainWindow : Window
             : s.Battery < 0
             ? "The keyboard hasn't reported a level (wired mode may not report one)."
             : BatteryMath.State(s) + (link.Length > 0 ? " · " + link : "");
+        BatState.ToolTip = s.Connected ? BatteryMath.LinkDetail(s) : null;
         BatVolt.Text = BatteryMath.Line(s);
         BatVolt.Visibility = BatVoltHint.Visibility = BatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (s.BatteryState == 1) BatVoltHint.Visibility = Visibility.Collapsed;
@@ -245,6 +255,7 @@ public partial class MainWindow : Window
         if (OnDeviceOverview) UpdateBatteryShows();
         UpdateBatteryHealth(_last, force: true);
         if (OnTab("Looks") && SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
+        EndPreviewIfAway();                                       // v1.9.6: leaving Lighting › Presets ends a preset preview
         UpdateTimers();
     }
 
@@ -271,7 +282,7 @@ public partial class MainWindow : Window
     /// <summary>Which file a setting lives in (v1.6): lighting -> the look being edited, look / macro set / wheel ->
     /// the active profile, the rest -> the main settings.</summary>
     IniFile FileFor(string section, string key) =>
-        LookStore.IsLookKey(section, key, LookOwnsBattery) ? _lookIni : SlotStore.IsProfileKey(section, key) ? _slotIni : _ini;
+        LookStore.IsLookKey(section, key) ? _lookIni : SlotStore.IsProfileKey(section, key) ? _slotIni : _ini;
     // v1.9.3: a profile without its own battery indicator uses the main setting (as the bridge does)
     string? Raw(string section, string key) => FileFor(section, key).Get(section, key) ??
         (section == "battery" && FileFor(section, key) == _slotIni ? _ini.Get(section, key) : null);
@@ -309,10 +320,12 @@ public partial class MainWindow : Window
 
     /// <summary>Switches to profile n: the keyboard's active profile, the lighting and the macros all follow.</summary>
     DateTime _switchingUntil;                      // the keyboard needs a moment to report a profile switch
+    int _switchTarget;                             // v1.9.6: until the bridge reports it (or 5 s), don't follow another profile
 
     async Task SelectProfile(int n)
     {
-        _switchingUntil = DateTime.UtcNow.AddSeconds(2);
+        _switchingUntil = DateTime.UtcNow.AddSeconds(5);
+        _switchTarget = Math.Clamp(n, 1, SlotStore.Count);
         UseSlot(n);
         try { _ini.Load(); _ini.Set("profiles", "active", _slot.ToString(CultureInfo.InvariantCulture)); _ini.Save(); }
         catch (Exception ex) { StatusText.Text = "Couldn't save settings: " + ex.Message; }
@@ -361,10 +374,9 @@ public partial class MainWindow : Window
             _ini.Load(); _slotIni.Load(); _lookIni.Load();
             MigrateStaticEffect();
             string src = Get("keyboard", "base", "effect");
-            (src == "follow" ? SrcFollow : src == "static" ? SrcStatic : SrcEffect).IsChecked = true;
+            (src == "follow" ? SrcFollow : src == "static" ? SrcStatic : src == "off" ? SrcOff : SrcEffect).IsChecked = true;
             SelectTag(EffectBox, Get("effect", "name", "wave"));
-            SetSwatch(Color1Btn, Get("effect", "color1", "009BFF"));
-            SetSwatch(Color2Btn, Get("effect", "color2", "FF008C"));
+            ShowColors(ShownEffect);                                       // v1.9.6: colour list + background
             SetSwatch(BaseColorBtn, Get("keyboard", "base_color", "0040FF"));
             SetSwatch(RippleColorBtn, Get("ripple", "color", "FFFFFF"));
             EffSpeed.Value = GetD("effect", "speed", 1.0);
@@ -391,7 +403,7 @@ public partial class MainWindow : Window
             PauseLocked.IsChecked = GetB("power", "pause_locked", true);
             BatHistory.IsChecked = GetB("battery", "history", true);            SelectTag(KbSleep, Get("power", "keyboard_sleep", "default"));
             SelectTag(KbSaving, Get("power", "power_saving", "default"));
-            SelectTag(IndicatorBox, Get("battery", "indicator", "default"));
+            ShowIndicator(Get("battery", "indicator", "default"));
             SelectTag(FollowIdleBox, Get("keyboard", "follow_idle", "hold"));
             SelectTag(WheelModeBox, Get("wheel", "mode", "volume"));
             ShowWheelHint();
@@ -431,6 +443,7 @@ public partial class MainWindow : Window
         EffectCard.Visibility = SrcEffect.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         StaticCard.Visibility = SrcStatic.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         FollowHint.Visibility = SrcFollow.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        LightingPage.OffHint.Visibility = SrcOff.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         string eff = (EffectBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "wave";
         ShowEffectControls(eff);                                                   // MainWindow.Effects.cs (v1.9.5)
     }
@@ -463,7 +476,7 @@ public partial class MainWindow : Window
     internal void Source_Changed(object sender, RoutedEventArgs e)
     {
         UpdateLightingCards();
-        Set("keyboard", "base", SrcFollow.IsChecked == true ? "follow" : SrcStatic.IsChecked == true ? "static" : "effect");
+        Set("keyboard", "base", SrcFollow.IsChecked == true ? "follow" : SrcStatic.IsChecked == true ? "static" : SrcOff.IsChecked == true ? "off" : "effect");
         if (SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
     }
 
@@ -527,7 +540,21 @@ public partial class MainWindow : Window
     internal void Effect_Changed(object sender, SelectionChangedEventArgs e)
     {
         UpdateLightingCards();
-        if (EffectBox.SelectedItem is ComboBoxItem { Tag: string t }) Set("effect", "name", t);
+        if (_loading || EffectBox.SelectedItem is not ComboBoxItem { Tag: string t }) return;
+        var w = EffectSwitch(t);                       // v1.9.6: speed / size / reverse per effect
+        foreach (var (s, k, v) in w) Set(s, k, v);
+        Set("effect", "name", t);
+        _loading = true;
+        try
+        {
+            EffSpeed.Value = GetDv(w, "speed", 1.0);
+            EffBeam.Value = GetDv(w, "beam_width", 0.175);
+            EffReverse.IsChecked = w.Any(x => x.k == "reverse" && x.v == "true");
+        }
+        finally { _loading = false; }
+
+        static double GetDv((string s, string k, string v)[] w, string key, double def) =>
+            double.TryParse(w.FirstOrDefault(x => x.k == key).v, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : def;
     }
 
     internal void Slider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -545,11 +572,59 @@ public partial class MainWindow : Window
     internal void Combo_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (sender is ComboBox { Tag: string tag } c && c.SelectedItem is ComboBoxItem { Tag: string v }) { var p = tag.Split(':'); Set(p[0], p[1], v); }
-        if (!_loading && sender == IndicatorBox && IndicatorBox.SelectedItem is ComboBoxItem { Tag: "battery" or "levels" } bi) Set("battery", "indicator_on", (string)bi.Tag);
+        if (sender == IndicatorBox) IndicatorChanged();
     }
 
+    // v1.9.6 (user): "Follows the lighting" + a checkbox -> "lighting_levels" = lighting colours, lit bars = charge
+    string IndicatorChoice() => IndicatorBox.SelectedItem is ComboBoxItem { Tag: string t }
+        ? (t == "lighting" && IndicatorLevelsBox.IsChecked == true ? "lighting_levels" : t) : "default";
+
+    void ShowIndicator(string v)
+    {
+        bool was = _loading; _loading = true;
+        if (v == "lighting_levels") IndicatorLevelsBox.IsChecked = true;
+        else if (v == "lighting") IndicatorLevelsBox.IsChecked = false;
+        // v1.9.6 (user): "Leave as it is" removed; an old "default" shows as the keyboard's own level (nothing is written until changed)
+        SelectTag(IndicatorBox, v == "lighting_levels" ? "lighting" : v == "default" ? "battery" : v);
+        ShowIndicatorParts();
+        _loading = was;
+    }
+
+    /// <summary>Description, "show the charge" checkbox, steps and colours for the chosen battery-bar mode.</summary>
+    void ShowIndicatorParts()
+    {
+        string t = (IndicatorBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "battery";
+        bool levels = t == "levels", charge = t == "lighting" && IndicatorLevelsBox.IsChecked == true;
+        IndicatorLevelsBox.Visibility = t == "lighting" ? Visibility.Visible : Visibility.Collapsed;
+        LightingPage.BarColorsPanel.Visibility = levels ? Visibility.Visible : Visibility.Collapsed;
+        LightingPage.BarStepsPanel.Visibility = levels || charge ? Visibility.Visible : Visibility.Collapsed;
+        var st = BarSteps();
+        IndicatorHint.Text = t switch
+        {
+            "battery" => "The keyboard shows the charge itself, in its own steps: 4 bars over 75 %, 3 bars 75–51 %, 2 bars 50–26 %, "
+                + "1 bar 25 % or less (unverified on the keyboard; can't be changed). Below 25 % the ROG logo breathes red (ASUS manual).",
+            "lighting" => charge
+                ? $"The bars show the lighting's colours, and only as many light up as the charge: 4 bars over {st[0]} %, 3 bars {st[0]}–{st[1] + 1} %, 2 bars {st[1]}–{st[2] + 1} %, 1 bar {st[2]} % or less."
+                : "The bars show the lighting's colours, like the rest of the keyboard.",
+            "levels" => "Claymore II Control lights the bars itself, in these colours:",
+            "off" => "The 4 bars stay dark, whatever the lighting shows.",
+            _ => "",
+        };
+    }
+
+    void IndicatorChanged()
+    {
+        ShowIndicatorParts();
+        if (_loading) return;
+        string v = IndicatorChoice();
+        Set("battery", "indicator", v);
+        if (v is "battery" or "levels" or "lighting_levels") Set("battery", "indicator_on", v);
+    }
+
+    internal void IndicatorLevels_Click(object sender, RoutedEventArgs e) => IndicatorChanged();
+
     /// <summary>v1.9.3: what "battery level on the bars" means in this profile: the keyboard's own level or my colours.</summary>
-    string IndicatorOn() => Get("battery", "indicator_on", "battery") is "levels" ? "levels" : "battery";
+    string IndicatorOn() => Get("battery", "indicator_on", "battery") is { } v && v is "levels" or "lighting_levels" ? v : "battery";
 
     internal void RippleMode_Changed(object sender, RoutedEventArgs e)
     {
@@ -572,14 +647,18 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: string tag } b) return;
         var cur = (b.Background as SolidColorBrush)?.Color ?? Colors.White;
         var p = tag.Split(':');
-        string what = tag switch { "effect:color1" => Color1Label.Text, "effect:color2" => Color2Label.Text, "ripple:color" => "Ripple colour", "locks:color" => "Lock-key light colour", _ => "Static colour" };
+        string what = tag switch { "effect:background" => LightingPage.BgLabel.Text, "ripple:color" => "Ripple colour", "locks:color" => "Lock-key light colour", _ => "Solid colour" };
         // live preview: the keyboard shows the colour while you pick (cancel puts the old one back)
-        var dlg = new ColorPickerWindow(cur, _app.RecentColors, what) { Owner = this, Preview = c => Set(p[0], p[1], ColorPickerWindow.Hex(c)) };
+        string? rec = RecommendFor(tag);                  // v1.9.6: background / ripple colour that goes with the effect
+        var dlg = new ColorPickerWindow(cur, _app.RecentColors, what, recommended: rec,
+                                        recommendedWhy: tag == "effect:background" ? "A background your colours glow on" : "Goes with your effect colours")
+                  { Owner = this, Preview = c => Set(p[0], p[1], ColorPickerWindow.Hex(c)) };
         if (dlg.ShowDialog() != true) { FlushPending(); return; }
         string hex = ColorPickerWindow.Hex(dlg.SelectedColor);
         SetSwatch(b, hex);
         Set(p[0], p[1], hex);
         FlushPending();
+        if (tag is "effect:background" or "ripple:color") ShowColors(ShownEffect);
         _app.RecentColors.Remove(hex);
         _app.RecentColors.Insert(0, hex);
         if (_app.RecentColors.Count > 16) _app.RecentColors.RemoveRange(16, _app.RecentColors.Count - 16);
@@ -1112,7 +1191,7 @@ public partial class MainWindow : Window
     }
 
     static readonly (string tag, string name)[] TrayEffects =
-        { ("breathing", "Breathing"), ("breathe2", "Breathing, two colours"), ("cycle", "Colour cycle"), ("rainbow", "Rainbow wave"), ("wave", "Two-colour wave"),
+        { ("breathing", "Breathing"), ("cycle", "Colour cycle"), ("rainbow", "Rainbow wave"), ("wave", "Colour wave"),
           ("visor", "Visor"), ("spot", "Spotlight"), ("gradient", "Gradient"), ("aurora", "Aurora"), ("fire", "Fire"), ("starry", "Starry night"), ("rain", "Rain"),
           ("heatmap", "Typing heatmap"), ("audio", "Music: sound meter"), ("eq", "Music: equalizer bars"), ("bass", "Music: bass pulse") };   // v1.9.5: same as the Lighting list
 
@@ -1143,7 +1222,7 @@ public partial class MainWindow : Window
 
         var effects = new WinForms.ToolStripMenuItem("Effect");
         foreach (var (tag, name) in TrayEffects)
-            effects.DropDownItems.Add(new WinForms.ToolStripMenuItem(name, null, (_, _) => TrayWrite(("keyboard", "base", "effect"), ("effect", "name", tag)))
+            effects.DropDownItems.Add(new WinForms.ToolStripMenuItem(name, null, (_, _) => TrayWrite([("keyboard", "base", "effect"), .. EffectSwitch(tag), ("effect", "name", tag)]))
                 { Checked = bas == "effect" && eff == tag });
         menu.Items.Add(effects);
 

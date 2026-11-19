@@ -169,6 +169,19 @@ public partial class MainWindow
     }
 
     // ---- developer check: "--shots <folder>" saves a picture of every page (and theme) and exits -------
+    static TabControl? ShotTabs(DependencyObject? root)
+    {
+        if (root == null) return null;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = VisualTreeHelper.GetChild(root, i);
+            if (c is TabControl tc && tc.IsVisible) return tc;
+            if (c is UIElement u && !u.IsVisible) continue;
+            if (ShotTabs(c) is { } found) return found;
+        }
+        return null;
+    }
+
     internal async Task SaveShots(string dir, string[] themes)
     {
         System.IO.Directory.CreateDirectory(dir);
@@ -187,9 +200,64 @@ public partial class MainWindow
                 await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 await Task.Delay(400);
                 Shot($"{spec.Replace(':', '-')}-{it.Tag}.png");
+                // v1.9.6: every inner tab of the page too ("<theme>-<Page>-<tab>.png", for the README)
+                var tabs = ShotTabs(Content as DependencyObject);
+                if (tabs != null)
+                {
+                    object first = tabs.SelectedItem;
+                    foreach (TabItem t in tabs.Items.OfType<TabItem>().ToList())
+                    {
+                        tabs.SelectedItem = t;
+                        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                        await Task.Delay(400);
+                        string name = new string((t.Header?.ToString() ?? "tab").ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray()).Trim('-');
+                        Shot($"{spec.Replace(':', '-')}-{it.Tag}-{name}.png");
+                    }
+                    tabs.SelectedItem = first;
+                }
             }
         }
         _app.KeyStyle = keep;
+        // v1.9.6: the battery-indicator card in each mode (shown only, nothing saved: _loading)
+        Nav.SelectedItem = Nav.Items.Cast<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == "Lighting");
+        if (LightingPage.Content is TabControl ltc && ltc.Items.Cast<TabItem>().FirstOrDefault(t => (t.Header?.ToString() ?? "").Contains("Battery")) is { } bt) ltc.SelectedItem = bt;
+        await Task.Delay(400);
+        if (IndicatorBox.Parent is FrameworkElement row && row.Parent is FrameworkElement card)
+            foreach (var (mode, charge) in new[] { ("battery", false), ("lighting", true), ("levels", false) })
+            {
+                _loading = true; SelectTag(IndicatorBox, mode); IndicatorLevelsBox.IsChecked = charge; ShowIndicatorParts(); _loading = false;
+                await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                await Task.Delay(300);
+                var cb = new System.Windows.Media.Imaging.RenderTargetBitmap((int)card.ActualWidth, (int)card.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                var dv = new DrawingVisual();
+                using (var dc = dv.RenderOpen())
+                {
+                    dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x20)), null, new Rect(0, 0, card.ActualWidth, card.ActualHeight));
+                    dc.DrawRectangle(new VisualBrush(card), null, new Rect(0, 0, card.ActualWidth, card.ActualHeight));
+                }
+                cb.Render(dv);
+                var ce = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                ce.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(cb));
+                using var cf = System.IO.File.Create(System.IO.Path.Combine(dir, $"battery-card-{mode}.png"));
+                ce.Save(cf);
+            }
+        // v1.9.6: the colour picker too (recommended row, colour sets, palettes), opened off-screen
+        var list = EffColours(ShownEffect);
+        var dlg = new ColorPickerWindow(Colors.Red, _app.RecentColors, "Colour 1", palettes: true,
+                                        recommended: Services.ColourLibrary.Recommend(list), currentList: list)
+                  { WindowStartupLocation = WindowStartupLocation.Manual, Left = -5000, Top = 0, ShowActivated = false };
+        dlg.Show();
+        await Task.Delay(800);
+        if (dlg.Content is FrameworkElement pc)
+        {
+            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)pc.ActualWidth, (int)pc.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            bmp.Render(pc);
+            var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+            using var f = System.IO.File.Create(System.IO.Path.Combine(dir, "colour-picker.png"));
+            enc.Save(f);
+        }
+        dlg.Close();
         Application.Current.Shutdown();
 
         void Shot(string file)

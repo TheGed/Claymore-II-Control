@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
@@ -27,6 +27,9 @@ public sealed record BridgeStatus(bool Reachable, bool Connected, string Side, i
     public bool NoBattery { get; init; }                // v1.9.5: cable in + battery voltage 0 = no battery connected (verified D5)
     public int Mv { get; init; } = -1;                  // battery voltage in mV, -1 = not reported (v1.9.2, meaning unverified)
     public string Usb { get; init; } = "-";             // wired | dongle | - (v1.9.1)
+    public int LinkMs { get; init; } = -1;              // v1.9.6: median answer time of the keyboard's status query (ms)
+    public int LinkLost { get; init; } = -1;            // v1.9.6: % of the last LinkN queries without an answer
+    public int LinkN { get; init; }
     public string Control { get; init; } = "app";       // app | onboard (onboard-memory mode)                 // profile in use now (an app rule can differ from the keyboard's)
     public bool Audio { get; init; }                     // v1.9.4: the sound meter effect is reading the output level
     public bool Released { get; init; }                  // v1.9.4: the bridge let go of the keyboard for a firmware update
@@ -90,7 +93,8 @@ public sealed class BridgeClient : IDisposable
             ShowingOnboard = I("show") == 1, IndicatorLeds = kv.GetValueOrDefault("indleds", "auto"),
             Usb = kv.GetValueOrDefault("usb", "-"), Mv = I("mv"), NoBattery = I("nobat") == 1, DonglePresent = I("dongle") == 1,
             Slot = I("slot"), Control = kv.GetValueOrDefault("control", "app"), Released = I("released") == 1, Audio = I("audio") == 1,
-            App = kv.GetValueOrDefault("app", "-") is var app && app != "-" ? app : ""
+            App = kv.GetValueOrDefault("app", "-") is var app && app != "-" ? app : "",
+            LinkMs = I("link_ms"), LinkLost = I("link_lost"), LinkN = I("link_n")
         };
     }
 

@@ -1,4 +1,4 @@
-# Claymore II Control
+﻿# Claymore II Control
 
 A small, free replacement for Armoury Crate for the **ASUS ROG Claymore II** keyboard. It handles lighting, macros,
 profiles, battery and power, and the detachable numpad. It works on its own and can also sync with
@@ -96,8 +96,8 @@ at the bottom left always shows the connection (wired or wireless) and the batte
 
 ### Home
 
-What the keyboard is doing right now, in cards: the keyboard map, the active profile with connection, numpad and
-battery, the keyboard's six profiles (**All profiles**, **Keyboard check…**), quick switches, the current preset, the
+What the keyboard is doing right now, in cards: the keyboard map, the active profile with connection (on the dongle
+also how good the wireless link is, for example "Wireless · good (7 ms)", v1.9.6), numpad and battery, the keyboard's six profiles (**All profiles**, **Keyboard check…**), quick switches, the current preset, the
 battery (level, voltage and an estimate) and **Lighting control**, which decides who runs the keyboard:
 
 - **App control** (default): the app draws the lighting (effects, ripples, OpenRGB sync, per-key colours).
@@ -121,8 +121,9 @@ same six. Each one is a card that shows its preset, macro set, wheel mode and ap
 its lighting, see Lighting), its **macro set** (see Macros & wheel), its **wheel** mode, what the four **battery bars**
 show, and the effect stored in the keyboard's memory for it.
 
-Switch profiles in the app, from the tray menu or with Fn + 1…5 / Default on the keyboard. The app follows the
-keyboard within a few seconds.
+Switch profiles with the **Active profile** buttons at the top of every page, from the tray menu or with Fn + 1…5 /
+Default on the keyboard. The app follows the keyboard within a few seconds. (v1.9.6: quick clicks no longer jump back
+to the old profile; when the keyboard misses a switch while it is still loading the last one, it is sent again.)
 
 **Onboard memory** (tab) edits what each profile shows when Claymore II Control isn't running: before sign-in, in the
 BIOS or on another PC. It offers the keyboard's built-in effects (static, breathing, colour cycle, reactive, wave,
@@ -136,14 +137,19 @@ leaves a note when the preset itself can't be stored (for example a gradient).
 ![Lighting › Presets: a preset holds all lighting and can be shared by several profiles](docs/screenshots/lighting.png)
 
 A **preset** holds all the lighting: where it comes from, the effect, colours, ripples, per-key colours, lock-key
-lights and, if you want, its own battery lights. Profiles pick a preset, so several profiles can share one, and
+lights. Profiles pick a preset, so several profiles can share one, and
 editing a preset changes every profile that uses it. Make new presets with **New…** or **Duplicate…**; **Rename…** and
 **Delete** are there too. The page has three tabs:
 
 - **Presets:**
-  - **Lighting source:** an **effect**, a **static colour**, or **OpenRGB** (sync with your PC). Ripples, macros and
-    the battery gauge work with all three. The **Brightness** slider right under it works for all three and is saved
-    in the preset (v1.9.5).
+  - **Lighting mode:** an **effect**, a **solid colour**, **OpenRGB sync** (with your PC) or **Off** (v1.9.6: all
+    keys dark, but per-key colours, lock-key lights, ripples and the battery bars still light up). Ripples, macros
+    and the battery gauge work with all of them. The **Brightness** slider right under it is saved in the preset.
+  - **Preview (v1.9.6):** picking another preset in the list shows it on the keyboard right away, with a banner
+    ("Previewing … · Back to …"). Your profile's own preset comes back when you leave the page or the tab.
+  - **Colours (v1.9.6):** effects take 1–6 colours (**+** / **−**), plus a background colour where it fits (Visor,
+    Spotlight, Starry night, Rain). **Palettes…** sets all colours at once from ready-made sets of 2, 3 or 4+
+    colours, and rainbow / colour cycle can use **all colours** or just yours.
   - **Effects:** breathing (one or two colours), colour cycle, rainbow wave, two-colour wave, Visor (a beam sweeping
     over a background), Spotlight (a soft spot wandering over the keys), Gradient (a still blend of two colours, no
     CPU), Aurora (slow soft bands), Fire (flames rising from the bottom row), Starry night (keys twinkling on a dim
@@ -170,12 +176,27 @@ editing a preset changes every profile that uses it. Make new presets with **New
   rename and delete your own groups). **Coloured now** lists what has a per-key colour: whole groups first, then the
   other keys by colour, each with **Pick** and **Follow lighting**.
 - **Battery lights:** the battery level on the keys (Esc pulses red when low, or F1–F10 always show the level), and
-  the keyboard's own **battery indicator** (the four bars next to the logo), which can show the level in your colours
-  (one colour each for 4, 3, 2 and 1 bars) or follow the lighting. What the bars show is chosen per profile; a preset
-  can tick **This preset has its own battery lights**.
+  the keyboard's own **battery indicator** (the four bars next to the ROG logo). It can:
+  - **Show the battery level** the keyboard's own way (4 bars over 75 %, 3 bars 75–51 %, 2 bars 50–26 %, 1 bar
+    25 % or less; these steps aren't published by ASUS and are still to be checked on the keyboard).
+  - **Follow the lighting**, optionally with **Also show the charge**: the bars keep the lighting's colours, but only
+    as many light up as the battery has (v1.9.6).
+  - Show the level **in my colours**: one colour each for 4, 3, 2 and 1 bars, with six **colour presets** (traffic
+    light, classic, cool to hot, neon, pastel, colour-blind safe).
+  - Be **off** (the bars stay dark).
 
-The **colour picker** has a colour square, hue bar, hex field, presets and recent colours. The keyboard shows the
-colour live while you pick, and Cancel puts the old one back.
+  The steps (for example 75 / 50 / 25 %) can be changed for "follow the lighting + charge" and "in my colours".
+  **Every profile has its own battery lights** (v1.9.6; before, they were PC-wide unless a preset had its own).
+
+![Battery indicator in my colours: changeable steps and colour presets](docs/screenshots/battery-indicator.png)
+
+The **colour picker** has a colour square, hue bar, hex and RGB fields, recent colours, **colour sets** (vibrant,
+neon, pastel, matte, warm, cool, earth, whites) and, for effects, **palettes** (v1.9.6). A **★ Recommended** colour
+goes with the colours you already have (for a background, a deep shade; for the Focus used-up keys, a dim colour
+whose hue is far from your focus and break colours). The keyboard shows the colour live while you pick, Cancel puts
+the old one back, and a double-click picks a colour at once.
+
+![Colour picker: recommended colour, colour sets and palettes](docs/screenshots/colour-picker.png)
 
 ### Macros & wheel
 
@@ -224,7 +245,10 @@ keyboard don't change.
   with an estimate from it. **Battery display** draws the ROG logo and the four bars as on the keyboard, with their
   live colours, and says what the keys show. **Turn lights off** when the PC sleeps, shuts down or you sign out, and
   pause effects while the PC is locked or the screen is off. **Power (wireless)**: the keyboard's own sleep timer and
-  power saving, which are stored in the keyboard and read back from it. **Firmware**: the versions of the keyboard,
+  power saving, which are stored in the keyboard and read back from it. (v1.9.6: when the PC hasn't been used for a
+  minute, the background service stops sending to the keyboard, so that its own sleep timer can run out; the first
+  key press or mouse move brings the lighting back. Still to be checked on the keyboard.) **Connection** on the
+  dongle: how long the keyboard takes to answer (ms) and how many answers got lost, as good / fair / weak. **Firmware**: the versions of the keyboard,
   the dongle and the numpad, compared with the latest versions ASUS had when this app version came out (no online
   check). **How to update** lists ASUS's steps, opens ASUS's ROG forum post with the standalone update (no Armoury
 Crate needed) and lets the background service let go of
@@ -245,18 +269,20 @@ was found, which is why the app reminds you to unplug instead.
 
 ### Focus
 
+![Focus: the timer, timer keys and settings with colour presets](docs/screenshots/focus.png)
+
 A Pomodoro timer (new in v1.9.4): 25 minutes of focus, a 5-minute break, and a 15-minute break after every 4
 sessions, all changeable. **Focus mode** is a switch: on, F1–F12 belong to the timer; off, they show your normal
 lighting again and the timer stops (the rest of the keyboard never changes). Just switched on, all twelve keys glow
 faintly in the next phase's colour and F1 breathes ("press Start"). While it runs, **F1–F12 count down** (F12 goes out
 first, the last minute pulses); paused, the lit keys go dim and breathe slowly. Colours are yours to pick (default red
-focus, green break, blue long break). At the end, a light of your choice **flashes** (Esc, the ROG logo, the battery
+focus, green break, blue long break), or one of the **colour presets** (v1.9.6). At the end, a light of your choice **flashes** (Esc, the ROG logo, the battery
 bars, the F-row, the whole keyboard, or off) and a calm **sound** plays (v1.9.5: singing bowl, soft bell, wind chime,
 marimba or rain drops made by the app, a Windows sound or your own file; one for the end of a session, one for the
 end of a break, an optional one a minute before the end, and a volume). While focus mode is on, a **Windows
 notification** waits quietly in the notification centre with the time left, a progress bar and **Pause / Skip /
 Focus mode off** buttons; it pops up only when a session or break ends. The **used-up keys** can be black, a colour
-of your own or your normal lighting, and the F-row has its own **brightness**. **Start the next session or break by
+of your own (the picker recommends one that stands apart from your three phase colours) or your normal lighting, and the F-row has its own **brightness**. **Start the next session or break by
 itself** is off by default. Focus mode, start / pause and skip also from a **Home card** (add it with Edit Home), the
 **tray menu** and keys: **Timer keys** gives each job a key (start / pause, skip, short break now, long break now,
 focus session now, focus mode on / off, focus mode off); **Use M1 + M2** sets the suggested pair: **M1** = start /
@@ -319,7 +345,7 @@ myself after using Armoury Crate with my own Claymore II (the cells that say "I"
 | **Battery** | ✅ Level, voltage, estimate, drop rate, time left, 90-day chart, charge reminders, tray badge | ⚠️ Level and a low-battery notification [6]; I never got voltage or battery health |
 | **Profiles that switch with the game** | ✅ Yes, also with a game's own profile | ❌ Not for the keyboard as far as I've seen; maybe through Aura Sync, but I doubt it |
 | **Profiles stored on the keyboard** | ✅ All six: edit and sync | ✅ Up to six [2] |
-| **Effects** | ✅ 10 app effects; 9 of the keyboard's built-in effects for its memory | ✅ 10 built-in effects [2][6] |
+| **Effects** | ✅ 15 app effects (3 of them follow your music), 1–6 colours each with palettes; 9 of the keyboard's built-in effects for its memory | ✅ 10 built-in effects [2][6] |
 | **Sync with your other RGB** | ✅ Through [OpenRGB](https://openrgb.org): free and open source, works with many brands without their own software, and is light [8]. Optional; nothing else is needed for the keyboard alone | ⚠️ Aura Sync: ASUS and Aura-compatible devices only, wireless too [2]; it comes with Armoury Crate (Aura Service) [1] |
 | **Fast charging / USB passthrough (Fn + F12)** | ❌ No (no command found) | ❌ I never found a setting for it in the app; the keyboard switches it with Fn + F12 [2] |
 | **Firmware updates** | ❌ Shows the versions only | ✅ Checks for and installs keyboard firmware [6] |
@@ -382,9 +408,9 @@ In the files, a preset is still called a "look" and a per-key colour a "fixed" k
 
 | File | Holds |
 |---|---|
-| `ClaymoreIIBridge.ini` | PC-wide settings: who runs the keyboard, layout, numpad side, power, battery lights, macros (`[keys]`), numpad key codes |
-| `Profiles\<preset>.ini` | One preset: lighting, ripples, per-key colours, lock-key lights, optionally its own battery lights |
-| `Slots\1.ini` … `6.ini` | The six profiles: name, preset, macro set, wheel mode, battery bars (6 = Default) |
+| `ClaymoreIIBridge.ini` | PC-wide settings: who runs the keyboard, layout, numpad side, power, macros (`[keys]`), numpad key codes |
+| `Profiles\<preset>.ini` | One preset: lighting, ripples, per-key colours, lock-key lights |
+| `Slots\1.ini` … `6.ini` | The six profiles: name, preset, macro set, wheel mode, battery lights (6 = Default) |
 | `Games\<program>.ini` | An app rule's own profile (same format as a profile in `Slots`) |
 | `Macros\<set>.ini` | Macro sets other than Default |
 | `Apps.ini`, `Groups.ini`, `Onboard.ini` | App rules, your key groups, the lighting stored on the keyboard |
@@ -397,14 +423,16 @@ In the files, a preset is still called a "look" and a per-key colour a "fixed" k
 | Section | Key | Meaning |
 |---|---|---|
 | `[keyboard]` | `control` | `app` (Claymore II Control draws the lighting) or `onboard` (the keyboard's stored profiles) |
-| | `base` | Lighting source: `effect`, `static` or `follow` (OpenRGB colours) |
+| | `base` | Lighting mode: `effect`, `static`, `follow` (OpenRGB colours) or `off` (v1.9.6: dark, layers on top still light) |
 | | `base_color` | Colour for `static`, hex RRGGBB |
 | | `numpad` | `auto`, `left` or `right` |
 | | `layout` | `iso` (default) or `ansi` |
 | | `follow_idle` | `hold` (keep the last OpenRGB colours) or `effect` |
 | | `fixed_brightness` | Brightness of the per-key colours, 0–100 |
-| `[effect]` | `name` | `static`, `breathing`, `cycle`, `rainbow`, `wave`, `visor`, `gradient`, `aurora`, `fire`, `heatmap`, `audio` (sound meter) |
-| | `color1`, `color2` | Hex RRGGBB |
+| `[effect]` | `name` | `breathing`, `cycle`, `rainbow`, `wave`, `visor`, `spot`, `gradient`, `aurora`, `fire`, `starry`, `rain`, `heatmap`, `audio` (sound meter), `eq`, `bass` |
+| | `colors` | 1–6 colours, hex RRGGBB, comma-separated (v1.9.6; `color1`, `color2` are written too) |
+| | `background` | Background colour for visor, spotlight, starry night (v1.9.6) |
+| | `all_colours` | `true`: rainbow / colour cycle use every colour; `false`: only yours (v1.9.6) |
 | | `speed` / `brightness` / `fps` | 0.1–5 / 0–100 (every lighting source) / 10–60 |
 | | `reverse`, `beam_width` | Direction; Visor beam half-width 0.03–0.6 |
 | `[ripple]` | `mode` | `auto` (contrasts with the lighting), `color` or `off` |
@@ -412,12 +440,12 @@ In the files, a preset is still called a "look" and a per-key colour a "fixed" k
 | `[fixed]` | `<key> = RRGGBB` | Per-key colour (in the preset). Also `LogoLeft`, `LogoRight`, `Bar1`–`Bar4` |
 | `[locks]` | `on`, `color` | Lock-key lights (in the preset) |
 | `[battery]` | `gauge`, `low` | `off`, `low` (Esc pulses red below `low` %) or `always` (F1–F10) |
-| | `indicator` | Keyboard's indicator bars: `default`, `battery`, `lighting` or `levels` (4 bars in your colours); per profile |
+| | `indicator` | Keyboard's indicator bars: `battery`, `lighting`, `lighting_levels` (lighting colours, lit bars = charge), `levels` (4 bars in your colours) or `off`; per profile (all `[battery]` light keys are, since v1.9.6) |
 | | `indicator_on` | The profile's choice that the Home quick switch brings back |
 | | `bar_colors` | Colours for 4, 3, 2 and 1 bars, comma-separated |
+| | `bar_steps` | % above which 4, 3 and 2 bars light (default `75,50,25`) |
 | | `indicator_leds` | `auto` (22, 30, 38, 46) or the LED ids of the four bars |
 | | `history` | `true` / `false`: record `battery-history.csv` |
-| | `own` | In a preset: `true` = the preset has its own battery lights |
 | `[power]` | `black_on_sleep`, `black_on_shutdown`, `pause_locked` | `true` / `false` |
 | | `keyboard_sleep` | `default`, `1`, `2`, `3`, `5`, `10` or `never` (minutes) |
 | | `power_saving` | `default`, `off`, `leds_off` or `dim` |
@@ -501,6 +529,9 @@ folder as `%USERPROFILE%`. You can open the zip and read every file before you s
 - No command to limit charging is known; the app can only remind you to unplug.
 - The battery voltage and the estimates from it are not yet checked with a meter.
 - The 2.4 GHz dongle hasn't been tested as thoroughly as the cable yet.
+- The keyboard reports no signal strength (RSSI); the connection quality is the answer time and lost answers of the
+  app's status questions, with thresholds of our own.
+- Whether the keyboard's own sleep timer now runs out while the app is in control is not yet checked on the keyboard.
 
 ## Contributors
 

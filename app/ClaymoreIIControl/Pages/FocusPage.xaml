@@ -1,4 +1,4 @@
-<UserControl x:Class="ClaymoreIIControl.Pages.FocusPage"
+﻿<UserControl x:Class="ClaymoreIIControl.Pages.FocusPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- v1.9.4 focus timer (Pomodoro; user picked mockup P5 A = its own page). Logic: MainWindow.Focus.cs + Services/FocusTimer.cs -->
@@ -101,6 +101,11 @@
                             <StackPanel Orientation="Horizontal"><Border Width="14" Height="14" CornerRadius="3" Margin="0,0,6,0"/><TextBlock Text="Long"/></StackPanel></Button>
                     </StackPanel>
                     <TextBlock Text="Colours" VerticalAlignment="Center"/>
+                </DockPanel>
+                <!-- v1.9.6 (user): three-colour presets = focus / short break / long break in one click (MainWindow.Focus.cs) -->
+                <DockPanel Margin="0,8,0,0">
+                    <WrapPanel x:Name="FocusPresets" DockPanel.Dock="Right" MaxWidth="300" HorizontalAlignment="Right"/>
+                    <TextBlock Text="Colour presets" VerticalAlignment="Top" Margin="0,6,0,0" Opacity="0.8"/>
                 </DockPanel>
                 <!-- v1.9.5 (user): used-up keys colour, F-row brightness -->
                 <DockPanel Margin="0,10,0,0">

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -72,6 +72,7 @@ public partial class MainWindow
         string state = s is { Reachable: true, Connected: true } && BatteryMath.State(s) is { Length: > 0 } st ? st : "Keyboard not connected";
         if (known && run is not null && !charging && s!.Usb == "dongle") state += $" · unplugged {run[0].T:HH:mm} ({Span(DateTime.Now - run[0].T)} ago)";
         BhState.Text = state + (link.Length > 0 ? " · " + link : "");
+        BhState.ToolTip = s is { Connected: true } ? BatteryMath.LinkDetail(s) : null;
         BhVolt.Text = known && s!.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" : "—";
         int est = known && !charging && s!.Mv > 0 ? BatteryMath.Estimate(s.Mv) : -1;
         BhEst.Text = est >= 0 ? $"about {(est + 2) / 5 * 5} %" : charging ? "while charging: —" : "—";

@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 
 namespace ClaymoreIIControl.Pages;
@@ -17,7 +17,10 @@ public partial class LightingPage : UserControl
     void LookNew_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LookNew_Click(sender, e); }
     void LookDuplicate_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LookDuplicate_Click(sender, e); }
     void LookRename_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LookRename_Click(sender, e); }
-    void OwnBattery_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.OwnBattery_Click(sender, e); }
+    void IndicatorLevels_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.IndicatorLevels_Click(sender, e); }
+    void BarStep_LostFocus(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BarSteps_Commit(); }
+    void BarStep_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == System.Windows.Input.Key.Enter && MainWindow.Ready) MainWindow.Instance.BarSteps_Commit(); }
+    void BarStepsReset_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BarStepsReset_Click(); }
     void BarColor_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BarColor_Click(sender, e); }
     void Look_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Look_Changed(sender, e); }
     void OrgbAdd_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.OrgbAdd_Click(sender, e); }
@@ -26,6 +29,13 @@ public partial class LightingPage : UserControl
     void PaintColor_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.PaintColor_Click(sender, e); }
     void Paint_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Paint_Click(sender, e); }
     void PickColor_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.PickColor_Click(sender, e); }
+    void AllColours_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.AllColours_Click(sender, e); }
+    void RippleSuggest_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.RippleSuggest_Click(sender, e); }
+    void BgSuggest_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BgSuggest_Click(sender, e); }
+    void Palettes_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Palettes_Click(sender, e); }
+    void PreviewBack_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.PreviewBack_Click(sender, e); }
+    void AddColor_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.AddColor_Click(sender, e); }
+    void RemoveColor_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.RemoveColor_Click(sender, e); }
     void RippleMode_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.RippleMode_Changed(sender, e); }
     void Slider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) { if (MainWindow.Ready) MainWindow.Instance.Slider_Changed(sender, e); }
     void Source_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Source_Changed(sender, e); }

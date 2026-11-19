@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ClaymoreIIControl.Services;
@@ -90,7 +90,9 @@ public partial class MainWindow
 
     internal void FocusSpentColor_Click()
     {
-        var dlg = new ColorPickerWindow(FromHex(Hex6(_app.FocusSpent, "202020")), _app.RecentColors, "Used-up keys") { Owner = this };
+        string rec = Services.ColourLibrary.RecommendSpent(new[] { PhaseColor("focus"), PhaseColor("break"), PhaseColor("long") });
+        var dlg = new ColorPickerWindow(FromHex(Hex6(_app.FocusSpent, rec)), _app.RecentColors, "Used-up keys",
+            recommended: rec, recommendedWhy: "Dim, and a different hue from your focus and break colours") { Owner = this };
         if (dlg.ShowDialog() == true) { _app.FocusSpent = ColorPickerWindow.Hex(dlg.SelectedColor); _app.Save(); }
         LoadFocusExtras();
         _ = FocusNow();
