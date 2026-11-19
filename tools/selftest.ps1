@@ -4,10 +4,14 @@
   (over an effect, in OpenRGB mode, over the battery gauge, on the indicator bars), profiles 1/2 (switches the
   keyboard's active profile and back), learn/pause commands, app rules and the indicator finder.
   It rewrites ClaymoreIIBridge.ini for a few seconds per test (the keyboard flashes) and restores it at the end.
-  Needs the keyboard connected. The app-rule "switches on" check needs an unlocked desktop (a program can't come
-  to the front while the PC is locked); every other check also works on a locked PC.
+  Needs the keyboard connected. v1.9.5: it runs in the background - no window is opened or brought to the front
+  (app rules are tested with the bridge's FRONT command) and no sound is played - so it also works on a locked PC.
+  Only the keyboard's own lights change while it runs.
       powershell -ExecutionPolicy Bypass -File tools/selftest.ps1
+      -Sound       also plays a Windows sound to see the music effects react (you will hear it)
+      -Foreground  tests app rules with a real Character Map window in front (takes the front for a few seconds)
 #>
+param([switch]$Sound, [switch]$Foreground)
 $ErrorActionPreference = 'Stop'
 $data = "$env:LOCALAPPDATA\ClaymoreIIControl"
 $ini = "$data\ClaymoreIIBridge.ini"
@@ -24,6 +28,18 @@ function Ask($msg) {
     try { [Text.Encoding]::ASCII.GetString($u.Receive([ref]$r)) } catch { 'no reply' } finally { $u.Close() }
 }
 function Frame() { $f = Ask 'FRAME'; ($f -split ' ')[2] }
+# -Sound: frame taken while a Windows sound plays
+function PlayFrame($ms) { $sp = New-Object Media.SoundPlayer "$env:WINDIR\Media\Alarm01.wav"; $sp.PlayLooping(); Start-Sleep -Milliseconds $ms; $f = Frame; $sp.Stop(); $f }
+# -Foreground: a real charmap window brought to the front like a user click would (a script's window doesn't get it by itself)
+function StartFront() {
+    $p = Start-Process charmap.exe -PassThru; Start-Sleep -Milliseconds 1200
+    Add-Type -Namespace W -Name F -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);' -ErrorAction SilentlyContinue
+    [W.F]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [W.F]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+    $p.Refresh(); [void][W.F]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep -Milliseconds 2500
+    $fp = 0; [void][W.F]::GetWindowThreadProcessId([W.F]::GetForegroundWindow(), [ref]$fp); $script:frontIsCharmap = $fp -eq $p.Id
+    $p
+}
+function EndFront($p) { if ($p) { Stop-Process -Id $p.Id -Force } else { [void](Ask 'FRONT -') } }
 function Key($hex, $i) { $hex.Substring($i * 6, 6) }
 # write a test file; the bridge may be reading it at this moment, so retry instead of failing the run (v1.9)
 function Put($path, $text) {
@@ -71,12 +87,12 @@ try {
     if ($origProfile -lt 1) { $origProfile = [int](([regex]'(?m)^\s*active\s*=\s*(\d)').Match((Get-Content $ini -Raw)).Groups[1].Value) }
 
     # effects
-    foreach ($fx in 'gradient', 'aurora', 'fire', 'heatmap', 'wave') {
+    foreach ($fx in 'gradient', 'aurora', 'fire', 'heatmap', 'wave', 'breathe2', 'spot', 'starry', 'rain') {
         SetIni ($base + "name = $fx`n")
         $a = Frame; Start-Sleep -Milliseconds 400; $b = Frame
         $lit = ($a -replace '0', '').Length -gt 0
         $moves = $a -ne $b
-        $expectMove = $fx -in 'aurora', 'fire', 'wave'
+        $expectMove = $fx -in 'aurora', 'fire', 'wave', 'breathe2', 'spot', 'starry', 'rain'   # v1.9.5: the new effects move
         # the typing heatmap only stays still while nobody types: check that it lights, not whether it moves
         Check "effect $fx" ($lit -and ($fx -eq 'heatmap' -or $moves -eq $expectMove)) "lit=$lit moves=$moves esc=$(Key $a 2) last=$(Key $a 107) bar1=$(Key $a 108)"
     }
@@ -101,10 +117,20 @@ try {
     $mic = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged' -EA SilentlyContinue | Where-Object { $_.PSChildName -match 'Claymore' }
     Check 'sound meter effect' ($st -match ' audio=1' -and (Key $f 2) -ne '000000' -and -not $mic) "$(([regex]' audio=\d').Match($st).Value.Trim()) esc=$(Key $f 2) micEntry=$([bool]$mic)"
     # plays a Windows sound: the frame should change (shown only, not a FAIL: the PC's sound may be off or muted)
-    $sp = New-Object Media.SoundPlayer "$env:WINDIR\Media\Alarm01.wav"; $sp.PlayLooping(); Start-Sleep -Milliseconds 900; $loud = Frame; $sp.Stop()
-    '{0,-34} {1}  {2}' -f 'sound meter reacts to sound', 'INFO', "frame changed while a sound played: $($loud -ne $f)"
+    if ($Sound) { $loud = PlayFrame 900; '{0,-34} {1}  {2}' -f 'sound meter reacts to sound', 'INFO', "frame changed while a sound played: $($loud -ne $f)" }
     SetIni ($base + "name = static`n"); Start-Sleep -Milliseconds 2500
     Check 'sound meter released' ((Ask 'STATUS') -match ' audio=0') ''
+    # v1.9.5 equalizer + bass pulse: they listen to the speaker output (loopback), report audio=1, never the microphone.
+    # Quiet = bars down (all dark); with a sound playing at least one bar should rise (INFO only: sound may be muted).
+    foreach ($fx in 'eq', 'bass') {
+        SetIni ($base + "name = $fx`n"); Start-Sleep -Milliseconds 700; $st = Ask 'STATUS'
+        $mic = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged' -EA SilentlyContinue | Where-Object { $_.PSChildName -match 'Claymore' }
+        Check "music effect $fx" ($st -match ' audio=1' -and -not $mic) "$(([regex]' audio=\d').Match($st).Value.Trim()) micEntry=$([bool]$mic)"
+        $quiet = Frame
+        if ($Sound) { $loud = PlayFrame 1200; '{0,-34} {1}  {2}' -f "$fx reacts to sound", 'INFO', "frame changed while a sound played: $($loud -ne $quiet)" }
+    }
+    SetIni ($base + "name = static`n"); Start-Sleep -Milliseconds 2500
+    Check 'music capture released' ((Ask 'STATUS') -match ' audio=0') ''
     # v1.9.4 focus timer: F1..F12 show the time left (600 of 1500 s = 5 keys red, the rest black); FLASH lights Esc
     SetIni ($base + "name = static`n")
     [void](Ask 'FOCUS focus 600 1500 0'); Start-Sleep -Milliseconds 300; $f = Frame
@@ -187,17 +213,12 @@ try {
     Put "$data\Apps.ini" "[charmap.exe]`nprofile = Warm white`nmacros = _selftest`n"   # a rule as v1.3 wrote it
     SetIni ($base + "name = static`n")
     $before = Frame
-    $p = Start-Process charmap.exe -PassThru; Start-Sleep -Milliseconds 1200
-    # a program started from a background script doesn't get the front by itself: bring it there like a user click would
-    Add-Type -Namespace W -Name F -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);'
-    [W.F]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [W.F]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
-    $p.Refresh(); [void][W.F]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep -Milliseconds 2500
-    Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);'
-    $fp = 0; [void][W.U]::GetWindowThreadProcessId([W.U]::GetForegroundWindow(), [ref]$fp)
-    $frontIsCharmap = $fp -eq $p.Id
+    # v1.9.5: no window is started or brought to the front - the bridge is told to pretend charmap.exe is in front
+    # (-Foreground runs the old way with a real charmap window, which takes the front for a few seconds)
+    if ($Foreground) { $p = StartFront } else { $p = $null; [void](Ask 'FRONT charmap.exe'); Start-Sleep -Milliseconds 1500; $frontIsCharmap = 'pretended' }
     $st = Ask 'STATUS'; $during = Frame
     Check 'app rule switches on' ($st -match 'app=charmap\.exe' -and (Key $during 20) -eq 'FFD8A8') "app=$(([regex]'app=(\S+)').Match($st).Groups[1].Value) key=$(Key $during 20) before=$(Key $before 20) charmapInFront=$frontIsCharmap"
-    Stop-Process -Id $p.Id -Force; Start-Sleep -Milliseconds 4500
+    EndFront $p; Start-Sleep -Milliseconds 4500
     $st = Ask 'STATUS'; $after = Frame
     Check 'app rule switches back' ($st -match 'app=-' -and (Key $after 20) -eq (Key $before 20)) "app=$(([regex]'app=(\S+)').Match($st).Groups[1].Value) key=$(Key $after 20)"
 
@@ -207,12 +228,10 @@ try {
     Put "$data\Games\charmap.exe.ini" "[profile]`nname = Charmap`nlook = _selftest game`n"
     Put "$data\Apps.ini" "[charmap.exe]`nslot = 0`nown = true`n"
     Start-Sleep -Milliseconds 1600
-    $p = Start-Process charmap.exe -PassThru; Start-Sleep -Milliseconds 1200
-    [W.F]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [W.F]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
-    $p.Refresh(); [void][W.F]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep -Milliseconds 2500
+    if ($Foreground) { $p = StartFront } else { $p = $null; [void](Ask 'FRONT charmap.exe'); Start-Sleep -Milliseconds 1500 }
     $st = Ask 'STATUS'; $during = Frame
     Check 'game profile switches on' ($st -match 'app=charmap\.exe' -and (Key $during 20) -eq '123ABC') "app=$(([regex]'app=(\S+)').Match($st).Groups[1].Value) key=$(Key $during 20)"
-    Stop-Process -Id $p.Id -Force; Start-Sleep -Milliseconds 4500
+    EndFront $p; Start-Sleep -Milliseconds 4500
     $st = Ask 'STATUS'; $after = Frame
     Check 'game profile switches back' ($st -match 'app=-' -and (Key $after 20) -eq (Key $before 20)) "key=$(Key $after 20)"
 
@@ -226,6 +245,7 @@ try {
     Check 'release for a firmware update' ($rel -match 'connected=0' -and $rel -match 'released=1' -and $back -match 'connected=1' -and $back -match 'released=0') "while=$(([regex]'connected=\d').Match($rel).Value) after=$(([regex]'connected=\d').Match($back).Value)"
 }
 finally {
+    [void](Ask 'FRONT -')
     Get-Process charmap -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-Item "$data\Apps.ini", "$data\Macros\_selftest.ini", "$data\Games\charmap.exe.ini", "$data\Profiles\_selftest game.ini" -ErrorAction SilentlyContinue
     if (Test-Path "$data\Apps.ini.selftest-backup") { Move-Item "$data\Apps.ini.selftest-backup" "$data\Apps.ini" -Force }

@@ -4,8 +4,10 @@
   key colour from the macro editor, saves and removes an app rule. Restores ClaymoreIIBridge.ini and puts the app back
   in the tray at the end.
       powershell -ExecutionPolicy Bypass -File tools/uitest.ps1
+  v1.9.5: by default the app opens off-screen, without a taskbar button and without taking the front, so you can keep
+  using the PC (a drop-down list may flash at the screen edge for a moment). -Visible shows the window as before.
 #>
-# UI smoke test of Claymore II Control through Windows UI Automation (works without the window being in front).
+param([switch]$Visible)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $AE = [System.Windows.Automation.AutomationElement]
@@ -40,6 +42,14 @@ function Pat($el, $p) { $el.GetCurrentPattern($p) }
 function SelectItem($combo, $text) {
     (Pat $combo ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Expand(); Start-Sleep -Milliseconds 300
     $it = ByName $combo $text
+    if (-not $it) {
+        # v1.9.5: a long list off the screen only makes the rows it shows; ask the list for the row and let it make it
+        try {
+            $ic = Pat $combo ([System.Windows.Automation.ItemContainerPattern]::Pattern)
+            $it = $ic.FindItemByProperty($null, $AE::NameProperty, $text)
+            if ($it) { try { (Pat $it ([System.Windows.Automation.VirtualizedItemPattern]::Pattern)).Realize() } catch { } }
+        } catch { }
+    }
     if (-not $it) { throw "item '$text' not found in $($combo.Current.AutomationId)" }
     (Pat $it ([System.Windows.Automation.SelectionItemPattern]::Pattern)).Select()
     (Pat $combo ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Collapse(); Start-Sleep -Milliseconds 300
@@ -72,13 +82,16 @@ function Tab($win, $name) {
 }
 
 Get-Process ClaymoreIIControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
-$p = Start-Process $exe -PassThru
+$p = if ($Visible) { Start-Process $exe -PassThru } else { Start-Process $exe -ArgumentList '--offscreen' -PassThru }
 try {
     $win = $null
     foreach ($n in 1..40) {
         Start-Sleep -Milliseconds 500; $p.Refresh()
         if ($p.HasExited) { throw 'the app exited at start' }
-        if ($p.MainWindowHandle -ne 0) { $win = $AE::FromHandle($p.MainWindowHandle); if ($win -and (ById $win 'Nav')) { break } }
+        # v1.9.5: found through UI Automation by process (an off-screen window without a taskbar button has no MainWindowHandle)
+        $win = $null
+        foreach ($w in $AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $p.Id)))) { if (ById $w 'Nav') { $win = $w; break } }
+        if ($win) { break }
     }
     Check 'app window opens' ($null -ne $win) "title=$($win.Current.Name)"
 
@@ -101,6 +114,23 @@ try {
     Start-Sleep -Milliseconds 800
     Check 'effect saved in the active look' ((LookText) -match '(?m)^name = gradient') (ById $win 'Color1Label').Current.Name
     Check 'looks on Lighting' ((ById $win 'LookBox') -ne $null -and (ById $win 'LocksOnBox') -ne $null) ''
+    # v1.9.5 (user): Static is only a source; Reverse shows only for effects with a direction; every slider explains itself
+    $sel = [System.Windows.Automation.SelectionItemPattern]::Pattern
+    $combo = ById $win 'EffectBox'; (Pat $combo ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Expand(); Start-Sleep -Milliseconds 300
+    $noStatic = -not (ByName $combo 'Static'); $hasEq = [bool](ByName $combo 'Music: equalizer bars')
+    (Pat $combo ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Collapse(); Start-Sleep -Milliseconds 200
+    Check 'effect list: no Static, music effects' ($noStatic -and $hasEq) "noStatic=$noStatic eq=$hasEq"
+    SelectItem $combo 'Aurora'; Start-Sleep -Milliseconds 300; $revAurora = (ById $win 'EffReverse') -ne $null
+    SelectItem $combo 'Music: equalizer bars'; Start-Sleep -Milliseconds 300; $revEq = (ById $win 'EffReverse') -ne $null
+    $hint = (ById $win 'SpeedHint').Current.Name
+    Check 'reverse only where it works' (-not $revAurora -and $revEq -and $hint -like '*bars fall*') "aurora=$revAurora eq=$revEq speed='$hint'"
+    SelectItem $combo 'Gradient (still)'; Start-Sleep -Milliseconds 800
+    # ripple settings fold away while ripples are off (restored afterwards)
+    $ripWas = @('RipAuto', 'RipColor', 'RipOff') | Where-Object { (Pat (ById $win $_) $sel).Current.IsSelected } | Select-Object -First 1
+    (Pat (ById $win 'RipOff') $sel).Select(); Start-Sleep -Milliseconds 300; $hidden = (ById $win 'RipSpeed') -eq $null
+    (Pat (ById $win 'RipAuto') $sel).Select(); Start-Sleep -Milliseconds 300; $shown = (ById $win 'RipSpeed') -ne $null
+    if ($ripWas) { (Pat (ById $win $ripWas) $sel).Select(); Start-Sleep -Milliseconds 300 }
+    Check 'ripple settings fold when off' ($hidden -and $shown) "hiddenWhenOff=$hidden shownWhenOn=$shown"
     Page $win 'Profiles'
     $pb = ById $win 'ProfileBox'; (Pat $pb ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Expand(); Start-Sleep -Milliseconds 300
     $items = $pb.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)))
@@ -228,7 +258,7 @@ try {
     $dupOk = (Test-Path "$msets\UiTest set.ini") -and ((SlotText) -match '(?m)^set = UiTest set\s*$')
     MenuPick $win 'MacroSetMore' 'Rename…'; NameDialog 'Rename macro set' 'UiTest renamed'
     $renOk = (Test-Path "$msets\UiTest renamed.ini") -and -not (Test-Path "$msets\UiTest set.ini") -and ((SlotText) -match '(?m)^set = UiTest renamed\s*$')
-    Check 'macro set duplicated + renamed' ($dupOk -and $renOk) "dup=$dupOk rename=$renOk"
+    Check 'macro set duplicated + renamed' ($dupOk -and $renOk) "dup=$dupOk rename=$renOk files=$((Get-ChildItem $msets -Name) -join ',') set=$(([regex]'(?m)^set = (.*)$').Match((SlotText)).Groups[1].Value)"
     # v1.9.5: ⋯ › Reset all keys… asks first, then empties the set's [keys]
     Add-Content "$msets\UiTest renamed.ini" "`r`n[keys]`r`nF13 = text:uitest`r`n"
     MenuPick $win 'MacroSetMore' 'Reset all keys…'; Start-Sleep -Milliseconds 500

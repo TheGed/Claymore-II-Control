@@ -115,6 +115,13 @@ Adding things:
 ## 4. Testing without the user
 
 - `tools/selftest.ps1`: bridge over the control port (effects, fixed keys, app rules, indicator finder).
+  v1.9.5 background run: app rules via `FRONT <exe>` (bridge pretends that program is in front, 2 min at most,
+  `FRONT -` ends it; `FrontExe()` wraps every foreground lookup), sound checks only with `-Sound`, a real Character Map
+  window only with `-Foreground`.
+- App `--offscreen` (for uitest): window parked one pixel inside the bottom-right screen corner (fully off-screen,
+  WPF combo boxes don't fill their drop-down), no taskbar button, not activated. uitest finds it by process id through
+  UI Automation (no `MainWindowHandle` without a taskbar button); `SelectItem` falls back to `ItemContainerPattern`.
+  A hidden desktop (`CreateDesktop`) was tried: the app runs there but UI Automation can't read its windows.
 - `tools/uitest.ps1`: the app through UI Automation (all pages, effect list, fixed colour in the macro editor,
   saving/removing an app rule). UI Automation toggles a CheckBox without raising `Click`, so new check boxes that
   must be testable (and usable with assistive tools) should use `Checked`/`Unchecked` with a guard flag.
@@ -566,6 +573,13 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   Toast: no `Update`; `FocusToast` re-shows the full toast (same tag, `SuppressPopup` unless a phase ended) every 10 s so it stays newest (user kept this; Windows still folds the buttons). Groups host moved to LightingPage (`GroupsHost`,
   `FixedListHost`), `OnGroupsTab => OnFixedKeys`; `RenderFixedList()` runs from `ShowPaintInfo`; on that tab a map
   click toggles the pick instead of opening the key popup.
+- **Effects (2026-11-19):** bridge `FX_EQ/BASS/STARRY/RAIN/BREATHE2/SPOT` (APP_FX_NAMES eq, bass, starry, rain,
+  breathe2, spot); `ReadSpectrum` = WASAPI loopback on the default render endpoint (IAudioClient + IAudioCaptureClient,
+  shared mode, 200 ms buffer, float / 16 / 32-bit), 2048-sample ring, Hann + radix-2 `Fft`, 21 log bands 40 Hz–16 kHz
+  with auto level (`specCeil`, 45 dB range), `specPeaks`, `specBass`; reopened after 3 s without data, `DropSpectrum`
+  2 s after the effect stops. `heatFade = 25 / speed`; sound meter fall uses speed. `EffBeam` is the "size" slider
+  (visor beam, spot size, star count, rain trail). App: `MainWindow.Effects.cs` (`Fx` table: colour labels, speed /
+  size / reverse texts, note; `ShowEffectControls`; `MigrateStaticEffect`), `RippleSettings` collapses when off.
 - **Tests:** selftest adds used-up keys (colour / none) and brightness (static colour + per-key); uitest adds the
   macro set ⋯ menu (duplicate, rename, reset all keys).
 

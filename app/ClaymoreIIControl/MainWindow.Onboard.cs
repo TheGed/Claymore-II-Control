@@ -190,6 +190,12 @@ public partial class MainWindow
         {
             case "static": s.Effect = "static"; s.Color1 = c1; break;
             case "breathing": s.Effect = "breathing"; s.Color1 = c1; break;
+            case "breathe2": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; break;          // v1.9.5 (keyboard's breathing takes two colours)
+            case "starry": s.Effect = "starry"; s.Color1 = c1; s.Color2 = c2; missing = "Starry night (the keyboard's own Starry looks different)"; break;
+            case "rain": s.Effect = "raindrop"; s.Color1 = c1; s.Color2 = c2; missing = "Rain (the keyboard's own Raindrop looks different)"; break;
+            case "eq": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; missing = "Equalizer bars"; break;
+            case "bass": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; missing = "Bass pulse"; break;
+            case "spot": s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; missing = "Spotlight"; break;
             case "cycle": s.Effect = "cycle"; s.Random = true; break;
             case "rainbow": s.Effect = "wave"; s.Random = true; break;
             case "wave": s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; break;

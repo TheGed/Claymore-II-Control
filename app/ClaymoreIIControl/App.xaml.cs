@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using System.Windows;
 
 namespace ClaymoreIIControl;
@@ -88,6 +88,13 @@ public partial class App : Application
             // developer check: which texts wrap on which page at a window width ("--fitcheck <file> [width]")
             w.Show();
             _ = w.FitCheck(e.Args[fc + 1], fc + 2 < e.Args.Length && double.TryParse(e.Args[fc + 2], out var fw) ? fw : 0);
+        }
+        else if (e.Args.Any(a => a.Equals("--offscreen", StringComparison.OrdinalIgnoreCase)))
+        {
+            // v1.9.5 tools/uitest.ps1: the window (and dialogs centred on it) stays off the screen, takes no front, no taskbar button
+            w.WindowStartupLocation = WindowStartupLocation.Manual;   // one pixel left on the screen: drop-down lists only fill in then
+            w.Left = SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 1; w.Top = SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 1;
+            w.ShowActivated = false; w.ShowInTaskbar = false; w.Show();
         }
         else if (!e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)) && link is null) w.Show();
         else Dispatcher.BeginInvoke(new Action(ClaymoreIIControl.MainWindow.TrimMemory), System.Windows.Threading.DispatcherPriority.ApplicationIdle);

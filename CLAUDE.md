@@ -64,7 +64,9 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   The app's `--startup now|off|keep|<s>` / `--uninstall` command line is used by the installer.
 - `build.ps1` — builds bridge + app into `build/` (no NuGet downloads; framework-dependent app).
 - `tools/selftest.ps1` (bridge, over the control port) and `tools/uitest.ps1` (app, via UI Automation): run both
-  after every change. They need nobody at the keyboard and restore the settings afterwards.
+  after every change. They need nobody at the keyboard and restore the settings afterwards. v1.9.5: both run in the
+  background (user ask): selftest opens no window and plays no sound (`-Sound`, `-Foreground` for the old checks;
+  app rules use the bridge's `FRONT <exe>|-` test command), uitest starts the app with `--offscreen` (`-Visible` to watch).
 - `tools/openrgb-wake-fix.ps1` — optional OpenRGB helper (not part of the app): after wake, rescan OpenRGB + re-apply
   a profile (Gigabyte Fusion 2 chip falls back to rainbow after sleep). `-Install` adds a per-user wake task.
 - `docs/openrgb-kingston-fury-report.md` — bug report for OpenRGB (Kingston Fury DDR5 ~10 fps limit), user posts it.

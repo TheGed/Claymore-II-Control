@@ -1179,8 +1179,10 @@ static class ClaymoreIIBridge
     // The effect / base / ripple mode as numbers, worked out once when settings load (Settings.BuildSpecial), so
     // drawing a frame doesn't compare text for every key. An unknown effect name draws as "static".
     const int FX_STATIC = 0, FX_BREATHING = 1, FX_CYCLE = 2, FX_RAINBOW = 3, FX_WAVE = 4, FX_VISOR = 5,
-              FX_GRADIENT = 6, FX_AURORA = 7, FX_FIRE = 8, FX_HEATMAP = 9, FX_AUDIO = 10;
-    static readonly string[] APP_FX_NAMES = { "static", "breathing", "cycle", "rainbow", "wave", "visor", "gradient", "aurora", "fire", "heatmap", "audio" };
+              FX_GRADIENT = 6, FX_AURORA = 7, FX_FIRE = 8, FX_HEATMAP = 9, FX_AUDIO = 10,
+              FX_EQ = 11, FX_BASS = 12, FX_STARRY = 13, FX_RAIN = 14, FX_BREATHE2 = 15, FX_SPOT = 16;   // v1.9.5
+    static readonly string[] APP_FX_NAMES = { "static", "breathing", "cycle", "rainbow", "wave", "visor", "gradient", "aurora", "fire", "heatmap", "audio",
+                                              "eq", "bass", "starry", "rain", "breathe2", "spot" };
     const int BASE_NONE = 0, BASE_EFFECT = 1, BASE_FOLLOW = 2, BASE_STATIC = 3;
     const int RIPPLE_OFF = 0, RIPPLE_AUTO = 1, RIPPLE_COLOR = 2;
 
@@ -1190,7 +1192,7 @@ static class ClaymoreIIBridge
 
         public string Base = "effect";              // effect | follow | static
         public byte[] BaseColor = { 0x00, 0x40, 0xFF };
-        public string Effect = "wave";              // static | breathing | cycle | rainbow | wave | visor | gradient | aurora | fire | heatmap | audio (v1.9.4 sound meter)
+        public string Effect = "wave";              // see APP_FX_NAMES (v1.9.5 adds eq, bass, starry, rain, breathe2, spot)
         public byte[] Color1 = { 0x00, 0x9B, 0xFF }, Color2 = { 0xFF, 0x00, 0x8C };
         public double EffectSpeed = 1.0, Brightness = 1.0;
         public bool Reverse;
@@ -1326,7 +1328,7 @@ static class ClaymoreIIBridge
         "hint = 1\r\n" +
         "\r\n" +
         "[effect]\r\n" +
-        "; name = static | breathing | cycle | rainbow | wave | visor | gradient | aurora | fire | heatmap | audio\r\n" +
+        "; name = static | breathing | cycle | rainbow | wave | visor | gradient | aurora | fire | heatmap | audio | eq | bass | starry | rain | breathe2 | spot (eq / bass listen to the speaker output, never the microphone)\r\n" +
         "name = wave\r\n" +
         "color1 = 009BFF\r\n" +
         "color2 = FF008C\r\n" +
@@ -1418,6 +1420,15 @@ static class ClaymoreIIBridge
     static string rulesStamp = "";
     static volatile string pendingExe = "", activeExe = "";      // matched program names only (lower case), "" = no rule
     static DateTime pendingAt = DateTime.MinValue;
+    // v1.9.5 selftest: "FRONT <exe>" pretends that program is in front (no window is touched), "FRONT -" ends it; 2 min at most
+    static volatile string testFront = null;
+    static DateTime testFrontUntil = DateTime.MinValue;
+    static string FrontExe(IntPtr hwnd)
+    {
+        string t = testFront;
+        if (t != null && DateTime.UtcNow < testFrontUntil) return t;
+        return ExeOf(hwnd);
+    }
     static string appliedSig = "", lastSetPath = null, loggedRule = "";
     static int lastIniSlot = 1;
     static volatile int loadedKbSlot = -1;                      // keyboard profile the settings were last built for
@@ -1454,7 +1465,7 @@ static class ClaymoreIIBridge
         }
         rules = d;
         // a rule may have been added for the program that is in front right now
-        string front = d.Count > 0 ? ExeOf(GetForegroundWindow()) : "";
+        string front = d.Count > 0 ? FrontExe(GetForegroundWindow()) : "";
         pendingExe = d.ContainsKey(front) ? front : ""; pendingAt = DateTime.MinValue;
         Log("App rules: " + d.Count);
     }
@@ -1514,7 +1525,7 @@ static class ClaymoreIIBridge
             // rule is active - and only then - check once a second that its program is still in front.
             if (activeExe.Length > 0 && pendingExe == activeExe)
             {
-                string front = ExeOf(GetForegroundWindow());
+                string front = FrontExe(GetForegroundWindow());
                 if (front == activeExe) frontMiss = 0;
                 // "" = Windows reports no front window; that also happens for a moment while windows change, so wait for a second look
                 else if (front.Length > 0 || ++frontMiss >= 2) { frontMiss = 0; pendingExe = rules.ContainsKey(front) ? front : ""; pendingAt = DateTime.UtcNow; }
@@ -1748,7 +1759,7 @@ static class ClaymoreIIBridge
     {
         var r = rules;
         if (r.Count == 0) { pendingExe = ""; return; }
-        string exe = ExeOf(hwnd);
+        string exe = FrontExe(hwnd);
         pendingExe = r.ContainsKey(exe) ? exe : "";
         pendingAt = DateTime.UtcNow;
         if (pendingExe != activeExe) Wake();
@@ -1842,7 +1853,9 @@ static class ClaymoreIIBridge
         bool ripplesOn = s.RippleId != RIPPLE_OFF, rippleOwnColor = s.RippleId == RIPPLE_COLOR;
         bool heatLeft = false;
         double tsec = (now - startTime).TotalSeconds;
-        if (effect && s.FxId == FX_AUDIO) ReadSoundMeter(now); else DropSoundMeter();
+        if (effect && s.FxId == FX_AUDIO) ReadSoundMeter(now, s.EffectSpeed); else DropSoundMeter();
+        if (effect && (s.FxId == FX_EQ || s.FxId == FX_BASS)) ReadSpectrum(now, s.EffectSpeed); else DropSpectrum();
+        heatFade = 25 / Math.Max(0.1, s.EffectSpeed);       // v1.9.5: speed = how fast typed keys cool down
         for (int i = 0; i < n; i++)
         {
             int x = pos[i * 2], y = pos[i * 2 + 1];
@@ -1929,7 +1942,7 @@ static class ClaymoreIIBridge
 
     /// <summary>Updates audioL / audioR (0..1, fast rise, slow fall) from the output's meter. Silent = 0 when there is
     /// no output device. The endpoint is looked up again every 3 s, so a switch to headphones is followed.</summary>
-    static void ReadSoundMeter(DateTime now)
+    static void ReadSoundMeter(DateTime now, double speed)
     {
         audioUsedAt = now;
         double dt = audioLastFrame == DateTime.MinValue ? 0.05 : Math.Min(0.5, (now - audioLastFrame).TotalSeconds);
@@ -1965,7 +1978,7 @@ static class ClaymoreIIBridge
         catch { audioMeter = null; }
         // a curve so quiet music still moves the lights, then fast rise / slow fall like a VU meter
         l = Math.Pow(Math.Max(0, Math.Min(1, l)), 0.6); r = Math.Pow(Math.Max(0, Math.Min(1, r)), 0.6);
-        double fall = Math.Exp(-dt * 2.5);
+        double fall = Math.Exp(-dt * 2.5 * Math.Max(0.1, speed));      // v1.9.5: speed = how fast the lights fall back
         audioL = Math.Max(l, audioL * fall); audioR = Math.Max(r, audioR * fall);
     }
 
@@ -1978,6 +1991,202 @@ static class ClaymoreIIBridge
         if (audioMeter == null || SoundMeterInUse) return;
         try { Marshal.ReleaseComObject(audioMeter); } catch { }
         audioMeter = null; audioL = audioR = 0; audioLastFrame = DateTime.MinValue;
+    }
+
+    // ---- v1.9.5 music spectrum (EQ bars, bass pulse) ------------------------------------------------
+    // User decision 2026-11-19: the music effects listen to what the speakers play (WASAPI loopback on the default
+    // OUTPUT device, the way OBS records desktop audio). Never the microphone, nothing is saved or sent: the last
+    // 2048 samples live in memory, are turned into 21 band levels each frame and overwritten. Only while the EQ or
+    // bass effect is drawn (STATUS audio=1); released 2 s after. No admin. Whether Windows lists this anywhere under
+    // privacy settings is UNVERIFIED.
+    [Guid("1CB9AD4C-DBFA-4C32-B178-C2F568A703B2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IAudioClient
+    {
+        [PreserveSig] int Initialize(int shareMode, int streamFlags, long bufferDuration, long periodicity, IntPtr format, IntPtr sessionGuid);
+        [PreserveSig] int GetBufferSize(out uint frames);
+        [PreserveSig] int GetStreamLatency(out long latency);
+        [PreserveSig] int GetCurrentPadding(out uint padding);
+        [PreserveSig] int IsFormatSupported(int shareMode, IntPtr format, out IntPtr closest);
+        [PreserveSig] int GetMixFormat(out IntPtr format);
+        [PreserveSig] int GetDevicePeriod(out long defPeriod, out long minPeriod);
+        [PreserveSig] int Start();
+        [PreserveSig] int Stop();
+        [PreserveSig] int Reset();
+        [PreserveSig] int SetEventHandle(IntPtr handle);
+        [PreserveSig] int GetService(ref Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object service);
+    }
+    [Guid("C8ADBD64-E71E-48A0-A4DE-185C395CD317"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IAudioCaptureClient
+    {
+        [PreserveSig] int GetBuffer(out IntPtr data, out int frames, out int flags, out long devicePos, out long qpcPos);
+        [PreserveSig] int ReleaseBuffer(int frames);
+        [PreserveSig] int GetNextPacketSize(out int frames);
+    }
+
+    const int SPEC_N = 2048;
+    static IAudioClient loopClient; static IAudioCaptureClient loopCapture;
+    static int loopChannels, loopBits, loopRate; static bool loopFloat;
+    static DateTime loopOpenedAt = DateTime.MinValue, loopDataAt = DateTime.MinValue, specLastFrame = DateTime.MinValue;
+    static readonly double[] specRing = new double[SPEC_N]; static int specPos;
+    static readonly double[] specBands = new double[GRID_W], specPeaks = new double[GRID_W], specLv = new double[GRID_W];
+    static readonly double[] fftRe = new double[SPEC_N], fftIm = new double[SPEC_N];
+    static double specBass, specCeil = -40;
+
+    static void OpenLoopback(DateTime now)
+    {
+        CloseLoopback();
+        loopOpenedAt = now;
+        IntPtr fmt = IntPtr.Zero;
+        try
+        {
+            var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+            IMMDevice dev;
+            if (en.GetDefaultAudioEndpoint(0 /* eRender: output only */, 1, out dev) != 0 || dev == null) { Marshal.ReleaseComObject(en); return; }
+            Guid iid = typeof(IAudioClient).GUID; object o;
+            int hr = dev.Activate(ref iid, 23, IntPtr.Zero, out o);
+            Marshal.ReleaseComObject(dev); Marshal.ReleaseComObject(en);
+            if (hr != 0) return;
+            var client = (IAudioClient)o;
+            if (client.GetMixFormat(out fmt) != 0) { Marshal.ReleaseComObject(client); return; }
+            int tag = (ushort)Marshal.ReadInt16(fmt, 0);
+            loopChannels = (ushort)Marshal.ReadInt16(fmt, 2); loopRate = Marshal.ReadInt32(fmt, 4); loopBits = (ushort)Marshal.ReadInt16(fmt, 14);
+            loopFloat = tag == 3 || (tag == 0xFFFE && Marshal.ReadInt32(fmt, 24) == 3);
+            if (client.Initialize(0 /* shared */, 0x00020000 /* LOOPBACK */, 2000000 /* 200 ms */, 0, fmt, IntPtr.Zero) != 0) { Marshal.ReleaseComObject(client); return; }
+            Guid cid = typeof(IAudioCaptureClient).GUID; object c;
+            if (client.GetService(ref cid, out c) != 0) { Marshal.ReleaseComObject(client); return; }
+            loopCapture = (IAudioCaptureClient)c; loopClient = client;
+            loopClient.Start();
+        }
+        catch { CloseLoopback(); }
+        finally { if (fmt != IntPtr.Zero) Marshal.FreeCoTaskMem(fmt); }
+    }
+
+    static void CloseLoopback()
+    {
+        try { if (loopClient != null) loopClient.Stop(); } catch { }
+        try { if (loopCapture != null) Marshal.ReleaseComObject(loopCapture); } catch { }
+        try { if (loopClient != null) Marshal.ReleaseComObject(loopClient); } catch { }
+        loopCapture = null; loopClient = null;
+    }
+
+    static readonly byte[] sampleBytes = new byte[4];
+
+    /// <summary>Pulls what the speakers played since the last frame, then updates specBands (0..1 per column, bass
+    /// left), specPeaks and specBass. Speed = how fast the bars fall back. Silent = bars fall to 0.</summary>
+    static void ReadSpectrum(DateTime now, double speed)
+    {
+        audioUsedAt = now;
+        double dt = specLastFrame == DateTime.MinValue ? 0.05 : Math.Min(0.5, (now - specLastFrame).TotalSeconds);
+        specLastFrame = now;
+        // (re)open: at start, and every 3 s without data (default output changed, device gone)
+        bool reopen = loopCapture == null ? (now - loopOpenedAt).TotalSeconds > 3
+                                          : (now - loopDataAt).TotalSeconds > 3 && (now - loopOpenedAt).TotalSeconds > 3;
+        if (reopen) OpenLoopback(now);
+        bool got = false;
+        try
+        {
+            int pkt;
+            while (loopCapture != null && loopCapture.GetNextPacketSize(out pkt) == 0 && pkt > 0)
+            {
+                IntPtr data; int frames, flags; long dp, qp;
+                if (loopCapture.GetBuffer(out data, out frames, out flags, out dp, out qp) != 0) break;
+                int bytes = loopBits / 8, stride = bytes * loopChannels, chs = Math.Min(2, Math.Max(1, loopChannels));
+                for (int f = 0; f < frames; f++)
+                {
+                    double v = 0;
+                    if ((flags & 2) == 0 && loopChannels > 0)                              // 2 = AUDCLNT_BUFFERFLAGS_SILENT
+                        for (int ch = 0; ch < chs; ch++)
+                        {
+                            int off = f * stride + ch * bytes;
+                            if (loopFloat && bytes == 4)
+                            {
+                                int raw = Marshal.ReadInt32(data, off);
+                                sampleBytes[0] = (byte)raw; sampleBytes[1] = (byte)(raw >> 8); sampleBytes[2] = (byte)(raw >> 16); sampleBytes[3] = (byte)(raw >> 24);
+                                v += BitConverter.ToSingle(sampleBytes, 0);
+                            }
+                            else if (bytes == 2) v += Marshal.ReadInt16(data, off) / 32768.0;
+                            else if (bytes == 4) v += Marshal.ReadInt32(data, off) / 2147483648.0;
+                        }
+                    specRing[specPos] = v / chs; specPos = (specPos + 1) % SPEC_N;
+                }
+                loopCapture.ReleaseBuffer(frames);
+                got = true;
+            }
+        }
+        catch { CloseLoopback(); }
+        if (got) loopDataAt = now;
+        double sp = Math.Max(0.1, speed), fall = Math.Exp(-dt * 3.0 * sp);
+        bool fresh = (now - loopDataAt).TotalSeconds < 0.3;
+        // FFT of the last 2048 samples (Hann window)
+        double energy = 0;
+        for (int i = 0; i < SPEC_N; i++)
+        {
+            double w = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (SPEC_N - 1));
+            double v = fresh ? specRing[(specPos + i) % SPEC_N] : 0;
+            fftRe[i] = v * w; fftIm[i] = 0; energy += v * v;
+        }
+        for (int c = 0; c < GRID_W; c++) specLv[c] = 0;
+        if (energy > 1e-7)
+        {
+            Fft(fftRe, fftIm);
+            double rate = loopRate > 0 ? loopRate : 48000, lo = 40, hi = Math.Min(16000, rate / 2 - 100), maxDb = -200;
+            for (int c = 0; c < GRID_W; c++)
+            {
+                double f0 = lo * Math.Pow(hi / lo, c / (double)GRID_W), f1 = lo * Math.Pow(hi / lo, (c + 1) / (double)GRID_W);
+                int b0 = Math.Max(1, (int)(f0 * SPEC_N / rate)), b1 = Math.Max(b0, (int)(f1 * SPEC_N / rate));
+                double m = 0;
+                for (int k = b0; k <= b1 && k < SPEC_N / 2; k++) m = Math.Max(m, fftRe[k] * fftRe[k] + fftIm[k] * fftIm[k]);
+                double db = 10 * Math.Log10(m + 1e-12) + 3 * Math.Log(1 + c, 2);      // tilt: treble is naturally quieter
+                specLv[c] = db; if (db > maxDb) maxDb = db;
+            }
+            // automatic level: the loudest band sets the top (falls back slowly), 45 dB below it is the bottom
+            specCeil = maxDb > specCeil ? maxDb : specCeil - dt * 6;
+            for (int c = 0; c < GRID_W; c++) specLv[c] = Math.Max(0, Math.Min(1, 1 - (specCeil - specLv[c]) / 45));
+        }
+        double bass = 0;
+        for (int c = 0; c < GRID_W; c++)
+        {
+            specBands[c] = Math.Max(specLv[c], specBands[c] * fall);
+            specPeaks[c] = Math.Max(specBands[c], specPeaks[c] - dt * 0.6 * sp);
+            if (c < 4) bass += specLv[c] / 4;
+        }
+        bass = bass * bass;                                                              // only real bass hits pulse
+        specBass = Math.Max(bass, specBass * Math.Exp(-dt * 6 * sp));
+    }
+
+    static void DropSpectrum()
+    {
+        if (loopClient == null || SoundMeterInUse) return;
+        CloseLoopback();
+        for (int c = 0; c < GRID_W; c++) { specBands[c] = 0; specPeaks[c] = 0; }
+        specBass = 0; specLastFrame = DateTime.MinValue; loopOpenedAt = DateTime.MinValue;
+    }
+
+    static void Fft(double[] re, double[] im)
+    {
+        int n = re.Length;
+        for (int i = 1, j = 0; i < n; i++)
+        {
+            int bit = n >> 1;
+            for (; (j & bit) != 0; bit >>= 1) j ^= bit;
+            j ^= bit;
+            if (i < j) { double t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+        }
+        for (int len = 2; len <= n; len <<= 1)
+        {
+            double ang = -2 * Math.PI / len, wr = Math.Cos(ang), wi = Math.Sin(ang);
+            for (int i = 0; i < n; i += len)
+            {
+                double cr = 1, ci = 0;
+                for (int k = 0; k < len / 2; k++)
+                {
+                    int a = i + k, b = a + len / 2;
+                    double xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+                    re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+                    double nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+                }
+            }
+        }
     }
 
     // ---- v1.9.4 focus timer and flash overlays ----------------------------------------------------
@@ -2097,7 +2306,7 @@ static class ClaymoreIIBridge
     static readonly double[] heatVal = new double[160];
     static readonly DateTime[] heatTime = new DateTime[160];
     static readonly object heatLock = new object();
-    const double HEAT_FADE = 25;                         // seconds for a key to cool to about a third
+    static double heatFade = 25;                         // seconds for a key to cool to about a third (25 / speed, v1.9.5)
 
     static void AddHeat(int key)
     {
@@ -2105,7 +2314,7 @@ static class ClaymoreIIBridge
         lock (heatLock)
         {
             DateTime now = DateTime.UtcNow;
-            double v = heatVal[key] * Math.Exp(-(now - heatTime[key]).TotalSeconds / HEAT_FADE);
+            double v = heatVal[key] * Math.Exp(-(now - heatTime[key]).TotalSeconds / heatFade);
             heatVal[key] = Math.Min(1, v + 0.2); heatTime[key] = now;
         }
     }
@@ -2139,7 +2348,7 @@ static class ClaymoreIIBridge
                 {
                     double h = 0;
                     if (key < heatVal.Length)
-                        lock (heatLock) h = heatVal[key] * Math.Exp(-(now - heatTime[key]).TotalSeconds / HEAT_FADE);
+                        lock (heatLock) h = heatVal[key] * Math.Exp(-(now - heatTime[key]).TotalSeconds / heatFade);
                     if (h > 0.01) heatLeft = true;
                     Mix(s.Color2, s.Color1, h, out r, out g, out b);
                     break;
@@ -2153,11 +2362,64 @@ static class ClaymoreIIBridge
                     r = (byte)(r + (br - r) * amt); g = (byte)(g + (bg - g) * amt); b = (byte)(b + (bb - b) * amt);
                     break;
                 }
+            case FX_EQ:         // v1.9.5 equalizer: one bar per column, bass on the left, treble on the right
+                {
+                    int col = Math.Max(0, Math.Min(GRID_W - 1, s.Reverse ? GRID_W - 1 - x : x));
+                    double lv = specBands[col] * GRID_H, pk = specPeaks[col] * GRID_H;
+                    int up = GRID_H - 1 - y;                                                // 0 = bottom row
+                    double amt = Math.Max(0, Math.Min(1, lv - up));
+                    Mix(s.Color1, s.Color2, up / (double)(GRID_H - 1), out r, out g, out b);   // colour 1 at the bottom, colour 2 at the top
+                    if (pk >= 1 && up == (int)Math.Min(GRID_H - 1, pk - 0.5) && amt < 1) { r = s.Color2[0]; g = s.Color2[1]; b = s.Color2[2]; amt = 1; }  // falling peak dot
+                    r = (byte)(r * amt); g = (byte)(g * amt); b = (byte)(b * amt);
+                    break;
+                }
+            case FX_BASS:       // v1.9.5 bass pulse: a glow from the middle that grows with the bass
+                {
+                    double dx = (x - (GRID_W - 1) / 2.0) / (GRID_W / 2.0), dy = (y - (GRID_H - 1) / 2.0) / (GRID_W / 2.0);
+                    double dist = Math.Sqrt(dx * dx + dy * dy * 4), rad = 0.15 + specBass * 1.1;
+                    double amt = Math.Max(0.06, Math.Max(0, Math.Min(1, (rad - dist) * 3)) * (0.25 + 0.75 * specBass));
+                    Mix(s.Color1, s.Color2, Math.Min(1, dist), out r, out g, out b);
+                    r = (byte)(r * amt); g = (byte)(g * amt); b = (byte)(b * amt);
+                    break;
+                }
+            case FX_STARRY:     // v1.9.5 starry night: some keys twinkle (colour 1) on a dim sky (colour 2)
+                {
+                    double h1 = Hash01(key * 7 + 1), h2 = Hash01(key * 13 + 5);
+                    bool star = h1 < 0.15 + s.BeamWidth * 1.4;                               // "how many stars"
+                    double tw = star ? Math.Pow(Math.Max(0, Math.Sin(t * sp * (0.6 + h2 * 1.4) + h2 * 40)), 6) : 0;
+                    Mix(s.Color2, s.Color1, tw, out r, out g, out b);
+                    double sky = 0.35 + 0.65 * tw;
+                    r = (byte)(r * sky); g = (byte)(g * sky); b = (byte)(b * sky);
+                    break;
+                }
+            case FX_RAIN:       // v1.9.5 rain: drops fall down the columns with a fading trail (reverse: they rise)
+                {
+                    double trail = 1 + s.BeamWidth * 10;                                     // "trail length" in keys
+                    double h1 = Hash01(x * 31 + 3), h2 = Hash01(x * 17 + 11);
+                    double span = GRID_H + trail + 3 * h2;
+                    double pos = ((t * sp * (2.5 + 2 * h1) + h2 * span) % span) - 1;          // head position in rows
+                    int row = s.Reverse ? GRID_H - 1 - y : y;
+                    double d = pos - row, amt = d >= 0 && d < trail ? Math.Pow(1 - d / trail, 2) : 0;
+                    Mix(s.Color2, s.Color1, d >= 0 && d < 1 ? 1 : 0.3, out r, out g, out b);  // colour 1 = drop, colour 2 = trail
+                    r = (byte)(r * amt); g = (byte)(g * amt); b = (byte)(b * amt);
+                    break;
+                }
+            case FX_SPOT:       // v1.9.5 spotlight: a soft spot of colour 1 wanders over colour 2
+                {
+                    double cx = 0.5 + 0.42 * Math.Sin(t * sp * 0.7), cy = 0.5 + 0.42 * Math.Sin(t * sp * 0.53 + 1.3);
+                    double dx = fx - cx, dy = (y / (double)(GRID_H - 1) - cy) * GRID_H / GRID_W;
+                    double dist = Math.Sqrt(dx * dx + dy * dy), rad = 0.06 + s.BeamWidth * 0.6;  // "spot size"
+                    double amt = Math.Max(0, Math.Min(1, 1 - dist / rad)); amt = amt * amt * (3 - 2 * amt);
+                    Mix(s.Color2, s.Color1, amt, out r, out g, out b);
+                    break;
+                }
             default:
                 EffectColorAt(s, fx, t, out r, out g, out b); return;
         }
         r = (byte)(r * s.Brightness); g = (byte)(g * s.Brightness); b = (byte)(b * s.Brightness);
     }
+
+    static double Hash01(int n) { unchecked { uint h = (uint)n * 2654435761u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; return (h & 0xFFFF) / 65535.0; } }
 
     // fx = position 0..1 along the effect direction (keyboard left->right, PC front->back); < 0 = background
     static void EffectColorAt(Settings s, double fx, double t, out byte r, out byte g, out byte b, double beamWidth = -1)
@@ -2171,6 +2433,12 @@ static class ClaymoreIIBridge
                 { double p = 0.5 - 0.5 * Math.Cos(t * sp * 2.0); Mix(BLACK, s.Color1, p, out r, out g, out b); break; }
             case FX_CYCLE:
                 Hsv(t * sp * 0.08, out r, out g, out b); break;
+            case FX_BREATHE2:   // v1.9.5 breathing that takes turns: colour 1, then colour 2
+                {
+                    double ph = t * sp * 2.0, p = 0.5 - 0.5 * Math.Cos(ph);
+                    byte[] c = ((long)Math.Floor(ph / (2 * Math.PI)) & 1) == 0 ? s.Color1 : s.Color2;
+                    Mix(BLACK, c, p, out r, out g, out b); break;
+                }
             case FX_RAINBOW:
                 Hsv(fx * 0.9 - t * sp * 0.25, out r, out g, out b); break;
             case FX_WAVE:   // two colours flowing across the keyboard
@@ -2417,6 +2685,14 @@ static class ClaymoreIIBridge
                                 " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString())));
                     else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
                     else if (req == "POWERRAW") { try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { } Thread.Sleep(150); reply = "POWERRAW " + powerRaw; }   // v1.9.5: D5
+                    else if (req.StartsWith("FRONT "))
+                    {
+                        string fe = req.Substring(6).Trim().ToLowerInvariant();
+                        testFront = fe == "-" || fe.Length == 0 ? null : fe; testFrontUntil = DateTime.UtcNow.AddMinutes(2);
+                        string front = FrontExe(GetForegroundWindow()); var rr = rules;
+                        pendingExe = rr.ContainsKey(front) ? front : ""; pendingAt = DateTime.UtcNow; Wake();
+                        reply = "FRONT " + (testFront ?? "-");
+                    }
                     else if (req == "KEYS") { QuerySide(); reply = KeysReply(); }      // also asks the keyboard for its profile again
                     else if (req == "PAUSE 1" || req == "PAUSE 0")
                     {

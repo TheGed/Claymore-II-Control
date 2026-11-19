@@ -359,6 +359,7 @@ public partial class MainWindow : Window
         try
         {
             _ini.Load(); _slotIni.Load(); _lookIni.Load();
+            MigrateStaticEffect();
             string src = Get("keyboard", "base", "effect");
             (src == "follow" ? SrcFollow : src == "static" ? SrcStatic : SrcEffect).IsChecked = true;
             SelectTag(EffectBox, Get("effect", "name", "wave"));
@@ -378,6 +379,7 @@ public partial class MainWindow : Window
             LoadOpenRgbSettings();
             LoadProfiles();            string rm = Get("ripple", "mode", "auto");
             (rm == "color" ? RipColor : rm == "off" ? RipOff : RipAuto).IsChecked = true;
+            ShowRippleSettings();
             RipSpeed.Value = GetD("ripple", "speed", 16); RipWidth.Value = GetD("ripple", "width", 1.6);
             RipLife.Value = GetD("ripple", "life", 0.9); RipStrength.Value = GetD("ripple", "strength", 1.0);
             RipBright.Value = GetD("ripple", "brightness", 100); FixedBright.Value = GetD("keyboard", "fixed_brightness", 100);   // v1.9.5
@@ -430,17 +432,7 @@ public partial class MainWindow : Window
         StaticCard.Visibility = SrcStatic.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         FollowHint.Visibility = SrcFollow.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         string eff = (EffectBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "wave";
-        bool two = eff is "wave" or "visor" or "gradient" or "aurora" or "fire" or "heatmap" or "audio";
-        bool one = eff is "static" or "breathing" || two;
-        Color1Label.Text = eff switch { "visor" => "Beam", "fire" => "Hot core", "heatmap" => "Hot keys", "gradient" => "Left", "audio" => "Middle", _ => "Colour 1" };
-        Color2Label.Text = eff switch { "visor" => "Background", "fire" => "Flame", "heatmap" => "Idle keys", "gradient" => "Right", "audio" => "Loud (edges)", _ => "Colour 2" };
-        EffectNote.Text = eff == "heatmap" ? "Keys you use often glow warmer and cool down again. The counts stay in memory only while this effect is on; nothing is saved."
-                        : eff == "audio" ? "Follows how loud your speakers play. Reads only the volume meter Windows shows: nothing is recorded, the microphone is never used."
-                        : eff == "gradient" ? "A still blend from one colour to the other; it uses no CPU." : "";
-        EffectNote.Visibility = EffectNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        BeamLabel.Visibility = EffBeam.Visibility = eff == "visor" ? Visibility.Visible : Visibility.Collapsed;
-        Color1Label.Visibility = Color1Btn.Visibility = one ? Visibility.Visible : Visibility.Collapsed;
-        Color2Label.Visibility = Color2Btn.Visibility = two ? Visibility.Visible : Visibility.Collapsed;
+        ShowEffectControls(eff);                                                   // MainWindow.Effects.cs (v1.9.5)
     }
 
     // ---- who runs the keyboard: Claymore II Control or the onboard memory ([keyboard] control) ------------------
@@ -559,8 +551,18 @@ public partial class MainWindow : Window
     /// <summary>v1.9.3: what "battery level on the bars" means in this profile: the keyboard's own level or my colours.</summary>
     string IndicatorOn() => Get("battery", "indicator_on", "battery") is "levels" ? "levels" : "battery";
 
-    internal void RippleMode_Changed(object sender, RoutedEventArgs e) =>
+    internal void RippleMode_Changed(object sender, RoutedEventArgs e)
+    {
         Set("ripple", "mode", RipColor.IsChecked == true ? "color" : RipOff.IsChecked == true ? "off" : "auto");
+        ShowRippleSettings();
+    }
+
+    /// <summary>v1.9.5 (user): ripple settings show only while ripples are on; the colour only for "Custom colour".</summary>
+    void ShowRippleSettings()
+    {
+        if (LightingPage?.RippleSettings is not { } g) return;
+        g.Visibility = RipOff.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+    }
 
     internal void Gauge_Changed(object sender, RoutedEventArgs e) =>
         Set("battery", "gauge", GaugeOff.IsChecked == true ? "off" : GaugeAlways.IsChecked == true ? "always" : "low");
@@ -1110,8 +1112,9 @@ public partial class MainWindow : Window
     }
 
     static readonly (string tag, string name)[] TrayEffects =
-        { ("static", "Static"), ("breathing", "Breathing"), ("cycle", "Colour cycle"), ("rainbow", "Rainbow wave"), ("wave", "Two-colour wave"), ("visor", "Visor"),
-          ("gradient", "Gradient"), ("aurora", "Aurora"), ("fire", "Fire"), ("heatmap", "Typing heatmap"), ("audio", "Sound meter") };
+        { ("breathing", "Breathing"), ("breathe2", "Breathing, two colours"), ("cycle", "Colour cycle"), ("rainbow", "Rainbow wave"), ("wave", "Two-colour wave"),
+          ("visor", "Visor"), ("spot", "Spotlight"), ("gradient", "Gradient"), ("aurora", "Aurora"), ("fire", "Fire"), ("starry", "Starry night"), ("rain", "Rain"),
+          ("heatmap", "Typing heatmap"), ("audio", "Music: sound meter"), ("eq", "Music: equalizer bars"), ("bass", "Music: bass pulse") };   // v1.9.5: same as the Lighting list
 
     /// <summary>Tray quick-switch: profiles, effects, who controls the keyboard, ripples on/off.</summary>
     void BuildTrayMenu(WinForms.ContextMenuStrip menu)

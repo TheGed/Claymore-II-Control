@@ -144,14 +144,22 @@ editing a preset changes every profile that uses it. Make new presets with **New
   - **Lighting source:** an **effect**, a **static colour**, or **OpenRGB** (sync with your PC). Ripples, macros and
     the battery gauge work with all three. The **Brightness** slider right under it works for all three and is saved
     in the preset (v1.9.5).
-  - **Effects:** static, breathing, colour cycle, rainbow wave, two-colour wave, Visor (a beam sweeping over a
-    background), Gradient (a still blend of two colours, no CPU), Aurora (slow soft bands), Fire (flames rising from
-    the bottom row) and Typing heatmap (keys you use often glow warmer; the counts stay in memory only while the
-    effect runs and are never saved) and Sound meter (new in v1.9.4: the lights spread from the middle as loud as
-    your speakers play; it reads only the volume meter Windows shows: no recording, never the microphone, and the
-    app does not show up under Windows' microphone privacy settings). Each has colours, speed, frame rate and direction.
+  - **Effects:** breathing (one or two colours), colour cycle, rainbow wave, two-colour wave, Visor (a beam sweeping
+    over a background), Spotlight (a soft spot wandering over the keys), Gradient (a still blend of two colours, no
+    CPU), Aurora (slow soft bands), Fire (flames rising from the bottom row), Starry night (keys twinkling on a dim
+    sky), Rain (drops falling down the columns with a trail) and Typing heatmap (keys you use often glow warmer; the
+    counts stay in memory only while the effect runs and are never saved). A single colour is the **Static colour**
+    source, not an effect.
+  - **Music effects:** Sound meter (the lights spread from the middle as loud as your speakers play; it reads only the
+    volume meter Windows shows), Equalizer bars (one bar per column, bass on the left, treble on the right, with
+    falling peak dots) and Bass pulse (a glow from the middle that grows with the bass). The equalizer and bass pulse
+    listen to what your speakers play, the way OBS records desktop audio: never the microphone, nothing is recorded
+    or saved, and only while the effect is on.
+  - Under each effect setting the app says what it does for that effect (for example "How fast the bars fall back").
+    Settings an effect doesn't use are hidden, and **Reverse direction** shows only where there is a direction.
   - **Ripples:** a ring spreads from every key you press, in a colour of your choice or one that contrasts with the
-    lighting, with its own speed, width, fade time, strength and brightness.
+    lighting, with its own speed, width, fade time, strength and brightness. Its settings fold away while ripples are
+    off.
   - **Lock-key lights:** Caps, Num and Scroll Lock light up in a colour of your choice while they are on.
 - **Keys & groups** (v1.9.5: per-key colours and key groups on one tab): keys that keep their colour whatever happens: effects, OpenRGB sync, ripples and the battery
   gauge never change them; they have their own **Brightness**. Turn on **Paint keys** and click or drag over the map, or use the key popup. **Eraser** and
