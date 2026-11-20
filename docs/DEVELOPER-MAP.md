@@ -650,6 +650,14 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   and every app order except the questions STATUS / FRAME / KEYS / LEARN GET / FOCUS POLL (so the selftest and a
   running focus timer or preset preview keep it awake). Not during a blackout (its black frame still goes out). The PC
   itself (S3 only, idle sleep "never" on the test PC) wasn't involved: no PC sleep since 2026-11-13.
+  **Verified 2026-11-19 (G1–G3):** on the dongle the keyboard now sleeps; a key wakes it, a mouse move doesn't (a
+  sleeping keyboard ignores our frames). On the cable it never sleeps.
+  **v1.9.7 redesign:** `SleepLimit()` = our own timer (`keyboard_sleep` on the dongle, default 3 min; `cable_sleep` on
+  the cable, minutes or never). When reached, `kbIdlePaused` + one all-black frame (`idleBlack`, then
+  `idleBlackSent` = no more writes or queries). `ApplyPower` always sends sleep code 0 (1 min) in app mode (FF for
+  never), the real code in onboard mode. Not in onboard mode. Log: "No input for n min: lights off…" / "Input again:
+  lighting back" (no longer written when a blackout starts). Test command `KBSLEEP <hex>` sends a raw `51 38` code. v1.9.7 no-battery check: `zeroVoltReads` — 3 zero-voltage `12 01` readings in a row (the first one
+  after plugging the cable in is 00 00 with the battery in).
 - **v1.9.6 indicator read-back:** the keyboard read back "shows the battery" (`indicator=1`) while `lighting_levels`
   was set: the `51 0A` write came together with a profile switch and was dropped while the keyboard loaded the profile.
   The loop now compares the read-back with what the setting needs (battery = 1 unless no battery, the other modes 0)

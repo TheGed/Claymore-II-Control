@@ -161,6 +161,7 @@ public partial class MainWindow
     internal CheckBox BlackShutdown => DevicePage.BlackShutdown;
     internal CheckBox PauseLocked => DevicePage.PauseLocked;
     internal ComboBox KbSleep => DevicePage.KbSleep;
+    internal ComboBox CableSleep => DevicePage.CableSleep;
     internal ComboBox KbSaving => DevicePage.KbSaving;
     internal TextBlock KbPowerNow => DevicePage.KbPowerNow;
     internal ComboBox NumpadSide => DevicePage.NumpadSide;

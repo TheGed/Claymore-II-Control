@@ -837,6 +837,56 @@ Changelog (user asks during the desk tests; details in DEVELOPER-MAP "v1.9.6 …
 - **Hotfix (same version, new build, 2026-11-19):** the idle pause starts after 10 s, not 1 min (user; no setting,
   hidden), and app orders / settings changes count as activity; the app tour describes the v1.9.6 features (and no
   longer says "hold M1 = off" or puts Groups under Macros).
+- **Sleep verified on the keyboard (G3 ✅ 2026-11-19, dongle):** with the 10 s pause the keyboard's own sleep timer
+  runs out and it goes dark (overnight: 67 → 66 % in ~9 h); a key press wakes it quickly; a mouse move alone does
+  NOT (our frames resume but a sleeping keyboard ignores them). User keeps 10 s (5 s offered, declined).
+- **v1.9.7 fix (user, 2026-11-19):** plugging the cable in showed "No battery" for ~30 s: the first `12 01` reading
+  after plug-in has voltage 00 00 with the battery in. Now only 3 zero readings in a row (~1 min) mean no battery.
+- **v1.9.7 (G1 ✅ 2026-11-19):** on the cable the keyboard never sleeps (sleep 1 min, 2½ min untouched, stayed lit),
+  so the 10 s idle pause now only runs on the dongle (user decision); on the cable effects keep moving.
+- **v1.9.7 sleep redesign (user, 2026-11-20; replaces the 10 s pause — "new users will hate frozen effects"):** the
+  keyboard only takes 1/2/3/5/10 min or never (any other `51 38` code is stored as never, tested). So the time in the
+  app is now **our own timer**: effects run normally until it, then one all-black frame (fixed keys, bars, lock lights
+  too) and no more writes; the keyboard is always set to 1 min, so on the dongle it really sleeps 1 min after the lights
+  went off. New **Plugged in** setting (`cable_sleep`, any minutes 1–240 or never, default never): same black frame on
+  the cable (the keyboard never sleeps there). Onboard-memory mode keeps the real keyboard timer. Any input brings the
+  lighting back (after the real sleep only a key). Desk tests G15–G17.
+- **Idea (user, 2026-11-20): "Lock me in" for focus mode** — during a focus phase only allowed programs (e.g. Edge)
+  or only certain sites / an Edge tab group. No-admin options: (a) foreground-window watch (the bridge already has
+  the event hook for app rules) that puts the allowed program back in front / shows a "back to work" banner; (b) an
+  Edge extension (developer-mode load, per-user) for sites / tab groups, talking to the app over localhost.
+  User decision 2026-11-20: **inside this app**. Not started (user: "don't do anything now"); scope (programs
+  first, Edge extension later?) still to agree.
+- **Bug (user, 2026-11-20, not looked at yet):** M1 / M2 (focus timer keys) are **sometimes slow to react, and
+  sometimes don't work at all until the app window is opened**. Unverified guesses to check: the app in the tray gets
+  throttled (Windows efficiency mode / timers paused while hidden) so it misses or delays the bridge's M-key events;
+  or the first key press after the keyboard's own sleep (v1.9.7) only wakes it. Look at the bridge log + `KEYS`
+  counts when it happens.
+- **User note (2026-11-20, later): README "Why it works this way"** — explain the design choices for users, e.g. why
+  sleep works as it does (keyboard only knows 1/2/3/5/10 min, our timer + black frame, mouse can't wake a sleeping
+  keyboard, cable never sleeps), and other choices (no admin, keyboard only, OpenRGB for sync, …).
+- **User note (2026-11-20, later): tray icon after a restart.** The bridge comes back at sign-in (task "Claymore II
+  Control"), but the app's tray icon doesn't. Checked 2026-11-20: on this PC there is no tray Run entry, so the app's
+  "Start with Windows" is off. Wanted: the tray icon starts with Windows **by default** (installer + first run), still
+  switchable in Settings. The app must **add itself** to the Windows startup list (HKCU Run entry, no admin — that is
+  what shows in Settings › Apps › Startup / Task Manager › Startup apps; the bridge's scheduled task doesn't show
+  there), without the user doing anything.
+- **User note (2026-11-20, later): focus history** — log every focus of **5 minutes or more** too (check the current
+  minimum in `FocusTimer` / `focus-log.csv`); the graph shows the **daily total in hours and minutes**; graph and log
+  can be **browsed back weeks** (not only the recent days).
+- **User note (2026-11-20, later):** the focus **pause look** (lit F keys dim + slow breathing) isn't noticeable
+  enough — make it a clearer, smooth flash / pulse so "paused" is obvious at a glance.
+- **User note (2026-11-20, later):** the focus **auto-start** setting should have three options: start focus and
+  breaks automatically / only breaks / only focus (check what the current setting does first).
+- **User note (2026-11-20, later):** while **focus mode is on, the keyboard must not sleep** (the F-row timer has to
+  stay visible). Idea: the bridge's sleep timer (`SleepLimit`) returns "never" while focus mode is on and sets the
+  keyboard's own timer to never (FF) for that time, back to 1 min when focus mode ends.
+- **User note (2026-11-20, later):** the focus notification should count down **every second** (now it is
+  replaced every 10 s). Idea: toast data binding (`NotificationData` + `ToastNotifier.Update`) updates time and
+  progress in place without popping it up again — check it keeps the "stays on top" behaviour the user wanted (I17).
+- **User note (2026-11-20, to look at later, nothing changed yet):** the ripple settings' **strength** and
+  **brightness** sliders seem to do the same thing — one is probably redundant. Check what each does, then ask
+  the user before merging or removing one.
 - **Still to test on the keyboard (v1.9.7 chat):** desk tests I1–I10, I12–I16, I18, I20–I28, blocks A, B, C, E, G
   (sleep: G1–G5), H, and D over days.
 

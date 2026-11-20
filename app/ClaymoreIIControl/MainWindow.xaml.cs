@@ -401,7 +401,7 @@ public partial class MainWindow : Window
             BlackSleep.IsChecked = GetB("power", "black_on_sleep", true);
             BlackShutdown.IsChecked = GetB("power", "black_on_shutdown", true);
             PauseLocked.IsChecked = GetB("power", "pause_locked", true);
-            BatHistory.IsChecked = GetB("battery", "history", true);            SelectTag(KbSleep, Get("power", "keyboard_sleep", "default"));
+            BatHistory.IsChecked = GetB("battery", "history", true);            SelectTag(KbSleep, Get("power", "keyboard_sleep", "default")); ShowCableSleep(Get("power", "cable_sleep", "never"));
             SelectTag(KbSaving, Get("power", "power_saving", "default"));
             ShowIndicator(Get("battery", "indicator", "default"));
             SelectTag(FollowIdleBox, Get("keyboard", "follow_idle", "hold"));
@@ -567,6 +567,28 @@ public partial class MainWindow : Window
     internal void Check_Click(object sender, RoutedEventArgs e)
     {
         if (sender is CheckBox { Tag: string tag } c) { var p = tag.Split(':'); Set(p[0], p[1], c.IsChecked == true ? "true" : "false"); }
+    }
+
+    // v1.9.7 (user): lights off after n minutes on the USB cable (the bridge's own timer; the keyboard never sleeps there)
+    void ShowCableSleep(string v)
+    {
+        bool was = _loading; _loading = true;
+        if (int.TryParse(v, out int m) && m > 0 && !CableSleep.Items.Cast<ComboBoxItem>().Any(i => (string)i.Tag == v))
+            CableSleep.Items.Insert(CableSleep.Items.Count - 1, new ComboBoxItem { Tag = v, Content = m == 1 ? "1 minute" : $"{m} minutes" });
+        SelectTag(CableSleep, v);
+        _loading = was;
+    }
+
+    internal void CableSleep_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || CableSleep.SelectedItem is not ComboBoxItem { Tag: string t }) return;
+        if (t != "custom") { Set("power", "cable_sleep", t); return; }
+        string old = Get("power", "cable_sleep", "never");
+        var d = new InputDialog("Plugged in: lights off after", "Minutes without input (1–240):", int.TryParse(old, out _) ? old : "20",
+            n => int.TryParse(n, out int x) && x >= 1 && x <= 240 ? null : "Type a number of minutes from 1 to 240.") { Owner = this };
+        string v = d.ShowDialog() == true ? int.Parse(d.Value).ToString() : old;
+        if (v != old) Set("power", "cable_sleep", v);
+        ShowCableSleep(v);
     }
 
     internal void Combo_Changed(object sender, SelectionChangedEventArgs e)

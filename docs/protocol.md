@@ -46,7 +46,7 @@ Reading a profile's stored lighting (`25 0E`) is not supported (`FF AA`). Onboar
 ## Settings
 | Command | Meaning |
 |---|---|
-| `51 38 00 00 t` | sleep after: 0 = 1 min, 1 = 2, 2 = 3, 3 = 5, 4 = 10 min, FF = never |
+| `51 38 00 00 t` | sleep after: 0 = 1 min, 1 = 2, 2 = 3, 3 = 5, 4 = 10 min, FF = never. Verified 2026-11-19 (cable): any other code (05, 06, 10, 80 tried) is stored as FF = never, so there is no shorter time than 1 min. On the cable the keyboard never sleeps; on the dongle it sleeps once nothing is sent (a key wakes it, our frames don't) |
 | `51 39 00 00 m` | power saving: 0 off, 1 lights off, 2 dim |
 | `51 0A 00 00 m` | battery indicator: 0 follows the lighting, 1 shows the battery |
 

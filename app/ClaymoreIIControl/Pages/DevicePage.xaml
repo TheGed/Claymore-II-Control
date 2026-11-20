@@ -60,18 +60,34 @@
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Power (wireless)"/>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Stored in the keyboard. Default = the keyboard's own setting."/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Sleep and power"/>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Lights go off after this long without keyboard or mouse input. Effects run until then. On the dongle the keyboard then sleeps 1 minute later (only a key press wakes it)."/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Sleep timer" Width="120" VerticalAlignment="Center"/>
+                        <TextBlock Text="Wireless" Width="120" VerticalAlignment="Center"/>
                         <ComboBox x:Name="KbSleep" Width="160" SelectionChanged="Combo_Changed" Tag="power:keyboard_sleep">
-                            <ComboBoxItem Tag="default">Default</ComboBoxItem>
+                            <ComboBoxItem Tag="default">Default (3 minutes)</ComboBoxItem>
                             <ComboBoxItem Tag="1">1 minute</ComboBoxItem>
                             <ComboBoxItem Tag="2">2 minutes</ComboBoxItem>
                             <ComboBoxItem Tag="3">3 minutes</ComboBoxItem>
                             <ComboBoxItem Tag="5">5 minutes</ComboBoxItem>
                             <ComboBoxItem Tag="10">10 minutes</ComboBoxItem>
                             <ComboBoxItem Tag="never">Never</ComboBoxItem>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="Plugged in" Width="120" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="CableSleep" Width="160" SelectionChanged="CableSleep_Changed" Tag="power:cable_sleep"
+                                  ToolTip="On the USB cable the keyboard never sleeps by itself; this only turns the lights off.">
+                            <ComboBoxItem Tag="never">Never</ComboBoxItem>
+                            <ComboBoxItem Tag="1">1 minute</ComboBoxItem>
+                            <ComboBoxItem Tag="2">2 minutes</ComboBoxItem>
+                            <ComboBoxItem Tag="3">3 minutes</ComboBoxItem>
+                            <ComboBoxItem Tag="5">5 minutes</ComboBoxItem>
+                            <ComboBoxItem Tag="10">10 minutes</ComboBoxItem>
+                            <ComboBoxItem Tag="15">15 minutes</ComboBoxItem>
+                            <ComboBoxItem Tag="30">30 minutes</ComboBoxItem>
+                            <ComboBoxItem Tag="60">1 hour</ComboBoxItem>
+                            <ComboBoxItem Tag="custom">Custom…</ComboBoxItem>
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">

@@ -244,10 +244,7 @@ keyboard don't change.
 - **Overview:** the charge as the keyboard reports it, on battery or charging, cable or dongle, and the battery voltage
   with an estimate from it. **Battery display** draws the ROG logo and the four bars as on the keyboard, with their
   live colours, and says what the keys show. **Turn lights off** when the PC sleeps, shuts down or you sign out, and
-  pause effects while the PC is locked or the screen is off. **Power (wireless)**: the keyboard's own sleep timer and
-  power saving, which are stored in the keyboard and read back from it. (v1.9.6: when the PC hasn't been used for 10
-  seconds, the background service stops sending to the keyboard, so that its own sleep timer can run out; the first
-  key press or mouse move brings the lighting back. Still to be checked on the keyboard.) **Connection** on the
+  pause effects while the PC is locked or the screen is off. **Sleep and power**: lights off after a time without keyboard or mouse input — one time for wireless (1–10 min or never; the keyboard then really sleeps 1 minute later and only a key press wakes it) and one for plugged in (any number of minutes or never; on the cable the keyboard never sleeps by itself). Effects run normally until then. Power saving is stored in the keyboard and read back from it. **Connection** on the
   dongle: how long the keyboard takes to answer (ms) and how many answers got lost, as good / fair / weak. **Firmware**: the versions of the keyboard,
   the dongle and the numpad, compared with the latest versions ASUS had when this app version came out (no online
   check). **How to update** lists ASUS's steps, opens ASUS's ROG forum post with the standalone update (no Armoury
@@ -447,7 +444,8 @@ In the files, a preset is still called a "look" and a per-key colour a "fixed" k
 | | `indicator_leds` | `auto` (22, 30, 38, 46) or the LED ids of the four bars |
 | | `history` | `true` / `false`: record `battery-history.csv` |
 | `[power]` | `black_on_sleep`, `black_on_shutdown`, `pause_locked` | `true` / `false` |
-| | `keyboard_sleep` | `default`, `1`, `2`, `3`, `5`, `10` or `never` (minutes) |
+| | `keyboard_sleep` | Wireless: lights off after `default` (3), `1`, `2`, `3`, `5`, `10` minutes or `never` |
+| | `cable_sleep` | Plugged in: lights off after `1`–`240` minutes or `never` |
 | | `power_saving` | `default`, `off`, `leds_off` or `dim` |
 | `[macros]` | `enabled`, `set` | Macros on/off; the profile's macro set |
 | `[keys]` | `<key> = <action>` | A key's job (see below) |

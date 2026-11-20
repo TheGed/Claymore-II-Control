@@ -197,6 +197,7 @@ static class ClaymoreIIBridge
 
     static volatile int battery = -1, batteryState = -1;   // percent, charging state (as reported)
     static volatile bool noBattery;                     // v1.9.5: cable in, battery voltage 0 = no battery connected (verified)
+    static int zeroVoltReads;                           // v1.9.7: zero-voltage readings in a row (reader thread only)
     static volatile string powerRaw = "";              // v1.9.5: last 00 12 01 reply as hex (desk test D5, battery presence)
     static volatile int batteryMv = -1;                   // v1.9.2: battery voltage in mV (unverified meaning)
     // read back from the keyboard (-1 = not reported yet)
@@ -219,7 +220,12 @@ static class ClaymoreIIBridge
                 // v1.9.5 (desk test D5, verified 2026-11-18 on the cable): with the battery disconnected the voltage bytes
                 // [12..13] read 00 00 while [6] and [9] still claim a level and "charging". Then: no battery, the keyboard
                 // runs on USB power; level and charging are reported as unknown (-1) so nothing shows a made-up level.
-                bool none = usbKind == "wired" && buf[12] == 0 && buf[13] == 0;
+                // v1.9.7: just after the cable is plugged in the first reading is also 00 00 with the battery in (seen
+                // 2026-11-19: "No battery" at plug-in, "Battery found again" 28 s later). So only 3 zero readings in a
+                // row (about a minute) count as "no battery"; a real voltage counts at once.
+                bool zero = usbKind == "wired" && buf[12] == 0 && buf[13] == 0;
+                zeroVoltReads = zero ? zeroVoltReads + 1 : 0;
+                bool none = zero ? (noBattery || zeroVoltReads >= 3) : false;
                 if (none != noBattery) { noBattery = none; dirty = true; settingsTouched = true; Wake(); Log(none ? "No battery: the keyboard runs on USB power" : "Battery found again"); }
                 if (none) { battery = -1; batteryState = -1; }
                 else if (buf[6] <= 100) { bool changed = battery != buf[6]; battery = buf[6]; batteryState = buf[9]; if (changed) { dirty = true; Wake(); } }
@@ -688,13 +694,17 @@ static class ClaymoreIIBridge
     static void ApplyPower()
     {
         var s = cfg;
-        string sig = s.KbSleep + "|" + s.PowerSaving + "|" + s.Indicator + "|" + noBattery;
+        string sig = s.KbSleep + "|" + s.PowerSaving + "|" + s.Indicator + "|" + noBattery + "|" + s.Control;
         if (sig == appliedPower || ctrl == null) return;
         try
         {
-            var sleepCodes = new Dictionary<string, byte> { { "1", 0x00 }, { "2", 0x01 }, { "3", 0x02 }, { "5", 0x03 }, { "10", 0x04 }, { "never", 0xFF } };
-            byte code;
-            if (sleepCodes.TryGetValue(s.KbSleep, out code)) HidWrite(new byte[] { 0x00, 0x51, 0x38, 0x00, 0x00, code });
+            // v1.9.7: keyboard_sleep is our own timer (lights off after n minutes, see SleepLimit); the keyboard itself is
+            // always set to its shortest time, 1 min (code 0), so it really sleeps 1 min after our lights went off.
+            // Never = FF. The keyboard only knows 0-4 and FF; any other code is stored as FF (verified 2026-11-19).
+            // Onboard-memory mode: we send nothing, so there the keyboard's own timer does the job with the chosen time.
+            byte code = s.KbSleep == "never" ? (byte)0xFF : (byte)0x00;
+            if (s.Control == "onboard") { var real = new Dictionary<string, byte> { { "1", 0 }, { "2", 1 }, { "3", 2 }, { "default", 2 }, { "5", 3 }, { "10", 4 } }; byte rc; if (real.TryGetValue(s.KbSleep, out rc)) code = rc; }
+            HidWrite(new byte[] { 0x00, 0x51, 0x38, 0x00, 0x00, code });
             var saveCodes = new Dictionary<string, byte> { { "off", 0x00 }, { "leds_off", 0x01 }, { "dim", 0x02 } };
             if (saveCodes.TryGetValue(s.PowerSaving, out code)) HidWrite(new byte[] { 0x00, 0x51, 0x39, 0x00, 0x00, code });
             if (s.Indicator == "battery" || s.Indicator == "lighting" || s.Indicator == "levels" || s.Indicator == "off" || s.Indicator == "lighting_levels")   // v1.9.6: off = we keep the bars dark
@@ -1299,7 +1309,7 @@ static class ClaymoreIIBridge
         public string Gauge = "low";                // off | low | always
         public bool BatteryHistory = true;          // v1.9.3 [battery] history: one reading a minute into battery-history.csv
         public int GaugeLow = 20;
-        public string KbSleep = "default", PowerSaving = "default";
+        public string KbSleep = "default", PowerSaving = "default", CableSleep = "never";
         public string Indicator = "default";       // battery indicator: default | battery | lighting | levels (v1.6: the bridge draws the bars per level)
         public int[] BarSteps = { 75, 50, 25 };    // v1.9.6 (user): [battery] bar_steps = 4 bars above the 1st %, 3 above the 2nd, 2 above the 3rd
         public byte[][] BarColors = { new byte[] { 0x3D, 0xDC, 0x84 }, new byte[] { 0x3D, 0xDC, 0x84 }, new byte[] { 0xF5, 0xB9, 0x42 }, new byte[] { 0xFF, 0x4D, 0x4D } };   // [battery] bar_colors: 4 bars, 3, 2, 1
@@ -1454,8 +1464,11 @@ static class ClaymoreIIBridge
         "black_on_shutdown = true\r\n" +
         "; effects stand still while the PC is locked or the screen is off (ripples and the low-battery pulse still play)\r\n" +
         "pause_locked = true\r\n" +
-        "; keyboard's own sleep timeout: default | 1 | 2 | 3 | 5 | 10 | never (minutes)\r\n" +
+        "; lights off after this long without input on the dongle: default (3) | 1 | 2 | 3 | 5 | 10 | never (minutes);\r\n" +
+        "; the keyboard itself then sleeps 1 minute later\r\n" +
         "keyboard_sleep = default\r\n" +
+        "; lights off after this long without input on the USB cable: minutes (1-240) | never\r\n" +
+        "cable_sleep = never\r\n" +
         "; keyboard power saving: default | off | leds_off | dim\r\n" +
         "power_saving = default\r\n" +
         "\r\n" +
@@ -1834,6 +1847,7 @@ static class ClaymoreIIBridge
                     case "gauge": s.Gauge = v.ToLowerInvariant(); break;
                     case "history": if (section == "battery") s.BatteryHistory = on; break;
                     case "keyboard_sleep": s.KbSleep = v.ToLowerInvariant(); break;
+                    case "cable_sleep": s.CableSleep = v.ToLowerInvariant(); break;
                     case "power_saving": s.PowerSaving = v.ToLowerInvariant(); break;
                     case "indicator": s.Indicator = v.ToLowerInvariant(); break;
                     case "indicator_leds": s.IndicatorLeds = ParseIds(v); break;
@@ -1957,11 +1971,21 @@ static class ClaymoreIIBridge
         if (!GetLastInputInfo(ref li)) return 0;
         return unchecked((uint)Environment.TickCount - li.dwTime) / 1000.0;
     }
-    static bool kbIdlePaused;
+    static bool kbIdlePaused, idleBlackSent;
     static DateTime lastPowerFix = DateTime.MinValue;
     static DateTime lastBridgeActivity = DateTime.UtcNow;   // settings changes and app orders (PREVIEW, FOCUS, ...) also end the idle pause
-    // user (2026-11-19): 10 s, not 1 min, so the keyboard sleeps close to its own sleep time; no setting (hidden)
-    const double IdlePauseAfter = 10;
+    // v1.9.7 (user design, 2026-11-19): our own sleep timer. Effects run normally until the chosen time; then one
+    // all-black frame (fixed keys, bars, lock lights too) and no more writes. On the dongle the keyboard (set to its
+    // shortest sleep, 1 min) really sleeps 1 min later - then only a key wakes it (G3). On the cable it never sleeps
+    // (G1), the black frame just stays. Any input brings the lighting back. Seconds, or 0 = never.
+    static double SleepLimit()
+    {
+        string v = usbKind == "wired" ? cfg.CableSleep : cfg.KbSleep;
+        if (v == "never") return 0;
+        if (v == "default" || v == "") return usbKind == "wired" ? 0 : 180;   // ASUS's default is 3 min (GearLink)
+        int m; if (!int.TryParse(v, out m) || m <= 0) return 0;
+        return Math.Min(m, 240) * 60.0;
+    }
     static byte[] frameBuf;
     static readonly List<Ripple> liveRipples = new List<Ripple>();
     static readonly byte[] BLACK = new byte[3];
@@ -2780,12 +2804,15 @@ static class ClaymoreIIBridge
             }
             // status query (numpad side, active profile): every 3 s, so switching the profile on the keyboard is picked up
             // quickly (UNVERIFIED whether the keyboard also sends an event for that; the learn window shows it)
-            bool idleNow = ctrl != null && !blackout && cfg.KbSleep != "never" && Math.Min(IdleSeconds(), (DateTime.UtcNow - lastBridgeActivity).TotalSeconds) >= IdlePauseAfter;
+            // v1.9.7: our own sleep timer (SleepLimit): lights off after the chosen time without input, then no writes
+            double limit = SleepLimit();
+            bool idleNow = ctrl != null && !blackout && limit > 0 && cfg.Control != "onboard" &&
+                           Math.Min(IdleSeconds(), (DateTime.UtcNow - lastBridgeActivity).TotalSeconds) >= limit;
             if (idleNow != kbIdlePaused)
             {
-                kbIdlePaused = idleNow;
-                if (idleNow) Log("PC idle for " + IdlePauseAfter + " s: keyboard left alone so its own sleep timer (keyboard_sleep = " + cfg.KbSleep + ") can run");
-                else { dirty = true; resendFrame = true; lastQuery = DateTime.MinValue; Log("Input again: lighting resumed"); }
+                kbIdlePaused = idleNow; idleBlackSent = false;
+                if (idleNow) { dirty = true; Log("No input for " + (limit / 60).ToString("0.#") + " min: lights off" + (usbKind == "wired" ? "" : ", the keyboard sleeps 1 min later")); }
+                else { dirty = true; resendFrame = true; lastQuery = DateTime.MinValue; if (!blackout) Log("Input again: lighting back"); }
             }
             if (ctrl != null && !kbIdlePaused && (now - lastQuery).TotalSeconds > 3)
             {
@@ -2878,6 +2905,18 @@ static class ClaymoreIIBridge
                                 " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString()))) + LinkStatus();
                     else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
                     else if (req == "POWERRAW") { try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { } Thread.Sleep(150); reply = "POWERRAW " + powerRaw; }   // v1.9.5: D5
+                    else if (req.StartsWith("KBSLEEP "))
+                    {
+                        // v1.9.7 desk test: send a raw sleep code (51 38, ASUS only uses 0-4 and FF) and read it back ([7] of 12 01)
+                        byte code;
+                        if (byte.TryParse(req.Substring(8).Trim(), System.Globalization.NumberStyles.HexNumber, null, out code))
+                        {
+                            try { HidWrite(new byte[] { 0x00, 0x51, 0x38, 0x00, 0x00, code }); Thread.Sleep(150); HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { }
+                            Thread.Sleep(200); Log("Test: sleep code " + code.ToString("X2") + " sent, read back " + kbIdle.ToString("X2"));
+                            reply = "KBSLEEP sent=" + code.ToString("X2") + " readback=" + kbIdle.ToString("X2");
+                        }
+                        else reply = "KBSLEEP bad";
+                    }
                     else if (req.StartsWith("PREVIEW "))
                     {
                         string pl = req.Substring(8).Trim();
@@ -2937,20 +2976,16 @@ static class ClaymoreIIBridge
             if (handBackPending && activeProfile >= 1 && !blackout) handBackPending = !HandBack();
             // the keyboard shows its onboard effect; a blackout still sends its one black frame
             if ((onboardShow || onboardMode) && !(blackout && !blackShown)) { dirty = false; animating = false; loopAnimating = false; continue; }
-            // paused: still drawn once a second (FRAME and the app's preview stay right), just not sent
-            if (kbIdlePaused && !(blackout && !blackShown))
-            {
-                animating = false; loopAnimating = false;
-                if (!dirty && (now - lastSend).TotalSeconds < 1) continue;
-                dirty = false; byte[] still; Render(DateTime.UtcNow, out still); lastFrame = still; lastSend = now;
-                continue;
-            }
-            if (!dirty && !animating && (now - lastSend).TotalSeconds < 1) continue;
+            // v1.9.7 sleep timer: after the one black frame nothing more is sent (so the keyboard's own 1-min sleep runs)
+            bool idleBlack = kbIdlePaused && !(blackout && !blackShown);
+            if (idleBlack && idleBlackSent) { animating = false; loopAnimating = false; dirty = false; continue; }
+            if (!idleBlack && !dirty && !animating && (now - lastSend).TotalSeconds < 1) continue;
             // cleared before drawing, not after sending: a key press that arrives while this frame is drawn or sent
             // sets it again and gets its own frame (it used to be lost until the next once-a-second frame)
             dirty = false;
             byte[] rgb;
             animating = Render(DateTime.UtcNow, out rgb);
+            if (idleBlack) { rgb = new byte[rgb.Length]; animating = false; resendFrame = true; }   // everything black: fixed keys, bars, lock lights
             // Nobody is looking while the PC is locked or the screen is off: the effect then stands still (it moves on
             // with the once-a-second frame). Ripples and the low-battery pulse still play.
             if (animating && onlyEffectAnimates && (sessionLocked || displayOff) && cfg.PauseLocked) animating = false;
@@ -2971,6 +3006,7 @@ static class ClaymoreIIBridge
                 if (sentFrame == null || sentFrame.Length != rgb.Length) sentFrame = new byte[rgb.Length];
                 Buffer.BlockCopy(rgb, 0, sentFrame, 0, rgb.Length);
                 sentSide = sideNow; sentTest = test; sentIds = ids; resendFrame = false;
+                if (idleBlack) idleBlackSent = true;
             }
             catch (IOException ex) { dirty = true; Log("Keyboard write failed (" + ex.Message + "); reconnecting"); CloseKeyboard(); }
         }

@@ -35,10 +35,10 @@ power saving in every lighting setup) ≈ 30 min, mostly waiting — fits after 
 
 | # | Check | Steps | Expect | Claude checks |
 |---|---|---|---|---|
-| C1 | Lock-key lights | Caps / Num / Scroll Lock on and off | They light and go out at once | — |
+| C1 | Lock-key lights | Caps / Num / Scroll Lock on and off | They light and go out at once — ✅ 2026-11-20 (owner) | — |
 | C2 | M keys | Press M1–M4 with a macro on one of them | Macro runs, no media action | `KEYS` counts |
-| C3 | Wheel | Wheel in Scroll mode, then Volume | Scrolls / changes volume, nothing doubled | `KEYS wheel=` |
-| C4 | Battery bars | Look at the 4 bars | Level in your colours | — |
+| C3 | Wheel | Wheel in Scroll mode, then Volume | Scrolls / changes volume, nothing doubled — ✅ 2026-11-20 (owner) | `KEYS wheel=` |
+| C4 | Battery bars | Look at the 4 bars | Level in your colours — ✅ 2026-11-20 (owner, ~80 %) | — |
 | C5 | Numpad sides | Move the numpad right, then remove it, then left again | Map follows: right / "No numpad" / left, no flicker | STATUS `side=`, `sideraw=` |
 | C6 | Onboard memory | Onboard memory control, Fn + 1 / Fn + 2, then App control | Same as A2 over the dongle | log |
 | C7 | Selftest restore | Claude runs `tools/selftest.ps1` | Ends on the same profile as before | STATUS `profile=` |
@@ -73,9 +73,9 @@ back afterwards.
 
 | # | Check | Expect / write down |
 |---|---|---|
-| G1 | Sleep 1 min, **cable + dongle** | Do the lights go off after ~1 min on the cable, or does it stay awake (USB power)? |
-| G2 | Sleep 1 min, **dongle only** | Lights off after ~1 min; a key press wakes it and our lighting comes back within a second or two |
-| G3 | Our lighting keeps it awake? (v1.9.6 fix, user: "the sleep is broken") | App mode, dongle only, sleep 1 or 3 min: don't touch the PC. After 10 s the bridge log says "PC idle for 10 s: keyboard left alone…" and stops sending; does the keyboard now go dark after its sleep time (so ~n min + 10 s)? Effects freeze during the pause: OK for the user (hidden feature, no setting). A key press must bring it back within a second or two ("Input again: lighting resumed"). Also: does a mouse move alone wake the keyboard (frames resume)? If it still never sleeps, the status queries or the dongle itself keep it awake: note it |
+| G1 | Sleep 1 min, **cable + dongle** | Do the lights go off after ~1 min on the cable, or does it stay awake (USB power)? — **stays lit** ✅ 2026-11-19: cable + dongle, sleep 1 min, bridge paused 23:45:42–23:48:14 (2½ min, nothing sent), keyboard stayed lit the whole time. On the cable the keyboard's own sleep timer does not run (or not within 2½ min) |
+| G2 | Sleep 1 min, **dongle only** | Lights off after ~1 min; a key press wakes it and our lighting comes back within a second or two — ✅ 2026-11-19 (done with G3: dark within ~1 min after the 10 s pause, key press back very quickly) |
+| G3 | Our lighting keeps it awake? (v1.9.6 fix, user: "the sleep is broken") | App mode, dongle only, sleep 1 or 3 min: don't touch the PC. After 10 s the bridge log says "PC idle for 10 s: keyboard left alone…" and stops sending; does the keyboard now go dark after its sleep time (so ~n min + 10 s)? Effects freeze during the pause: OK for the user (hidden feature, no setting). A key press must bring it back within a second or two ("Input again: lighting resumed"). Also: does a mouse move alone wake the keyboard (frames resume)? If it still never sleeps, the status queries or the dongle itself keep it awake: note it — **sleeps ✅ 2026-11-19** (v1.9.6 hotfix, dongle, sleep 3 min): bridge paused 14:36:25, nothing sent until 22:03; owner came home to a sleeping keyboard; battery 67 → 66 % over ~9 h. Key press wakes it and the lighting comes back very quickly ✅ (owner). **Mouse alone does NOT wake it** ✅ 2026-11-19 (sleep 1 min: paused 23:34:48, dark before 23:35:44; the mouse move resumed our frames — "Input again" — but the keyboard stayed dark until a key was pressed). So a sleeping keyboard ignores lighting frames over the dongle; only its own keys wake it. Owner keeps the 10 s pause (5 s offered, declined). G3 done ✅ |
 | G4 | Sleep "Never", dongle only | Stays lit for 15+ min |
 | G5 | Read-back | After each change the Power card's read-back line shows the new value (also after unplugging / replugging) |
 
@@ -94,6 +94,14 @@ doesn't fall asleep first). Note how long until it dims, and whether a key press
 | G12 | Onboard memory mode (keyboard's own profile, Fn + 1…6) | | | |
 | G13 | Each of the 6 onboard profiles' effects (static, breathing, colour cycle, reactive, wave…) — quick pass | | | |
 | G14 | Lock keys / indicator lights (Caps Lock on) — do they stay lit while dimmed? | | | |
+
+**v1.9.7 sleep redesign** (Device › Sleep and power: Wireless / Plugged in = our own timer, effects run until then):
+
+| # | Check | Expect / write down |
+|---|---|---|
+| G15 | Wireless 1 minute, dongle only, a moving effect + a fixed key colour + battery bars; hands off | Effect keeps moving for the full minute, then **everything** goes black at once (fixed key and bars too); log "No input for 1 min: lights off…". Mouse move within the next minute: lighting back. Leave it 2+ min: keyboard asleep, only a key wakes it — **black + mouse wake ✅ 2026-11-20** (dongle: lights off 00:07:00, mouse 00:07:09; owner). Real sleep afterwards not watched (owner: skip; G3 showed the keyboard sleeps once nothing is sent) — check it passively: `battery-history.csv` should drop only ~1 % overnight |
+| G16 | Plugged in 1 minute (Custom…: try 2), cable in; hands off | Black after 1 (2) min, mouse move or key brings it back at once; Never = stays lit — **1 minute ✅ 2026-11-20** (cable: setting 00:04:04, lights off 00:05:04, mouse move 00:05:21 brought it back; owner). Custom… and Never not tried yet |
+| G17 | Onboard-memory mode, Wireless 3 minutes | Keyboard's own timer: dark after ~3 min (read-back says 3 minutes) |
 
 ## H. Keyboard features we don't use yet (added 2026-11-18, see ROADMAP v1.9.4)
 
@@ -125,16 +133,16 @@ First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minu
 
 | # | Check | Expect / write down |
 |---|---|---|
-| I1 | Focus page: switch **Focus mode** on | All 12 F keys faint red, F1 breathing (every ~3 s); rest of the keyboard unchanged |
-| I2 | Tap **M1** | Timer starts: F1–F12 full red, page shows Pause |
-| I3 | Tap M1 again | Paused: lit keys dim + slow breathing (~4 s); tap again = resumes |
-| I4 | Tap **M2** | Skips to the short break: F keys green |
-| I5 | **Press M1 + M2 together** (v1.9.5, replaces "hold M1") | Focus mode off: F keys back to normal lighting, page switch off; neither M1 nor M2 runs its own job. Again = on |
-| I6 | Focus mode off, tap M1 | Turns focus mode on **and** starts |
+| I1 | Focus page: switch **Focus mode** on | All 12 F keys faint red, F1 breathing (every ~3 s); rest of the keyboard unchanged — ✅ 2026-11-20 (dongle, owner) |
+| I2 | Tap **M1** | Timer starts: F1–F12 full red, page shows Pause — ✅ 2026-11-20 (dongle, owner) |
+| I3 | Tap M1 again | Paused: lit keys dim + slow breathing (~4 s); tap again = resumes — ✅ 2026-11-20 (dongle, owner) |
+| I4 | Tap **M2** | Skips to the short break: F keys green — ✅ 2026-11-20 (dongle, owner) |
+| I5 | **Press M1 + M2 together** (v1.9.5, replaces "hold M1") | Focus mode off: F keys back to normal lighting, page switch off; neither M1 nor M2 runs its own job. Again = on — ✅ 2026-11-20 (dongle, owner) |
+| I6 | Focus mode off, tap M1 | Turns focus mode on **and** starts — ✅ 2026-11-20 (dongle, owner) |
 | I7 | Last minute of a phase / end of a phase | F keys pulse in the last minute; the chosen light flashes at the end + Windows notification |
 | I8 | Settings › Colours: pick another focus colour | F-row uses it at once (also the ready look) |
 | I9 | Home card switch + tray "Focus mode" item | Same on / off as the page |
-| I10 | Same as I2–I5 on the **dongle** | Same behaviour (M keys over the dongle unverified) |
+| I10 | Same as I2–I5 on the **dongle** | Same behaviour (M keys over the dongle unverified) — ✅ 2026-11-20 (dongle, owner) |
 | I11 | Re-run `tools\selftest.ps1` with the app closed, without touching the PC | "app rule switches on" + "game profile switches on" PASS (failed on 2026-11-18 only because Character Map could not come to the front while the PC was in use) — ✅ 2026-11-18 (v1.9.5 build, automatic): both PASS with the PC untouched |
 | I12 | Sounds (v1.9.5): ▶ next to each sound, then let a 1-minute phase end | Calm and quiet; the right sound per event; volume slider works |
 | I13 | Notification (v1.9.5): focus mode on, open the Windows notification centre | One "Claymore II Control" notification: phase, time left, progress bar; Pause / Skip / Focus mode off buttons work; it pops up only at the end of a phase; gone when focus mode is off |
@@ -144,12 +152,12 @@ First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minu
 | I17 | Notification click (v1.9.5 fix): focus mode on, open the notification centre, click the notification body, then each button | Body opens the app (no Microsoft Store); Pause / Skip / Focus mode off work — ✅ 2026-11-19 (user: buttons work). Windows still folds the buttons behind the arrow (no way found to stop it); the notification is replaced silently every 10 s so it stays on top (user: keep it) |
 | I19 | New effects (2026-11-19): Breathing two colours, Spotlight, Starry night, Rain, Equalizer bars, Bass pulse (play music for the last two); move each slider | Each looks right; every slider does what its line says; Reverse shows only where it works; EQ bars follow the music (bass left) — ✅ 2026-11-19 (user: all six pass, EQ + bass tested with music the night before). User asked: speed / size / reverse saved per effect (done v1.9.6), colours + fps shared; colour palettes + any number of colours per effect (v1.9.6, in work) |
 | I20 | Colours (v1.9.6): 1–6 colours per effect (+ / −), palettes in the colour picker, Background + "Use" suggestion, ripple suggestion, recommended colour in the picker, colour sets | Every effect uses the whole list; palettes fill the list; suggestions look good — first round ✅ 2026-11-19 (user: "they work"); new picker + background suggestion still to check |
-| I21 | Lights off (v1.9.6): Source › Off, then Battery lights › Off (bars dark) | Keyboard dark except per-key colours, lock-key lights, ripples; with the second, the 4 battery bars dark too (checked in the bridge's frame 2026-11-19; not yet looked at on the keyboard) |
-| I23 | Battery bars follow the lighting + charge (v1.9.6): Lighting › Battery lights › "Follows the lighting", tick "Also show the charge" | The bars show the lighting's colours, but only as many as the charge (69 % = 3 bars; checked in the bridge's frame 2026-11-19, not yet looked at on the keyboard) |
+| I21 | Lights off (v1.9.6): Source › Off, then Battery lights › Off (bars dark) | Keyboard dark except per-key colours, lock-key lights, ripples; with the second, the 4 battery bars dark too (checked in the bridge's frame 2026-11-19) — ✅ 2026-11-20 on the keyboard (owner) |
+| I23 | Battery bars follow the lighting + charge (v1.9.6): Lighting › Battery lights › "Follows the lighting", tick "Also show the charge" | The bars show the lighting's colours, but only as many as the charge (69 % = 3 bars; checked in the bridge's frame 2026-11-19, not yet looked at on the keyboard) — ✅ 2026-11-20 on the keyboard (owner) |
 | I25 | Keyboard's own bar steps (v1.9.6): Battery lights › "Shows the battery level"; note the bars and the % in the app at a few charges (e.g. ~80, ~70, ~45, ~20 %) | Tells us the firmware's steps (assumed 75 / 50 / 25, not published by ASUS); if different, the app's default steps get changed to match |
 | I26 | Changeable steps (v1.9.6): "In my colours" or "Follows the lighting" + charge, set Steps to e.g. 80 / 70 / 60 | Bars drop at the new %; colour labels follow (FRAME check 2026-11-19 at 68 %: 2 bars) |
-| I27 | Profile switch (v1.9.6 fix): click the header's profile buttons quickly (e.g. 2, 4, 2), also Fn + 1…6 | The last one sticks on the keyboard and in the app, no jump back after a few seconds, lighting follows at once (UI test 2026-11-19: passes with the bridge re-sending a dropped switch) |
+| I27 | Profile switch (v1.9.6 fix): click the header's profile buttons quickly (e.g. 2, 4, 2), also Fn + 1…6 | The last one sticks on the keyboard and in the app, no jump back after a few seconds, lighting follows at once (UI test 2026-11-19: passes with the bridge re-sending a dropped switch) — **✅ 2026-11-20** (dongle, owner: header clicks and Fn + number, no jump back on the keyboard or in the app; the log shows the keyboard dropped 3 of ~14 quick switches and the bridge's re-send fixed each) |
 | I28 | Connection quality (v1.9.6): Home and Device show "Wireless · good (n ms)"; move the dongle far away / behind the PC | The ms rise or it turns "fair" / "weak" when the link gets worse (thresholds are our own guess; 7–18 ms, 0 % lost measured near the PC) |
 | I24 | Focus used-up keys colour (v1.9.6): Focus › Used-up keys › A colour | The picker shows a recommended colour (dim, a different hue from the 3 phase colours); on the keyboard the used-up F keys can't be mistaken for the keys still left |
-| I22 | Preset preview (v1.9.6): Lighting › Presets, pick another preset in the list, then press Back / Use for this profile / go to another page | Keyboard shows the picked preset at once with a banner; Back or leaving the page puts the profile's preset back; "Use" keeps it (checked through UI Automation + bridge log 2026-11-19; not yet looked at on the keyboard) |
+| I22 | Preset preview (v1.9.6): Lighting › Presets, pick another preset in the list, then press Back / Use for this profile / go to another page | Keyboard shows the picked preset at once with a banner; Back or leaving the page puts the profile's preset back; "Use" keeps it (checked through UI Automation + bridge log 2026-11-19; not yet looked at on the keyboard) — ✅ 2026-11-20 on the keyboard (owner) |
 | I18 | Lighting › Keys & groups: pick a group, colour it, check "Coloured now", press Follow lighting on a row | The group shows as one row with its colour; Follow lighting gives those keys back |

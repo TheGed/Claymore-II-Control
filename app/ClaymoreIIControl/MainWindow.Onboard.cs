@@ -263,7 +263,8 @@ public partial class MainWindow
         {
             string idle = s.Idle switch { 0 => "1 minute", 1 => "2 minutes", 2 => "3 minutes", 3 => "5 minutes", 4 => "10 minutes", 255 => "never", _ => "code " + s.Idle };
             string saving = s.Saving switch { 0 => "off", 1 => "lights off", 2 => "dim the lights", _ => "code " + s.Saving };
-            KbPowerNow.Text = $"Keyboard: sleep {idle} · saving {saving}" +
+            // v1.9.7: in app mode the keyboard is set to 1 minute on purpose (it sleeps 1 min after our lights go off)
+            KbPowerNow.Text = $"Keyboard's own timer: {(s.Idle == 255 ? "never sleeps" : "sleeps " + idle + " after the last light change")} · saving {saving}" +
                               (s.LowLevel is > 0 and <= 100 ? $" · low at {s.LowLevel}%" : "");
         }
         else KbPowerNow.Text = ok ? "Waiting for the keyboard to report its settings…" : "";
