@@ -837,6 +837,8 @@ Changelog (user asks during the desk tests; details in DEVELOPER-MAP "v1.9.6 …
 - **Hotfix (same version, new build, 2026-11-19):** the idle pause starts after 10 s, not 1 min (user; no setting,
   hidden), and app orders / settings changes count as activity; the app tour describes the v1.9.6 features (and no
   longer says "hold M1 = off" or puts Groups under Macros).
+### v1.9.7 (2026-11-20) — own sleep timer, plugged-in sleep, desk tests
+
 - **Sleep verified on the keyboard (G3 ✅ 2026-11-19, dongle):** with the 10 s pause the keyboard's own sleep timer
   runs out and it goes dark (overnight: 67 → 66 % in ~9 h); a key press wakes it quickly; a mouse move alone does
   NOT (our frames resume but a sleeping keyboard ignores them). User keeps 10 s (5 s offered, declined).
@@ -851,6 +853,10 @@ Changelog (user asks during the desk tests; details in DEVELOPER-MAP "v1.9.6 …
   went off. New **Plugged in** setting (`cable_sleep`, any minutes 1–240 or never, default never): same black frame on
   the cable (the keyboard never sleeps there). Onboard-memory mode keeps the real keyboard timer. Any input brings the
   lighting back (after the real sleep only a key). Desk tests G15–G17.
+- **Desk tests passed (2026-11-19/20):** G1, G2, G3, G15, G16 (1 min), I27, C1, C3, C4, I21–I23, I1–I6, I10.
+
+### v1.9.8 (next) — user notes from 2026-11-20 to work through
+
 - **Idea (user, 2026-11-20): "Lock me in" for focus mode** — during a focus phase only allowed programs (e.g. Edge)
   or only certain sites / an Edge tab group. No-admin options: (a) foreground-window watch (the bridge already has
   the event hook for app rules) that puts the allowed program back in front / shows a "back to work" banner; (b) an
@@ -887,8 +893,8 @@ Changelog (user asks during the desk tests; details in DEVELOPER-MAP "v1.9.6 …
 - **User note (2026-11-20, to look at later, nothing changed yet):** the ripple settings' **strength** and
   **brightness** sliders seem to do the same thing — one is probably redundant. Check what each does, then ask
   the user before merging or removing one.
-- **Still to test on the keyboard (v1.9.7 chat):** desk tests I1–I10, I12–I16, I18, I20–I28, blocks A, B, C, E, G
-  (sleep: G1–G5), H, and D over days.
+- **Still to test on the keyboard (v1.9.8 chat):** I7–I9, I12–I16, I18, I20, I24–I26, I28; G4–G14, G16 Custom/Never,
+  G17; blocks A, B, C2/C5–C7, E, H; D over days; overnight battery check that the v1.9.7 sleep really sleeps.
 
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).
