@@ -10,19 +10,24 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // A launch through the claymoreii-control: link (notification buttons, but any web page or document can open
+        // such a link too) may only do a focus job: drop every other argument, so a crafted link like
+        // claymoreii-control:x" --uninstall can't reach the installer / developer switches below.
+        string? link = e.Args.FirstOrDefault(a => a.StartsWith(Services.FocusNotification.Scheme + ":", StringComparison.OrdinalIgnoreCase));
+        string[] args = link is null ? e.Args : Array.Empty<string>();
         // installer command line: --startup now|off|keep|<seconds> and --uninstall (sign-in task + tray entry), then exit
-        int st = Array.FindIndex(e.Args, a => a.Equals("--startup", StringComparison.OrdinalIgnoreCase));
-        if (st >= 0 || e.Args.Any(a => a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase)))
+        int st = Array.FindIndex(args, a => a.Equals("--startup", StringComparison.OrdinalIgnoreCase));
+        if (st >= 0 || args.Any(a => a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase)))
         {
-            Shutdown(Services.StartupManager.Command(st >= 0 && st + 1 < e.Args.Length ? e.Args[st + 1] : "uninstall"));
+            Shutdown(Services.StartupManager.Command(st >= 0 && st + 1 < args.Length ? args[st + 1] : "uninstall"));
             return;
         }
         // v1.9.5 installer: --updates on|off (the "Check for app updates" choice), then exit
-        int up = Array.FindIndex(e.Args, a => a.Equals("--updates", StringComparison.OrdinalIgnoreCase));
+        int up = Array.FindIndex(args, a => a.Equals("--updates", StringComparison.OrdinalIgnoreCase));
         if (up >= 0)
         {
             var cfg = Services.AppSettings.Load();
-            cfg.UpdateCheck = up + 1 < e.Args.Length && e.Args[up + 1].Equals("on", StringComparison.OrdinalIgnoreCase);
+            cfg.UpdateCheck = up + 1 < args.Length && args[up + 1].Equals("on", StringComparison.OrdinalIgnoreCase);
             cfg.Save();
             Shutdown(0); return;
         }
@@ -30,7 +35,6 @@ public partial class App : Application
         _single = new Mutex(true, "Local\\ClaymoreIIControlApp", out bool first);
         _show = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClaymoreIIControlAppShow");
         // v1.9.5: a focus-notification button starts the app with "claymoreii-control:focus/<job>"; the running copy does the job
-        string? link = e.Args.FirstOrDefault(a => a.StartsWith(Services.FocusNotification.Scheme + ":", StringComparison.OrdinalIgnoreCase));
         string job = link is null ? "" : link[(link.LastIndexOf('/') + 1)..].Trim().ToLowerInvariant();
         if (!first)
         {
@@ -75,30 +79,30 @@ public partial class App : Application
         // "--tray" (sign-in entry): only the tray icon, the window opens when you click it
         var w = new MainWindow();
         MainWindow = w;
-        int shots = Array.FindIndex(e.Args, a => a.Equals("--shots", StringComparison.OrdinalIgnoreCase));
-        if (shots >= 0 && shots + 1 < e.Args.Length)
+        int shots = Array.FindIndex(args, a => a.Equals("--shots", StringComparison.OrdinalIgnoreCase));
+        if (shots >= 0 && shots + 1 < args.Length)
         {
             // developer check: pictures of every page, then exit ("--shots <folder> [theme,theme,…]")
-            string[] themes = shots + 2 < e.Args.Length ? e.Args[shots + 2].Split(',') : new[] { w.CurrentTheme };
+            string[] themes = shots + 2 < args.Length ? args[shots + 2].Split(',') : new[] { w.CurrentTheme };
             // v1.9.6: off the screen, no front, no taskbar button (pictures are rendered, not screen-captured)
             w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = -6000; w.Top = 0; w.ShowActivated = false; w.ShowInTaskbar = false;
             w.Show();
-            _ = w.SaveShots(e.Args[shots + 1], themes);
+            _ = w.SaveShots(args[shots + 1], themes);
         }
-        else if (Array.FindIndex(e.Args, a => a.Equals("--fitcheck", StringComparison.OrdinalIgnoreCase)) is int fc and >= 0 && fc + 1 < e.Args.Length)
+        else if (Array.FindIndex(args, a => a.Equals("--fitcheck", StringComparison.OrdinalIgnoreCase)) is int fc and >= 0 && fc + 1 < args.Length)
         {
             // developer check: which texts wrap on which page at a window width ("--fitcheck <file> [width]")
             w.Show();
-            _ = w.FitCheck(e.Args[fc + 1], fc + 2 < e.Args.Length && double.TryParse(e.Args[fc + 2], out var fw) ? fw : 0);
+            _ = w.FitCheck(args[fc + 1], fc + 2 < args.Length && double.TryParse(args[fc + 2], out var fw) ? fw : 0);
         }
-        else if (e.Args.Any(a => a.Equals("--offscreen", StringComparison.OrdinalIgnoreCase)))
+        else if (args.Any(a => a.Equals("--offscreen", StringComparison.OrdinalIgnoreCase)))
         {
             // v1.9.5 tools/uitest.ps1: the window (and dialogs centred on it) stays off the screen, takes no front, no taskbar button
             w.WindowStartupLocation = WindowStartupLocation.Manual;   // one pixel left on the screen: drop-down lists only fill in then
             w.Left = SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 1; w.Top = SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 1;
             w.ShowActivated = false; w.ShowInTaskbar = false; w.Show();
         }
-        else if (!e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)) && link is null) w.Show();
+        else if (!args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)) && link is null) w.Show();
         else Dispatcher.BeginInvoke(new Action(ClaymoreIIControl.MainWindow.TrimMemory), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 }

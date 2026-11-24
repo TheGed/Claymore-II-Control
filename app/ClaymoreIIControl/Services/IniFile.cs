@@ -57,6 +57,8 @@ public sealed class IniFile
 
     public void Set(string section, string key, string value)
     {
+        // one line per value: a line break inside a value (pasted text) would otherwise add keys or sections of its own
+        value = value.Replace('\r', ' ').Replace('\n', ' ');
         var (s, e) = Section(section);
         if (s < 0)
         {

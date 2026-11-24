@@ -58,7 +58,9 @@ public sealed class OpenRGBClient : IDisposable
         while (true)
         {
             var h = Exact(16);
-            var body = Exact((int)BitConverter.ToUInt32(h, 12));
+            uint size = BitConverter.ToUInt32(h, 12);
+            if (size > 16 * 1024 * 1024) throw new IOException("OpenRGB sent an oversized packet.");   // whatever listens on 6742 can't make us allocate gigabytes
+            var body = Exact((int)size);
             if (BitConverter.ToUInt32(h, 8) == id) return body;
         }
     }
