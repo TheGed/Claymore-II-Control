@@ -198,10 +198,14 @@
                         <TextBlock Grid.Row="3" Style="{StaticResource RowLabel}" Text="Fade time (s)"/>
                         <Slider x:Name="RipLife" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" Width="460" HorizontalAlignment="Left" Minimum="0.2" Maximum="3" TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="ripple:life:F1"/>
                         <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipLife, StringFormat={}{0:F1}}"/>
-                        <TextBlock Grid.Row="4" Style="{StaticResource RowLabel}" Text="Strength"/>
-                        <Slider x:Name="RipStrength" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" Width="460" HorizontalAlignment="Left" Minimum="0.1" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="ripple:strength:F2"/>
-                        <TextBlock Grid.Row="4" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipStrength, StringFormat={}{0:F2}}"/>
-                        <TextBlock Grid.Row="5" Style="{StaticResource RowLabel}" Text="Brightness"/>
+                        <!-- v1.9.8 (user decision 2026-11-20): keep both, clearer names + a one-line hint each -->
+                        <StackPanel Grid.Row="4" VerticalAlignment="Center" Margin="0,4"><TextBlock Text="Cover"/>
+                            <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="How much it hides the lighting"/></StackPanel>
+                        <Slider x:Name="RipStrength" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" Width="460" HorizontalAlignment="Left" Minimum="0.1" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="ripple:strength:F2"
+                                AutomationProperties.Name="Ripple cover" ToolTip="How much a ring covers the lighting under it: low = the lighting shows through, full = only the ring colour."/>
+                        <TextBlock Grid.Row="4" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipStrength, StringFormat={}{0:P0}}"/>
+                        <StackPanel Grid.Row="5" VerticalAlignment="Center" Margin="0,4"><TextBlock Text="Brightness"/>
+                            <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="The ring colour's own brightness"/></StackPanel>
                         <Slider x:Name="RipBright" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" Width="460" HorizontalAlignment="Left" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
                                 ValueChanged="Slider_Changed" Tag="ripple:brightness:F0" AutomationProperties.Name="Ripple brightness" ToolTip="How bright the rings are (v1.9.5). Saved in this preset."/>
                         <TextBlock Grid.Row="5" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipBright, StringFormat={}{0:F0} %}"/>

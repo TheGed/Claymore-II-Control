@@ -8,13 +8,90 @@ public static class BatteryMath
     // v1.9.5: the cell is an ASUS C11P1707 (label read by the user): 3.85 V nominal lithium-polymer, full at ~4.35 V
     // (a "high voltage" cell), not a 4.2 V one. Typical 4.35 V resting curve. Check against the keyboard: 3.99-4.03 V
     // on the dongle while the keyboard said 72 % -> about 70 % here (the old 4.2 V table said about 80 %).
-    static readonly (int Mv, int Pct)[] Curve =
+    static (int Mv, int Pct)[]? _learned;
+    static (int Mv, int Pct)[] Curve => _learned ?? BuiltIn;      // (a field set from BuiltIn here would be null: init order)
+    static readonly (int Mv, int Pct)[] BuiltIn =
     {
-        (4330, 100), (4200, 90), (4100, 80), (4000, 70), (3920, 60), (3860, 50),
-        (3810, 40), (3780, 30), (3740, 20), (3680, 10), (3500, 5), (3300, 0)
+        (4110, 100), (4070, 75), (4030, 65), (3950, 57), (3920, 49), (3858, 40),
+        (3844, 32), (3796, 24), (3774, 16), (3750, 5), (3730, 0)
     };
+    // v1.9.8 (user, 2026-11-25: "after the charge there is a sudden drop - the top must be after that drop"): re-made
+    // from battery-history.csv. Top: when charging ends the voltage falls from ~4.39 V to ~4.13 V within a minute (seen
+    // 2026-11-24 05:06 -> 05:07 on the cable) and a full battery reads 4.10-4.12 V on the dongle -> 100 % = 4.11 V
+    // (the old table put 100 % at 4.33 V, so a full battery showed about 81 %). Middle and bottom: the run-down of
+    // 2026-11-20 00:07 -> 11-23 23:21 (keyboard switched off), 1584 fresh readings, % = share of awake time left scaled
+    // from the keyboard's 81 % at the start; median voltage of 30 readings at each point. One run with an assumed start,
+    // so "about"; the battery learning (BatteryLearn) replaces it after a full run-down.
 
-    public static int Estimate(int mv)
+    /// <summary>v1.9.8: where the voltage → % curve comes from ("built-in" or "learned from n run-downs").</summary>
+    public static string CurveSource { get; private set; } = "built-in";
+    /// <summary>v1.9.8: awake minutes from full to empty, learned (0 = not known).</summary>
+    public static double FullMinutes { get; private set; }
+
+    /// <summary>v1.9.8: use a learned model (BatteryLearn, time per voltage band), or null for the built-in curve.</summary>
+    public static void UseModel(BatteryLearn.Model? m)
+    {
+        if (m is { Curve.Length: >= 3 })
+        {
+            _learned = m.Curve.OrderByDescending(p => p.Mv).ToArray();
+            FullMinutes = m.FullMinutes;
+            CurveSource = $"learned from {m.Runs} run{(m.Runs == 1 ? "" : "s")} on battery ({m.LearnedBands} of {BatteryLearn.Bands} voltage bands measured)";
+        }
+        else { _learned = null; FullMinutes = 0; CurveSource = "built-in"; }
+        _runLow = int.MaxValue;
+    }
+
+    /// <summary>v1.9.8: awake time left at this %, from the learned model (% is proportional to minutes left), or null.</summary>
+    public static TimeSpan? TimeLeft(int pct) => FullMinutes > 0 && pct >= 0 ? TimeSpan.FromMinutes(FullMinutes * pct / 100.0) : null;
+
+    /// <summary>The built-in curve's % (the learner uses it for bands it hasn't measured).</summary>
+    public static int BuiltInEstimate(int mv) => Estimate(BuiltIn, mv);
+
+    // ---- v1.9.8 the one battery number (user decision 2026-11-24: the voltage estimate everywhere) ----------------
+    // On battery: the median of the last 3 minutes' voltage readings (one reading jitters by 0.03-0.05 V, and right
+    // after a wake it reads low), turned into % and never going up again until the keyboard charges. While charging
+    // or on the cable the voltage is lifted by the charger, so there the keyboard's own % is shown (it climbs smoothly).
+    static readonly List<(DateTime T, int Mv)> _samples = new();
+    static int _runLow = int.MaxValue;
+
+    /// <summary>Every status the app gets goes through here (MainWindow.BatteryWatch).</summary>
+    public static void Feed(BridgeStatus s)
+    {
+        bool onBattery = s.Reachable && s.Connected && !s.NoBattery && s.Usb == "dongle" && s.BatteryState != 1;
+        if (!onBattery) { _samples.Clear(); if (s.Reachable && s.Connected) _runLow = int.MaxValue; return; }
+        if (s.Mv <= 0) return;
+        var now = DateTime.UtcNow;
+        if (_samples.Count > 0 && (now - _samples[^1].T).TotalSeconds < 5) return;    // several callers: one sample per 5 s
+        _samples.Add((now, s.Mv));
+        _samples.RemoveAll(x => (now - x.T).TotalMinutes > 3);
+        int est = Estimate(_samples.Select(x => x.Mv).OrderBy(x => x).ElementAt(_samples.Count / 2));
+        _runLow = Math.Min(_runLow, est);
+    }
+
+    /// <summary>True when the number has at least 4 readings over 1.5 minutes behind it (used for warnings).</summary>
+    public static bool Steady => _samples.Count >= 4 && (_samples[^1].T - _samples[0].T).TotalMinutes >= 1.5;
+
+    /// <summary>The battery % to show everywhere, or -1 (unknown / no battery).</summary>
+    public static int Shown(BridgeStatus? s)
+    {
+        if (s is null || !s.Reachable || !s.Connected || s.NoBattery) return -1;
+        bool onBattery = s.Usb == "dongle" && s.BatteryState != 1;
+        if (!onBattery || s.Mv <= 0) return s.Battery;
+        return _runLow != int.MaxValue ? _runLow : Estimate(s.Mv);
+    }
+
+    /// <summary>"about 45 %" on battery (an estimate), "80 %" from the keyboard while charging / on the cable.</summary>
+    public static string ShownText(BridgeStatus? s, bool about = true)
+    {
+        int p = Shown(s);
+        if (p < 0) return "";
+        bool est = s!.Usb == "dongle" && s.BatteryState != 1 && s.Mv > 0;
+        return (est && about ? "about " : "") + p + " %";
+    }
+
+    public static int Estimate(int mv) => Estimate(Curve, mv);
+
+    static int Estimate((int Mv, int Pct)[] Curve, int mv)
     {
         if (mv <= 0) return -1;
         if (mv >= Curve[0].Mv) return 100;
@@ -27,14 +104,14 @@ public static class BatteryMath
         return 0;
     }
 
-    /// <summary>"Voltage 3.82 V · estimated about 50 %" / "Voltage 4.20 V (charging)" / "" when not reported.</summary>
+    /// <summary>"Voltage 3.82 V · keyboard says 43 %" / "Voltage 4.20 V (charging)" / "" when not reported. v1.9.8: the big
+    /// number is the estimate now, so this line gives the keyboard's own % (user: only small, on the side).</summary>
     public static string Line(BridgeStatus s)
     {
         if (s.Mv <= 0) return "";
         string v = $"Voltage {s.Mv / 1000.0:0.00} V";
         if (s.BatteryState == 1) return v + " (charging)";
-        int e = Estimate(s.Mv);
-        return $"{v} · estimated about {(e + 2) / 5 * 5} %";
+        return s.Battery >= 0 ? $"{v} · keyboard says {s.Battery} %" : v;
     }
 
     /// <summary>"USB cable" / "2.4 GHz dongle" / "".</summary>

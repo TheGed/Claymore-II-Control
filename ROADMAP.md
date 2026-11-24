@@ -855,8 +855,134 @@ Changelog (user asks during the desk tests; details in DEVELOPER-MAP "v1.9.6 …
   lighting back (after the real sleep only a key). Desk tests G15–G17.
 - **Desk tests passed (2026-11-19/20):** G1, G2, G3, G15, G16 (1 min), I27, C1, C3, C4, I21–I23, I1–I6, I10.
 
-### v1.9.8 (next) — user notes from 2026-11-20 to work through
+### v1.9.8 (2026-11-25) — one battery number, Lock me in, focus polish
 
+Released 2026-11-25. Summary (details in the plan and notes below, DEVELOPER-MAP "v1.9.8 …"):
+- One battery number everywhere (voltage estimate on battery, learned from use: time per 20 mV voltage band), "time
+  left" on Device › Battery, hover box on the battery chart, low warning once per step (20/15/10/5 %).
+- Tray icon: battery ring (green / yellow / red) + "Keyboard battery" line in the menu; tray icon starts with Windows.
+- Focus: M1/M2 work while the app is in the tray (J1 ✅), keyboard never sleeps in focus mode, smooth pause pulse,
+  notification counts down each second, 4 auto-start choices + wait, history in h + min with earlier weeks.
+- Lock me in (Focus page): allowed programs; another program in front → banner + your program comes back.
+- Keys: "Key for other programs (F13–F24)" action; "A key presses twice?" help (Fn + Esc). Ripple "Cover" slider.
+- Link quality no longer counts wake-ups / profile switches as losses (unverified, J6).
+- Not checked on the keyboard yet: J2–J18, overnight sleep check. Release tests: selftest all passed; uitest all passed
+  (a first run right after the selftest failed "header: profile switch" + a null error once; rerun clean - watch it).
+
+#### v1.9.8 work notes (user notes from 2026-11-20 on)
+
+#### v1.9.8 plan — work order (written 2026-11-24 from all the notes below; user asked for one ordered roadmap)
+Order rule: first what annoys every day and is small, then the things that need measuring on the keyboard (so the
+user can test while the next steps are built), then features, the biggest one (Lock me in) last. Each step: build →
+selftest → keyboard check queued in `docs/desk-tests.md` → tick it here. Details of each item are in the notes below.
+
+**Step 1 — daily annoyances, small fixes (no design questions left)**
+1. ✅ (built 2026-11-24, desk test J1) M1 / M2 focus keys dead / slow in the tray → always `FOCUS POLL` (cause found, see below).
+2. ✅ (built 2026-11-24, J2–J3) Focus mode on = keyboard never sleeps (our timer + keyboard code FF while on, back to 1 min
+   after). Also with the F-row timer switched off (new `FOCUS AWAKE`).
+3. Battery notifications (user, 2026-11-24, new): no more repeats. Today the low warning judges by the **voltage
+   estimate** (`MainWindow.Battery.cs` `Level()`), which reads low right after wake and then higher, so it re-arms
+   and warns again. New: judge by the **keyboard's own %** (steady); warn **once each at 20, 15, 10, 5 %**; maybe one
+   reminder after an app restart while still low (ask the user). Only a solid reading counts (e.g. same level twice /
+   not in the first minute after wake).
+   ✅ (built 2026-11-24, J4) **Changed after a finding:** the keyboard ran flat on 2026-11-23 23:21 (dongle) while
+   **its own % still said 39 %**, voltage steady ~3.73 V (lowest single reading 3.69 V); after that it started
+   charging at "39 %". So the keyboard's % can't be used for "low". User decision 2026-11-24: keep the keyboard's % only
+   if it is still learning; it showed no sign of learning (same % at the same voltage as on 11-18, unverified that it
+   never learns) → the warning uses the **voltage estimate**, steady = 5-min median, only going down in a discharge,
+   once each at 20 / 15 / 10 / 5 %; **one reminder after an app restart** while still low (user: yes, once). User:
+   "0 % = the lowest voltage" → `BatteryMath` curve low end 3.81 V 40 % → 3.73 V 0 % (one run; item 9 refines it).
+   Also seen: `battery-history.csv` keeps writing the last reading while the keyboard sleeps (flat rows for hours, e.g.
+   43 % / 3778 mV 05:21–13:41) - those rows are not fresh readings; fix with item 9 (battery learning must skip them).
+4. ✅ (built 2026-11-24, J5) Tray icon after restart: the app adds itself to Windows startup by default (HKCU Run; installer + first run +
+   one-time for existing installs), still switchable in Settings. Not in the portable copy.
+
+**Step 2 — measure on the keyboard first (lag), then fix**
+5. Dongle feels laggy overall (dongle 10 cm away): A/B test bridge normal / `RELEASE 1` / bridge stopped. If ours →
+   fewer writes on the dongle (only changed packets, lower fps).
+   **Tested 2026-11-24 (owner, dongle, v1.9.8 build, heatmap effect):** (a) bridge normal: no lag, wheel fine;
+   (b) `RELEASE 1`: the same. Not reproduced → nothing changed. If it comes back, note when (right after a wake? which
+   effect? OpenRGB sync on?) and repeat (a)/(b) at that moment.
+6. ⏸ (user 2026-11-24: "skip it for now"; a log line "Keyboard answers again n s after input came back" is in the
+   bridge for when it is looked at) After sleep: wheel needs ~20 s, profile lighting comes back laggy — one investigation (log timestamps wake →
+   first wheel event / first full frame).
+7. ✅ (built 2026-11-24, desk test J6) Link quality (ms + weak / good) is broken — user (2026-11-24): "it said weak at
+   6 ms" (doesn't remember more). Cause (code reading): "lost" counted the first unanswered status queries after a
+   wake / reconnect and during profile switches; 4 of 20 = 20 % = Weak. Fix: losses only count after the keyboard
+   answered once since it was opened / woke (`linkAnswered`, `LinkAfterSleep`), not inside a profile switch.
+8. ✖ dropped for now (user 2026-11-24 doesn't remember what was meant; current words stay) Status words (confirm reading): dongle in → "Keyboard on / off"; no dongle → "Keyboard plugged in / not plugged in".
+
+**Step 3 — battery look + estimate consistency**
+9. ✅ (built 2026-11-25, J7–J8) Battery numbers differ between places (user, 2026-11-24): one rule for which number is shown where (keyboard %
+   vs voltage estimate), labelled clearly. Battery learning (user asks "how is it best"): learn the voltage → % curve
+   from full discharge runs in `battery-history.csv` (keyboard % + mV pairs) instead of the fixed table; until it
+   has learned enough, show the keyboard's %. Propose to the user before building.
+   Built as decided (round 2): `BatteryMath.Shown` = one number everywhere (sidebar, Home, Device, tray, warnings):
+   on battery the 3-min median voltage estimate, never rising in a discharge; charging / cable = keyboard's %.
+   `Services/BatteryLearn.cs` learns the curve from full run-downs (95 %+ after a charge → flat), last 3 averaged; the
+   bridge's history now has fresh readings only (and keeps reading on the cable while idle). No full run-down in the
+   history yet (the 11-20 run started at 81 %), so the built-in curve is used until the next one.
+   **Correction (user, 2026-11-25):** "after charging there is a sudden drop - the top must be after it". Confirmed in the
+   history: charging ends → 4.39 V falls to ~4.13 V within a minute (11-24 05:06 → 05:07), a full battery reads 4.10–4.12 V
+   on the dongle; the old table had 100 % = 4.33 V, so full showed ~81 %. New built-in curve from the data: 100 % = 4.11 V,
+   middle/bottom from the 11-20 → 11-23 run-down (share of awake time left, start scaled to the keyboard's 81 %):
+   4.07=75, 4.03=65, 3.95=57, 3.92=49, 3.86=40, 3.84=32, 3.80=24, 3.77=16, 3.75=5, 3.73=0. The learner takes 100 % from
+   minutes 5–20 of a run. Unverified beyond this one run (J7/J8).
+   **Learning by time (user, 2026-11-25: "the % must come from time; the learning must know which voltages drop fast
+   and which last long; we need an algorithm"):** `BatteryLearn` rewritten: 20 mV bands from 3.73 V (empty) to 4.11 V
+   (full); every run on battery (smoothed, never rising) adds the awake minutes it spent in each band it fully crossed
+   (the last band too when the keyboard ran flat) - partial runs teach too; per band the average; % at a voltage =
+   minutes left below it ÷ minutes full → empty; bands never crossed take the built-in curve's share. Also gives
+   "time left" (Device › Battery › Left, awake time). First result from the real history (2026-11-25 00:27): 4 runs,
+   19/19 bands, full ≈ 23 h awake; 4.11→3.97 V is only ~22 % (falls fast), 3.95→3.79 V lasts long. Now 3.97 V ≈ 78 %
+   (keyboard said 74 %). Also new: pointing at the Device › Battery chart shows that reading (time, V, %, state,
+   keyboard's %) - user ask 2026-11-25.
+10. ✅ (built 2026-11-25, J9) Tray icon battery ring + battery % at the top of the right-click menu (questions in the note below).
+
+**Step 4 — focus polish (decided 2026-11-20)**
+11. ✅ (built, J10) Pause look = smooth pulse (almost off ↔ nearly full, 1.2 s, squared).
+12. ✅ (built, J11) Notification counts down every second (keep "stays on top"): `FocusNotification.Update` (data
+    binding) every second, still replaced every 10 s.
+13. ✅ (built, J12) Auto-start: 4 choices (Off / Focus and breaks / Only breaks / Only focus) + **changeable wait before the next
+    phase (default 5 s)** so the end flash shows.
+14. ✅ (built, J13) Focus history: log focuses ≥ 5 min, daily total in h + min, browse back weeks.
+
+**Step 5 — keys and macros**
+15. ✅ (help built, J14; clear-macros command still to research) Macro conflicts (user, 2026-11-24, new): the M keys' / keys' **built-in functions clash with user macros**.
+    Either prevent the clash (a key with a user macro never also fires its built-in code — see the KeyHook hold-back in
+    the bridge around "its built-in media key is held back") or give the user a "reset built-in macros" button. Find
+    the exact clash with the user first (which key, what happens twice).
+16. ✅ (built, J15) M keys usable by other apps (e.g. send F13–F24) — remap could already send F13–F24 (the key
+    picker had them); now its own action "Key for other programs (F13–F24)" for every key.
+
+**Step 6 — small settings + docs**
+17. ✅ (built) Ripple sliders renamed: "Cover" (was strength) + "Brightness", one-line hint each.
+18. ✅ (written) README "Why it works this way".
+
+**Step 7 — Lock me in (programs first)**
+19. ✅ (built, J16–J17) Allowed-program list; during a focus phase another program in front → "back to work" banner + allowed program
+    brought back (foreground watch). Edge extension for sites later, own version.
+
+**Step 8 — finish**
+    Also found (not ours to fix now): `--fitcheck` at 1300 lists 3 texts on Device › Overview that already wrapped in
+    v1.9.7 ("Lights go off after this long…", "Keyboard's own timer…", "Follows the lighting, lit bars = charge.").
+20. Remaining desk tests (list at the end of this section) + overnight sleep check (`battery-history.csv`, ~1 % per
+    night), uitest, release when the user asks, next version's chat with a full handoff.
+
+- **v1.9.8 decisions, round 2 (user, 2026-11-24/25):**
+  - **Way of working:** build the rest in batches without per-item questions or desk tests; the user says when to test.
+  - **Item 9 battery number:** the voltage estimate everywhere ("about n %"), learned from full run-downs (fresh
+    readings only); the keyboard's own % only small on Device › Battery ("the keyboard says n %").
+  - **Item 10 tray ring:** tray icon only; ring filled to the %; green > 50, yellow 20–50, red < 20; charging = ring +
+    bolt badge; no ring when charged on the cable or with no battery; right-click menu starts with "Keyboard battery:
+    about n %".
+  - **Item 15 macro clash (found by the user):** PageUp / PageDown in profile 1 had our macros AND macros stored in the
+    keyboard's own memory → double presses; Fn + Esc (factory reset) fixed it. No known command to clear the
+    keyboard's macros. Decision: a help on Macros ("A key presses twice?") that explains Fn + Esc, then the app puts the
+    6 onboard profiles back (Sync); plus look for a clear-macros command in the protocol (needs a keyboard test).
+  - **Item 16 M keys for other apps:** an option per M key "Key for other programs (F13–F24)"; default unchanged.
+  - **Item 19 Lock me in:** banner "back to work" + the last allowed program comes back by itself; the banner has
+    "Allow 5 min"; focus phases only (not breaks).
 - **Idea (user, 2026-11-20): "Lock me in" for focus mode** — during a focus phase only allowed programs (e.g. Edge)
   or only certain sites / an Edge tab group. No-admin options: (a) foreground-window watch (the bridge already has
   the event hook for app rules) that puts the allowed program back in front / shows a "back to work" banner; (b) an
@@ -893,6 +1019,65 @@ Changelog (user asks during the desk tests; details in DEVELOPER-MAP "v1.9.6 …
 - **User note (2026-11-20, to look at later, nothing changed yet):** the ripple settings' **strength** and
   **brightness** sliders seem to do the same thing — one is probably redundant. Check what each does, then ask
   the user before merging or removing one.
+- **v1.9.8 decisions (user, 2026-11-20; work paused by the user right after, nothing built yet except the version
+  bump to 1.9.8 in csproj / bridge VERSION / .iss):**
+  - **Lock me in:** programs first (allowed-program list; during a focus phase another program in front → "back to
+    work" banner + the allowed program brought back, via the foreground watch). Edge extension for sites / tab groups
+    later, in its own version.
+  - **Auto-start:** 4 choices in a dropdown: Off (start every phase yourself) / Focus and breaks / Only breaks /
+    Only focus. Today's checkbox maps to Off or "Focus and breaks".
+  - **Ripples:** keep both sliders, clearer names: "Cover" (= today's strength: how much the ripple covers the
+    lighting under it) and "Brightness" (the ripple colour's own brightness), with a one-line hint each.
+  - **Focus = no sleep (user, 2026-11-20, again: "in this version"):** must be in v1.9.8 — while focus mode is on,
+    neither our sleep timer nor the keyboard's own timer may put the keyboard to sleep.
+  - **Focus pause look:** smooth pulse — the lit F keys fade smoothly from full to almost off and back, ~once a second.
+  - Not asked (already the user's own wording): startup entry by default, never sleep in focus mode, per-second
+    toast countdown, focus history (≥ 5 min, h + min, browse weeks), README "Why it works this way".
+- **M1 / M2 bug — cause found (code reading, not yet confirmed on the keyboard):** the app only polls the bridge for
+  focus-key presses (`FOCUS POLL`, `MainWindow.Focus.cs` `FocusBridge`) when the macro set it has loaded (`KeysIni()` →
+  `_setIni`) has a `focus:` key. While the window is hidden the status timer is stopped, so the app doesn't follow a
+  profile switch (Fn + n) or an app rule, and its loaded set can be a set without focus keys (here only the
+  "Translation" set of slot 1 has M1/M2 = focus) → no polling → presses are lost until the window opens (LoadValues
+  reloads the set; the first poll only sets the baseline). Planned fix: always send `FOCUS POLL` while the bridge is
+  reachable (one localhost packet a second). "Slow" may be the 1 s poll + request queue, or the first key after the
+  keyboard's sleep only waking it — check on the keyboard after the fix.
+- **Bug (user, 2026-11-20, seen on the keyboard, not looked at yet):** after the keyboard's sleep the **wheel takes
+  at least ~20 s to respond**. Unverified guesses: the wheel's events come from the numpad / 0xFFC0 side, which may
+  wake later than the main keys; or the bridge's wake recovery / reconnect only notices the keyboard after a status
+  poll. Check the bridge log timestamps (wake → first wheel event) and whether a key press first makes it faster.
+- **User note (2026-11-20, for later):** connection status in plain words — user's wording: "make statuses keyboard
+  on or off when dongle in, when not make status keyboard plugged in or not". Reading (confirm with the user before
+  building): with the dongle in → "Keyboard on" / "Keyboard off" (asleep or switched off); without the dongle →
+  "Keyboard plugged in" / "Keyboard not plugged in". Affects the sidebar status + Home "Connection" card.
+- **Bug (user, 2026-11-20, for later):** the v1.9.6 **link quality** display is broken — the ms number and the
+  weak / good rating don't make sense ("ms thing and what is weak what is good is broken"). Look at
+  `BatteryMath.LinkShort` / `LinkDetail` and the bridge's `link_ms` / `link_lost` (median answer time of the status
+  query, which may measure the keyboard's reply delay rather than radio quality, and may include sleep/wake); ask the
+  user what they saw (numbers, when) before changing the thresholds or removing it.
+- **Bug (user, 2026-11-20, for later):** after the keyboard wakes from sleep, **applying the profile is laggy** (the
+  lighting comes back slowly / in steps). Probably the same root as the slow wheel after sleep (above) — look at both
+  together: bridge log timestamps from wake to the first full frame, wake recovery / reconnect timing, and whether
+  the bridge waits for a status poll before redrawing. Ask the user how long it takes and what it looks like.
+- **To test (user, 2026-11-20, for later):** on the dongle the keyboard **feels laggy overall** (dongle ~10 cm away,
+  nothing in between). Find out whether it is our app or the keyboard's normal self. Test idea: same typing /
+  wheel / M-key test with (a) the bridge running as usual, (b) bridge paused with `RELEASE 1` (no lighting writes),
+  (c) bridge stopped; compare by feel and, if possible, with a key-latency check. Suspect: our ~15 fps lighting frames
+  share the 2.4 GHz link with key reports — if (b)/(c) feel better, try fewer writes (only changed packets, lower fps
+  on the dongle).
+- **User note (2026-11-20, for later): auto-start gap.** With auto-start on, wait **5 s** before the next break /
+  focus starts, so the end-of-phase flash (e.g. Esc) has time to show. Today the next phase starts at once and the
+  Esc flash only shows **briefly** in auto mode (user correction: it does flash, just too short). The wait must be
+  **changeable** in the app (setting on the Focus page, default 5 s). (Fits the new 4-choice auto-start setting.)
+- **User note (2026-11-21, for later): battery on the taskbar icon.** The icon gets an **outer ring that shows the
+  battery level** (ring filled to the %), and **right-click shows the battery percentage** (a line at the top of the
+  menu). Confirm with the user: tray icon (notification area, likely) and/or the taskbar button while the window is
+  open; ring colours (e.g. green / yellow / red at low, charging look); what the ring shows on the cable / with no
+  battery.
+- **User note (2026-11-21, for later): M keys usable by other apps.** M1–M4 (numpad) should be bindable in other
+  programs (games, OBS, AutoHotkey, Discord…). Reading (confirm with the user): an M key can send a normal key code
+  that other apps see and can bind — e.g. F13–F24, which no real key uses — chosen per key in Macros & wheel, maybe as
+  a default for M keys without a job. Check first what the macro/remap code can already send (a remap to F13 may
+  already work) and whether the M keys reach other apps at all today.
 - **Still to test on the keyboard (v1.9.8 chat):** I7–I9, I12–I16, I18, I20, I24–I26, I28; G4–G14, G16 Custom/Never,
   G17; blocks A, B, C2/C5–C7, E, H; D over days; overnight battery check that the v1.9.7 sleep really sleeps.
 

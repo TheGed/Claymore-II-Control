@@ -123,6 +123,7 @@ public partial class MainWindow
     internal ComboBox MacroMedia => MacrosPage.MacroMedia;
     internal ComboBox MacroWheelAct => MacrosPage.MacroWheelAct;
     internal ComboBox MacroFocus => MacrosPage.MacroFocus;
+    internal ComboBox MacroOther => MacrosPage.MacroOther;
     internal TextBlock MacroValueHint => MacrosPage.MacroValueHint;
     internal TextBlock MacroColourLabel => MacrosPage.MacroColourLabel;
     internal StackPanel MacroColourRow => MacrosPage.MacroColourRow;

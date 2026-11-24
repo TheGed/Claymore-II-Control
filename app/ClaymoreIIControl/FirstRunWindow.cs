@@ -43,7 +43,7 @@ public sealed class FirstRunWindow : Window
         _numpad.SelectedItem = _numpad.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == np) ?? _numpad.Items[0];
 
         _start.IsChecked = StartupManager.GetDelaySeconds() is not null || !_app.FirstRunDone;
-        _tray.IsChecked = StartupManager.TrayAtSignIn;
+        _tray.IsChecked = StartupManager.TrayAtSignIn;          // v1.9.8: on by default (StartupManager.TrayDefault)
 
         _looks.Items.Add("Keep my current lighting");
         foreach (var n in ProfileStore.List()) _looks.Items.Add(n);

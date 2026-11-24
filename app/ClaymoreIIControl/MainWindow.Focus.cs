@@ -19,8 +19,7 @@ public partial class MainWindow
 {
     FocusTimer? _focus;
     readonly DispatcherTimer _focusTimer = new() { Interval = TimeSpan.FromSeconds(1) };
-    bool _focusLoading, _focusBridgeOn, _hasFocusKey, _focusBusy;
-    int _focusKeyCheck;
+    bool _focusLoading, _focusBridgeOn, _focusBusy;
     int[]? _focusCounts;
 
     /// <summary>The "Focus timer" key jobs (Macros &amp; wheel and the Focus page's "Timer keys"); tags = focus:&lt;job&gt;.</summary>
@@ -55,6 +54,7 @@ public partial class MainWindow
         _focusLoading = false;
         _focusTimer.Tick += async (_, _) => await FocusTick();
         _focusTimer.Start();
+        InitLock();                       // v1.9.8 Lock me in
         ShowFocus();
 
         static void Fill(ComboBox box, params int[] values) { foreach (int v in values) box.Items.Add(v.ToString()); }
@@ -65,7 +65,9 @@ public partial class MainWindow
         bool was = _focusLoading; _focusLoading = true;
         FP.FocusMinBox.Text = _app.FocusMin.ToString(); FP.ShortMinBox.Text = _app.ShortBreakMin.ToString();
         FP.LongMinBox.Text = _app.LongBreakMin.ToString(); FP.LongEveryBox.Text = _app.LongBreakEvery.ToString();
-        FP.FocusAutoNext.IsChecked = _app.FocusAutoNext; FP.FocusFRow.IsChecked = _app.FocusFRow;
+        SelectByTag(FP.FocusAutoBox, _app.AutoMode); SelectByTag(FP.FocusWaitBox, Math.Clamp(_app.FocusAutoWait, 0, 120).ToString());
+        FP.FocusWaitRow.Visibility = _app.AutoMode == "off" ? Visibility.Collapsed : Visibility.Visible;
+        FP.FocusFRow.IsChecked = _app.FocusFRow;
         FP.FocusNotify.IsChecked = _app.FocusNotify; FP.FocusLogOn.IsChecked = _app.FocusLog;
         SelectByTag(FP.FocusFlashBox, _app.FocusFlash); SelectByTag(FP.NotifyFlashBox, _app.NotifyFlash);
         _focusLoading = was;
@@ -93,12 +95,6 @@ public partial class MainWindow
     async Task FocusBridge()
     {
         if (_focus is null) return;
-        // a key with the job "Focus timer" is looked for every 30 s (profiles and macro sets change the keys)
-        if (_focusKeyCheck-- <= 0)
-        {
-            _focusKeyCheck = 30;
-            try { _hasFocusKey = KeysIni().Entries("keys").Any(kv => kv.Value.TrimStart().StartsWith("focus:", StringComparison.OrdinalIgnoreCase)); } catch { }
-        }
         string? cmd = null;
         if (_focus.Active && _app.FocusFRow)
         {
@@ -107,8 +103,10 @@ public partial class MainWindow
             _focusBridgeOn = true;
         }
         else if (_focusBridgeOn) { cmd = "FOCUS OFF"; _focusBridgeOn = false; }
-        else if (_hasFocusKey) cmd = "FOCUS POLL";
-        if (cmd is null) return;
+        // v1.9.8: always poll the focus-key counts - the app's loaded macro set can be another one than the keyboard's
+        // (the hidden window doesn't follow profile switches), so "does a key have a focus job" can't be judged here.
+        // AWAKE = focus mode is on with the F-row off: the bridge still keeps the keyboard from sleeping.
+        else cmd = _focus.Active ? "FOCUS AWAKE" : "FOCUS POLL";
         string? reply = await _bridge.CommandAsync(cmd);
         if (reply is null || !reply.StartsWith("FOCUS ")) return;
         int Num(string k) { int i = reply.IndexOf(k + "="); return i < 0 ? 0 : int.TryParse(new string(reply[(i + k.Length + 1)..].TakeWhile(char.IsDigit).ToArray()), out int n) ? n : 0; }
@@ -138,8 +136,9 @@ public partial class MainWindow
         if (_app.FocusNotify)
         {
             string title = ended == "focus" ? "Focus session done" : "Break over";
-            string body = ended == "focus" ? $"Time for {next}." + (_app.FocusAutoNext ? "" : " Start it when you're ready.")
-                                           : "Back to focus." + (_app.FocusAutoNext ? "" : " Start when you're ready.");
+            string? wait = _focus.AutoStartIn >= 0 ? $" It starts in {Math.Ceiling(_focus.AutoStartIn):0} s." : _focus.Started ? "" : null;
+            string body = ended == "focus" ? $"Time for {next}." + (wait ?? " Start it when you're ready.")
+                                           : "Back to focus." + (wait ?? " Start when you're ready.");
             if (!FocusToast(true, title, body)) Notify(title, body, WinForms.ToolTipIcon.Info);     // no notification centre: a tray balloon
         }
         if (ended == "focus" && _page == "Focus") ShowFocusLog();
@@ -156,13 +155,16 @@ public partial class MainWindow
         string start = _focus.Ready ? "Start" : _focus.Paused ? "Resume" : "Pause";
         string key = $"{_focus.Phase}|{start}|{_focus.Session}";
         bool due = popUp || key != _toastKey || (DateTime.UtcNow - _toastAt).TotalSeconds >= 10;
-        if (!due) return true;
-        _toastKey = key; _toastAt = DateTime.UtcNow;
         string phase = _focus.Phase switch { "focus" => "Focus", "long" => "Long break", _ => "Short break" };
         title ??= _focus.Ready ? $"Focus mode · {phase.ToLowerInvariant()} ready" : _focus.Paused ? $"{phase} · paused" : phase;
-        body ??= _focus.Ready ? "Press Start (or your start key) when you're ready."
+        body ??= _focus.AutoStartIn >= 0 ? $"Starts by itself in {Math.Ceiling(_focus.AutoStartIn):0} s."
+               : _focus.Ready ? "Press Start (or your start key) when you're ready."
                               : $"Session {_focus.Session} of {Math.Max(1, _app.LongBreakEvery)}" + (_focus.Paused ? "" : $" · ends {_focus.EndsAt:HH:mm}");
         double done = _focus.TotalSeconds > 0 ? 1 - _focus.LeftSeconds / _focus.TotalSeconds : 0;
+        // v1.9.8: every second the time + bar change in place; every 10 s (and on a change) it is still replaced, so it
+        // stays the newest in the notification centre (user, I17: keep that)
+        if (!due) { FocusNotification.Update(title, body, phase, _focus.Ready ? 0 : done, $"{sec / 60:00}:{sec % 60:00} left"); return true; }
+        _toastKey = key; _toastAt = DateTime.UtcNow;
         return FocusNotification.Show(title, body, phase, _focus.Ready ? 0 : done, $"{sec / 60:00}:{sec % 60:00} left", start, popUp);
     }
     string _toastKey = "";
@@ -272,13 +274,22 @@ public partial class MainWindow
         bool on = cb.IsChecked == true;
         switch (cb.Tag as string)
         {
-            case "auto": _app.FocusAutoNext = on; break;
             case "frow": _app.FocusFRow = on; break;
             case "notify": _app.FocusNotify = on; break;
             case "log": _app.FocusLog = on; break;
         }
         _app.Save();
         _ = FocusNow();
+    }
+
+    /// <summary>v1.9.8: Focus page › "Start by itself" (4 choices) and "Wait before it starts".</summary>
+    internal void FocusAuto_Changed(object sender)
+    {
+        if (_focusLoading || sender is not ComboBox { SelectedItem: ComboBoxItem { Tag: string tag } } box) return;
+        if (box == FP.FocusAutoBox) { _app.FocusAuto = tag; _app.FocusAutoNext = tag != "off"; }
+        else if (int.TryParse(tag, out int s)) _app.FocusAutoWait = s;
+        FP.FocusWaitRow.Visibility = _app.AutoMode == "off" ? Visibility.Collapsed : Visibility.Visible;
+        _app.Save();
     }
 
     internal void FlashLight_Changed(object sender)
@@ -298,7 +309,7 @@ public partial class MainWindow
     {
         var d = new AppSettings();
         _app.FocusMin = d.FocusMin; _app.ShortBreakMin = d.ShortBreakMin; _app.LongBreakMin = d.LongBreakMin;
-        _app.LongBreakEvery = d.LongBreakEvery; _app.FocusAutoNext = d.FocusAutoNext; _app.FocusFRow = d.FocusFRow;
+        _app.LongBreakEvery = d.LongBreakEvery; _app.FocusAutoNext = d.FocusAutoNext; _app.FocusAuto = d.FocusAuto; _app.FocusAutoWait = d.FocusAutoWait; _app.FocusFRow = d.FocusFRow;
         _app.FocusNotify = d.FocusNotify; _app.FocusLog = d.FocusLog; _app.FocusFlash = d.FocusFlash; _app.NotifyFlash = d.NotifyFlash;
         _app.FocusColor = _app.BreakColor = _app.LongColor = null;
         _app.FocusSpent = d.FocusSpent; _app.FocusBright = d.FocusBright; _app.FocusVolume = d.FocusVolume;
@@ -333,16 +344,25 @@ public partial class MainWindow
         FP.FocusKeysHint.Text = FocusKeysHint();
         var log = FocusTimer.ReadLog();
         var today = DateTime.Today;
-        var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+        // v1.9.8 (user): browse back weeks; the chart shows each day's total in h + min
+        var thisMonday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+        DateTime first = log.Count > 0 ? log.Min(e => e.Start.Date) : today;
+        int oldest = -(int)Math.Ceiling((thisMonday - first.AddDays(-(((int)first.DayOfWeek + 6) % 7))).TotalDays / 7);
+        _focusWeek = Math.Clamp(_focusWeek, Math.Min(0, oldest), 0);
+        var monday = thisMonday.AddDays(7 * _focusWeek);
+        FP.FocusWeekTitle.Text = _focusWeek == 0 ? "This week" : _focusWeek == -1 ? "Last week" : $"Week of {monday:d MMM}";
+        FP.FocusWeekBack.IsEnabled = _focusWeek > Math.Min(0, oldest);
+        FP.FocusWeekNext.IsEnabled = _focusWeek < 0;
         var todays = log.Where(e => e.Start.Date == today).ToList();
         FP.FocusToday.Text = todays.Count == 0 ? "No focus sessions today yet"
-            : $"Today: {todays.Count(e => e.Result == "finished")} finished · {todays.Sum(e => e.Real)} min of focus";
+            : $"Today: {todays.Count(e => e.Result == "finished")} finished · {(todays.Sum(e => e.Real) is var tm && tm >= 60 ? $"{tm / 60} h {tm % 60} min" : $"{todays.Sum(e => e.Real)} min")} of focus";
 
         var grid = FP.FocusWeek;
         grid.Children.Clear(); grid.ColumnDefinitions.Clear();
         int[] mins = new int[7];
         foreach (var e in log) { int d = (e.Start.Date - monday).Days; if (d is >= 0 and < 7) mins[d] += e.Real; }
         int max = Math.Max(30, mins.Max());
+        static string Hm(int m) => m >= 60 ? $"{m / 60} h {m % 60:00}" : $"{m} min";
         var accent = (Brush)FindResource("AccentBrush");
         var hint = (Brush)FP.FocusWeekTotal.Foreground;
         for (int d = 0; d < 7; d++)
@@ -356,21 +376,29 @@ public partial class MainWindow
             };
             DockPanel.SetDock(label, Dock.Bottom);
             col.Children.Add(label);
+            var total = new TextBlock
+            {
+                Text = mins[d] > 0 ? Hm(mins[d]) : "", FontSize = 10, Foreground = hint, HorizontalAlignment = HorizontalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            DockPanel.SetDock(total, Dock.Bottom);
+            col.Children.Add(total);
             var bar = new Border
             {
                 Background = accent, CornerRadius = new CornerRadius(3), VerticalAlignment = VerticalAlignment.Bottom,
                 Height = Math.Max(mins[d] > 0 ? 3 : 1, 70.0 * mins[d] / max), Opacity = mins[d] > 0 ? 1 : 0.3,
-                ToolTip = $"{monday.AddDays(d):dddd}: {mins[d]} min"
+                ToolTip = $"{monday.AddDays(d):dddd d MMM}: {Hm(mins[d])} of focus"
             };
             col.Children.Add(bar);
             Grid.SetColumn(col, d);
             grid.Children.Add(col);
         }
         int week = mins.Sum();
-        FP.FocusWeekTotal.Text = $"This week: {week / 60} h {week % 60} min of focus";
+        FP.FocusWeekTotal.Text = $"{(_focusWeek == 0 ? "This week" : "That week")}: {week / 60} h {week % 60} min of focus";
 
+        // recent sessions: the newest 5 (this week) or that week's last 5
         FP.FocusRecent.Children.Clear();
-        foreach (var e in log.OrderByDescending(e => e.Start).Take(5))
+        foreach (var e in log.Where(e => _focusWeek == 0 || (e.Start.Date >= monday && e.Start.Date < monday.AddDays(7))).OrderByDescending(e => e.Start).Take(5))
             FP.FocusRecent.Children.Add(new TextBlock
             {
                 Text = $"{e.Start:ddd d MMM HH:mm}  ·  {e.Real} of {e.Planned} min  ·  {e.Result}",
@@ -380,6 +408,9 @@ public partial class MainWindow
             FP.FocusRecent.Children.Add(new TextBlock { Text = _app.FocusLog ? "None yet" : "The log is off", Foreground = hint });
         ShowFocus();
     }
+
+    int _focusWeek;            // v1.9.8: 0 = this week, -1 = last week, ...
+    internal void FocusWeekMove(int by) { _focusWeek += by; ShowFocusLog(); }
 
     internal void FocusStartNow(string phase) { if (_focus is null) return; _focus.StartNow(phase); _ = FocusNow(); if (_page == "Focus") ShowFocusLog(); }
 
@@ -451,7 +482,6 @@ public partial class MainWindow
             if (key.Length > 0) ini.Set("keys", key, "focus:" + job);
         }
         ini.Save();
-        _focusKeyCheck = 0;
         RefreshMacroList();
         return true;
     }

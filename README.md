@@ -27,6 +27,7 @@ Version 1.9.x. See [how it compares with Armoury Crate](#compared-with-armoury-c
 - [Using it with OpenRGB](#using-it-with-openrgb)
 - [Start with Windows](#start-with-windows)
 - [Reference: settings files, key names, macro syntax](#reference)
+- [Why it works this way](#why-it-works-this-way)
 - [How it works](#how-it-works)
 - [Reporting a problem](#reporting-a-problem)
 - [Known limits](#known-limits) · [Contributors and credits](#contributors) · [License](#license)
@@ -484,6 +485,34 @@ M2 = none                    ; M1-M4 only: do nothing (the same as no entry)
 ```
 
 </details>
+
+## Why it works this way
+
+Some choices look odd until you know what the keyboard can and can't do. In short:
+
+- **Sleep.** The keyboard's own sleep timer only knows 1, 2, 3, 5 and 10 minutes (or never). So the app keeps
+  its own timer: after the time you pick without any input, it sends one
+  all-black frame and stops writing; the keyboard (set to its shortest time) really goes to sleep one minute later.
+  On the dongle a sleeping keyboard wakes only with a key press - moving the mouse brings the lighting back on the
+  PC's side, but the keyboard stays asleep until you press a key. On the USB cable the keyboard never sleeps; the
+  lights just stay off until you use the PC again.
+- **Focus mode keeps the keyboard awake.** The F-row is your timer, so while focus mode is on neither our timer nor the
+  keyboard's own timer puts it to sleep. It goes back to normal when focus mode is off.
+- **The battery number is an estimate.** The keyboard reports its own percentage, but it can't tell when the battery is
+  really empty (on our test keyboard it still said 39 % when it ran flat). On battery the app shows an estimate from
+  the battery voltage instead, and it learns from use how long your battery stays at each voltage (some voltages
+  pass quickly, others last for hours), so the % follows the time you really have left. While charging, the
+  charger lifts the voltage, so there the keyboard's own percentage is shown. Low-battery warnings come once at about
+  20, 15, 10 and 5 %.
+- **No admin rights.** Everything is installed and started for your Windows account only (a sign-in task and a startup
+  entry), so the app never asks for administrator rights and can't change anything outside your account.
+- **Keyboard only.** The app never controls other RGB devices. To light the whole PC together, use OpenRGB, unmodified:
+  the keyboard then takes its colours from OpenRGB.
+- **Macros live in the app, not in the keyboard.** The app's macros run on the PC, so they can type text, open programs
+  and follow the program in front. The keyboard can also keep macros in its own memory (made elsewhere); a key with
+  both runs both. Fn + Esc resets the keyboard and clears its own macros (see Macros › "A key presses twice?").
+- **Private.** Nothing leaves your PC: settings, logs, the battery history and the focus log are local files. The
+  only optional exception is a backup you start yourself to your own Google Drive.
 
 ## How it works
 

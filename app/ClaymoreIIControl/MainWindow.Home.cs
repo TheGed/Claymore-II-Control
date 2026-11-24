@@ -311,7 +311,7 @@ public partial class MainWindow
         if (bas == "off") HP.HomeLookC1.Visibility = HP.HomeLookC2.Visibility = Visibility.Collapsed;
 
         var s = _last;
-        HP.HomeBatBig.Text = s is { Reachable: true, Battery: >= 0 } ? $"{s.Battery}%" : "—";
+        HP.HomeBatBig.Text = BatteryMath.Shown(s) is >= 0 and var hp ? $"{hp}%" : "—";     // v1.9.8: the one battery number
         HP.HomeBatState.Text = s is null || !s.Reachable ? "Service not running" : BatteryMath.State(s) is { Length: > 0 } st ? st : "Not reported";
         HP.HomeBatVolt.Text = s is { Reachable: true } ? BatteryMath.Line(s).Replace("Voltage ", "").Replace("estimated about", "about") : "";
         HP.HomeBatVolt.Visibility = HP.HomeBatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

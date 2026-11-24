@@ -324,6 +324,10 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   it). Start with Windows is done by the app itself: **`ClaymoreIIControl.exe --startup now|off|keep|<seconds>`** and
   **`--uninstall`** (`StartupManager.Command`, exits without UI). `keep` (updates, `IsFreshInstall` false) re-registers
   the current task pointing at this copy, and re-points the tray entry.
+  v1.9.8: the tray icon's own Run entry (`Claymore II Control (tray)`, `--tray`) is on **by default**:
+  `StartupManager.TrayDefault(app)` switches it on once (`AppSettings.TrayStartDefaultDone`) from `--startup now|<s>|keep`
+  and from the MainWindow constructor, when the bridge starts with Windows or the first-time setup hasn't run; never in
+  a portable copy. Turned off in Settings afterwards it stays off. `install-simple.ps1` only re-points an existing entry.
   `PrepareToInstall` kills the app and bridge; `ssPostInstall` removes the script install's Installed-apps entry.
   Uninstall: kill app → `--uninstall` → kill bridge →
   files; then asks whether to delete `%LOCALAPPDATA%\ClaymoreIIControl` (default No, never when silent).
@@ -437,7 +441,11 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 - `tools/battery-log.ps1` takes `mv` from STATUS; Probe.exe only as a fallback.
 - **Battery care** `MainWindow.Battery.cs`: `BatteryWatch(s)` (from RefreshStatus, and a 30 s `_batteryTimer` while
   the window is hidden): thresholds `FullMv` 4150 / `HighMv` 4260 (5 min) / `LowPct` 20; one notification per state
-  (`_fullTold/_lowTold/_highTold`, re-armed when the state ends) via `_tray.ShowBalloonTip` + AppLog line; tray badge
+  (`_fullTold/_highTold`, re-armed when the state ends) via `_tray.ShowBalloonTip` + AppLog line. **v1.9.8 low
+  warning:** `SteadyLevel` = voltage estimate of the 5-min median (≥ 4 readings, ≥ 1.5 min, on battery only), `_lowLevel`
+  only goes down until the keyboard charges / is on the cable, one warning per step in `LowSteps` 20/15/10/5
+  (`_lowToldAt`); after an app restart the steps start over (= one reminder, user decision). Not the keyboard's own %:
+  it said 39 % when the battery ran flat (2026-11-23). `BatteryMath.BuiltIn` (v1.9.8, from the history): 100 % = 4.11 V (after the drop when charging ends) … 0 % = 3.73 V. Tray badge
   drawn with GDI+ over the app icon (`SetTrayBadge`: charging/full/low/high). Settings: `AppSettings.ChargeNotify`,
   `VoltageWarn`, `TrayBatteryIcon` (Settings › Battery care, `BatteryCare_Click`).
 - **3D styles** `MainWindow.Map.cs`: `KeyStyle` "3d" / "3dsoft"; `Draw3dUnder` adds plates (`PlateSheen` +
@@ -504,9 +512,40 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 - **Focus timer:** `Services/FocusTimer.cs` (phases idle/focus/break/long, `Tick()` returns the ended phase, log
   `focus-log.csv`), `MainWindow.Focus.cs` (1 s timer always on, also hidden; Home card `focus`, tray `FocusTrayMenu()`),
   `Pages/FocusPage.xaml`. Bridge: `FOCUS <phase> <left> <total> <paused>` (F-row overlay, drops itself 15 s after the
-  last command), `FOCUS OFF`, `FOCUS POLL`; every reply carries `toggles= skips= stops=` = presses of keys with the
+  last command), `FOCUS OFF`, `FOCUS POLL`, v1.9.8 `FOCUS AWAKE` (focus mode on with the F-row off); every reply carries `toggles= skips= stops=` = presses of keys with the
   job `focus:…` (RunAction); the app acts on the difference. `FLASH <esc|logo|bars|frow|all> RRGGBB` (3 flashes, 1.8 s).
   Both overlays are drawn last in `Render` (over fixed keys and lock lights).
+  v1.9.8 battery number: `BatteryMath.Feed(s)` (first thing in `BatteryWatch`) keeps 3 min of voltage samples (on
+  battery only); `Shown(s)` = median estimate, never rising until the keyboard charges / is on the cable (then the
+  keyboard's %); `ShownText` "about n %"; `Steady` for warnings. `BatteryMath.Curve` = learned (`UseCurve`) or
+  `BuiltIn`. `Services/BatteryLearn.cs` (v1.9.8, time per voltage band): stale rows dropped (3+ equal), each dongle run
+  (≥ 30 rows) smoothed (median 15, never rising), 20 mV bands `Empty` 3730 … `Full` 4110; awake minutes per band
+  counted for bands fully crossed (+ the last band when the run ended flat); per-band average (`Dwell`, `Seen`),
+  unseen bands from `BatteryMath.BuiltInEstimate` × 1950 min; curve point % = minutes left ÷ `FullMinutes`.
+  `BatteryMath.UseModel` / `FullMinutes` / `TimeLeft(pct)` (Device › Battery › Left). Run hourly from
+  `LearnBatteryCurve` (background task); the app log line "Battery model …" lists the curve. Chart hover:
+  `BhChartHover` (nearest reading by x within 12 px; overlay canvas with line, dot and a box; `_bhPts`). Bridge `WriteHistory` writes only when
+  `batteryReadAt` < 90 s (no stale rows while the keyboard sleeps) and reads the battery during the idle pause on the
+  cable. Device › Battery: big number = Shown, "Keyboard says" = its own %; `BatteryMath.Line` gives the keyboard's %.
+  Tray: `SetTrayBadge(badge, ring)` draws a ring (green > 50, yellow 20–50, red < 20) round a smaller icon; menu line
+  "Keyboard battery: about n %" at the top (`BuildTrayMenu`).
+  v1.9.8 focus polish: pause = bridge `DrawFocus` pulse 0.05–0.95 (squared, 1.2 s); toast `FocusNotification.Update`
+  each second; `AppSettings.FocusAuto` off|all|breaks|focus (`AutoMode`, null = old FocusAutoNext) + `FocusAutoWait`
+  (s): `FocusTimer.Next(wait)` begins the next phase ready and `_autoAt` starts it after the wait (`AutoStartIn`); log
+  minimum 5 min; Focus page week chart browses back (`_focusWeek`, `FocusWeekMove`), day totals in h + min.
+  v1.9.8 keys: action "other" = `key:F13`…`F24` (`IsOtherKey`, `MacroOther`); Keys › Changed keys › "A key presses
+  twice?" expander (Fn + Esc, then `MacroResetHelp` opens Profiles' Sync). Ripple "Cover" = `[ripple] strength`.
+  v1.9.8 Lock me in: `MainWindow.Lock.cs` + `Services/ForegroundWatch.cs` (app-side EVENT_SYSTEM_FOREGROUND hook). Active
+  = `LockOn` + list not empty + focus phase started and not paused + not inside "Allow 5 min". Another program in front
+  for 1.5 s (`_lockCheck`) → topmost banner (`ShowLockBanner`, 10 s) and `ForegroundWatch.Bring(_lastAllowed)` (allowed
+  because our banner is in front). Shell programs + this app always allowed (`LockAlwaysAllowed`). Settings
+  `AppSettings.LockOn`, `LockApps` (file names). The log never names programs.
+  v1.9.8 link quality: `LinkQuerySent` records a loss only when `linkAnswered` (set by a reply, cleared by `LinkReset`
+  and by `LinkAfterSleep` when our idle pause ends) and outside `switchUntilTicks`.
+  v1.9.8: the app sends `FOCUS POLL` every second whenever focus mode is off (it used to poll only when its loaded
+  macro set had a `focus:` key - wrong set while hidden → M1/M2 lost). Focus mode on = never sleep: any `FOCUS <phase>`
+  or `FOCUS AWAKE` sets `focusAwakeUntil` (+15 s); `FocusAwake()` makes `SleepLimit()` 0 and `ApplyPower` send sleep
+  code FF (log "sleep=never (focus mode)"); the worker loop re-applies when it flips (`focusAwakeApplied`).
 - **Sound meter:** effect `audio` (`FX_AUDIO`). `ReadSoundMeter` (once per frame, only while the effect is drawn)
   gets `IAudioMeterInformation` of the default render endpoint (COM interop, endpoint looked up every 3 s);
   `DropSoundMeter` releases it. STATUS `audio=1` → tray tooltip "reacting to sound". selftest checks the frame, the

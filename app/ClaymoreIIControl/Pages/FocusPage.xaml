@@ -51,8 +51,14 @@
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="This week"/>
-                    <Grid x:Name="FocusWeek" Height="90"/>
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button x:Name="FocusWeekBack" Content="&#xE76B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Padding="8,4" Tag="-1" Click="FocusWeekMove_Click" ToolTip="Week before" AutomationProperties.Name="Week before"/>
+                            <Button x:Name="FocusWeekNext" Content="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Padding="8,4" Margin="4,0,0,0" Tag="1" Click="FocusWeekMove_Click" ToolTip="Week after" AutomationProperties.Name="Week after"/>
+                        </StackPanel>
+                        <TextBlock x:Name="FocusWeekTitle" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" Text="This week"/>
+                    </DockPanel>
+                    <Grid x:Name="FocusWeek" Height="110"/>
                     <TextBlock x:Name="FocusWeekTotal" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,14,0,6" Text="Recent sessions"/>
                     <StackPanel x:Name="FocusRecent"/>
@@ -64,8 +70,26 @@
                                Text="Kept only on this PC (focus-log.csv next to the settings). Nothing is sent anywhere."/>
                 </StackPanel>
             </Border>
+            <!-- v1.9.8 Lock me in (MainWindow.Lock.cs) -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel>
+                        <CheckBox x:Name="LockOnSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="LockOn_Click" AutomationProperties.Name="Lock me in"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Lock me in"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,8" TextTrimming="CharacterEllipsis"
+                               Text="In a focus session only these may be in front"
+                               ToolTip="During a running focus session only these programs may be in front. Another one brings a &quot;back to work&quot; banner and your program back (Allow 5 min to let it be). Not during breaks or a pause; the taskbar, Start, search and Task Manager always work."/>
+                    <ListBox x:Name="LockList" MaxHeight="140" SelectionChanged="LockList_Changed" AutomationProperties.Name="Allowed programs"/>
+                    <TextBlock x:Name="LockEmpty" Style="{StaticResource Hint}" Text="No programs yet: add the ones you work in." Margin="0,4,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button x:Name="LockAdd" Content="Add a program…" Click="LockAdd_Click"/>
+                        <Button x:Name="LockRemove" Content="Remove" Margin="8,0,0,0" Click="LockRemove_Click" IsEnabled="False"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </StackPanel>
-        <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+        <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top" x:Name="FocusSettingsCard">
             <StackPanel>
                 <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Settings"/>
                 <Grid>
@@ -80,11 +104,19 @@
                     <TextBlock Grid.Row="3" Text="Focus sessions before a long break" VerticalAlignment="Center" Margin="0,8,0,0"/>
                     <ComboBox x:Name="LongEveryBox" Grid.Row="3" Grid.Column="1" Width="90" Margin="0,8,0,0" IsEditable="True" Tag="every" LostFocus="FocusNum_Changed" SelectionChanged="FocusNumSel_Changed"/>
                 </Grid>
-                <DockPanel Margin="0,12,0,0"><CheckBox x:Name="FocusAutoNext" DockPanel.Dock="Right" Style="{StaticResource Switch}" Tag="auto" Click="FocusSwitch_Click" AutomationProperties.Name="Start the next session or break by itself"/>
-                    <TextBlock Text="Start the next session or break by itself" VerticalAlignment="Center"/></DockPanel>
+                <DockPanel Margin="0,12,0,0"><ComboBox x:Name="FocusAutoBox" DockPanel.Dock="Right" Width="150" SelectionChanged="FocusAuto_Changed" AutomationProperties.Name="Start by itself">
+                        <ComboBoxItem Content="Off" Tag="off"/><ComboBoxItem Content="Focus and breaks" Tag="all"/>
+                        <ComboBoxItem Content="Only breaks" Tag="breaks"/><ComboBoxItem Content="Only focus" Tag="focus"/></ComboBox>
+                    <StackPanel VerticalAlignment="Center"><TextBlock Text="Start by itself"/>
+                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Off = press Start for every phase"/></StackPanel></DockPanel>
+                <DockPanel x:Name="FocusWaitRow" Margin="0,8,0,0"><ComboBox x:Name="FocusWaitBox" DockPanel.Dock="Right" Width="150" SelectionChanged="FocusAuto_Changed" AutomationProperties.Name="Wait before it starts">
+                        <ComboBoxItem Content="At once" Tag="0"/><ComboBoxItem Content="3 s" Tag="3"/><ComboBoxItem Content="5 s" Tag="5"/>
+                        <ComboBoxItem Content="10 s" Tag="10"/><ComboBoxItem Content="15 s" Tag="15"/><ComboBoxItem Content="30 s" Tag="30"/></ComboBox>
+                    <StackPanel VerticalAlignment="Center"><TextBlock Text="Wait before it starts"/>
+                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="So the end flash can be seen"/></StackPanel></DockPanel>
                 <DockPanel Margin="0,10,0,0"><CheckBox x:Name="FocusFRow" DockPanel.Dock="Right" Style="{StaticResource Switch}" Tag="frow" Click="FocusSwitch_Click" AutomationProperties.Name="Show the timer on the F-row"/>
                     <StackPanel><TextBlock Text="Show the timer on the F-row"/>
-                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="F12 goes out first; paused = dim, breathing"/></StackPanel></DockPanel>
+                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="F12 goes out first; paused = a slow pulse"/></StackPanel></DockPanel>
                 <DockPanel Margin="0,10,0,0"><CheckBox x:Name="FocusNotify" DockPanel.Dock="Right" Style="{StaticResource Switch}" Tag="notify" Click="FocusSwitch_Click" AutomationProperties.Name="Windows notification"/>
                     <StackPanel><TextBlock Text="Windows notification"/>
                         <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Waits in the notification centre, pops up at the end"

@@ -75,6 +75,7 @@ public partial class MainWindow : Window
             if (!_app.FirstRunDone) RunFirstRun();
             await RefreshStatus();
         };
+        StartupManager.TrayDefault(_app);      // v1.9.8: tray icon at sign-in by default (once)
         EnsureTray();
         InitBatteryWatch();
         AboutText.Text = $"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  settings: {_ini.Path}";
@@ -159,7 +160,7 @@ public partial class MainWindow : Window
         HomeConn.ToolTip = (s.Usb == "wired" && s.DonglePresent ? "Wired (USB cable). The 2.4 GHz dongle is on standby and takes over if you unplug the cable. " : "")
             + (s.Connected ? BatteryMath.LinkDetail(s) : "");
         HomeSide.Text = s.Side switch { "left" => "Left", "none" => "Not attached", _ => "Right" };
-        HomeBattery.Text = s.NoBattery ? "No battery" : s.Battery >= 0 ? $"{s.Battery}%" : "Not reported";
+        HomeBattery.Text = s.NoBattery ? "No battery" : BatteryMath.Shown(s) >= 0 ? BatteryMath.ShownText(s) : "Not reported";
         // the keyboard's profile was switched (with its own key, or elsewhere): follow it
         if (s.Profile == _switchTarget) { _switchTarget = 0; _switchingUntil = DateTime.MinValue; }   // v1.9.6: the bridge confirmed our switch
         if (s.Connected && s.Profile is >= 1 and <= SlotStore.Count && s.Profile != _slot && s.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil)
@@ -178,9 +179,9 @@ public partial class MainWindow : Window
         };
         if (OnTab("Looks") && SrcFollow.IsChecked == true && !_orgbBusy) _ = RefreshOpenRgbStatus();
         if (_page == "Apps") ShowAppNow(s);
-        BatBig.Text = s.Battery >= 0 ? $"{s.Battery}%" : "—";
-        BatBar.Value = Math.Max(0, s.Battery);
-        int lvlNow = s.BatteryState != 1 && s.Mv > 0 ? BatteryMath.Estimate(s.Mv) : s.Battery;   // colour by the real level when known
+        int lvlNow = BatteryMath.Shown(s);     // v1.9.8: the one battery number
+        BatBig.Text = lvlNow >= 0 ? $"{lvlNow}%" : "—";
+        BatBar.Value = Math.Max(0, lvlNow);
         BatBar.Foreground = lvlNow is >= 0 and <= 20 ? Brushes.IndianRed : lvlNow is > 20 and <= 40 ? Brushes.Goldenrod : (Brush)FindResource("AccentBrush");
         string link = BatteryMath.Link(s);
         BatState.Text = s.NoBattery ? "No battery · runs on USB power"
@@ -696,7 +697,6 @@ public partial class MainWindow : Window
         // v1.9.2 (mockup 2): rows in words ("PageDown → remapped to Tab"), the key name in the Tag
         foreach (var (k, v) in KeysIni().Entries("keys"))
             MacroList.Items.Add(new ListBoxItem { Tag = k, Content = $"{KeyWord(k)}  →  {DescribeAction(v)}", ToolTip = $"{k} = {v}" });
-        _focusKeyCheck = 0;         // a key may have got (or lost) the "Focus timer" job
         MacrosPage.MacroListEmpty.Visibility = MacroList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateKeyTips();
     }
@@ -713,6 +713,7 @@ public partial class MainWindow : Window
         return t switch
         {
             "key" => "remapped to " + (v.Length > 0 ? v : a.Trim()),
+            "other" => $"sends {v.ToUpperInvariant()} (for other programs)",
             "text" => $"types “{Cut(v)}”",
             "run" => "opens " + Cut(System.IO.Path.GetFileName(v.TrimEnd('/', '\\')) is { Length: > 0 } f ? f : v),
             "media" => "media: " + v switch
@@ -781,6 +782,7 @@ public partial class MainWindow : Window
         SelectTag(MacroType, type);
         MacroValue.Text = _shownValue;
         if (type == "media") SelectTag(MacroMedia, MacroValue.Text);
+        if (type == "other") SelectTag(MacroOther, MacroValue.Text.ToUpperInvariant());
         if (type == "focus") SelectTag(MacroFocus, MacroValue.Text.ToLowerInvariant());
         if (type == "wheel") { InitWheelUi(); SelectTag(MacroWheelAct, MacroValue.Text.ToLowerInvariant()); }
         MacroType_Changed(MacroType, null!);           // refresh the hint (M3 / M4 have a built-in job)
@@ -802,8 +804,12 @@ public partial class MainWindow : Window
         if (a.Equals("disabled", StringComparison.OrdinalIgnoreCase)) return "disabled";
         if (a.Equals("own", StringComparison.OrdinalIgnoreCase)) return "own";
         int c = a.IndexOf(':');
+        // v1.9.8: a remap to F13-F24 (keys no real key sends) = "Key for other programs"
+        if (c > 0 && a[..c].Trim().Equals("key", StringComparison.OrdinalIgnoreCase) && IsOtherKey(a[(c + 1)..].Trim())) return "other";
         return c > 0 ? a[..c].Trim().ToLowerInvariant() : "key";
     }
+
+    static bool IsOtherKey(string v) => v.Length is 3 && v[0] is 'F' or 'f' && int.TryParse(v[1..], out int n) && n is >= 13 and <= 24;
 
     // ---- v1.9.4: action chips mirror the hidden MacroType list (same items, short labels, full name for screen readers)
     bool _chipSync;
@@ -821,7 +827,7 @@ public partial class MainWindow : Window
                 string label = tag switch
                 {
                     "default" => full.StartsWith("Nothing") ? "Nothing" : "Default", "own" => "Keyboard's own", "key" => "Key or shortcut",
-                    "text" => "Text", "run" => "Open", "media" => "Media", "wheel" => "Wheel", "focus" => "Focus timer", "disabled" => "Off", _ => full
+                    "text" => "Text", "run" => "Open", "media" => "Media", "other" => "For other apps", "wheel" => "Wheel", "focus" => "Focus timer", "disabled" => "Off", _ => full
                 };
                 var chip = new ListBoxItem { Content = label, Tag = it, ToolTip = full };
                 System.Windows.Automation.AutomationProperties.SetName(chip, full);
@@ -845,7 +851,9 @@ public partial class MainWindow : Window
         string t = (MacroType.SelectedItem as ComboBoxItem)?.Tag as string ?? "key";
         // another type picked: the value box shows the saved value of that type, or nothing (not the old type's text)
         if (e is not null && t is "key" or "text" or "run") MacroValue.Text = t == _shownType ? _shownValue : "";
-        MacroValue.Visibility = t is "media" or "focus" or "disabled" or "default" or "own" or "wheel" ? Visibility.Collapsed : Visibility.Visible;
+        MacroValue.Visibility = t is "media" or "focus" or "disabled" or "default" or "own" or "wheel" or "other" ? Visibility.Collapsed : Visibility.Visible;
+        if (MacroOther is not null) MacroOther.Visibility = t == "other" ? Visibility.Visible : Visibility.Collapsed;
+        if (t == "other" && MacroOther is { SelectedIndex: < 0 }) MacroOther.SelectedIndex = 0;
         if (MacroWheelAct is not null) MacroWheelAct.Visibility = t == "wheel" ? Visibility.Visible : Visibility.Collapsed;
         if (t == "wheel") InitWheelUi();
         MacroRecord.Visibility = MacroPick.Visibility = t == "key" ? Visibility.Visible : Visibility.Collapsed;
@@ -862,6 +870,7 @@ public partial class MainWindow : Window
                 : "no macro: the key works normally (Save removes a macro)",
             "own" => "the keyboard's built-in media function",
             "focus" => "works the timer on the Focus page",
+            "other" => "no real key sends these: bind it in a game, OBS, Discord, AutoHotkey…",
             "wheel" => "next mode / hold use the wheel's settings (Key: Wheel)",
             _ => ""
         };
@@ -1033,6 +1042,7 @@ public partial class MainWindow : Window
             "media" => "media:" + ((MacroMedia.SelectedItem as ComboBoxItem)?.Tag as string ?? "playpause"),
             "wheel" => "wheel:" + ((MacroWheelAct.SelectedItem as ComboBoxItem)?.Tag as string ?? "cycle"),
             "focus" => "focus:" + ((MacroFocus.SelectedItem as ComboBoxItem)?.Tag as string ?? "toggle"),
+            "other" => "key:" + ((MacroOther.SelectedItem as ComboBoxItem)?.Tag as string ?? "F13"),
             _ => $"{t}:{MacroValue.Text.Trim()}"
         };
         if (t is "key" or "text" or "run" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = "Enter a value"; return; }
@@ -1224,6 +1234,14 @@ public partial class MainWindow : Window
         _ini.Load(); _slotIni.Load(); _lookIni.Load();
         string bas = Get("keyboard", "base", "effect"), eff = Get("effect", "name", "wave"), rip = Get("ripple", "mode", "auto");
         menu.Items.Clear();
+        // v1.9.8 (user): the battery at the top of the menu
+        if (_last is { Reachable: true, Connected: true } bs && (BatteryMath.Shown(bs) >= 0 || bs.NoBattery))
+        {
+            string st = BatteryMath.State(bs);
+            menu.Items.Add(new WinForms.ToolStripMenuItem(bs.NoBattery ? "Keyboard: no battery · USB power"
+                : $"Keyboard battery: {BatteryMath.ShownText(bs)}" + (st.Length > 0 && st != "On battery" ? " · " + char.ToLowerInvariant(st[0]) + st[1..] : "")) { Enabled = false });
+            menu.Items.Add(new WinForms.ToolStripSeparator());
+        }
         var open = new WinForms.ToolStripMenuItem("Open Claymore II Control", null, (_, _) => ShowFromTray()) { Font = new System.Drawing.Font(menu.Font, System.Drawing.FontStyle.Bold) };
         menu.Items.Add(open);
         menu.Items.Add(new WinForms.ToolStripSeparator());

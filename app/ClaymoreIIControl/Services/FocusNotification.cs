@@ -107,6 +107,22 @@ public static class FocusNotification
         catch (Exception ex) { AppLog.Write("Focus notification: " + ex.Message); _notifier = null; return false; }
     }
 
+    /// <summary>v1.9.8 (user: count down every second): changes the time and the progress bar of the notification that is
+    /// up, in place (data binding; nothing pops up, the toast isn't replaced). False when there is none to update.</summary>
+    public static bool Update(string title, string body, string phase, double progress, string valueText)
+    {
+        if (!_shown || _notifier is null) return false;
+        try
+        {
+            var data = new NotificationData { SequenceNumber = ++_seq };
+            data.Values["title"] = title; data.Values["body"] = body; data.Values["phase"] = phase;
+            data.Values["value"] = Math.Clamp(progress, 0, 1).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
+            data.Values["valueText"] = valueText;
+            return _notifier.Update(data, Tag, Group) == NotificationUpdateResult.Succeeded;
+        }
+        catch (Exception ex) { AppLog.Write("Focus notification update: " + ex.Message); return false; }
+    }
+
     /// <summary>Takes the focus notification out of the notification centre (focus mode off).</summary>
     public static void Hide()
     {

@@ -37,7 +37,7 @@ static class ClaymoreIIBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568, CONTROL_PORT = 5570;
-    const string VERSION = "1.9.7";
+    const string VERSION = "1.9.8";
     static volatile byte[] lastFrame;
     static readonly ushort[] PIDS = { 0x1934, 0x196B };
 
@@ -199,7 +199,8 @@ static class ClaymoreIIBridge
     static volatile bool noBattery;                     // v1.9.5: cable in, battery voltage 0 = no battery connected (verified)
     static int zeroVoltReads;                           // v1.9.7: zero-voltage readings in a row (reader thread only)
     static volatile string powerRaw = "";              // v1.9.5: last 00 12 01 reply as hex (desk test D5, battery presence)
-    static volatile int batteryMv = -1;                   // v1.9.2: battery voltage in mV (unverified meaning)
+    static volatile int batteryMv = -1;
+    static DateTime batteryReadAt = DateTime.MinValue;   // v1.9.8: last real battery answer (history writes only fresh readings)                   // v1.9.2: battery voltage in mV (unverified meaning)
     // read back from the keyboard (-1 = not reported yet)
     static volatile int kbIdle = -1, kbSaving = -1, kbLowLevel = -1, indicatorMode = -1;
     static volatile int profileCount = -1, activeProfile = -1, onboardFx = -1;
@@ -234,6 +235,7 @@ static class ClaymoreIIBridge
                 // 3.66-3.82 V on battery with a new cell). [11] has so far always equalled [6].
                 int mv = buf[12] | (buf[13] << 8);
                 batteryMv = mv >= 2500 && mv <= 4500 ? mv : -1;
+                batteryReadAt = DateTime.UtcNow;
                 powerRaw = BitConverter.ToString(buf, 0, Math.Min(n, 24)).Replace("-", " ");
             }
             else if (n > 6 && buf[1] == 0x12 && buf[2] == 0x02) indicatorMode = buf[6];        // 0 follows lighting, 1 battery
@@ -694,7 +696,8 @@ static class ClaymoreIIBridge
     static void ApplyPower()
     {
         var s = cfg;
-        string sig = s.KbSleep + "|" + s.PowerSaving + "|" + s.Indicator + "|" + noBattery + "|" + s.Control;
+        bool awake = FocusAwake();
+        string sig = s.KbSleep + "|" + s.PowerSaving + "|" + s.Indicator + "|" + noBattery + "|" + s.Control + "|" + awake;
         if (sig == appliedPower || ctrl == null) return;
         try
         {
@@ -703,14 +706,17 @@ static class ClaymoreIIBridge
             // Never = FF. The keyboard only knows 0-4 and FF; any other code is stored as FF (verified 2026-11-19).
             // Onboard-memory mode: we send nothing, so there the keyboard's own timer does the job with the chosen time.
             byte code = s.KbSleep == "never" ? (byte)0xFF : (byte)0x00;
-            if (s.Control == "onboard") { var real = new Dictionary<string, byte> { { "1", 0 }, { "2", 1 }, { "3", 2 }, { "default", 2 }, { "5", 3 }, { "10", 4 } }; byte rc; if (real.TryGetValue(s.KbSleep, out rc)) code = rc; }
+            // v1.9.8 (user): while focus mode is on the keyboard never sleeps (FF), back to the normal code afterwards
+            if (s.Control == "onboard" && !awake) { var real = new Dictionary<string, byte> { { "1", 0 }, { "2", 1 }, { "3", 2 }, { "default", 2 }, { "5", 3 }, { "10", 4 } }; byte rc; if (real.TryGetValue(s.KbSleep, out rc)) code = rc; }
+            if (awake) code = 0xFF;
+            focusAwakeApplied = awake;
             HidWrite(new byte[] { 0x00, 0x51, 0x38, 0x00, 0x00, code });
             var saveCodes = new Dictionary<string, byte> { { "off", 0x00 }, { "leds_off", 0x01 }, { "dim", 0x02 } };
             if (saveCodes.TryGetValue(s.PowerSaving, out code)) HidWrite(new byte[] { 0x00, 0x51, 0x39, 0x00, 0x00, code });
             if (s.Indicator == "battery" || s.Indicator == "lighting" || s.Indicator == "levels" || s.Indicator == "off" || s.Indicator == "lighting_levels")   // v1.9.6: off = we keep the bars dark
                 HidWrite(new byte[] { 0x00, 0x51, 0x0A, 0x00, 0x00, (byte)(s.Indicator == "battery" && !noBattery ? 1 : 0) });   // v1.9.5: no battery -> never the keyboard's own charge display
             appliedPower = sig; powerAppliedAt = DateTime.UtcNow;
-            Log("Keyboard settings applied: sleep=" + s.KbSleep + " saving=" + s.PowerSaving + " indicator=" + s.Indicator);
+            Log("Keyboard settings applied: sleep=" + (awake ? "never (focus mode)" : s.KbSleep) + " saving=" + s.PowerSaving + " indicator=" + s.Indicator);
             QueryBattery();                                   // read the values back
         }
         catch (IOException e) { Log("Keyboard settings failed: " + e.Message); }
@@ -727,12 +733,17 @@ static class ClaymoreIIBridge
     // v1.9.4 focus timer (Pomodoro): the app runs the timer and sends FOCUS <phase> <left s> <total s> <paused> every few
     // seconds; the bridge draws the F-row countdown on top of the lighting (gone 15 s after the last FOCUS). FLASH <target>
     // <RRGGBB> flashes a light three times (target: esc | logo | bars | frow | all).
-    // State (user, 2026-11-18): 0 running, 1 paused (lit keys dim + slow breathing), 2 ready = focus mode on but nothing
+    // State (user, 2026-11-18): 0 running, 1 paused (v1.9.8: lit keys pulse smoothly almost off <-> full), 2 ready = focus mode on but nothing
     // started (all 12 keys faint in the next phase's colour, F1 breathing). The colour comes from the app.
     static string focusPhase = ""; static double focusLeft, focusTotal; static int focusState;
     static byte[] focusColor = { 255, 24, 24 };
     static byte[] focusSpent = { 0, 0, 0 };                // v1.9.5: used-up keys; null = the normal lighting shows through
     static DateTime focusStamp, focusUntil;
+    // v1.9.8 (user, 2026-11-20): focus mode on = the keyboard never sleeps. The app sends FOCUS ... (F-row on) or
+    // FOCUS AWAKE (F-row off) every second while focus mode is on; 15 s without one = focus mode is over.
+    static DateTime focusAwakeUntil = DateTime.MinValue;
+    static bool focusAwakeApplied;
+    static bool FocusAwake() { return DateTime.UtcNow < focusAwakeUntil; }
     // presses of a "focus:" key job, read by the app. "stop" = focus mode off, "mode" = focus mode on / off.
     static readonly string[] FOCUS_JOBS = { "toggle", "skip", "stop", "break", "long", "focus", "mode" };
     static readonly int[] focusPresses = new int[7];
@@ -1139,6 +1150,11 @@ static class ClaymoreIIBridge
     // keyboard takes to answer a status query (sent every 3 s) and how many of the last 20 got no answer within 1 s.
     static readonly object linkLock = new object();
     static long linkSentTicks; static bool linkPending;
+    // v1.9.8 (user: "6 ms and it said weak"): a query only counts as lost once the keyboard has answered since it was
+    // opened or woke up (the first queries after a wake / reconnect go unanswered while the radio links up - those
+    // made a good link read "weak"), and not during a profile switch (the keyboard drops replies while loading one).
+    static bool linkAnswered;
+    static DateTime pauseEndedAt = DateTime.MinValue;     // v1.9.8 item 6: when our idle pause ended (for the log line)
     static readonly int[] linkMs = new int[20]; static readonly bool[] linkLost = new bool[20];
     static int linkCount, linkPos;
     static void LinkRecord(bool lost, int ms) { linkLost[linkPos] = lost; linkMs[linkPos] = ms; linkPos = (linkPos + 1) % 20; if (linkCount < 20) linkCount++; }
@@ -1148,7 +1164,7 @@ static class ClaymoreIIBridge
         {
             long now = DateTime.UtcNow.Ticks;
             if (linkPending && now - linkSentTicks < TimeSpan.TicksPerSecond) return;     // still waiting for the last one
-            if (linkPending) LinkRecord(true, 0);
+            if (linkPending && linkAnswered && now >= Interlocked.Read(ref switchUntilTicks)) LinkRecord(true, 0);
             linkSentTicks = now; linkPending = true;
         }
     }
@@ -1156,12 +1172,20 @@ static class ClaymoreIIBridge
     {
         lock (linkLock)
         {
+            if (!linkAnswered && pauseEndedAt != DateTime.MinValue)
+            {
+                Log("Keyboard answers again " + (DateTime.UtcNow - pauseEndedAt).TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s after input came back");
+                pauseEndedAt = DateTime.MinValue;
+            }
+            linkAnswered = true;
             if (!linkPending) return;
             linkPending = false;
             LinkRecord(false, (int)((DateTime.UtcNow.Ticks - linkSentTicks) / TimeSpan.TicksPerMillisecond));
         }
     }
-    static void LinkReset() { lock (linkLock) { linkPending = false; linkCount = 0; linkPos = 0; } }
+    static void LinkReset() { lock (linkLock) { linkPending = false; linkCount = 0; linkPos = 0; linkAnswered = false; pauseEndedAt = DateTime.MinValue; } }
+    /// <summary>v1.9.8: the keyboard may have slept (our idle pause ended): wait for its first answer before counting losses.</summary>
+    static void LinkAfterSleep() { lock (linkLock) { linkPending = false; linkAnswered = false; pauseEndedAt = DateTime.UtcNow; } }
     /// <summary>"link_ms=<median of answered> link_lost=<% of the last n> link_n=<n>".</summary>
     static string LinkStatus()
     {
@@ -1981,7 +2005,7 @@ static class ClaymoreIIBridge
     static double SleepLimit()
     {
         string v = usbKind == "wired" ? cfg.CableSleep : cfg.KbSleep;
-        if (v == "never") return 0;
+        if (v == "never" || FocusAwake()) return 0;          // v1.9.8: never while focus mode is on
         if (v == "default" || v == "") return usbKind == "wired" ? 0 : 180;   // ASUS's default is 3 min (GearLink)
         int m; if (!int.TryParse(v, out m) || m <= 0) return 0;
         return Math.Min(m, 240) * 60.0;
@@ -2379,7 +2403,10 @@ static class ClaymoreIIBridge
         double left = paused ? focusLeft : Math.Max(0, focusLeft - (now - focusStamp).TotalSeconds);
         int lit = (int)Math.Ceiling(12 * left / focusTotal);
         bool pulse = !paused && left <= 60 && left > 0;
-        double kk = paused ? 0.2 + 0.35 * (0.5 - 0.5 * Math.Cos(ts * Math.PI * 2 / 4.0))          // paused: dim, slow breathing
+        // v1.9.8 (user: the pause must be obvious): a smooth pulse from almost off to nearly full and back, ~1.2 s;
+        // squared so it looks even to the eye (the last-minute pulse never goes this dark)
+        double pw = 0.5 - 0.5 * Math.Cos(ts * Math.PI * 2 / 1.2);
+        double kk = paused ? 0.05 + 0.9 * pw * pw
                   : pulse ? 0.35 + 0.65 * (0.5 + 0.5 * Math.Cos(ts * Math.PI * 2)) : 1;        // last minute pulses
         for (int i = 0; i < 12; i++)
         {
@@ -2416,7 +2443,8 @@ static class ClaymoreIIBridge
         // [used-up keys RRGGBB | none = normal lighting] (v1.9.5);
         // the reply carries the key-job counts
         var p = req.Split(' ');
-        if (p.Length >= 2 && p[1] == "OFF") { focusPhase = ""; dirty = true; }
+        if (p.Length >= 2 && p[1] == "OFF") { focusPhase = ""; dirty = true; focusAwakeUntil = DateTime.MinValue; }
+        else if (p.Length >= 2 && p[1] == "AWAKE") focusAwakeUntil = DateTime.UtcNow.AddSeconds(15);
         else if (p.Length >= 5)
         {
             double l, t;
@@ -2428,7 +2456,7 @@ static class ClaymoreIIBridge
                 byte[] c = p.Length >= 6 ? Hex(p[5], null) : null;
                 focusSpent = p.Length >= 7 ? (p[6] == "none" ? null : (Hex(p[6], null) ?? new byte[3])) : new byte[3];
                 focusColor = c ?? (focusPhase == "focus" ? new byte[] { 255, 24, 24 } : focusPhase == "long" ? new byte[] { 24, 90, 255 } : new byte[] { 24, 220, 60 });
-                focusStamp = DateTime.UtcNow; focusUntil = focusStamp.AddSeconds(15); dirty = true;
+                focusStamp = DateTime.UtcNow; focusUntil = focusStamp.AddSeconds(15); dirty = true; focusAwakeUntil = focusUntil;
             }
         }
         return "FOCUS toggles=" + focusPresses[0] + " skips=" + focusPresses[1] + " stops=" + focusPresses[2] + " breaks=" + focusPresses[3] + " longs=" + focusPresses[4] + " focuses=" + focusPresses[5] + " modes=" + focusPresses[6];
@@ -2772,6 +2800,7 @@ static class ClaymoreIIBridge
             double sinceIni = (now - lastIni).TotalSeconds;
             if (settingsTouched || sinceIni > (watching && activeExe.Length == 0 && !settingsFailed ? 10 : 1) || pendingExe != activeExe || activeProfile != loadedKbSlot)
             { settingsTouched = false; settingsFailed = false; LoadSettings(); ApplyPower(); lastIni = now; }
+            else if (ctrl != null && FocusAwake() != focusAwakeApplied) ApplyPower();      // v1.9.8: focus mode on / off -> keyboard sleep code
             if (reopenKeyboard)
             {
                 // after a wake Windows often re-plugs the keyboard a few seconds later: drop the old handle, wait,
@@ -2812,7 +2841,7 @@ static class ClaymoreIIBridge
             {
                 kbIdlePaused = idleNow; idleBlackSent = false;
                 if (idleNow) { dirty = true; Log("No input for " + (limit / 60).ToString("0.#") + " min: lights off" + (usbKind == "wired" ? "" : ", the keyboard sleeps 1 min later")); }
-                else { dirty = true; resendFrame = true; lastQuery = DateTime.MinValue; if (!blackout) Log("Input again: lighting back"); }
+                else { dirty = true; resendFrame = true; lastQuery = DateTime.MinValue; LinkAfterSleep(); if (!blackout) Log("Input again: lighting back"); }
             }
             if (ctrl != null && !kbIdlePaused && (now - lastQuery).TotalSeconds > 3)
             {
@@ -2824,7 +2853,9 @@ static class ClaymoreIIBridge
                 if (usbKind == "dongle" && WiredPresent(hp))
                 { Log("USB cable plugged in: switching from the dongle to the cable"); CloseKeyboard(); retryAt = now.AddSeconds(1); continue; }
             }
-            if (ctrl != null && !kbIdlePaused && (now - lastBattery).TotalSeconds > 30) { QueryBattery(); lastBattery = now; }
+            // v1.9.8: on the cable the keyboard never sleeps, so the battery is still read during our idle pause (the
+            // charging history goes on overnight); on the dongle a sleeping keyboard is left alone
+            if (ctrl != null && (!kbIdlePaused || usbKind == "wired") && (now - lastBattery).TotalSeconds > 30) { QueryBattery(); lastBattery = now; }
             // v1.9.6: the keyboard read back "shows the battery" while we had set "follows the lighting" (the write came
             // with a profile switch and was dropped while the keyboard loaded the profile). Send it again when the
             // read-back differs (at most every 10 s).
@@ -3292,7 +3323,9 @@ static class ClaymoreIIBridge
     static DateTime historyTrimmed = DateTime.MinValue;
     static void WriteHistory()
     {
-        if (historyPath == null || battery < 0) return;
+        // v1.9.8: only a fresh reading (answered in the last 90 s). While the keyboard sleeps we don't ask it, and the
+        // old code kept writing the last value for hours - rows that looked like readings (seen 2026-11-23).
+        if (historyPath == null || battery < 0 || (DateTime.UtcNow - batteryReadAt).TotalSeconds > 90) return;
         try
         {
             DateTime t = DateTime.Now;

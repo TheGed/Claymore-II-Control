@@ -63,6 +63,22 @@ public static class StartupManager
         }
     }
 
+    /// <summary>v1.9.8 (user, 2026-11-20): the tray icon comes back after a restart by default - the app adds its own
+    /// per-user Run entry (shows in Settings › Apps › Startup; the bridge's sign-in task doesn't) once: on a new install,
+    /// on the first start, and once for existing installs, while the keyboard lighting starts with Windows (or the
+    /// first-time setup hasn't run yet). Switched off later in Settings it stays off. Not for the portable zip.</summary>
+    public static void TrayDefault(AppSettings app)
+    {
+        if (app.TrayStartDefaultDone || AppSettings.IsPortable) return;
+        try
+        {
+            if (GetDelaySeconds() is not null || !app.FirstRunDone) TrayAtSignIn = true;
+            app.TrayStartDefaultDone = true;
+            app.Save();
+        }
+        catch { }
+    }
+
     /// <summary>The installer's command line (ClaymoreIIControl.exe --startup now|off|keep|&lt;seconds&gt;, --uninstall):
     /// "keep" (updates) re-registers the current choice so it points at
     /// this copy of the bridge; nothing set = stays off. Returns the process exit code.</summary>
@@ -72,12 +88,13 @@ public static class StartupManager
         switch (what.ToLowerInvariant())
         {
             case "off": err = Set(null); break;
-            case "now": err = Set(0); break;
+            case "now": err = Set(0); if (err is null) TrayDefault(AppSettings.Load()); break;
             case "keep":
                 int? d = GetDelaySeconds(TaskName);
                 err = d is null ? null : Set(d);
                 using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
                     if (k?.GetValue(TrayValue) is not null) TrayAtSignIn = true;   // re-point it here
+                TrayDefault(AppSettings.Load());     // v1.9.8: once for existing installs
                 break;
             case "uninstall":
                 err = Set(null);
@@ -86,6 +103,7 @@ public static class StartupManager
                 break;
             default:
                 err = int.TryParse(what, out int s) && s >= 0 ? Set(s) : "unknown --startup value";
+                if (err is null) TrayDefault(AppSettings.Load());
                 break;
         }
         return err is null ? 0 : 1;

@@ -221,6 +221,14 @@ public partial class MainWindow
         _keepNote = false;
     }
 
+    /// <summary>v1.9.8: Macros › "A key presses twice?" - after Fn + Esc (factory reset) the profiles go back with Sync.</summary>
+    internal void MacroResetHelp()
+    {
+        Select("Profiles");
+        ShowOnbEditor(true);
+        OnbSyncStatus.Text = "After Fn + Esc: press Sync to keyboard to put your 6 profiles back.";
+    }
+
     internal async void OnbSync_Click(object sender, RoutedEventArgs e)
     {
         if (_syncing) return;

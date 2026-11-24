@@ -58,6 +58,11 @@ if (-not $startupOff) {
         -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew) `
         -Action (New-ScheduledTaskAction -Execute "$dest\ClaymoreIIBridge.exe" -WorkingDirectory $dest) | Out-Null
 }
+# v1.9.8: the app's tray icon starts at sign-in by default (the app adds/keeps its own per-user Run entry once, see
+# StartupManager.TrayDefault); here only re-point an existing entry at this copy
+if ((Get-ItemProperty $run -ErrorAction SilentlyContinue).'Claymore II Control (tray)' -and (Test-Path "$dest\ClaymoreIIControl.exe")) {
+    Set-ItemProperty $run -Name 'Claymore II Control (tray)' -Value "`"$dest\ClaymoreIIControl.exe`" --tray"
+}
 $appExe = "$dest\ClaymoreIIControl.exe"
 if (Test-Path $appExe) {
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)

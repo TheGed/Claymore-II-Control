@@ -55,6 +55,9 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   (`Services/FocusNotification.cs`, per-user link `claymoreii-control:`), Home board (`MasonryPanel.cs`, drag to move /
   edge to resize), one lighting brightness for every source + ripple / per-key / F-row brightness, app updater
   (`Services/Updater.cs`, `MainWindow.Updates.cs`; via `gh` while the repo is private; release needs `SHA256SUMS.txt`).
+  v1.9.8: one battery number (`BatteryMath.Shown`, voltage estimate + `Services/BatteryLearn.cs`), tray battery ring,
+  Lock me in (`MainWindow.Lock.cs`, `Services/ForegroundWatch.cs`), focus auto-start choices + wait, tray icon starts
+  with Windows by default (`StartupManager.TrayDefault`), focus mode = keyboard never sleeps (bridge `FOCUS AWAKE`).
   The app targets `net10.0-windows10.0.19041.0` (Windows SDK pack from nuget.org at build time — user decision).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).

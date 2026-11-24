@@ -35,4 +35,5 @@ public partial class KeysPage : UserControl
     void WheelMode_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.WheelMode_Changed(sender, e); }
     void WheelPreset_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.WheelPreset_Changed(sender, e); }
     void WheelSettings_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.WheelSettings_Click(sender, e); }
+    void MacroResetHelp_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroResetHelp(); }
 }

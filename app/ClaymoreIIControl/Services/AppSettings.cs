@@ -9,6 +9,8 @@ public sealed class AppSettings
     public bool CloseToTray { get; set; }
     public bool AskedCloseBehaviour { get; set; }
     public bool FirstRunDone { get; set; }
+    /// <summary>v1.9.8: the tray icon's sign-in entry was switched on once by default (see StartupManager.TrayDefault).</summary>
+    public bool TrayStartDefaultDone { get; set; }
     /// <summary>v1.9.4: the app tour was shown once (after the first-time setup); Settings › More plays it again.</summary>
     public bool TourDone { get; set; }
     /// <summary>Last applied lighting profile (shown in the Lighting page and tray).</summary>
@@ -60,6 +62,16 @@ public sealed class AppSettings
     public int LongBreakMin { get; set; } = 15;
     public int LongBreakEvery { get; set; } = 4;
     public bool FocusAutoNext { get; set; }
+    /// <summary>v1.9.8 (user decision 2026-11-20): what starts by itself - off | all (focus and breaks) | breaks | focus.
+    /// null = from the old FocusAutoNext switch.</summary>
+    public string? FocusAuto { get; set; }
+    /// <summary>v1.9.8: seconds to wait before an automatic start, so the end flash shows (user: default 5, changeable).</summary>
+    public int FocusAutoWait { get; set; } = 5;
+    /// <summary>v1.9.8 "Lock me in": during a running focus session only these programs (file names) may be in front.</summary>
+    public bool LockOn { get; set; }
+    public List<string> LockApps { get; set; } = new();
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string AutoMode => FocusAuto is "off" or "all" or "breaks" or "focus" ? FocusAuto : FocusAutoNext ? "all" : "off";
     public bool FocusFRow { get; set; } = true;
     public bool FocusNotify { get; set; } = true;
     public bool FocusLog { get; set; } = true;

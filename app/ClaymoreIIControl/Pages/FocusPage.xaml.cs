@@ -17,6 +17,12 @@ public partial class FocusPage : UserControl
     void FocusNum_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusNum_Changed(sender); }
     void FocusNumSel_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusNum_Changed(sender); }
     void FocusSwitch_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSwitch_Click(sender); }
+    void FocusWeekMove_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusWeekMove(int.Parse((string)((Button)sender).Tag)); }
+    void LockOn_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LockOn_Click(); }
+    void LockAdd_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LockAdd_Click((Button)sender); }
+    void LockRemove_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LockRemove_Click(); }
+    void LockList_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LockList_Changed(); }
+    void FocusAuto_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusAuto_Changed(sender); }
     void FlashLight_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FlashLight_Changed(sender); }
     void FocusTryFlash_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusTryFlash(); }
     void FocusDefaults_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusDefaults(); }

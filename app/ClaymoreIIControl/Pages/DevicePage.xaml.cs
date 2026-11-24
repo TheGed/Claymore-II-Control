@@ -23,6 +23,8 @@ public partial class DevicePage : UserControl
     void Unplug_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Unplug_Changed(sender, e); }
     void BhRange_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhRange_Changed(sender, e); }
     void BhChart_SizeChanged(object sender, SizeChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhChart_SizeChanged(sender, e); }
+    void BhChart_MouseMove(object sender, System.Windows.Input.MouseEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhChartHover(e.GetPosition((IInputElement)sender)); }
+    void BhChart_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhChartHover(null); }
     void BatHistory_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BatHistory_Click(sender, e); }
     void FwAsus_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FwAsus_Click(sender, e); }
     void FwRelease_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FwRelease_Click(sender, e); }

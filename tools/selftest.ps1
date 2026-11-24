@@ -212,6 +212,14 @@ try {
     [void](Ask 'FOCUS focus 600 1500 0 FF1818 none'); Start-Sleep -Milliseconds 200; $f = Frame
     Check 'focus used-up keys: colour / lighting' ($spentColour -eq '0000FF' -and (Key $f 8) -eq 'FFC800' -and (Key $f 3) -eq 'FF1818') "colour=$spentColour lighting=$(Key $f 8)"
     [void](Ask 'FOCUS OFF')
+    # v1.9.8: focus mode on (F-row off: FOCUS AWAKE) = the keyboard never sleeps (code FF), back after FOCUS OFF
+    $n0 = @(Get-Content $log).Count
+    [void](Ask 'FOCUS AWAKE')
+    $on = [bool](Until { @(Get-Content $log | Select-Object -Skip $n0) -match 'sleep=never \(focus mode\)' } 3000)
+    $n0 = @(Get-Content $log).Count
+    [void](Ask 'FOCUS OFF')
+    $off = [bool](Until { @(Get-Content $log | Select-Object -Skip $n0) -match 'Keyboard settings applied: sleep=(?!never \(focus)' } 3000)
+    Check 'focus mode: keyboard never sleeps' ($on -and $off -and (Key (Frame) 8) -ne '000000') "on=$on off=$off"
     # v1.9.5 brightness: [effect] brightness also dims a static colour; per-key colours have their own brightness
     $dim = ($base -replace 'base = effect', 'base = static' -replace 'brightness = 100', 'brightness = 50' -replace 'base_color = 0040FF', "base_color = 0040FF`r`nfixed_brightness = 50") + "name = static`n[fixed]`nEsc = FF0000`n"
     SetIni $dim; $f = Frame

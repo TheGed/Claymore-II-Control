@@ -74,6 +74,7 @@
                             <ComboBoxItem Tag="text">Type text</ComboBoxItem>
                             <ComboBoxItem Tag="run">Open a program, file or website</ComboBoxItem>
                             <ComboBoxItem Tag="media">Media key</ComboBoxItem>
+                            <ComboBoxItem Tag="other">Key for other programs (F13–F24)</ComboBoxItem>
                             <ComboBoxItem Tag="wheel">Wheel control</ComboBoxItem>
                             <ComboBoxItem Tag="focus">Focus timer</ComboBoxItem>
                             <ComboBoxItem Tag="disabled">Disable key</ComboBoxItem>
@@ -93,6 +94,20 @@
                                 <ComboBoxItem Tag="mute">Mute</ComboBoxItem>
                                 <ComboBoxItem Tag="volup">Volume up</ComboBoxItem>
                                 <ComboBoxItem Tag="voldown">Volume down</ComboBoxItem>
+                            </ComboBox>
+                            <ComboBox x:Name="MacroOther" Width="120" Visibility="Collapsed" AutomationProperties.Name="Key for other programs">
+                                <ComboBoxItem Tag="F13">F13</ComboBoxItem>
+                                <ComboBoxItem Tag="F14">F14</ComboBoxItem>
+                                <ComboBoxItem Tag="F15">F15</ComboBoxItem>
+                                <ComboBoxItem Tag="F16">F16</ComboBoxItem>
+                                <ComboBoxItem Tag="F17">F17</ComboBoxItem>
+                                <ComboBoxItem Tag="F18">F18</ComboBoxItem>
+                                <ComboBoxItem Tag="F19">F19</ComboBoxItem>
+                                <ComboBoxItem Tag="F20">F20</ComboBoxItem>
+                                <ComboBoxItem Tag="F21">F21</ComboBoxItem>
+                                <ComboBoxItem Tag="F22">F22</ComboBoxItem>
+                                <ComboBoxItem Tag="F23">F23</ComboBoxItem>
+                                <ComboBoxItem Tag="F24">F24</ComboBoxItem>
                             </ComboBox>
                             <ComboBox x:Name="MacroWheelAct" Width="280" Visibility="Collapsed"/>
                             <ComboBox x:Name="MacroFocus" Width="200" Visibility="Collapsed" AutomationProperties.Name="Focus timer job">
@@ -125,6 +140,17 @@
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Changed keys"/>
                     <TextBlock x:Name="MacroListEmpty" Style="{StaticResource Hint}" Text="No keys changed in this macro set." Visibility="Collapsed"/>
                     <ListBox x:Name="MacroList" MaxHeight="300" SelectionChanged="MacroList_Changed" BorderThickness="0" Background="Transparent"/>
+                    <!-- v1.9.8 (user, 2026-11-24): PageUp / PageDown pressed twice - the keyboard had its own macros stored too -->
+                    <Expander Header="A key presses twice?" Margin="0,10,0,0" AutomationProperties.Name="A key presses twice?">
+                        <StackPanel Margin="0,6,0,0">
+                            <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"
+                                       Text="The keyboard can keep its own macros in its memory (made with Armoury Crate or on the keyboard). A key with one of those and a macro here runs both. This app can't read or clear the keyboard's macros."/>
+                            <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Text="Fix: press Fn + Esc on the keyboard. That resets the keyboard to its factory settings and clears its own macros (it may also reset the 6 profiles stored on it). Then put your profiles back:"/>
+                            <Button Content="Put my profiles back on the keyboard…" Margin="0,8,0,0" HorizontalAlignment="Left" Click="MacroResetHelp_Click"
+                                    ToolTip="Opens Profiles, where Sync to keyboard writes your 6 profiles back"/>
+                        </StackPanel>
+                    </Expander>
                 </StackPanel>
             </Border>
             </Grid>

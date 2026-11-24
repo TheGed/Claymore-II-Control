@@ -127,6 +127,29 @@ does and whether anything shows up on the PC.
 | H15 | Undo H14: `51 20 78 00 78 00` (F9 → F9), if that fails `50 60 00 00` (reset key bindings) | F9 normal again? Other keys unchanged? Lighting unchanged? |
 | H16 | After H14/H15: unplug + power off/on | F9 still normal (nothing was saved with `50 55`) |
 
+## J. v1.9.8 checks (added 2026-11-24)
+
+| # | Check | Expect / write down |
+|---|---|---|
+| J1 | App in the tray only (window closed). Switch the keyboard to a profile whose macro set has **no** focus keys and back (Fn + n), or just leave it a while; then tap **M1** / **M2** | Focus timer reacts within ~1 s every time, without opening the window (v1.9.8 fix: the app always polls) — ✅ 2026-11-24 (dongle, owner: M1 start/pause + M2 skip work from the tray) |
+| J2 | Focus mode on (dongle), don't touch the keyboard for longer than your sleep time (3 min) + 1 min | F-row timer stays on, the keyboard doesn't go dark or sleep; the bridge log says "sleep=never (focus mode)" |
+| J3 | Focus mode off again, leave the keyboard | Sleeps as before (lights off after your time, keyboard 1 min later); log "Keyboard settings applied: sleep=3" |
+| J4 | Battery low warning (needs a run-down on the dongle; can go with the overnight / D checks) | One Windows notification at about 20, 15, 10 and 5 % each, **no repeats** after waking the keyboard; the keyboard switches off near 0 % (write down the time + last voltage from Device › Battery) |
+| J6 | Link quality (v1.9.8 fix): after the keyboard slept and woke, and after a few profile switches, look at Home / Device | Stays "good" with a few ms near the PC; "weak" only when the dongle really is far / blocked |
+| J7 | Battery number (v1.9.8): on the dongle, compare the sidebar, Home, Device › Battery and the tray tooltip | Same "about n %" everywhere; Device › Battery shows "Keyboard says n %" small; the number doesn't jump up after a wake |
+| J8 | Battery learning (time per voltage band): Device › Battery, point at the big number; "Left" | Tooltip says "learned from n runs … bands measured"; Left shows "about n h awake" and goes down sensibly while you use the keyboard; after the next full charge + run-down the % should reach about 0 when the keyboard switches off |
+| J18 | Battery chart: point the mouse at the line (24 h, 7 days) | A box with time, voltage, about %, state and "Keyboard said n %" follows the mouse; nothing in a gap |
+| J9 | Tray icon (v1.9.8): on the dongle, then charging, then charged on the cable | Ring round the icon filled to the %, green / yellow / red; bolt badge while charging; no ring when charged; right-click menu starts with "Keyboard battery: about n %" |
+| J10 | Focus pause (v1.9.8): start a session, press M1 to pause | Lit F keys pulse smoothly from almost off to nearly full about once a second; clearly different from running |
+| J11 | Focus notification: open the notification centre while a session runs | The time counts down every second; buttons still work; it stays at the top |
+| J12 | Start by itself (Focus › Settings): try each of the 4 choices with 1-minute phases and Wait 5 s | Off = every phase waits for Start; Focus and breaks = all start after 5 s (the end flash shows fully); Only breaks / Only focus as named |
+| J13 | Focus history: Focus page week chart, ◀ / ▶ | Each day shows its total in h + min; earlier weeks can be opened; a focus under 5 min (stopped) isn't logged |
+| J14 | Keys › Changed keys › "A key presses twice?" | The text explains Fn + Esc; the button opens Profiles with the Sync hint. Write down whether Fn + Esc also reset the 6 onboard profiles (unverified) |
+| J15 | M1 → "Key for other programs" → F13, Save; bind it in a program (e.g. OBS hotkey or Discord keybind) | The program sees F13 when M1 is pressed; M1 does nothing else |
+| J16 | Lock me in: add your editor / Edge, turn it on, start a focus session, then open another program | After ~1.5 s a "Back to work" banner at the top and your program comes back; "Allow 5 min" stops it for 5 min; "Add …" puts the program on the list |
+| J17 | Lock me in during a break / pause / with the taskbar, Start menu, Task Manager | Nothing happens (allowed) |
+| J5 | Restart the PC (or quit and reopen the app) | The tray icon comes back by itself; Settings › Apps › Startup lists "Claymore II Control (tray)"; turning it off in Settings keeps it off after the next restart |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

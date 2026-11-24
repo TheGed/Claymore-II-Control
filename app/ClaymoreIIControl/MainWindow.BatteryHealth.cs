@@ -65,7 +65,8 @@ public partial class MainWindow
     void FillNow(BridgeStatus? s)
     {
         bool known = s is { Reachable: true, Connected: true } && s.Battery >= 0;
-        BhBig.Text = known ? $"{s!.Battery} %" : "—";
+        BhBig.Text = known ? BatteryMath.ShownText(s) : "—";          // v1.9.8: the one battery number
+        BhBig.ToolTip = known ? $"On battery: estimated from the voltage (curve: {BatteryMath.CurveSource}). Charging / on the cable: the keyboard's own %." : null;
         string link = known ? BatteryMath.LinkShort(s!) : "";
         bool charging = known && s!.BatteryState == 1;
         var run = CurrentRun();
@@ -74,11 +75,14 @@ public partial class MainWindow
         BhState.Text = state + (link.Length > 0 ? " · " + link : "");
         BhState.ToolTip = s is { Connected: true } ? BatteryMath.LinkDetail(s) : null;
         BhVolt.Text = known && s!.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" : "—";
-        int est = known && !charging && s!.Mv > 0 ? BatteryMath.Estimate(s.Mv) : -1;
-        BhEst.Text = est >= 0 ? $"about {(est + 2) / 5 * 5} %" : charging ? "while charging: —" : "—";
+        int est = known && !charging && s!.Mv > 0 ? BatteryMath.Shown(s) : -1;
+        BhEst.Text = known ? $"{s!.Battery} %" : "—";          // v1.9.8: "Keyboard says" (its own %, small; can't tell empty)
         double rate = run is null || charging ? 0 : DropRate(run);
         BhRate.Text = rate > 0 ? $"~{rate:0.#} % / h" : "—";
-        BhLeft.Text = rate > 0 && est > 0 ? $"about {Span(TimeSpan.FromHours(est / rate))}" : "—";
+        // v1.9.8: time left from the learned model (awake time; sleep costs almost nothing), else from the recent drop rate
+        BhLeft.Text = est >= 0 && BatteryMath.TimeLeft(est) is TimeSpan tl ? $"about {Span(tl)} awake"
+                    : rate > 0 && est > 0 ? $"about {Span(TimeSpan.FromHours(est / rate))}" : "—";
+        BhLeft.ToolTip = BatteryMath.FullMinutes > 0 ? $"Time the keyboard can still be in use (awake). Learned: full to empty ≈ {Span(TimeSpan.FromMinutes(BatteryMath.FullMinutes))} awake." : null;
     }
 
     /// <summary>The rows of the battery run going on now (the last rows on the dongle, not charging), or null.</summary>
@@ -165,9 +169,51 @@ public partial class MainWindow
             }
             pl.Points.Add(new Point(X(r.T), Y(r.Mv)));
         }
+        _bhPts = pts.Select(r => (X(r.T), Y(r.Mv), r)).ToList();
+        _bhHover = null;
         BhChartHint.Text = pts.Count == 0
             ? (BatHistory.IsChecked == true ? "No readings in this time yet. The service saves one a minute while the keyboard is connected." : "Recording is off.")
-            : "Amber = charging, blue = on battery or charged. Dashed line = 4.35 V, full for this battery (ASUS C11P1707).";
+            : "Amber = charging, blue = on battery or charged. Dashed line = 4.35 V, the charger's end voltage. Point at the line for details.";
+    }
+
+    // ---- v1.9.8 (user): pointing at the chart shows that reading ------------------------------------------------------
+    List<(double X, double Y, BhRow R)> _bhPts = new();
+    Canvas? _bhHover;
+
+    internal void BhChartHover(Point? at)
+    {
+        var c = BhChart;
+        if (_bhHover is not null) { c.Children.Remove(_bhHover); _bhHover = null; }
+        if (at is not Point p || _bhPts.Count == 0) return;
+        // nearest reading by time (x); nothing when the mouse is far from any line (a gap)
+        var near = _bhPts.MinBy(q => Math.Abs(q.X - p.X));
+        if (Math.Abs(near.X - p.X) > 12) return;
+        var r = near.R;
+        int pct = r.State == 1 ? r.Pct : BatteryMath.Estimate(r.Mv);
+        string state = r.Usb == "wired" ? (r.State == 1 && r.Pct < 100 ? "charging" : "on the cable") : "on battery";
+        string day = r.T.Date == DateTime.Today ? "Today" : r.T.Date == DateTime.Today.AddDays(-1) ? "Yesterday" : r.T.ToString("ddd d MMM");
+        var text = new TextBlock { FontSize = 12, LineHeight = 17 };
+        text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        text.Inlines.Add(new System.Windows.Documents.Run($"{day} {r.T:HH:mm}") { FontWeight = FontWeights.SemiBold });
+        text.Inlines.Add(new System.Windows.Documents.LineBreak());
+        text.Inlines.Add(new System.Windows.Documents.Run($"{r.Mv / 1000.0:0.00} V · {(r.State == 1 ? "" : "about ")}{pct} % · {state}"));
+        text.Inlines.Add(new System.Windows.Documents.LineBreak());
+        text.Inlines.Add(new System.Windows.Documents.Run($"Keyboard said {r.Pct} %") { Foreground = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray) });
+        var box = new Border { Child = text, Padding = new Thickness(10, 6, 10, 6), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1) };
+        box.SetResourceReference(Border.BackgroundProperty, "SurfBrush");
+        box.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+        var o = new Canvas { IsHitTestVisible = false };
+        var accent = (Brush)(TryFindResource("AccentBrush") ?? Brushes.SteelBlue);
+        o.Children.Add(new Line { X1 = near.X, X2 = near.X, Y1 = 0, Y2 = c.ActualHeight - 20, Stroke = accent, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 3, 3 } });
+        var dot = new Ellipse { Width = 8, Height = 8, Fill = accent };
+        Canvas.SetLeft(dot, near.X - 4); Canvas.SetTop(dot, near.Y - 4); o.Children.Add(dot);
+        box.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double bw = box.DesiredSize.Width, bh = box.DesiredSize.Height;
+        double bx = near.X + 12 + bw > c.ActualWidth ? near.X - 12 - bw : near.X + 12;
+        double by = Math.Clamp(near.Y - bh / 2, 0, Math.Max(0, c.ActualHeight - 20 - bh));
+        Canvas.SetLeft(box, Math.Max(0, bx)); Canvas.SetTop(box, by); o.Children.Add(box);
+        c.Children.Add(o);
+        _bhHover = o;
     }
 
     /// <summary>One row per run on battery (dongle, not charging), newest first, at most 10.</summary>
