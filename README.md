@@ -15,15 +15,18 @@ profiles, battery and power, and the detachable numpad. It works on its own and 
   (then it talks only to Google, and sees only its own backup folder) or the optional update check (then it asks
   GitHub for the latest release).
 
-Version 1.9.x. See [how it compares with Armoury Crate](#compared-with-armoury-crate).
+Version 1.9.11. In short, compared with Armoury Crate: no admin rights, no services or drivers, a fraction of the
+memory, and features Armoury lacks: per-key colours over effects, ripples, live and music effects, a numpad wheel
+with modes, battery history, a focus timer, OpenRGB sync and re-pairing the dongle. [Full comparison](#compared-with-armoury-crate).
 
 > Unofficial. Not affiliated with ASUS or the OpenRGB project.
 
 ## Contents
 
+- [Compared with Armoury Crate](#compared-with-armoury-crate)
 - [Install](#install)
 - [A tour of the app](#a-tour-of-the-app)
-- [Compared with Armoury Crate](#compared-with-armoury-crate)
+- [What's new in 1.9.11](#whats-new-in-1911)
 - [Using it with OpenRGB](#using-it-with-openrgb)
 - [Start with Windows](#start-with-windows)
 - [Reference: settings files, key names, macro syntax](#reference)
@@ -31,6 +34,58 @@ Version 1.9.x. See [how it compares with Armoury Crate](#compared-with-armoury-c
 - [How it works](#how-it-works)
 - [Reporting a problem](#reporting-a-problem)
 - [Known limits](#known-limits) · [Contributors and credits](#contributors) · [License](#license)
+
+## Compared with Armoury Crate
+
+Armoury Crate is ASUS's official app for the Claymore II (and for many other ASUS devices). In November 2026 I
+installed Armoury Crate 6.7.6 in a clean virtual machine, connected my own Claymore II to it (cable and dongle) and
+recorded what it sends to the keyboard. Cells marked **(tested)** come from that test; numbers in brackets are
+sources listed under the table.
+
+**Installing and running**
+
+| | Claymore II Control | Armoury Crate |
+|---|---|---|
+| **Admin rights** | ✅ None (per-user; "for all users" is optional) | ❌ Required: the installer asks for administrator rights |
+| **What runs in the background** | ✅ One small program for your account. No services, no drivers | ❌ Several Windows services: Armoury Crate (or Lite) Service, ASUS Framework Service, Aura Service, ROG Live Service [1] |
+| **Kernel driver** | ✅ None | ❌ AsIO3.sys, which had a privilege-escalation flaw (CVE-2025-3464, fixed June 2025) [3] |
+| **Internet and account** | ✅ Never goes online unless you turn on the Google Drive backup or the update check; no account | Needs the internet to install [1]; offers sign-in with an ASUS, Google or Facebook account [1] |
+| **Memory and CPU** | ✅ About 30–40 MB of RAM and next to no CPU; the tray icon is optional (about 40 MB) | ❌ If you're reading this, you know 😄 (users on ASUS's forum report high memory use [5]) |
+| **Download and size** | ✅ Setup.exe about 52 MB, about 160 MB installed (.NET included) | Downloads the app and its services during setup [1]; extra features (Aura Sync, macro recording) are further downloads **(tested)** |
+| **Source code** | ✅ Open (MIT) | ❌ Not published |
+| **Uninstall** | ✅ Windows' Installed apps; asks whether to keep your settings | Each part in Installed apps, or a separate Uninstall Tool, then a restart [1] |
+
+**Keyboard features**
+
+| | Claymore II Control | Armoury Crate |
+|---|---|---|
+| **Effects** | ✅ 15 live effects (3 follow your music), 1–6 colours each with palettes, finer brightness and speed; plus 9 of the keyboard's built-in effects for its memory | ✅ The keyboard's 10 built-in effects; 5 brightness steps, 3 speeds **(tested)** |
+| **Per-key colours that stay over effects** | ✅ Any key, the ROG logo and the battery bars | ❌ I could never keep single keys in their own colour over an effect |
+| **Key-press ripples, lock-key lights, key groups** | ✅ Ripples over any effect; Caps / Num / Scroll Lock lights; WASD, arrows, F keys … and your own groups | ❌ Only a ripple effect of its own, on a black background |
+| **Profiles stored on the keyboard** | ✅ All six: edit and sync | ✅ All six **(tested)** |
+| **Profiles that follow the game in front** | ✅ Profile, macro set and wheel per program; a rule can have its own profile | ✅ "Scenario Profiles" link a profile to a program **(tested)** |
+| **Remap and macros** | ✅ Other key, combination, text, program or URL, media key, mouse button, off. Simple ones can also be **stored on the keyboard** (new in v1.9.11) | ✅ The same kinds; simple ones are stored on the keyboard, the rest need Armoury running **(tested)**. Recording macros needs an extra download **(tested)**; mine broke after updates (others report it too [4]) |
+| **Block Alt + Tab / Alt + F4** | ✅ Per profile (new in v1.9.11) | ✅ "Gaming mode" **(tested)** |
+| **Numpad wheel and M1–M4** | ✅ Volume, scroll, sideways scroll, zoom, screen brightness or your own macros, per profile; switch modes on the fly | ❌ No wheel options |
+| **Battery** | ✅ The keyboard's level, plus voltage, an estimate from your own usage, time left, 90-day chart, charge reminders, tray ring | ⚠️ Level, a taskbar notification **(tested)** |
+| **Low-battery lighting alert** (25 % / 50 % / never) | ✅ Yes (new in v1.9.11) | ✅ Yes **(tested)** |
+| **Sleep and power saving** | ✅ The keyboard's sleep timer and power saving, plus a separate timer when plugged in, and lights off when the PC sleeps or shuts down | ✅ The keyboard's sleep timer and power saving **(tested)** |
+| **Wireless wake-up** | ✅ Waits for the dongle to report the keyboard, then stays quiet a few seconds, like Armoury (new in v1.9.11) | ✅ Sends nothing on wake; but when the keyboard switches cable ↔ dongle it rewrites the whole profile, which reset my sleep setting **(tested)** |
+| **Re-pair the dongle** | ✅ A button on Device (new in v1.9.11; still to be checked on the keyboard) | ❌ Not in Armoury; ASUS has a separate Pairing Tool **(tested)** |
+| **Profile files** | ✅ Imports and exports Armoury's `.rog` files (lighting, battery bars, power, Alt + Tab block), plus a full backup to a zip or Google Drive | ✅ `.rog` export / import (without macros) **(tested)** |
+| **Sync with your other RGB** | ✅ Through [OpenRGB](https://openrgb.org): free, open source, many brands [6]. Optional | ⚠️ Aura Sync: ASUS and Aura-compatible devices only [2]; an extra download **(tested)** |
+| **Firmware updates** | ❌ Shows the versions and links ASUS's own updater | ✅ Checks and installs the keyboard firmware (not the dongle or numpad). One of my checks failed with "Unable to retrieve updates" **(tested)** |
+| **Fast charging / USB passthrough (Fn + F12)** | ❌ No (no command found) | ❌ No setting; the keyboard switches it with Fn + F12 [2] |
+
+Sources:
+[1] ASUS, [Armoury Crate FAQ](https://www.asus.com/us/support/FAQ/1041654) ·
+[2] ASUS, [ROG Claymore II product page](https://rog.asus.com/keyboards/keyboards/aura-rgb/rog-claymore-ii-model) ·
+[3] Cisco Talos, [TALOS-2025-2150](https://talosintelligence.com/vulnerability_reports/TALOS-2025-2150) ·
+[4] ROG forum, [Armory Crate macro not working](https://rog-forum.asus.com/t5/armoury-crate/armory-crate-macro-not-working-problem/m-p/966122/highlight/true) ·
+[5] ROG forum, [ASUS framework uses a lot of RAM](https://rog-forum.asus.com/t5/intel-700-600-series/process-asus-framework-exe-use-a-lot-of-ram/m-p/1066890) ·
+[6] [OpenRGB](https://openrgb.org): "Open source RGB lighting control that doesn't depend on manufacturer software".
+Our sizes, memory and CPU figures were measured on the test PC. The full test notes are in
+[docs/armoury-crate-findings.md](docs/armoury-crate-findings.md).
 
 ## Install
 
@@ -99,7 +154,7 @@ at the bottom left always shows the connection (wired or wireless) and the batte
 
 What the keyboard is doing right now, in cards: the keyboard map, the active profile with connection (on the dongle
 also how good the wireless link is, for example "Wireless · good (7 ms)", v1.9.6), numpad and battery, the keyboard's six profiles (**All profiles**, **Keyboard check…**), quick switches, the current preset, the
-battery (level, voltage and an estimate) and **Lighting control**, which decides who runs the keyboard:
+battery (the keyboard's level and the voltage) and **Lighting control**, which decides who runs the keyboard:
 
 - **App control** (default): the app draws the lighting (effects, ripples, OpenRGB sync, per-key colours).
   Fn + 1…5 / Default switch the app's profiles.
@@ -132,6 +187,10 @@ ripple, starry night, current, rain drop) with their colours, speed, brightness 
 writes them into the keyboard's memory. The keyboard can't report what it has stored, so changes only go from the app
 to the keyboard. **Match preset** picks the nearest effect the keyboard can store for that profile's preset and
 leaves a note when the preset itself can't be stored (for example a gradient).
+
+**Import .rog… / Export .rog…** (v1.9.11) read and write Armoury Crate's profile files: the lighting goes into the
+keyboard's memory for the active profile, together with the battery bars, sleep and power settings and the Alt + Tab
+block. Armoury's key jobs and macros are not taken over (Armoury doesn't export macros either).
 
 ### Lighting
 
@@ -176,6 +235,8 @@ editing a preset changes every profile that uses it. Make new presets with **New
   Then colour them all at once, give them back to the lighting, or save the pick as a group of your own (you can
   rename and delete your own groups). **Coloured now** lists what has a per-key colour: whole groups first, then the
   other keys by colour, each with **Pick** and **Follow lighting**.
+
+  ![Lighting › Keys & groups: paint keys, key groups and what is coloured now](docs/screenshots/keys-groups.png)
 - **Battery lights:** the battery level on the keys (Esc pulses red when low, or F1–F10 always show the level), and
   the keyboard's own **battery indicator** (the four bars next to the ROG logo). It can:
   - **Show the battery level** the keyboard's own way (4 bars over 75 %, 3 bars 75–51 %, 2 bars 50–26 %, 1 bar
@@ -207,7 +268,11 @@ Click a key on the map (or pick it from the list) and give it a new job. M1–M4
 
 - **remap** it to another key (holding works like the real key),
 - send a **key combination**, type **text**, **run** a program or open a URL,
-- send a **media key**, or **turn the key off**.
+- send a **media key** or a **mouse button** (v1.9.11), or **turn the key off**.
+
+**Store on the keyboard** (v1.9.11) writes simple jobs into the keyboard itself: another key, a mouse button, a media
+key, off, or a short key combination. They then work without the app, even on another PC. **Block Alt + Tab** and
+**Block Alt + F4** (per profile) keep games from being minimised or closed by accident.
 
 **Record** captures a key combination as you press it (Esc cancels), and **Pick a key…** lists every key, including
 F13–F24 and the media keys. **Per-key colour for this key** gives a macro key a per-key colour in the same step.
@@ -242,8 +307,9 @@ keyboard don't change.
 
 ![Device › Overview: battery, how it is shown on the keyboard, power and firmware](docs/screenshots/device.png)
 
-- **Overview:** the charge as the keyboard reports it, on battery or charging, cable or dongle, and the battery voltage
-  with an estimate from it. **Battery display** draws the ROG logo and the four bars as on the keyboard, with their
+- **Overview:** the charge as the keyboard reports it, on battery or charging, cable or dongle, and the battery voltage.
+  **Low-battery alert** (v1.9.11) sets the keyboard's own light warning (25 %, 50 % or never). **Re-pair dongle…**
+  (v1.9.11) pairs the keyboard with its dongle again; plug in the cable and the dongle first. **Battery display** draws the ROG logo and the four bars as on the keyboard, with their
   live colours, and says what the keys show. **Turn lights off** when the PC sleeps, shuts down or you sign out, and
   pause effects while the PC is locked or the screen is off. **Sleep and power**: lights off after a time without keyboard or mouse input — one time for wireless (1–10 min or never; the keyboard then really sleeps 1 minute later and only a key press wakes it) and one for plugged in (any number of minutes or never; on the cable the keyboard never sleeps by itself). Effects run normally until then. Power saving is stored in the keyboard and read back from it. **Connection** on the
   dongle: how long the keyboard takes to answer (ms) and how many answers got lost, as good / fair / weak. **Firmware**: the versions of the keyboard,
@@ -251,7 +317,8 @@ keyboard don't change.
   check). **How to update** lists ASUS's steps, opens ASUS's ROG forum post with the standalone update (no Armoury
 Crate needed) and lets the background service let go of
   the keyboard for 30 minutes while ASUS's updater runs. Also the keyboard's own **factory reset** (hold Fn + Esc).
-- **Battery:** the level, voltage, estimate, how fast it drops and the time left. **Charge reminder**: tell me to
+- **Battery:** the level, voltage, the **app's estimate from your usage** (the only place it is shown), how fast it
+  drops and the time left. **Charge reminder**: tell me to
   unplug the cable at 80 %, 90 % or full (or off), remind me to plug in at 20 %, warn me if the charging voltage is
   high, and show the battery state on the tray icon (a small badge: charging, charged, low, high voltage). A **voltage
   chart** for 24 hours, 7 or 30 days and a list of **charges** (one row each time the cable comes out). **Record
@@ -328,46 +395,28 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
   Outline, Minimal), shown on your real map with its live lighting. Also the accent colour, the page list (side or
   top) and the tab style.
 
-## Compared with Armoury Crate
+## What's new in 1.9.11
 
-Armoury Crate is ASUS's official app for the Claymore II (and for many other ASUS devices). The table is ordered by
-what matters most. It only states what the linked sources say, what this project checked itself, or what I found
-myself after using Armoury Crate with my own Claymore II (the cells that say "I").
+Everything we learned from watching Armoury Crate drive the keyboard is now in the app:
 
-| | Claymore II Control | Armoury Crate |
-|---|---|---|
-| **Admin rights to install** | ✅ None (per-user; "for all users" is optional) | ❌ Required: the installer's manifest asks for administrator rights (checked by this project) |
-| **What runs in the background** | ✅ One small program for your account. No services, no drivers | ❌ Windows services: Armoury Crate (or Lite) Service, ASUS Framework Service, Aura Service, ROG Live Service [1] |
-| **Kernel driver** | ✅ None | ❌ AsIO3.sys, which had a privilege-escalation flaw (CVE-2025-3464, fixed June 2025) [3] |
-| **Internet and account** | ✅ Never connects to the internet; no account (only the optional Google Drive backup and update check go online) | Needs the internet to install [1]; offers sign-in with an ASUS, Google or Facebook account [1] |
-| **Memory and CPU in the background** | ✅ About 30–40 MB of RAM and next to no CPU (0.0 % measured over 20 s); the tray icon is optional (about 40 MB) | ❌ If you're reading this, you know how much it uses 😄 (users on ASUS's forum report high memory use [7]) |
-| **Download and size** | ✅ Setup.exe 49 MB, about 160 MB installed (.NET included) | Downloads the app and services during setup [1]; the full package for ASUS laptops is about 4 GB [4] |
-| **Per-key colours that stay over effects** | ✅ Yes, any key, the logo and the battery bars | ❌ No, I could never keep single keys in their own colour over an effect |
-| **Macros** | ✅ Yes, run by the background service; no hardware macros | ⚠️ Yes [2], but mine broke after Armoury Crate updates (others report macro trouble on ASUS's forum too [5]) |
-| **Numpad wheel and M1–M4** | ✅ Volume, scroll, sideways scroll, zoom, screen brightness or your own macros, per profile. Switch modes on the fly with M3 (next mode) and M4 (hold), or any other key you pick | ❌ No wheel options that I could find |
-| **Key-press ripples** | ✅ A layer over any effect, static colour or OpenRGB sync | ❌ Only a ripple effect of its own, on a black background, as far as I've seen |
-| **Lock-key lights** (Caps / Num / Scroll) | ✅ Yes, in a colour you pick | ❌ No, I've never had them |
-| **Key groups** | ✅ WASD, arrows, F keys, numpad … and your own: select, colour or reset a whole group at once | ❌ No, I've never had them |
-| **Battery** | ✅ Level, voltage, estimate, drop rate, time left, 90-day chart, charge reminders, tray badge | ⚠️ Level and a low-battery notification [6]; I never got voltage or battery health |
-| **Profiles that switch with the game** | ✅ Yes, also with a game's own profile | ❌ Not for the keyboard as far as I've seen; maybe through Aura Sync, but I doubt it |
-| **Profiles stored on the keyboard** | ✅ All six: edit and sync | ✅ Up to six [2] |
-| **Effects** | ✅ 15 app effects (3 of them follow your music), 1–6 colours each with palettes; 9 of the keyboard's built-in effects for its memory | ✅ 10 built-in effects [2][6] |
-| **Sync with your other RGB** | ✅ Through [OpenRGB](https://openrgb.org): free and open source, works with many brands without their own software, and is light [8]. Optional; nothing else is needed for the keyboard alone | ⚠️ Aura Sync: ASUS and Aura-compatible devices only, wireless too [2]; it comes with Armoury Crate (Aura Service) [1] |
-| **Fast charging / USB passthrough (Fn + F12)** | ❌ No (no command found) | ❌ I never found a setting for it in the app; the keyboard switches it with Fn + F12 [2] |
-| **Firmware updates** | ❌ Shows the versions only | ✅ Checks for and installs keyboard firmware [6] |
-| **Uninstall** | ✅ Windows' Installed apps; asks whether to keep your settings | Each part in Installed apps, or a separate Uninstall Tool, then a restart [1] |
-| **Source code** | ✅ Open (MIT) | ❌ Not published |
-
-Sources:
-[1] ASUS, [Armoury Crate FAQ](https://www.asus.com/us/support/FAQ/1041654) ·
-[2] ASUS, [ROG Claymore II product page](https://rog.asus.com/keyboards/keyboards/aura-rgb/rog-claymore-ii-model) ·
-[3] Cisco Talos, [TALOS-2025-2150](https://talosintelligence.com/vulnerability_reports/TALOS-2025-2150) ·
-[4] Notebookcheck, [Unbloated: open-source alternatives to Armoury Crate](https://www.notebookcheck.net/Unbloated-Open-source-alternatives-to-Armoury-Crate-Vantage-and-other-control-centers-part-1.1213355.0.html) (27 January 2026) ·
-[5] ROG forum, [Armory Crate macro not working](https://rog-forum.asus.com/t5/armoury-crate/armory-crate-macro-not-working-problem/m-p/966122/highlight/true) ·
-[6] Guru3D, [ROG Claymore II review, software page](https://www.guru3d.com/review/asus-rog-claymore-ii-keyboard-review/page-9) ·
-[7] ROG forum, [ASUS framework uses a lot of RAM](https://rog-forum.asus.com/t5/intel-700-600-series/process-asus-framework-exe-use-a-lot-of-ram/m-p/1066890) ·
-[8] [OpenRGB](https://openrgb.org): "Open source RGB lighting control that doesn't depend on manufacturer software".
-Our sizes, memory and CPU figures were measured on the test PC with version 1.9.3.
+- **Wireless like Armoury:** the app listens for the dongle's own "keyboard linked / gone" message, sends nothing
+  while the keyboard sleeps and waits a few seconds after it wakes before it draws again. Waking the keyboard is
+  quicker and quieter on the 2.4 GHz link.
+- **Re-pair dongle…** (Device › Overview): pairs the keyboard with its dongle again when the wireless link is lost
+  for good, with the cable and the dongle both plugged in. Armoury Crate can't do this; ASUS ships a separate
+  Pairing Tool for it. *Still to be checked on the keyboard: keep ASUS's Pairing Tool at hand the first time.*
+- **Store on the keyboard** (Macros & wheel): a remap to one key, a mouse button, a media key, "off" or a short key
+  combination can be written into the keyboard itself, so it works without the app and on other PCs. Software stays
+  the default.
+- **Mouse button** as a key job: left, right, middle, back or forward.
+- **Block Alt + Tab / Alt + F4** per profile, for games.
+- **Low-battery alert:** the keyboard's own light warning at 25 % or 50 % (or never), on Device › Overview.
+- **Armoury `.rog` files:** import a profile exported from Armoury Crate (lighting, battery bars, power, Alt + Tab
+  block) or export one for it (Profiles).
+- **Battery:** the level shown everywhere is now the keyboard's own; the app's estimate from your usage is on
+  Device › Battery.
+- **The app keeps running:** if the background service runs, the tray icon comes back by itself (unless you chose
+  **Exit** in the tray menu).
 
 ## Using it with OpenRGB
 
@@ -506,12 +555,10 @@ Some choices look odd until you know what the keyboard can and can't do. In shor
   lights just stay off until you use the PC again.
 - **Focus mode keeps the keyboard awake.** The F-row is your timer, so while focus mode is on neither our timer nor the
   keyboard's own timer puts it to sleep. It goes back to normal when focus mode is off.
-- **The battery number is an estimate.** The keyboard reports its own percentage, but it can't tell when the battery is
-  really empty (on our test keyboard it still said 39 % when it ran flat). On battery the app shows an estimate from
-  the battery voltage instead, and it learns from use how long your battery stays at each voltage (some voltages
-  pass quickly, others last for hours), so the % follows the time you really have left. While charging, the
-  charger lifts the voltage, so there the keyboard's own percentage is shown. Low-battery warnings come once at about
-  20, 15, 10 and 5 %.
+- **The battery number is the keyboard's own.** Everywhere in the app (tray, Home, Device) you see the percentage the
+  keyboard reports. Device › Battery also shows an **app estimate from your usage**: it reads the battery voltage and
+  learns how long your battery stays at each voltage, so it can say how much time is left. Low-battery warnings come
+  once at about 20, 15, 10 and 5 %.
 - **No admin rights.** Everything is installed and started for your Windows account only (a sign-in task and a startup
   entry), so the app never asks for administrator rights and can't change anything outside your account.
 - **Keyboard only.** The app never controls other RGB devices. To light the whole PC together, use OpenRGB, unmodified:
@@ -560,7 +607,9 @@ folder as `%USERPROFILE%`. You can open the zip and read every file before you s
 
 - Fn + F12 (fast charging / USB passthrough) can't be switched from the app; ASUS only offers it as a keyboard
   shortcut.
-- Macros run in the app, not on the keyboard (hardware macros aren't supported).
+- Only simple key jobs can be stored on the keyboard (one key, a mouse button, a media key, off, a short
+  combination); text, programs and the wheel run in the app. Storing on the keyboard and **Re-pair dongle** are new in
+  1.9.11 and not yet checked on a real keyboard.
 - No command to limit charging is known; the app can only remind you to unplug.
 - The battery voltage and the estimates from it are not yet checked with a meter.
 - The 2.4 GHz dongle hasn't been tested as thoroughly as the cable yet.
