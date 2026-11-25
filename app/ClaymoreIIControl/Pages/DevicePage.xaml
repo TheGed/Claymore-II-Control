@@ -42,8 +42,13 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Keyboard check"/>
                     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="See live what the keyboard reports: Fn + 1…6, M1–M4 and the wheel."/>
-                    <Button Content="Keyboard check…" Click="KeyboardCheck_Click" HorizontalAlignment="Left" Margin="0,8,0,0"
-                            ToolTip="See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="Keyboard check…" Click="KeyboardCheck_Click"
+                                ToolTip="See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised"/>
+                        <!-- v1.9.11 (user OK 2026-11-25): re-pair the keyboard with its dongle, our own code from the captured protocol -->
+                        <Button Content="Re-pair dongle…" Click="RepairDongle_Click" Margin="8,0,0,0"
+                                ToolTip="When the keyboard no longer links over the 2.4 GHz dongle: pair them again. Needs the USB cable and the dongle plugged in at the same time."/>
+                    </StackPanel>
                 </StackPanel>
             </Border>
             </StackPanel>
@@ -99,6 +104,17 @@
                             <ComboBoxItem Tag="leds_off">Lights off</ComboBoxItem>
                         </ComboBox>
                     </StackPanel>
+                    <!-- v1.9.11: 51 3A (Armoury's "lighting alert when the battery reaches"), verified on the wire -->
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="Low-battery alert" Width="120" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="KbLowAlert" Width="200" SelectionChanged="Combo_Changed" Tag="power:low_alert"
+                                  ToolTip="The keyboard's own lighting alert when the battery gets low (works without the app).">
+                            <ComboBoxItem Tag="default">Default (leave as is)</ComboBoxItem>
+                            <ComboBoxItem Tag="never">Never</ComboBoxItem>
+                            <ComboBoxItem Tag="25">At 25 %</ComboBoxItem>
+                            <ComboBoxItem Tag="50">At 50 %</ComboBoxItem>
+                        </ComboBox>
+                    </StackPanel>
                     <TextBlock x:Name="KbPowerNow" Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,10,0,0"/>
                 </StackPanel>
             </Border>
@@ -148,7 +164,7 @@
                     <TextBlock x:Name="BhState" Style="{StaticResource Hint}"/>
                     <WrapPanel Margin="0,10,0,0">
                         <StackPanel Margin="0,0,28,6"><TextBlock Style="{StaticResource Hint}" Text="Voltage"/><TextBlock x:Name="BhVolt" FontSize="18" Text="—"/></StackPanel>
-                        <StackPanel Margin="0,0,28,6"><TextBlock Style="{StaticResource Hint}" Text="Keyboard says"/><TextBlock x:Name="BhEst" FontSize="18" Text="—"/></StackPanel>
+                        <StackPanel Margin="0,0,28,6"><TextBlock Style="{StaticResource Hint}" Text="App estimate from usage"/><TextBlock x:Name="BhEst" FontSize="18" Text="—"/></StackPanel>
                         <StackPanel Margin="0,0,28,6"><TextBlock Style="{StaticResource Hint}" Text="Dropping"/><TextBlock x:Name="BhRate" FontSize="18" Text="—"/></StackPanel>
                         <StackPanel Margin="0,0,0,6"><TextBlock Style="{StaticResource Hint}" Text="Left"/><TextBlock x:Name="BhLeft" FontSize="18" Text="—"/></StackPanel>
                     </WrapPanel>

@@ -52,6 +52,8 @@ static partial class ClaymoreIIBridge
         public bool BatteryHistory = true;          // v1.9.3 [battery] history: one reading a minute into battery-history.csv
         public int GaugeLow = 20;
         public string KbSleep = "default", PowerSaving = "default", CableSleep = "never";
+        public bool BlockAltTab, BlockAltF4;          // v1.9.11 [gaming] block_alt_tab / block_alt_f4 (per profile: Slots\<n>.ini, Games\<exe>.ini)
+        public string LowAlert = "default";          // v1.9.11 [power] low_alert = default | never | 25 | 50 (51 3A)
         public string Indicator = "default";       // battery indicator: default | battery | lighting | levels (v1.6: the bridge draws the bars per level)
         public int[] BarSteps = { 75, 50, 25 };    // v1.9.6 (user): [battery] bar_steps = 4 bars above the 1st %, 3 above the 2nd, 2 above the 3rd
         public byte[][] BarColors = { new byte[] { 0x3D, 0xDC, 0x84 }, new byte[] { 0x3D, 0xDC, 0x84 }, new byte[] { 0xF5, 0xB9, 0x42 }, new byte[] { 0xFF, 0x4D, 0x4D } };   // [battery] bar_colors: 4 bars, 3, 2, 1
@@ -213,6 +215,8 @@ static partial class ClaymoreIIBridge
         "cable_sleep = never\r\n" +
         "; keyboard power saving: default | off | leds_off | dim\r\n" +
         "power_saving = default\r\n" +
+        "; the keyboard's own low-battery lighting alert: default (leave as is) | never | 25 | 50 (percent)\r\n" +
+        "low_alert = default\r\n" +
         "\r\n" +
         "[battery]\r\n" +
         "; gauge = off | low (Esc pulses red at/below 'low') | always (F1-F10 show the level)\r\n" +
@@ -478,7 +482,7 @@ static partial class ClaymoreIIBridge
                     continue;
                 }
                 if (mode == 1 && !lighting) continue;
-                if (mode == 3 && !lighting && !(section == "macros" && k == "set") && section != "wheel" && !(section == "battery" && (k == "indicator" || k == "gauge" || k == "low" || k == "bar_colors" || k == "bar_steps"))) continue;   // v1.9.6: all battery lights per profile   // v1.9.3: indicator per profile
+                if (mode == 3 && !lighting && !(section == "macros" && k == "set") && section != "wheel" && section != "gaming" && !(section == "battery" && (k == "indicator" || k == "gauge" || k == "low" || k == "bar_colors" || k == "bar_steps"))) continue;   // v1.9.6: all battery lights per profile   // v1.9.3: indicator per profile
                 if (section == "wheel")
                 {
                     v = v.ToLowerInvariant();
@@ -497,6 +501,14 @@ static partial class ClaymoreIIBridge
                         foreach (string m in v.Split(',')) { string t = m.Trim(); if (IsWheelMode(t) && !list.Contains(t)) list.Add(t); }
                         if (list.Count > 0) s.WheelCycle = list.ToArray();
                     }
+                    continue;
+                }
+                if (section == "gaming")
+                {
+                    // v1.9.11 Armoury's "Gaming mode preference": Alt + Tab / Alt + F4 are swallowed by our hook (Armoury
+                    // does it in software too - toggling it sent only 50 55)
+                    bool gon = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1";
+                    if (k == "block_alt_tab") s.BlockAltTab = gon; else if (k == "block_alt_f4") s.BlockAltF4 = gon;
                     continue;
                 }
                 if (section == "profiles")
@@ -578,6 +590,7 @@ static partial class ClaymoreIIBridge
                     case "keyboard_sleep": s.KbSleep = v.ToLowerInvariant(); break;
                     case "cable_sleep": s.CableSleep = v.ToLowerInvariant(); break;
                     case "power_saving": s.PowerSaving = v.ToLowerInvariant(); break;
+                    case "low_alert": s.LowAlert = v.ToLowerInvariant(); break;
                     case "indicator": s.Indicator = v.ToLowerInvariant(); break;
                     case "indicator_leds": s.IndicatorLeds = ParseIds(v); break;
                     case "follow_idle": s.FollowIdle = v.ToLowerInvariant(); break;

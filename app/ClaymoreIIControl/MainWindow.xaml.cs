@@ -412,7 +412,7 @@ public partial class MainWindow : Window
             BlackShutdown.IsChecked = GetB("power", "black_on_shutdown", true);
             PauseLocked.IsChecked = GetB("power", "pause_locked", true);
             BatHistory.IsChecked = GetB("battery", "history", true);            SelectTag(KbSleep, Get("power", "keyboard_sleep", "default")); ShowCableSleep(Get("power", "cable_sleep", "never"));
-            SelectTag(KbSaving, Get("power", "power_saving", "default"));
+            SelectTag(KbSaving, Get("power", "power_saving", "default")); SelectTag(KbLowAlert, Get("power", "low_alert", "default"));
             ShowIndicator(Get("battery", "indicator", "default"));
             SelectTag(FollowIdleBox, Get("keyboard", "follow_idle", "hold"));
             SelectTag(WheelModeBox, Get("wheel", "mode", "volume"));
@@ -424,6 +424,7 @@ public partial class MainWindow : Window
             LoadMacroSets();
             LoadOnboard();
             MacrosEnabled.IsChecked = GetB("macros", "enabled", true);
+            BlockAltTab.IsChecked = GetB("gaming", "block_alt_tab", false); BlockAltF4.IsChecked = GetB("gaming", "block_alt_f4", false);   // v1.9.11, per profile
             (_app.CloseToTray ? CloseTray : CloseExit).IsChecked = true;
             LoadStartup();
             UpdateLightingCards();
@@ -715,6 +716,7 @@ public partial class MainWindow : Window
     /// <summary>A [keys] entry in words for the "Changed keys" list.</summary>
     static string DescribeAction(string a)
     {
+        if (a.TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase)) return DescribeAction(a.Trim()[3..]) + " (on the keyboard)";   // v1.9.11
         string t = MacroTypeOf(a);
         int c = a.IndexOf(':');
         string v = c > 0 ? a[(c + 1)..].Trim() : "";
@@ -731,6 +733,7 @@ public partial class MainWindow : Window
                 "mute" => "mute", "volup" => "volume up", "voldown" => "volume down", _ => v
             },
             "wheel" => "wheel: " + v,
+            "mouse" => v switch { "left" => "left mouse button", "right" => "right mouse button", "middle" => "middle mouse button", "back" => "mouse back button", "forward" => "mouse forward button", _ => "mouse: " + v },
             "focus" => "focus timer: " + FocusJobLabel(v).ToLowerInvariant(),
             "disabled" => "turned off",
             "own" => "keyboard's own function",
@@ -762,6 +765,10 @@ public partial class MainWindow : Window
         MacrosPage.MacroSaved.Text = "";
         if (MacroKey.SelectedItem is not string sel || EditKey is not string key) return;
         string a = KeysIni().Get("keys", key) ?? "";
+        bool onKb = a.TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase);     // v1.9.11 stored in the keyboard
+        if (onKb) a = a.Trim()[3..];
+        MacroOnKeyboard.IsChecked = onKb;
+        MacroOnKeyboard.Visibility = KeyboardLayout.SpecialKeys.Any(k => k.Name == sel) || sel == "Wheel" ? Visibility.Collapsed : Visibility.Visible;
         ShowMacroFixed(key);
         // the logo and the indicator bars are lights without a key: only their colour can be set; the wheel has
         // a mode, and macros only in "Own macros" mode
@@ -791,6 +798,7 @@ public partial class MainWindow : Window
         SelectTag(MacroType, type);
         MacroValue.Text = _shownValue;
         if (type == "media") SelectTag(MacroMedia, MacroValue.Text);
+        if (type == "mouse") SelectTag(MacroMouse, MacroValue.Text.ToLowerInvariant());
         if (type == "other") SelectTag(MacroOther, MacroValue.Text.ToUpperInvariant());
         if (type == "focus") SelectTag(MacroFocus, MacroValue.Text.ToLowerInvariant());
         if (type == "wheel") { InitWheelUi(); SelectTag(MacroWheelAct, MacroValue.Text.ToLowerInvariant()); }
@@ -836,7 +844,7 @@ public partial class MainWindow : Window
                 string label = tag switch
                 {
                     "default" => full.StartsWith("Nothing") ? "Nothing" : "Default", "own" => "Keyboard's own", "key" => "Key or shortcut",
-                    "text" => "Text", "run" => "Open", "media" => "Media", "other" => "For other apps", "wheel" => "Wheel", "focus" => "Focus timer", "disabled" => "Off", _ => full
+                    "text" => "Text", "run" => "Open", "media" => "Media", "mouse" => "Mouse", "other" => "For other apps", "wheel" => "Wheel", "focus" => "Focus timer", "disabled" => "Off", _ => full
                 };
                 var chip = new ListBoxItem { Content = label, Tag = it, ToolTip = full };
                 System.Windows.Automation.AutomationProperties.SetName(chip, full);
@@ -860,7 +868,7 @@ public partial class MainWindow : Window
         string t = (MacroType.SelectedItem as ComboBoxItem)?.Tag as string ?? "key";
         // another type picked: the value box shows the saved value of that type, or nothing (not the old type's text)
         if (e is not null && t is "key" or "text" or "run") MacroValue.Text = t == _shownType ? _shownValue : "";
-        MacroValue.Visibility = t is "media" or "focus" or "disabled" or "default" or "own" or "wheel" or "other" ? Visibility.Collapsed : Visibility.Visible;
+        MacroValue.Visibility = t is "media" or "mouse" or "focus" or "disabled" or "default" or "own" or "wheel" or "other" ? Visibility.Collapsed : Visibility.Visible;
         if (MacroOther is not null) MacroOther.Visibility = t == "other" ? Visibility.Visible : Visibility.Collapsed;
         if (t == "other" && MacroOther is { SelectedIndex: < 0 }) MacroOther.SelectedIndex = 0;
         if (MacroWheelAct is not null) MacroWheelAct.Visibility = t == "wheel" ? Visibility.Visible : Visibility.Collapsed;
@@ -868,6 +876,8 @@ public partial class MainWindow : Window
         MacroRecord.Visibility = MacroPick.Visibility = t == "key" ? Visibility.Visible : Visibility.Collapsed;
         if (t != "key") StopRecording();
         MacroMedia.Visibility = t == "media" ? Visibility.Visible : Visibility.Collapsed;
+        if (MacroMouse is not null) MacroMouse.Visibility = t == "mouse" ? Visibility.Visible : Visibility.Collapsed;
+        if (t == "mouse" && MacroMouse is { SelectedIndex: < 0 }) MacroMouse.SelectedIndex = 0;
         if (MacroFocus is not null) MacroFocus.Visibility = t == "focus" ? Visibility.Visible : Visibility.Collapsed;
         MacroValueHint.Text = t switch
         {
@@ -880,6 +890,7 @@ public partial class MainWindow : Window
             "own" => "the keyboard's built-in media function",
             "focus" => "works the timer on the Focus page",
             "other" => "no real key sends these: bind it in a game, OBS, Discord, AutoHotkey…",
+            "mouse" => "held like the mouse button while the key is held",
             "wheel" => "next mode / hold use the wheel's settings (Key: Wheel)",
             _ => ""
         };
@@ -1038,7 +1049,7 @@ public partial class MainWindow : Window
         }
     }
 
-    internal void MacroSave_Click(object sender, RoutedEventArgs e)
+    internal async void MacroSave_Click(object sender, RoutedEventArgs e)
     {
         StopRecording();
         if (EditKey is not string key) { StatusText.Text = "Pick a key first"; return; }
@@ -1049,15 +1060,38 @@ public partial class MainWindow : Window
             "disabled" => "disabled",
             "own" => "own",
             "media" => "media:" + ((MacroMedia.SelectedItem as ComboBoxItem)?.Tag as string ?? "playpause"),
+            "mouse" => "mouse:" + ((MacroMouse.SelectedItem as ComboBoxItem)?.Tag as string ?? "left"),
             "wheel" => "wheel:" + ((MacroWheelAct.SelectedItem as ComboBoxItem)?.Tag as string ?? "cycle"),
             "focus" => "focus:" + ((MacroFocus.SelectedItem as ComboBoxItem)?.Tag as string ?? "toggle"),
             "other" => "key:" + ((MacroOther.SelectedItem as ComboBoxItem)?.Tag as string ?? "F13"),
             _ => $"{t}:{MacroValue.Text.Trim()}"
         };
         if (t is "key" or "text" or "run" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = "Enter a value"; return; }
-        var ini = KeysIni(); ini.Set("keys", key, action); ini.Save();
+        var ini = KeysIni();
+        bool wasOnKb = (ini.Get("keys", key) ?? "").TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase);
+        bool onKb = MacroOnKeyboard.Visibility == Visibility.Visible && MacroOnKeyboard.IsChecked == true;
+        if (onKb || wasOnKb)
+        {
+            // v1.9.11: write it into the keyboard (or give the key back its normal job there) before saving
+            string? r = await _bridge.SlowCommandAsync("HW " + key + " " + (onKb ? action : "default"));
+            if (r != "HW ok")
+            {
+                string why = r?.Replace("HW error=", "") switch
+                {
+                    "action_not_supported" => "this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)",
+                    "key_not_supported" => "this key can't be changed on the keyboard",
+                    "not_linked" => "the keyboard is asleep - press a key and try again",
+                    "not_connected" or null => "the keyboard isn't connected",
+                    var x => x.Replace('_', ' ')
+                };
+                StatusText.Text = "Not stored on the keyboard: " + why;
+                ShowSaved("Not saved");
+                return;
+            }
+        }
+        ini.Set("keys", key, onKb ? "hw:" + action : action); ini.Save();
         RefreshMacroList();
-        ShowSaved("Saved ✓");
+        ShowSaved(onKb ? "Saved on the keyboard ✓" : "Saved ✓");
     }
 
     /// <summary>A short "Saved" next to the Save button, gone after 2 seconds.</summary>
@@ -1070,10 +1104,16 @@ public partial class MainWindow : Window
         timer.Start();
     }
 
-    internal void MacroRemove_Click(object sender, RoutedEventArgs e)
+    internal async void MacroRemove_Click(object sender, RoutedEventArgs e)
     {
         if (EditKey is not string key) return;
-        var ini = KeysIni(); ini.Remove("keys", key); ini.Save();
+        var ini = KeysIni();
+        if ((ini.Get("keys", key) ?? "").TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase))
+        {
+            // v1.9.11: give the key its normal job back in the keyboard too
+            if (await _bridge.SlowCommandAsync("HW " + key + " default") != "HW ok") { StatusText.Text = "The keyboard didn't take it back (asleep or not connected); try again"; return; }
+        }
+        ini.Remove("keys", key); ini.Save();
         RefreshMacroList();
         ShowSaved("Back to default ✓");
     }

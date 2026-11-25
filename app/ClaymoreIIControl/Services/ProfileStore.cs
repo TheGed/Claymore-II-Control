@@ -108,7 +108,7 @@ public static class SlotStore
 
     /// <summary>Settings that belong to a profile (v1.6): its look, macro set and wheel. All lighting is in the look.</summary>
     public static bool IsProfileKey(string section, string key) =>
-        (section == "macros" && key == "set") || (section == "wheel" && key != "hint") || (section == "profile" && key == "look") ||
+        (section == "macros" && key == "set") || section == "gaming" || (section == "wheel" && key != "hint") || (section == "profile" && key == "look") ||
         (section == "battery" && key is "indicator" or "indicator_on" or "gauge" or "low" or "bar_colors" or "bar_steps");   // v1.9.6 (user): all battery lights per profile
 
     /// <summary>The profile's name; slot 6 starts as "Default" (the keyboard's legend for slot 6 reads "Default", not "6").</summary>

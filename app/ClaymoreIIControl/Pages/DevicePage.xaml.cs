@@ -17,6 +17,7 @@ public partial class DevicePage : UserControl
     void Combo_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Combo_Changed(sender, e); }
     void CableSleep_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.CableSleep_Changed(sender, e); }
     void KeyboardCheck_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.KeyboardCheck_Click(sender, e); }
+    void RepairDongle_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.RepairDongle_Click(sender, e); }
     void Labels_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Labels_Changed(sender, e); }
     void Layout_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Layout_Changed(sender, e); }
     void BatteryCare_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BatteryCare_Click(sender, e); }

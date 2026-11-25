@@ -23,6 +23,7 @@
 // Build:  csc /platform:x64 /target:winexe /r:System.Windows.Forms.dll /out:ClaymoreIIBridge.exe *.cs
 // Files (v1.9.10): this one = key tables, Win32 HID, log, battery history, self-check, entry; Bridge.Keyboard.cs,
 // Bridge.Numpad.cs, Bridge.Settings.cs, Bridge.Effects.cs, Bridge.Loop.cs, Bridge.Hook.cs = the rest by area.
+// v1.9.11: Bridge.Hardware.cs = things stored in the keyboard (HW key / macro) and the dongle re-pairing.
 
 using System;
 using System.Collections.Generic;
@@ -40,7 +41,7 @@ static partial class ClaymoreIIBridge
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568;
     static int CONTROL_PORT = 5570;                      // v1.9.10: the sandbox uses CLAYMORE_PORT (5580)
-    const string VERSION = "1.9.10";
+    const string VERSION = "1.9.11";
     static volatile byte[] lastFrame;
 
     // ---- key tables (same order everywhere) -------------------------------------------------

@@ -36,7 +36,7 @@ Every command below was checked on a real Claymore II (firmware 30.93.04, wired,
 ## Queries (read only)
 | Send | Reply (byte index includes the report id) |
 |---|---|
-| `12 00` | [5..8] firmware, little-endian (`04 93 30 00` = 30.93.04) · [9] number of onboard profiles (6) · [10] effect of the active profile · [11] active profile (1..6) · [17] numpad side (00 = left, 01 = right, FF = no numpad — verified 2026-11-14, wired). **On the dongle (verified 2026-11-18):** [5..8] = the dongle's firmware (2.00.04), [13..16] = the keyboard's (30.93.04); [18..21] = numpad firmware (2.00.03, numpad on the left). Reply on the dongle: `00 12 00 00 00 04 00 02 00 06 00 01 01 04 93 30 00 00 03 00 02`. On the cable [13..16] / [18..21]: unverified. (`12 04`, GearLink's keypad-info query, answers `FF AA` = not supported.) |
+| `12 00` | [5..8] firmware, little-endian (`04 93 30 00` = 30.93.04) · [9] number of onboard profiles (6) · [10] effect of the active profile · [11] active profile (1..6) · [17] numpad side (00 = left, 01 = right, FF = no numpad — verified 2026-11-14, wired). **On the cable (verified 2026-11-25):** [13..16] = 0, [18..21] = numpad firmware (`03 00 02` = 2.00.03). **On the dongle (verified 2026-11-18):** [5..8] = the dongle's firmware (2.00.04), [13..16] = the keyboard's (30.93.04); [18..21] = numpad firmware (2.00.03, numpad on the left). Reply on the dongle: `00 12 00 00 00 04 00 02 00 06 00 01 01 04 93 30 00 00 03 00 02`. (`12 04`, GearLink's keypad-info query, answers `FF AA` = not supported.) |
 | `12 01` | [6] battery % · [7] sleep code · [8] power saving · [9] charging (1) · [10] low-battery level % |
 | `12 02` | [6] battery indicator: 0 follows the lighting, 1 shows the battery |
 | `12 12` | layout code |
@@ -49,6 +49,20 @@ Reading a profile's stored lighting (`25 0E`) is not supported (`FF AA`). Onboar
 | `51 38 00 00 t` | sleep after: 0 = 1 min, 1 = 2, 2 = 3, 3 = 5, 4 = 10 min, FF = never. Verified 2026-11-19 (cable): any other code (05, 06, 10, 80 tried) is stored as FF = never, so there is no shorter time than 1 min. On the cable the keyboard never sleeps; on the dongle it sleeps once nothing is sent (a key wakes it, our frames don't) |
 | `51 39 00 00 m` | power saving: 0 off, 1 lights off, 2 dim |
 | `51 0A 00 00 m` | battery indicator: 0 follows the lighting, 1 shows the battery |
+| `51 3A 00 00 p` | low-battery lighting alert at p % (0 = never, `19` = 25 %, `32` = 50 % — Armoury's three choices). Verified 2026-11-25 (Armoury capture, cable). Read back in `12 01` [10]. v1.9.11: `[power] low_alert` |
+| `51 20 key 00 t1 t2` | **hardware key remap** (ChangeKey), stored on the keyboard after `50 55`. **Verified 2026-11-25 (Armoury captures, cable, F2 = `71`):** Default `FF` · Disable `00` · another key = that key's id (C → `30`) · left mouse button `F0 01` · right mouse button `F1 01` · Volume up `BB` · Mute `B8`. Armoury's software-only actions (Windows shortcut, preset text, open website, launch app) set the key to `00` (disabled) and are done by Armoury. Key ids = the Azoth list below (Esc `6E`, F1–F12 `70`–`7B`, A `1F`, B `32`, C `30`, Fn `9F`, M1–M4 `B4 B5 B7 B8`, numpad `5A`–`6C`) |
+| `43 on` | **SwitchKeyLog** (name from Armoury's `AacKbHal_x64.dll`): `43 01` = keyboard reports key events to the app, `43 00` = off. Armoury sends `43 00` twice before its profile push (capture: `43` + zeros). Effect on our 0xFFC0 key reports unverified |
+| `51 37 00 00 v` | a fourth power setting: Armoury's `SetPower` accepts only `51 37`…`51 3A`. `38`/`39`/`3A` are known (above); **`37` was never sent in our captures, meaning unknown** |
+| `51 31 00 00 v` | **SetPollingRate** (Armoury base class for RF keyboards, byte [4] = value as given). Not sent in our captures, values unknown; the Claymore II page in Armoury has no polling-rate choice |
+| `41 v` | **SwitchSync** (`41 01` / `41 00`). Not sent in our captures; meaning (Aura Sync / direct mode?) unverified |
+| `51 18 mode 00 n` | **ChooseMacroIndex**. Armoury's code maps its repeat string to a mode (`"1"` → `01`, `"0"` → `03`, `"-1"` → `04`, other n → `02` + [4] = n). **On the wire (2026-11-25) the Claymore II always got `51 18 01`**, whatever repeat setting the macro had (Once / Toggle / Shift / Repeatedly 3 all tried) |
+| `53 key count cont` + 4 bytes per step | **WriteMacroFlash** = hardware macro in the keyboard. **Verified on the wire 2026-11-25**, see "Hardware macros" |
+
+Command names in bold come from disassembling Armoury's HAL (`AacKbHal_x64.dll`, class `AacMA02Function` →
+`AacKbFunction_Support_RF` → `AacKbFunction_Base`, read from its RTTI). Each sends one 64-byte report and waits up to
+1.5 s for the echo; `FF AA` = not supported.
+
+All settings above are followed by `50 55` (save) when Armoury sends them.
 
 ## Onboard profiles
 | Command | Meaning |
@@ -108,12 +122,80 @@ Effect types: 0 static, 1 breathing, 2 colour cycle, 3 reactive, 4 wave, 5 rippl
   - If the test finds no id, plan B (untested): tint the indicator by sending an unsaved static `51 2C` colour
     now and then; this drops software mode for a moment, so check for flicker before using it.
 
+## Dongle link events (verified 2026-11-25, Armoury capture, dongle)
+- Over the dongle, `12 00` while the keyboard sleeps or is off: `12 00 00 00 04 00 02 00 00 00 00 FF`. The dongle
+  firmware is filled in; the keyboard fields are 0; byte [12] (with report id) is `FF` (no link) vs `01` (linked).
+- The dongle sends `03 81 03 00 01` when the keyboard links up (wake, or a switch to 2.4 GHz), and `03 81 03 00 00`
+  when the link drops (sleep). A byte search of `dongle-session1.pcap` (2026-11-25) found "up" twice and "down" once,
+  with the rest of the report zero. The report starts with `03`, like the numpad event. v1.9.11 acts on it (sends
+  nothing while down, waits 6 s after up) and logs each change, which confirms the "down" byte (desk test M1).
+- Status queries (`12 00` / `12 01` every ~5 s) do **not** keep the keyboard awake; it slept on time.
+- The key press that wakes the keyboard is delivered (its report arrives ~0.2 s before the link-up event).
+- Cable: an event `03 81 02 01 pct` came twice (pct `5C`/`5D` = the battery %); meaning unverified.
+
+## Dongle pairing (verified 2026-11-25: ASUS Pairing Tool run under capture, re-paired successfully)
+- Needs the keyboard on the **cable** (0B05:1934) and the **dongle** (0B05:196B) plugged in at the same time.
+- Both are driven on the vendor interface (usage page `0xFF00`, 65-byte reports, the same one the lighting uses).
+- Every command is echoed. `FF AA` = not ready / not supported.
+- Order seen (K = keyboard, D = dongle), about 2 s in all:
+
+| # | To | Send | Reply / meaning |
+|---|---|---|---|
+| 1 | K | `FA 00 D6 A5` | echo — unlock / enter the pairing service mode |
+| 2 | D | `FA 00 D6 A5` | echo |
+| 3 | K | `FA 20 02` | `FF AA` the first time (not ready yet, harmless) |
+| 4 | K | `FA 20 00 00 01` | echo — clear pairing data |
+| 5 | D | `FA 20 00 00 01` | echo — clear pairing data |
+| 6 | K | `FA 20 01` | echo — make new pairing data |
+| 7 | K | `FA 20 02` | `FA 20 02` + 17 bytes of pairing data (read) |
+| 8 | D | `FA 20 03` + the same 17 bytes | echo — write pairing data |
+| 9 | D | `FA 20 02` | same 17 bytes back (verify) |
+| 10 | K | `FA 20 04` | echo (meaning unverified) |
+| 11 | D | `FA 20 06` | the 17 bytes again — "check RF connection" (name from the tool) |
+| 12 | K | `FA 20 05` | echo (meaning unverified; probably "enter RF mode") |
+| 13 | K, D | `FA` | echo — leave the mode |
+
+- **The 17 bytes:** `00 01 03 32 0A 3C 14 46 1E 50 28` + 6 more bytes.
+  - The run of 10/60/20/70/30/80/40 looks like a 2.4 GHz channel table (guess).
+  - The last 6 bytes are probably the link address; they are not written down here.
+- **Gaps between steps:** the tool waits ~150–350 ms between steps.
+- **Method names in the tool:** `GetPairingData` (02), `NewPairingData` (01), `ClearPairingData` (00 … 01),
+  `WritePairingData` (03), `CheckRFConnection` (06), `EnterRFMode` / `ForceFactoryMode` (04 / 05).
+  - The tool also has an `EnablePairingMode` (`FA 20 07 …`, ASCII "EN_PAIR"), which is not used for the Claymore II.
+- **Re-implement from this table only:** the tool is ASUS code (see `docs/armoury-crate-findings.md` section 6).
+
 ## Not found / not used
 - Fn+F12 (fast charging / USB passthrough): no command found. ASUS documents it only as a keyboard shortcut.
   2026-11-13: the Azoth's key-binding read `25 0D 00 00 <fw key lo hi>` (GearLink) answers `FF AA` (not supported) on
   the Claymore II, so the Azoth-style hardware remap (`51 20`, also allows Fn-layer bindings there) is most likely
   missing too — no way found to reach Fn+F12 without the F12 key.
-- Hardware macro sequences: no HID command found. Hardware key remap (`51 20 src… tgt…`, from the Azoth) is untested.
+- Hardware macro sequences: **exist** (`53` + `51 18`, verified on the wire 2026-11-25), see "Hardware macros" below.
+  Hardware key remap `51 20` **exists** (see Settings, verified 2026-11-25 from an Armoury capture); the notes below
+  were written before that.
+
+## Hardware macros (verified on the wire 2026-11-25: Armoury + its Macros add-on, cable)
+Armoury writes the macro into the keyboard when a macro is assigned to a key. Captured, macro "A down, 381 ms, A up,
+779 ms, B down, 278 ms, B up" on F2:
+```
+51 20 71 00 FF                                  key back to normal first
+51 18 01                                        play mode (always 01 for the Claymore II, see Settings)
+53 71 05 00  1F 02 7D 01  1F 01 0B 03  32 02 16 01  32 01 00 00  FF 00 00 00
+50 55                                           save
+```
+- `53 key count cont`: [1] key id the macro sits on (F2 = `71`); [2] steps in this packet incl. the end marker;
+  [3] 0 = first packet, 1 = following packets. At most 15 steps per packet (from Armoury's code; macros > 14 steps
+  not captured).
+- Step = `code flags delayLo delayHi`:
+  - `code` = the key id (A `1F`, B `32` — the same ids as `51 20`, not HID usages). `FF` = end of the macro.
+  - `flags` 02 = press, 01 = release. Mouse codes `E8`, `E9`, `F0`–`F2` get extra bits (from code only).
+  - delay = **milliseconds to wait after this step**, 16-bit little-endian (381 = `7D 01`). Verified.
+- Removing: assigning anything else to the key sends `51 20 key 00 …` (+ `50 55`); no "erase macro" command was seen.
+- Armoury's macro file (`%LOCALAPPDATA%\Packages\B9ECED6F.ArmouryCrate_…\LocalState\MacroFiles\<name>.GMAC`) is
+  text: `Press,A,30,65` (key name, scan code, virtual key) / `Delay,381` / `Release,…`, last line = repeat setting
+  (`1` Once, `0` Toggle, `-1` Shift, n = Repeatedly n). Fixed / no delay only changes newly recorded steps.
+- Limit in Armoury's editor: 100 actions per macro.
+- **Not verified yet:** what the keyboard does when the key is pressed (plays once? repeats?), whether it plays with
+  no software running, and the mouse-code bits.
 
 ## Onboard macros and hardware remap (research 2026-11-18, nothing sent to the keyboard)
 Sources: ASUS GearLink (the Azoth's web app) bundle, SignalRGB's Claymore II plugin, OpenRGB. Full notes outside the

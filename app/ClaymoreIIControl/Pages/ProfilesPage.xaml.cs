@@ -19,6 +19,8 @@ public partial class ProfilesPage : UserControl
     void OnbSlot_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.OnbSlot_Changed(sender, e); }
     void OnbSync_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.OnbSync_Click(sender, e); }
     void ProfileRename_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileRename_Click(sender, e); }
+    void RogImport_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.RogImport_Click(sender, e); }
+    void RogExport_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.RogExport_Click(sender, e); }
     void Profile_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Profile_Changed(sender, e); }
     void Tabs_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Tabs_Changed(sender, e); }
     void ProfileLook_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileLook_Changed(sender, e); }

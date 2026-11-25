@@ -12,9 +12,15 @@ public static class BatteryMath
     static (int Mv, int Pct)[] Curve => _learned ?? BuiltIn;      // (a field set from BuiltIn here would be null: init order)
     static readonly (int Mv, int Pct)[] BuiltIn =
     {
-        (4110, 100), (4070, 75), (4030, 65), (3950, 57), (3920, 49), (3858, 40),
-        (3844, 32), (3796, 24), (3774, 16), (3750, 5), (3730, 0)
+        (4110, 100), (4070, 85), (4030, 79), (3950, 74), (3920, 69), (3858, 63),
+        (3844, 59), (3796, 54), (3774, 49), (3750, 42), (3730, 39),
+        (3680, 25), (3600, 12), (3490, 0)
     };
+    // v1.9.11 (user, 2026-11-25): the run-down of 11-20 -> 11-23 did NOT end with an empty battery. It ended with a
+    // dongle link loss (the pairing was lost) at 3.74 V while the keyboard itself said 39 % and the voltage had been flat
+    // for ~10 h. So 3.73 V was never "0 %". The points from that run (4.07 .. 3.73 V) are rescaled from 0-100 % onto the
+    // keyboard's own 39-100 % (new = 39 + old x 0.61). Below 3.73 V: a typical lithium-polymer shape down to 3.49 V = 0 %
+    // (UNVERIFIED - no real run-down measured yet; the battery learning replaces it once one is recorded).
     // v1.9.8 (user, 2026-11-25: "after the charge there is a sudden drop - the top must be after that drop"): re-made
     // from battery-history.csv. Top: when charging ends the voltage falls from ~4.39 V to ~4.13 V within a minute (seen
     // 2026-11-24 05:06 -> 05:07 on the cable) and a full battery reads 4.10-4.12 V on the dongle -> 100 % = 4.11 V
@@ -72,22 +78,30 @@ public static class BatteryMath
     public static bool Steady => _samples.Count >= 4 && (_samples[^1].T - _samples[0].T).TotalMinutes >= 1.5;
 
     /// <summary>The battery % to show everywhere, or -1 (unknown / no battery).</summary>
+    // v1.9.11 (user, 2026-11-26): "the keyboard's % will probably be right" (its 39 % on 11-23 was a link loss, not an
+    // empty battery), so everywhere the keyboard's own % is shown again. The voltage / usage estimate stays only on
+    // Device › Battery, labelled "App estimate from usage" (EstimateShown / EstimateText).
     public static int Shown(BridgeStatus? s)
     {
         if (s is null || !s.Reachable || !s.Connected || s.NoBattery) return -1;
+        return s.Battery;
+    }
+
+    /// <summary>"80%" - the keyboard's own %.</summary>
+    public static string ShownText(BridgeStatus? s, bool about = true) => Shown(s) is >= 0 and var p ? p + "%" : "";
+
+    /// <summary>v1.9.8 estimate (Battery page only since v1.9.11): on battery the voltage → % curve (learned or built-in),
+    /// never rising during a run; charging / on the cable the keyboard's own %. -1 = not known.</summary>
+    public static int EstimateShown(BridgeStatus? s)
+    {
+        if (s is null || !s.Reachable || !s.Connected || s.NoBattery) return -1;
         bool onBattery = s.Usb == "dongle" && s.BatteryState != 1;
-        if (!onBattery || s.Mv <= 0) return s.Battery;
+        if (!onBattery || s.Mv <= 0) return -1;
         return _runLow != int.MaxValue ? _runLow : Estimate(s.Mv);
     }
 
-    /// <summary>"about 45 %" on battery (an estimate), "80 %" from the keyboard while charging / on the cable.</summary>
-    public static string ShownText(BridgeStatus? s, bool about = true)
-    {
-        int p = Shown(s);
-        if (p < 0) return "";
-        bool est = s!.Usb == "dongle" && s.BatteryState != 1 && s.Mv > 0;
-        return (est && about ? "about " : "") + p + "%";
-    }
+    /// <summary>"about 45%" on battery, "" when there is no estimate (charging / on the cable / no voltage).</summary>
+    public static string EstimateText(BridgeStatus? s) => EstimateShown(s) is >= 0 and var p ? "about " + p + "%" : "";
 
     public static int Estimate(int mv) => Estimate(Curve, mv);
 
@@ -110,17 +124,19 @@ public static class BatteryMath
     {
         if (s.Mv <= 0) return "";
         string v = $"Voltage {s.Mv / 1000.0:0.00} V";
-        if (s.BatteryState == 1) return v + " (charging)";
-        return s.Battery >= 0 ? $"{v} · keyboard says {s.Battery}%" : v;
+        return s.BatteryState == 1 ? v + " (charging)" : v;            // v1.9.11: the big number is the keyboard's % again
     }
 
     /// <summary>"USB cable" / "2.4 GHz dongle" / "".</summary>
     public static string Link(BridgeStatus s) => s.Usb == "wired" ? (s.DonglePresent ? "wired (USB cable), dongle on standby" : "wired (USB cable)")
-        : s.Usb == "dongle" ? "wireless (2.4 GHz dongle)" + (LinkQuality(s) is { Length: > 0 } q ? $", connection {q.ToLowerInvariant()} ({s.LinkMs} ms)" : "") : "";
+        : s.Usb == "dongle" ? "wireless (2.4 GHz dongle)" + (LinkAsleep(s) is { Length: > 0 } z ? ", " + z : LinkQuality(s) is { Length: > 0 } q ? $", connection {q.ToLowerInvariant()} ({s.LinkMs} ms)" : "") : "";
+
+    /// <summary>v1.9.11: the dongle's own link report: "keyboard asleep" (link down) / "linking…" (settling) / "".</summary>
+    public static string LinkAsleep(BridgeStatus s) => s.Usb != "dongle" ? "" : s.LinkState == "down" ? "keyboard asleep" : s.LinkState is "wait" or "unknown" ? "linking…" : "";
 
     /// <summary>Short form for Home and the sidebar: "Wired" / "Wired · dongle on standby" / "Wireless" / "".</summary>
     public static string LinkShort(BridgeStatus s) => s.Usb == "wired" ? (s.DonglePresent ? "Wired · dongle on standby" : "Wired")
-        : s.Usb == "dongle" ? "Wireless" + (LinkQuality(s) is { Length: > 0 } q ? $" · {q.ToLowerInvariant()} ({s.LinkMs} ms)" : "") : "";
+        : s.Usb == "dongle" ? "Wireless" + (LinkAsleep(s) is { Length: > 0 } z ? " · " + z : LinkQuality(s) is { Length: > 0 } q ? $" · {q.ToLowerInvariant()} ({s.LinkMs} ms)" : "") : "";
 
     /// <summary>v1.9.6 (user): connection quality from the bridge's own measurement (the keyboard reports no signal
     /// strength we know of): answer time of its status query + how many of the last ~20 (one a 3 s) got no answer.

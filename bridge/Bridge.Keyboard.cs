@@ -57,13 +57,17 @@ static partial class ClaymoreIIBridge
     {
         var t = (Tuple<SafeFileHandle, int>)o;
         var buf = new byte[t.Item2];
-        int n;
+        int n, gen = openGen;
         while (ctrl != null && ReadFile(t.Item1, buf, buf.Length, out n, IntPtr.Zero)) HandleReport(buf, n);
+        // v1.9.11: a read that fails while this handle is still in use = the device went away (unplugged, re-plugged
+        // by Windows after a wake). The loop reopens it; on the dongle we no longer reopen on every resume.
+        if (ctrl != null && gen == openGen) { Log("Keyboard read stopped (error " + Marshal.GetLastWin32Error() + "); reopening"); reopenKeyboard = true; Wake(); }
     }
 
     /// <summary>One report from the keyboard (reader threads; in the sandbox the simulated keyboard's answers).</summary>
     static void HandleReport(byte[] buf, int n)
     {
+        if (PairReply(buf, n, false)) return;            // v1.9.11: a reply to the dongle pairing (Bridge.Hardware.cs)
         {
             if (n > 17 && buf[1] == 0x12 && buf[2] == 0x01)
             {
@@ -96,7 +100,17 @@ static partial class ClaymoreIIBridge
                 // v1.9.3 (verified 2026-11-18 on the dongle, numbers match ASUS's firmware post): on the dongle [5..8] is the
                 // DONGLE's firmware (2.00.04) and [13..16] the keyboard's (30.93.04); [18..21] = numpad firmware (2.00.03).
                 // On the cable [5..8] is the keyboard (30.93.04, verified earlier); [13..16] / [18..21] there: unverified.
-                if (usbKind == "dongle")
+                // v1.9.11: on the dongle [12] = FF while the keyboard sleeps / is off (verified 2026-11-25, Armoury capture):
+                // then all keyboard fields are 0 (and just after link-up [12] = 01 with [9] still 0). Those used to set
+                // profile 0 and numpad side "left"; now they only tell us the link state.
+                if (usbKind == "dongle" && n > 12)
+                {
+                    if (buf[12] == 0xFF) SetLink(false, "status reply");
+                    else if (linkState != 1) SetLink(true, "status reply", linkState == 0);
+                }
+                bool kbFields = usbKind != "dongle" || (n > 12 && buf[12] != 0xFF && buf[9] != 0);
+                if (!kbFields) { dongleFw = Ver(buf, 5); DiagInfo(buf, n); }
+                else if (usbKind == "dongle")
                 {
                     dongleFw = Ver(buf, 5);
                     string kb = n > 16 ? Ver(buf, 13) : "";
@@ -104,6 +118,7 @@ static partial class ClaymoreIIBridge
                     DiagInfo(buf, n);
                 }
                 else firmware = Ver(buf, 5);
+                if (kbFields) {
                 numpadFw = n > 21 && buf[17] != 0xFF ? Ver(buf, 18) : "";
                 int rp = buf[11], target = switchTarget;
                 rawProfile = rp;
@@ -115,9 +130,12 @@ static partial class ClaymoreIIBridge
                 if (switched) Wake();                          // the loop loads that profile's settings
                 infoStamp = DateTime.UtcNow;
                 SetSide(buf[17], "status");
+                }
             }
             if (n > 2 && buf[1] == 0x12) { lastReply = DateTime.UtcNow; LinkReplied(); }      // the keyboard answered a status query
             else if (n > 4 && buf[0] == 0x03 && buf[1] == 0x81 && buf[2] == 0x04 && buf[3] == 0x00) SetSide(buf[4], "event");
+            else if (n > 4 && buf[0] == 0x03 && buf[1] == 0x81 && buf[2] == 0x03 && buf[3] == 0x00 && buf[4] <= 1 && usbKind == "dongle" && RestZero(buf, 5, n))
+                SetLink(buf[4] == 1, "dongle event");        // v1.9.11: 03 81 03 00 01 = link up, 00 = link down
             else SpecialReport(buf, n);
             // other reports on the event interface (key states) are only compared with the learned numpad-key codes,
             // or kept in memory while the learn window is open; they are never logged or saved
@@ -509,7 +527,8 @@ static partial class ClaymoreIIBridge
         foreach (var l in listen) { readers.Add(l.Item1); var th = new Thread(Reader); th.IsBackground = true; th.Start(l); }
         foreach (var l in consumer) { readers.Add(l.Item1); var th = new Thread(ConsumerReader); th.IsBackground = true; th.Start(l); }
         if (consumer.Count == 0) Log("Wheel: the keyboard's volume-key interface couldn't be opened");
-        QuerySide();
+        linkState = usbKind == "dongle" ? -1 : 1; Interlocked.Exchange(ref linkUpTicks, 0);
+        LinkProbe();                                     // the reply tells us whether the keyboard is linked (dongle [12])
         return true;
     }
 
@@ -540,6 +559,7 @@ static partial class ClaymoreIIBridge
                 else if (b[2] == 0x38) sleepCode = b[5];
                 else if (b[2] == 0x39) saving = b[5];
                 else if (b[2] == 0x0A) indicator = b[5];
+                else if (b[2] == 0x3A) lowLevel = b[5];
                 return;
             }
             if (b[1] != 0x12) return;                             // frames and the rest: nothing to answer
@@ -570,7 +590,7 @@ static partial class ClaymoreIIBridge
 
     static void CloseKeyboard()
     {
-        var h = ctrl; ctrl = null;
+        var h = ctrl; ctrl = null; openGen++;
         if (h != null) h.Dispose();
         foreach (var r in readers) { CancelIoEx(r, IntPtr.Zero); r.Dispose(); }
         readers.Clear();
@@ -586,6 +606,10 @@ static partial class ClaymoreIIBridge
         }
         int w;
         // a suspended keyboard (e.g. after sleep with wake disabled) can block a write forever: never wait long for the lock
+        // v1.9.11 (Armoury's way): over the dongle nothing at all is sent while the keyboard isn't linked or the link is
+        // still settling - only the status probe that asks the dongle whether it is linked.
+        if (pairingActive && !pairWriter) throw new IOException("dongle pairing in progress");
+        if (!sandbox && usbKind == "dongle" && !linkProbe && !pairWriter && ctrl != null && !KbReady()) throw new IOException("keyboard not linked (dongle link " + LinkWord() + ")");
         if (!Monitor.TryEnter(writeLock, 500)) throw new IOException("keyboard busy / not responding");
         try
         {
@@ -596,6 +620,58 @@ static partial class ClaymoreIIBridge
             if (sandbox) Sandbox.Write(buf);
         }
         finally { Monitor.Exit(writeLock); }
+    }
+
+    // ---- v1.9.11 dongle link, Armoury's way (user, 2026-11-25: "replace our dongle wake code with Armoury's - maybe
+    // ours breaks the connection"; not proven, but the safest change). Armoury (captured 2026-11-25):
+    //  - the dongle sends 03 81 03 00 01 when the keyboard links up (wake, switch to 2.4 GHz) and 03 81 03 00 00 when
+    //    the link drops (sleep) - "00" seen once in the pcap, the rest of the report is 0;
+    //  - while the link is down Armoury sends nothing; it starts asking again ~6 s after link-up; it sends nothing
+    //    extra on wake (the keyboard keeps its state).
+    // Here: linkState from that event, with the 12 00 reply byte [12] (FF / 01) as a fallback. KbReady() = cable, or
+    // dongle linked for LINK_SETTLE_S. Every write (frames, queries, settings, profile switches) waits for it.
+    const double LINK_SETTLE_S = 6;
+    static volatile int linkState = 1;       // dongle: -1 unknown (just opened), 0 down, 1 up; the cable is always 1
+    static long linkUpTicks;                 // when the link came up (0 = up since we opened: no settling wait)
+    static volatile int openGen;             // +1 on every close (a reader of an old handle can tell)
+    [ThreadStatic] static bool linkProbe;
+    static DateTime linkDownAt = DateTime.MinValue;
+    static bool KbReady()
+    {
+        if (ctrl == null || pairingActive) return false;
+        if (sandbox || usbKind != "dongle") return true;
+        return linkState == 1 && DateTime.UtcNow.Ticks >= Interlocked.Read(ref linkUpTicks) + (long)(LINK_SETTLE_S * TimeSpan.TicksPerSecond);
+    }
+    /// <summary>For STATUS link=: none | cable | up | wait (settling) | down | unknown.</summary>
+    static string LinkWord()
+    {
+        if (ctrl == null) return "none";
+        if (sandbox || usbKind != "dongle") return "cable";
+        return linkState == 0 ? "down" : linkState < 0 ? "unknown" : KbReady() ? "up" : "wait";
+    }
+    static bool RestZero(byte[] b, int from, int n) { for (int i = from; i < Math.Min(n, 16); i++) if (b[i] != 0) return false; return true; }
+    static void SetLink(bool up, string src, bool settle = true)
+    {
+        int want = up ? 1 : 0, was = linkState;
+        if (was == want) return;
+        linkState = want;
+        DateTime now = DateTime.UtcNow;
+        if (up)
+        {
+            Interlocked.Exchange(ref linkUpTicks, settle ? now.Ticks : 0);
+            Log("Dongle link up (" + src + ")" + (settle ? ", talking to the keyboard again in " + LINK_SETTLE_S + " s" : "") +
+                (linkDownAt != DateTime.MinValue && was == 0 ? "; it was down " + (now - linkDownAt).TotalSeconds.ToString("0") + " s" : ""));
+            LinkAfterSleep();
+        }
+        else { linkDownAt = now; Log("Dongle link down (" + src + "): the keyboard sleeps or is off; sending nothing until it links up"); }
+        Wake();
+    }
+    /// <summary>The one status query allowed while the dongle link is down or unknown (the dongle answers it itself).</summary>
+    static void LinkProbe()
+    {
+        linkProbe = true;
+        try { HidWrite(new byte[] { 0x00, 0x12 }); } catch (IOException e) { LogQueryFailure("Link probe", e); }
+        finally { linkProbe = false; }
     }
 
     // ---- v1.9.10 link diagnostics (user, 2026-11-25: twice the dongle stayed plugged in but the keyboard stopped

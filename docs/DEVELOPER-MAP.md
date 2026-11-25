@@ -11,11 +11,11 @@ Claymore II Control app --UDP 5570 (STATUS / FRAME / ONBOARD / IND)--> bridge
 app --writes--> ClaymoreIIBridge.ini, Onboard.ini, Apps.ini, Profiles\*.ini, Macros\*.ini --re-read every second--> bridge
 ```
 
-- **Bridge files (v1.9.10):** one `static partial class ClaymoreIIBridge` in 7 files: `ClaymoreIIBridge.cs` (entry,
+- **Bridge files (v1.9.10):** one `static partial class ClaymoreIIBridge` in 8 files (v1.9.11): `ClaymoreIIBridge.cs` (entry,
   key tables, Win32 HID, log, battery history, Main), `Bridge.Keyboard.cs` (reports in, onboard, indicator finder,
   open / write with time limits, the `Sandbox` keyboard, link quality), `Bridge.Numpad.cs` (learner, wheel, notes,
   key counts, power queries), `Bridge.Settings.cs` (ini, profiles, looks, app rules), `Bridge.Effects.cs` (everything
-  that draws), `Bridge.Loop.cs` (main loop, control port, E1.31, power window), `Bridge.Hook.cs` (key hook, macros).
+  that draws), `Bridge.Loop.cs` (main loop, control port, E1.31, power window), `Bridge.Hook.cs` (key hook, macros), v1.9.11 `Bridge.Hardware.cs` (hardware key jobs, dongle re-pairing).
   Build with `csc … bridge\*.cs` (build.ps1). Static fields with initialisers must not read a field of another file.
 - **The bridge is the product.** It runs all the time, owns the keyboard and renders every frame.
   The app is only a settings editor and preview; closing it changes nothing.
@@ -104,6 +104,10 @@ Adding things:
   "is the 4 lights above the numpad, LED ids 0/8/16/24") and it was wrong. If something can't be checked without
   the user looking at the keyboard, say "unverified", build a way for the user to check it, and write the result
   into `docs/protocol.md`.
+- **How Armoury Crate does it** (commands, pairing, sleep/wake over the dongle, `.rog` profile files):
+  `docs/armoury-crate-findings.md`. Captures are in `%USERPROFILE%\ClaymoreResearch\armoury`. The ArmouryLab
+  VirtualBox VM can capture any USB device with `VBoxManage controlvm <vm> usbattach <uuid> --capturefile <file>`;
+  USBPcap inside the VM was unreliable.
 - The user can't always be at the keyboard. Things you *can* check alone: build, `STATUS` / `FRAME` / `IND` over
   UDP 5570 (see `%USERPROFILE%\ClaymoreResearch\probe\udp.ps1`), the bridge log. Things you can't: what the LEDs show.
 - C# 5 only in the bridge (in-box `csc.exe`): no `$""`, no `?.`, no `out var`, no expression-bodied members.
@@ -777,6 +781,57 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   keyboard. **Bridge** in code = "background service" in the UI. **Lighting mode** = Effect / Solid colour / OpenRGB
   sync / Off. **Battery lights** = the 4 bars + logo (indicator) and the key gauge. **Focus mode** / **focus timer**.
 - Say what happens, not how ("Lights off when the PC sleeps"), mark guesses "(unverified)".
+
+## 5r. v1.9.11 Armoury Crate findings built in (2026-11-26)
+
+From `docs/armoury-crate-findings.md` (ROADMAP "v1.9.11"). Everything below is built and compiles; nothing new was
+tried on the keyboard yet (desk tests M1–M9 in `docs/desk-tests.md`).
+
+- **Dongle link, Armoury's way** (`Bridge.Keyboard.cs` "v1.9.11 dongle link", `Bridge.Loop.cs`):
+  - `linkState` comes from the dongle's own event `03 81 03 00 01/00`, matched in `HandleReport` on the dongle only,
+    with the rest of the report zero. The fallback is the `12 00` reply byte [12] (`FF` = down).
+  - `KbReady()` is true on the cable, or on the dongle once the link has been up for `LINK_SETTLE_S` (6 s). The loop
+    gates everything on it: status / battery queries, `ApplyPower`, `HandBack`, the indicator re-send, `DiagBattery`
+    and frames.
+  - `HidWrite` throws for every other caller while not ready. The only exception is `LinkProbe()`, the one `12 00`
+    allowed while the link is down or unknown: on open, in the reconnect watchdog, and once a minute while the PC is
+    in use and the link is down.
+  - On resume over the dongle nothing is sent or reopened. If Windows re-plugged the dongle, the failing read of the
+    old handle (`Reader`, `openGen`) sets `reopenKeyboard`. The cable keeps the old reopen-on-resume.
+  - Fixed on the way: a "sleeping" `12 00` reply on the dongle (all keyboard fields 0) used to set profile 0 and the
+    numpad side to "left". Keyboard fields are now only taken when [12] ≠ FF and [9] ≠ 0.
+  - STATUS has `link=none|cable|unknown|down|wait|up`. The app shows "keyboard asleep" / "linking…"
+    (`BatteryMath.LinkAsleep`).
+- **Hardware key jobs** (`Bridge.Hardware.cs`):
+  - `HW <key> <action>` writes `51 20 id 00 target` + `50 55`. A combo (`key:Ctrl+C`) is written as a hardware macro:
+    `51 20 id 00 FF`, `51 18 01`, `53 id count cont` + 4-byte steps with an `FF` end marker, then `50 55`.
+  - Key ids: the `HW_IDS` table, IBM key-position numbers. F2, A, B and C are verified; the rest are unverified.
+  - App: the "Store on the keyboard" check box in the key editor saves `hw:<action>` in `[keys]`, and the hook ignores
+    `hw:` keys (the keyboard already sends the new key). Remove / change sends `HW <key> default` first.
+  - Wait 3 s for the reply (`BridgeClient.SlowCommandAsync`).
+- **Re-pair dongle** (`Bridge.Hardware.cs` `RunPairing`, app `MainWindow.Device.cs` `RepairDongle_Click`):
+  - `PAIR START` / `PAIR GET`, cable + dongle only.
+  - While it runs, `pairingActive` makes `KbReady()` false and `HidWrite` refuses every thread except the pairing one.
+  - The dongle's vendor handle is opened on its own, with its own reader. `PairReply` takes the FA / FF AA replies.
+  - Errors after step 4 say "cleared": the old pairing is gone, so the user needs a retry or the ASUS tool.
+- **Low-battery alert** `[power] low_alert = default|never|25|50` → `51 3A` in `ApplyPower`. UI: Device › Sleep and
+  power.
+- **Mouse buttons**:
+  - `mouse:left|right|middle|back|forward` (`SendMouse`, MOUSEINPUT).
+  - On a key it is held like the button; on M1–M4 per edge; in `RunAction` it is a click. UI: the "Mouse" chip.
+- **Gaming mode** `[gaming] block_alt_tab / block_alt_f4`, per profile (`SlotStore.IsProfileKey`, parse mode 3). The
+  hook drops Tab / F4 when `LLKHF_ALTDOWN` is set. UI: two switches on Keys under the macro set.
+- **`.rog`** (`Services/RogFile.cs`, `MainWindow.Rog.cs`, Profiles page buttons):
+  - Import fills the profile's onboard slot (effectID = the keyboard's effect type, verified for 6 / 0), its indicator
+    and gaming mode, plus the global power settings. Armoury key functions are not taken over.
+  - Export writes the same fields with an empty keyList; whether Armoury accepts that is unverified.
+- **Battery 0 %:**
+  - `BatteryLearn.Empty` is now 3490 (it was 3730, from a link loss, not an empty battery).
+  - The built-in curve's points from that run are rescaled onto the keyboard's own 39–100 %. Below 3.73 V it uses a
+    typical LiPo shape (unverified). `typicalFullMinutes` is now 3770.
+  - User, 2026-11-26: the keyboard's own % is shown everywhere again (`BatteryMath.Shown` / `ShownText` = `s.Battery`,
+    also used for the low warning). The voltage / usage estimate (`EstimateShown` / `EstimateText`) is only on
+    Device › Battery, labelled "App estimate from usage".
 
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 

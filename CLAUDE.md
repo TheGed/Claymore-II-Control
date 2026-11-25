@@ -21,7 +21,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 
 ## Layout
 - `bridge/*.cs` — keyboard driver (C# 5, .NET Framework 4.8, built with in-box `csc.exe`, x64). v1.9.10: one partial
-  class in 7 files (`ClaymoreIIBridge.cs` entry + `Bridge.Keyboard/Numpad/Settings/Effects/Loop/Hook.cs`, see DEVELOPER-MAP 1);
+  class in 8 files (`ClaymoreIIBridge.cs` entry + `Bridge.Keyboard/Numpad/Settings/Effects/Loop/Hook/Hardware.cs`, see DEVELOPER-MAP 1);
   `--sandbox` = simulated keyboard for the uitest (needs `CLAYMORE_DATA`, port `CLAYMORE_PORT`).
   Runs per-user (sign-in task "Claymore II Control"), HID writes to the keyboard, built-in effects, key-press ripples,
   macros/remap (low-level keyboard hook), battery gauge, black on sleep/shutdown, wake recovery with I/O time limits,

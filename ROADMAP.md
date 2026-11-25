@@ -1171,9 +1171,102 @@ stay wherever they don't touch typing or Windows focus; the **selftest stays on 
    replugging the dongle, switching the keyboard off/on and Fn + Esc (held 10-15 s) did not help, only the cable did.
    Both times the dongle first dropped off USB (HID error 1167) while the keyboard slept - never in 86 other wakes.
    23 Nov the battery was low (3.73 V), 25 Nov it was not (3.92 V), so the battery alone does not explain it; the
-   battery model's "0% = 3.73 V" came from the 23 Nov run and may be wrong. Bridge now logs link diagnostics (dongle's
+   battery model's "0% = 3.73 V" came from the 23 Nov run and may be wrong. **User, 2026-11-25: the battery was probably not empty on 23 Nov - the keyboard kept going dark because the
+   link was lost.** History agrees: at 23:21 it read 3.74 V and the keyboard's own % said 39 %, and the voltage had stayed
+   flat at 3.73-3.79 V for ~10 h before (no end-of-charge plunge). So `BatteryMath`/`BatteryLearn` `Empty` = 3730 is
+   most likely too high and the 23 Nov "run ended with the keyboard switching off" must not teach the last band. To do
+   (implementation phase): drop that run from learning, lower/unset the 0 % point until a real run-down is seen
+   (keyboard dark **and** no `03 81 03 00 00` link-down / no link loss logged). Bridge now logs link diagnostics (dongle's
    device-info reply when it changes, no battery answer over the dongle for 90 s, dongle plugged in / removed). Next:
    check firmware and re-pair in Armoury Crate inside a VirtualBox VM (keeps the PC clean).
+   **Re-pair tool (user, 2026-11-25):** https://github.com/GG-GhostGaming/Asus-pairing-utility-tool - said to be tested
+   on a Claymore II. **Verified 2026-11-25: it re-paired the user's keyboard and dongle.** Its exe shows an ASUS-style
+   window, so it may be ASUS's own pairing utility repackaged (unverified - maybe a tool ASUS once shipped / dropped
+   from Armoury Crate). Next: port its pairing commands natively into the app (Device page "Re-pair dongle"): capture
+   the tool's HID traffic with USBPcap in the ArmouryLab VM (keeps the PC clean), check the repo's licence / whether
+   the exe is ASUS code we may not copy - re-implement from the captured protocol only, like the rest of the driver.
+   **Firmware (user, 2026-11-25, for later):** Armoury Crate in the VM found no new firmware, but the user suspects it
+   did not check thoroughly, and thinks the firmware date ASUS shows is wrong. Later: compare with the ASUS support page
+   for the Claymore II (firmware downloads) and with what our app reads (keyboard 30.93.04, dongle 2.00.04, numpad
+   2.00.03); recheck in the VM with the dongle attached too.
+   **Done 2026-11-25 (Armoury Crate VM session, details in `docs/armoury-crate-findings.md`):**
+   - **Pairing tool:**
+     - `PairingTool.exe` carries a valid ASUSTeK signature, so it is ASUS's own tool. The repo has no licence, so we
+       don't copy or ship it.
+     - It was run under USB capture with the cable and dongle in the VM: "Pairing completed", and the keyboard linked
+       over the dongle afterwards.
+     - The protocol (`FA 00 D6 A5` unlock, `FA 20 00/01/02/03/04/05/06`, `FA`) is in `docs/protocol.md` → "Dongle
+       pairing".
+     - Reference: https://github.com/GG-GhostGaming/Asus-pairing-utility-tool (ASUS Pairing Tool 1.2.0.0, UI 1.00.12).
+   - **Firmware:**
+     - Armoury shows keyboard 30.93.04, keypad 2.00.03 and dongle 2.00.04 (dongle only in 2.4 GHz mode).
+     - Update Center lists **only** "Device Firmware 30.93.04 (2023/01/03)", with no dongle or numpad row, and says
+       "up to date". One of two online checks failed ("Unable to retrieve updates").
+     - The 2026 dates there are Armoury's module install dates.
+     - ASUS offers no stand-alone firmware download; updates go only through Armoury Crate, on the cable.
+     - Nothing was flashed.
+   - **Proposed, needs the user's OK (not built):** Device page "Re-pair dongle…" — cable + dongle plugged in, our own
+     HID code runs the captured sequence.
+
+### Armoury Crate parity — missing features (found 2026-11-25, `docs/armoury-crate-findings.md` section 4)
+Armoury's driver DLL + captures (2026-11-25, `docs/armoury-crate-findings.md` sections 4 and 7): **hardware macros with
+per-step delays (ms) are written into the keyboard** (`53`, verified on the wire; Armoury always sends play mode
+`51 18 01`); hardware remap targets verified: key, mouse left/right, media; Windows shortcut / text / website / app are
+software (key disabled). `43` = key-event report on/off; `51 37` = unknown fourth power setting. Queued desk test:
+press a key with a hardware macro with no software running.
+Each needs the user's decision before it is built:
+1. **Hardware key remap on the keyboard** (`51 20 key 00 target` + `50 55`, verified for Disable/Default).
+   - It works without our app and on other PCs.
+   - Today we remap in software only.
+   - Next: try key → other key targets on the cable (desk test).
+2. **Re-pair dongle** (protocol verified, see above).
+3. **Low-battery lighting alert level** (`51 3A`, Never / 25 % / 50 %, verified). It was dropped in M4 because no
+   command was known.
+4. **Import an Armoury `.rog` profile** (format verified: base64 of URL-encoded JSON; lighting / indicator / power map
+   directly). Export to `.rog` only if wanted.
+5. **Mouse buttons as a key action** (Armoury "Mouse function"; ours has key / combo / media / text / run / disabled).
+6. **Block Alt + Tab / Alt + F4** while gaming (Armoury "Gaming mode"; no HID command seen, so it is software — our hook
+   could do it).
+7. **Wake handling idea (bug "wheel / profile laggy after wake"):**
+   - Over the dongle, Armoury listens for the link-up event `03 81 03 00 01`, starts querying ~6 s later and sends
+     nothing on wake.
+   - Status queries don't keep the keyboard awake.
+   - Try: wait for that event, and don't push frames / settings in the first seconds. Unverified with our bridge.
+8. Not planned: firmware flashing (risk; Armoury only), Aura Sync (we use OpenRGB), Armoury macros (stored on the PC).
+
+### v1.9.11 (started 2026-11-25) — implement the Armoury Crate findings
+User: "Implement everything we found. Where our way is better it can stay. Especially the dongle wake code must be
+replaced by Armoury's way — maybe ours breaks the connection." Honest status: **not proven** that our traffic caused
+the two pairing losses (23 / 25 Nov; both began with the dongle dropping off USB while the keyboard slept, never in 86
+other wakes; we never send `FA`). Copying Armoury is still the safest change.
+1. **Dongle link handling like Armoury (priority):** listen for the dongle's `03 81 03 00 01` (link up) / `03 81 03 00 00`
+   (link down, byte unverified, logged) on the vendor interface; while down send nothing (no queries, frames, settings,
+   reconnect loop); after link-up wait ~6 s before querying / drawing; nothing extra on wake. `12 00` reply byte [12]
+   (`FF` / `01`) stays as a fallback. Link diagnostics logging stays.
+2. **Re-pair dongle** button (Device page), from `docs/protocol.md` "Dongle pairing" only; cable + dongle plugged in.
+3. **Hardware key remap** `51 20 key 00 t1 t2` + `50 55`.
+4. **Hardware macros** `53` + `51 18 01` + `50 55` (simple press / release + delay macros; ours stay for the rest).
+5. **Low-battery lighting alert** `51 3A 00 00 p` (Never / 25 % / 50 %) as a UI setting.
+6. **Mouse buttons as a key action** (software).
+7. `.rog` import (user decision).
+8. Gaming mode: block Alt + Tab / Alt + F4 via our hook (user decision).
+9. **Battery 0 % point:** 23 Nov was a link loss (3.74 V, keyboard said 39 %), not an empty battery. `Empty = 3730` is
+   too high; drop that run from learning; only a real run-down (keyboard dark, no link loss logged) counts.
+10. Not planned: firmware flashing, `51 37`, `51 31`, `41`.
+
+**User decisions (2026-11-25):**
+- Hardware remap / macros: **per-key toggle**. Software stays the default. A key gets "Store on the keyboard (works
+  without the app)" when its action fits: one key, mouse L/R, media, disable, or a simple press / release + delay macro.
+- Re-pair dongle: **build it**, with a warning and a confirm step. It is not run on the real keyboard until the user
+  tests it at the desk.
+- `.rog`: **import + export**.
+- Alt + Tab / Alt + F4 block: **yes, per profile / app rule** (two checkboxes).
+
+**Status (2026-11-26):** all of items 1–9 are built (`docs/DEVELOPER-MAP.md` 5r). Desk tests M1–M11 are queued in
+`docs/desk-tests.md`. M1 (dongle sleep / wake) is the most important; M4 (re-pair) only with the ASUS tool at hand.
+
+**Pcap check (2026-11-25):** `dongle-session1.pcap` has `03 81 03 00 01` (up) twice and `03 81 03 00 00` (down) once.
+So the "down" byte is `00`, seen once. The rest of the report is zeros, and it starts with `03` like the numpad event.
 
 ### v1.9.9 work log (started 2026-11-25)
 

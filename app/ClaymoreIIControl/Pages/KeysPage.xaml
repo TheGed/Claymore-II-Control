@@ -27,6 +27,13 @@
                         <CheckBox x:Name="MacrosEnabled" Style="{StaticResource SwitchRow}" Content="Macros and remaps on" Click="MacrosEnabled_Click" VerticalAlignment="Center" Margin="32,0,0,0"/>
                     </WrapPanel>
                     <TextBlock x:Name="MacroSetFor" Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                    <!-- v1.9.11 gaming mode (Armoury's "Gaming mode preference"), per profile: our key hook swallows them -->
+                    <WrapPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <CheckBox x:Name="BlockAltTab" Style="{StaticResource SwitchRow}" Content="Block Alt + Tab in this profile" Click="Check_Click" Tag="gaming:block_alt_tab"
+                                  ToolTip="Gaming mode: Alt + Tab does nothing while this profile (or a game profile with it) is in use."/>
+                        <CheckBox x:Name="BlockAltF4" Style="{StaticResource SwitchRow}" Content="Block Alt + F4 in this profile" Click="Check_Click" Tag="gaming:block_alt_f4" Margin="32,0,0,0"
+                                  ToolTip="Gaming mode: Alt + F4 can't close the game by accident."/>
+                    </WrapPanel>
                 </StackPanel>
             </Border>
             <!-- v1.9.2 (user picked mockup 2): click a key first, then choose what it does; changed keys on the right -->
@@ -74,6 +81,7 @@
                             <ComboBoxItem Tag="text">Type text</ComboBoxItem>
                             <ComboBoxItem Tag="run">Open a program, file or website</ComboBoxItem>
                             <ComboBoxItem Tag="media">Media key</ComboBoxItem>
+                            <ComboBoxItem Tag="mouse">Mouse button</ComboBoxItem>
                             <ComboBoxItem Tag="other">Key for other programs (F13–F24)</ComboBoxItem>
                             <ComboBoxItem Tag="wheel">Wheel control</ComboBoxItem>
                             <ComboBoxItem Tag="focus">Focus timer</ComboBoxItem>
@@ -94,6 +102,14 @@
                                 <ComboBoxItem Tag="mute">Mute</ComboBoxItem>
                                 <ComboBoxItem Tag="volup">Volume up</ComboBoxItem>
                                 <ComboBoxItem Tag="voldown">Volume down</ComboBoxItem>
+                            </ComboBox>
+                            <!-- v1.9.11: mouse buttons as a key action (Armoury's "Mouse function") -->
+                            <ComboBox x:Name="MacroMouse" Width="200" Visibility="Collapsed" AutomationProperties.Name="Mouse button">
+                                <ComboBoxItem Tag="left">Left button</ComboBoxItem>
+                                <ComboBoxItem Tag="right">Right button</ComboBoxItem>
+                                <ComboBoxItem Tag="middle">Middle button (wheel click)</ComboBoxItem>
+                                <ComboBoxItem Tag="back">Back (side button)</ComboBoxItem>
+                                <ComboBoxItem Tag="forward">Forward (side button)</ComboBoxItem>
                             </ComboBox>
                             <ComboBox x:Name="MacroOther" Width="120" Visibility="Collapsed" AutomationProperties.Name="Key for other programs">
                                 <ComboBoxItem Tag="F13">F13</ComboBoxItem>
@@ -130,6 +146,9 @@
                         <StackPanel x:Name="MacroButtons" Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,14,0,0">
                             <Button Content="Save" Width="90" Click="MacroSave_Click" Style="{DynamicResource AccentButtonStyle}"/>
                             <Button Content="Remove" Width="90" Margin="8,0,0,0" Click="MacroRemove_Click"/>
+                            <!-- v1.9.11 (user decision: per-key toggle): store the job in the keyboard itself (51 20 / 53 + 50 55) -->
+                            <CheckBox x:Name="MacroOnKeyboard" Content="Store on the keyboard" Margin="16,0,0,0" VerticalAlignment="Center"
+                                      ToolTip="Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active onboard profile. New in v1.9.11 - not yet checked on the keyboard."/>
                             <TextBlock x:Name="MacroSaved" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}"/>
                         </StackPanel>
                     </Grid>

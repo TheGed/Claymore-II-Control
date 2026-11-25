@@ -45,4 +45,37 @@ public partial class MainWindow
     }
 
     internal void BatteryLights_Click(object sender, RoutedEventArgs e) => Select("Lighting", "BatteryLights");
+
+    // ---- v1.9.11 re-pair the dongle (docs/protocol.md "Dongle pairing"; the bridge runs it, PAIR START / PAIR GET) ----
+    internal async void RepairDongle_Click(object sender, RoutedEventArgs e)
+    {
+        var s = _last;
+        if (s is null || !s.Connected) { Dialog.Info(this, "Re-pair dongle", "The keyboard isn't connected. Plug in the USB cable and the dongle, then try again."); return; }
+        if (s.Usb != "wired" || !s.DonglePresent)
+        {
+            Dialog.Info(this, "Re-pair dongle", "Plug in the USB cable AND the dongle at the same time (the app must show “Wired · dongle on standby”), then try again.");
+            return;
+        }
+        if (!Dialog.Confirm(this, "Re-pair the keyboard with its dongle?",
+                "Use this when the keyboard no longer links over the 2.4 GHz dongle.\n\n" +
+                "The old pairing is cleared and a new one is written into the keyboard and the dongle (about 3 seconds). " +
+                "Don't unplug anything meanwhile.\n\nIf it fails, the keyboard still works on the cable, and ASUS's Pairing Tool can pair them again.",
+                "Re-pair", danger: true)) return;
+        string? r = await _bridge.CommandAsync("PAIR START");
+        if (r != "PAIR started") { Dialog.Info(this, "Re-pair dongle", "Couldn't start: " + (r ?? "no answer from the bridge").Replace("PAIR error=", "").Replace('_', ' ')); return; }
+        StatusText.Text = "Pairing the dongle…";
+        string state = "running";
+        for (int i = 0; i < 40 && state == "running"; i++)
+        {
+            await System.Threading.Tasks.Task.Delay(250);
+            var g = await _bridge.CommandAsync("PAIR GET");
+            if (g is not null && g.StartsWith("PAIR state=")) state = g["PAIR state=".Length..];
+        }
+        StatusText.Text = "";
+        if (state == "done")
+            Dialog.Info(this, "Re-pair dongle", "Pairing completed. Unplug the USB cable: the keyboard should now link over the dongle (press a key if it sleeps).");
+        else
+            Dialog.Info(this, "Re-pair dongle", "Pairing didn't finish: " + state.Replace("error:", "").Replace("cleared_", "").Replace('_', ' ') +
+                (state.Contains("cleared_") ? "\n\nThe old pairing was already cleared. Try again, or use ASUS's Pairing Tool." : "\n\nNothing was changed."));
+    }
 }

@@ -8,7 +8,7 @@ namespace ClaymoreIIControl.Services;
 ///   repeat the last reading while it slept - runs of 3+ equal rows are dropped). Each row = one awake minute.</item>
 /// <item>Each run on the dongle is smoothed (median of 15 readings, then never rising: the voltage jitters by
 ///   0.03-0.05 V and reads low right after a wake).</item>
-/// <item>The voltage range 3.73 V (empty) … 4.11 V (full, after the drop when charging ends) is cut into 20 mV bands.
+/// <item>The voltage range 3.49 V (empty, v1.9.11; was 3.73 V) … 4.11 V (full, after the drop when charging ends) is cut into 20 mV bands.
 ///   For every band a run went fully through, the awake minutes it spent there are counted ("dwell"). A run that ended
 ///   with the keyboard switching off also counts its last band. Any run teaches the bands it crossed - no full
 ///   run-down needed.</item>
@@ -24,13 +24,17 @@ public static class BatteryLearn
         public bool OnBattery => Usb == "dongle" && State != 1;
     }
 
-    public const int Empty = 3730, Full = 4110, Band = 20;
-    public static int Bands => (Full - Empty) / Band;            // 19
+    // v1.9.11: Empty was 3730 - taken from the 11-23 run that ended in a dongle link loss at 3.74 V (keyboard said 39 %),
+    // not an empty battery. Now 3490 (typical lithium-polymer end, unverified). That run can no longer count as "ran
+    // flat": a run only counts its last band when it ends within 60 mV of Empty with the keyboard gone (a real
+    // run-down). The bands it really crossed (4.11 .. 3.74 V) still teach their dwell times.
+    public const int Empty = 3490, Full = 4110, Band = 20;
+    public static int Bands => (Full - Empty) / Band;            // 31
 
     public sealed record Model((int Mv, int Pct)[] Curve, double FullMinutes, int Runs, int LearnedBands, double[] Dwell, int[] Seen);
 
     /// <summary>The learned model, or null when no run on battery crossed a band yet.</summary>
-    public static Model? Learn(IReadOnlyList<Row> all, Func<int, int> builtInPct, double typicalFullMinutes = 1950)
+    public static Model? Learn(IReadOnlyList<Row> all, Func<int, int> builtInPct, double typicalFullMinutes = 3770)   // v1.9.11: 1584 awake min took the keyboard from 81 % to 39 % (was 1950 = 81 % to "0")
     {
         var rows = DropStale(all);
         int nb = Bands;

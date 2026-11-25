@@ -26,6 +26,7 @@ public partial class KeysPage : UserControl
     void MacroTypeChips_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroTypeChips_Changed(sender, e); }
     void MacroType_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroType_Changed(sender, e); }
     void MacrosEnabled_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacrosEnabled_Click(sender, e); }
+    void Check_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Check_Click(sender, e); }
     void Tabs_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Tabs_Changed(sender, e); }
     void WheelDir_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.WheelDir_Changed(sender, e); }
     void WheelEditKeys_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.WheelEditKeys_Click(sender, e); }

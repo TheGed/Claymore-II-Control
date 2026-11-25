@@ -77,7 +77,7 @@ public partial class MainWindow
         if (highNow) { if (_highSince == DateTime.MaxValue) _highSince = DateTime.UtcNow; } else _highSince = DateTime.MaxValue;
         bool high = highNow && DateTime.UtcNow - _highSince > TimeSpan.FromMinutes(5);
 
-        // v1.9.8 low warning: by the voltage estimate (the keyboard's own % still said 39 % when it ran flat,
+        // v1.9.11: by the keyboard's own % again (Shown). v1.9.8 note: by the voltage estimate (the keyboard's own % said 39 % at the 11-23 link loss,
         // 2026-11-23), but only a steady one - the median of the last 5 min, at least 4 readings (the voltage reads low
         // right after a wake, then higher, which made v1.9.7 warn again and again) - and it only goes down until the
         // keyboard charges. After an app restart the steps start over, so a still-low battery is told once more (user).

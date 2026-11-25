@@ -30,6 +30,7 @@ public sealed record BridgeStatus(bool Reachable, bool Connected, string Side, i
     public int LinkMs { get; init; } = -1;              // v1.9.6: median answer time of the keyboard's status query (ms)
     public int LinkLost { get; init; } = -1;            // v1.9.6: % of the last LinkN queries without an answer
     public int LinkN { get; init; }
+    public string LinkState { get; init; } = "";        // v1.9.11: cable | up | wait (settling) | down (keyboard asleep) | unknown | none
     public string Control { get; init; } = "app";       // app | onboard (onboard-memory mode)                 // profile in use now (an app rule can differ from the keyboard's)
     public bool Audio { get; init; }                     // v1.9.4: the sound meter effect is reading the output level
     public bool Released { get; init; }                  // v1.9.4: the bridge let go of the keyboard for a firmware update
@@ -95,7 +96,7 @@ public sealed class BridgeClient : IDisposable
             Usb = kv.GetValueOrDefault("usb", "-"), Mv = I("mv"), NoBattery = I("nobat") == 1, DonglePresent = I("dongle") == 1,
             Slot = I("slot"), Control = kv.GetValueOrDefault("control", "app"), Released = I("released") == 1, Audio = I("audio") == 1,
             App = kv.GetValueOrDefault("app", "-") is var app && app != "-" ? app : "",
-            LinkMs = I("link_ms"), LinkLost = I("link_lost"), LinkN = I("link_n")
+            LinkMs = I("link_ms"), LinkLost = I("link_lost"), LinkN = I("link_n"), LinkState = kv.GetValueOrDefault("link", "")
         };
     }
 
@@ -104,6 +105,8 @@ public sealed class BridgeClient : IDisposable
 
     /// <summary>Any other control command ("PAUSE 1|0", "KEYS"). Returns the bridge's reply, or null.</summary>
     public Task<string?> CommandAsync(string command) => RequestAsync(command, 800, wait: true);
+    /// <summary>v1.9.11: a command that writes several reports to the keyboard (hardware key / macro): waits up to 3 s.</summary>
+    public Task<string?> SlowCommandAsync(string command) => RequestAsync(command, 3000, wait: true);
 
     /// <summary>Current colours in key-table order (R,G,B per key), followed by the indicator bars; or null.</summary>
     public async Task<(string side, byte[] rgb)?> FrameAsync()

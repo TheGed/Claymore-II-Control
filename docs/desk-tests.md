@@ -178,6 +178,25 @@ does and whether anything shows up on the PC.
 | L3 | UI pass look: Device › Overview, Device › Battery, Lighting › Presets, Macros & wheel › Wheel, Apps & games | On/off rows use the same switch on the right; switch text readable (not grey); "80%" everywhere; Apps notes inside the cards; Remove shows only for a saved rule |
 | L4 | Run `tools\uitest.ps1` while you work (type, use the mouse) | Nothing pops up, your window keeps the focus, the keyboard's profile / lighting / macros don't change (it uses a simulated keyboard) |
 
+## M. v1.9.11 checks (added 2026-11-26) — Armoury findings
+
+Run them in this order; M1 matters most. The log is Settings › More › "Save logs for a bug report…", or
+`%LOCALAPPDATA%\ClaymoreIIControl\ClaymoreIIBridge.log`.
+
+| # | Check | Expect / write down |
+|---|---|---|
+| M1 | **Dongle sleep / wake.** On the dongle (cable out), leave the keyboard until it sleeps (lights off, then about 1 minute), then press a key | Log: "Dongle link down (dongle event)", then on the key press "Dongle link up (dongle event), talking to the keyboard again in 6 s", then "Dongle link settled". The lighting comes back about 6 s after the key press. Write down: was the "down" line there (it confirms the `03 81 03 00 00` byte)? Did the "status reply" fallback ever show up instead? |
+| M2 | **PC sleep on the dongle:** put the PC to sleep with the keyboard on the dongle, wake it with a key | Log "Resume: waiting for the dongle…" and no "reopening"; the lighting is back within ~6–8 s of linking; profile and numpad side unchanged (not "left" / profile 0) |
+| M3 | Over several days on the dongle: does the pairing still get lost? | Note the date if it happens and save the logs right away (the lines just before matter) |
+| M4 | **Re-pair dongle** (only when you have time; ASUS Pairing Tool ready as a fallback): cable + dongle in, Device › Overview › "Re-pair dongle…" | "Pairing completed"; unplug the cable → the keyboard links over the dongle. If it fails: the message says whether the old pairing was cleared |
+| M5 | **Hardware remap:** Keys › F2 → "Key or shortcut" C, tick "Store on the keyboard", Save. Then close the app AND quit the background service (tray › Exit), press F2 in Notepad | Types "c" with no software running (proves the hardware remap and the key ids). Then set F2 back (Remove) |
+| M6 | Hardware remap of another key (e.g. CapsLock → Esc, Num5 → mouse left), switch onboard profile with Fn + 2 and back | Does the remap stay in all profiles or only the one it was saved in? (the `51 20` scope is unverified) |
+| M7 | **Hardware macro:** F3 → Key or shortcut "Ctrl+A", Store on the keyboard, everything closed, press F3 in Notepad with text | Selects all text (one press = one macro run? repeats while held?) — on the cable and on the dongle |
+| M8 | **Low-battery alert:** Device › Sleep and power › Low-battery alert = At 50 % | The "Keyboard's own timer…" line shows "low at 50%"; when the battery drops under 50 % the keyboard's own alert lighting shows |
+| M9 | Mouse action (software): a key → Mouse → Back; Alt + Tab block on in a profile | The key works as the mouse Back button in a browser; Alt + Tab does nothing in that profile, works in others |
+| M10 | `.rog`: import `p1.rog` from the research folder into a profile; Export a profile and import it in Armoury (VM) if you ever open it again | Starry night (two colours, red background) appears on the onboard editor; whether Armoury accepts our export (no key list) is unknown |
+| M11 | Battery %: everywhere (Home, sidebar, tray) the keyboard's own % shows; Device › Battery also shows "App estimate from usage" on the dongle | At about 3.74 V the estimate says about 40% (it used to say 0–5%). Compare both over a run-down; a real run-down (keyboard dark, no "link down" just before) teaches the true bottom |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

@@ -66,7 +66,7 @@ public partial class MainWindow
     {
         bool known = s is { Reachable: true, Connected: true } && s.Battery >= 0;
         BhBig.Text = known ? BatteryMath.ShownText(s) : "—";          // v1.9.8: the one battery number
-        BhBig.ToolTip = known ? $"On battery: estimated from the voltage (curve: {BatteryMath.CurveSource}). Charging / on the cable: the keyboard's own %." : null;
+        BhBig.ToolTip = known ? "The keyboard's own battery level." : null;
         string link = known ? BatteryMath.LinkShort(s!) : "";
         bool charging = known && s!.BatteryState == 1;
         var run = CurrentRun();
@@ -75,8 +75,9 @@ public partial class MainWindow
         BhState.Text = state + (link.Length > 0 ? " · " + link : "");
         BhState.ToolTip = s is { Connected: true } ? BatteryMath.LinkDetail(s) : null;
         BhVolt.Text = known && s!.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" : "—";
-        int est = known && !charging && s!.Mv > 0 ? BatteryMath.Shown(s) : -1;
-        BhEst.Text = known ? $"{s!.Battery}%" : "—";          // v1.9.8: "Keyboard says" (its own %, small; can't tell empty)
+        int est = known && !charging && s!.Mv > 0 ? BatteryMath.EstimateShown(s) : -1;
+        BhEst.Text = est >= 0 ? BatteryMath.EstimateText(s) : "—";      // v1.9.11: the app's estimate, only here
+        BhEst.ToolTip = $"Estimated by the app from the voltage and how long each voltage lasted in use (curve: {BatteryMath.CurveSource}). Only on battery.";
         double rate = run is null || charging ? 0 : DropRate(run);
         BhRate.Text = rate > 0 ? $"~{rate:0.#}% / h" : "—";
         // v1.9.8: time left from the learned model (awake time; sleep costs almost nothing), else from the recent drop rate

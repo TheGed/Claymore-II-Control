@@ -72,6 +72,27 @@ static partial class ClaymoreIIBridge
     }
     static void SendVk(int vk, bool up) { SendInput(1, new[] { KeyInput(vk, up) }, Marshal.SizeOf(typeof(INPUT))); }
 
+    // v1.9.11: mouse buttons as a key action ("mouse:left|right|middle|back|forward"; Armoury's "Mouse function").
+    // A key with it acts like that button: pressed while the key is held. MOUSEINPUT layout for x64 (INPUT = 40 bytes).
+    [StructLayout(LayoutKind.Explicit, Size = 40)]
+    struct MINPUT { [FieldOffset(0)] public uint type; [FieldOffset(8)] public int dx; [FieldOffset(12)] public int dy; [FieldOffset(16)] public uint mouseData; [FieldOffset(20)] public uint dwFlags; [FieldOffset(24)] public uint time; [FieldOffset(32)] public IntPtr extra; }
+    [DllImport("user32.dll", EntryPoint = "SendInput", SetLastError = true)] static extern uint SendMouseInput(uint n, MINPUT[] inputs, int size);
+    static bool IsMouseButton(string b) { b = b.Trim().ToLowerInvariant(); return b == "left" || b == "right" || b == "middle" || b == "back" || b == "forward"; }
+    static void SendMouse(string button, bool up)
+    {
+        uint f, data = 0;
+        switch (button.Trim().ToLowerInvariant())
+        {
+            case "left": f = up ? 0x4u : 0x2u; break;
+            case "right": f = up ? 0x10u : 0x8u; break;
+            case "middle": f = up ? 0x40u : 0x20u; break;
+            case "back": f = up ? 0x100u : 0x80u; data = 1; break;          // XBUTTON1
+            case "forward": f = up ? 0x100u : 0x80u; data = 2; break;       // XBUTTON2
+            default: return;
+        }
+        SendMouseInput(1, new[] { new MINPUT { type = 0, dwFlags = f, mouseData = data, extra = (IntPtr)INJECT_MARK } }, Marshal.SizeOf(typeof(MINPUT)));
+    }
+
     static void RunAction(string action)
     {
         try
@@ -98,6 +119,7 @@ static partial class ClaymoreIIBridge
                 }
             }
             else if (kind == "wheel") { WheelPress(arg); return; }
+            else if (kind == "mouse") { SendMouse(arg, false); SendMouse(arg, true); return; }      // v1.9.11: a click
             else if (kind == "run" && arg.Length > 0)
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(arg) { UseShellExecute = true });
@@ -144,6 +166,12 @@ static partial class ClaymoreIIBridge
             else if (k.vkCode == 0x90) scan = 0x145;      // NumLock
             else if (k.vkCode == 0x2C) scan = 0x137;      // PrintScreen
             bool down = msg == 0x100 || msg == 0x104, up = msg == 0x101 || msg == 0x105;
+            // v1.9.11 gaming mode (per profile): Alt + Tab / Alt + F4 swallowed (LLKHF_ALTDOWN = 0x20). Only the Tab / F4
+            // press is dropped; Alt itself goes through. Paused while the app records a key.
+            var gm = cfg;
+            if ((gm.BlockAltTab || gm.BlockAltF4) && (k.flags & 0x20) != 0 && DateTime.UtcNow >= macrosPausedUntil &&
+                ((gm.BlockAltTab && k.vkCode == 0x09) || (gm.BlockAltF4 && k.vkCode == 0x73)))
+                return (IntPtr)1;
             bool first = down && held.Add(scan);
             if (first)
             {
@@ -178,10 +206,17 @@ static partial class ClaymoreIIBridge
                 || (idx == ISO_HASH && s.Keys.TryGetValue(KEY_NAMES[ANSI_BACKSLASH], out action))))
             {
                 string a = action.Trim();
+                // v1.9.11: "hw:..." = stored in the keyboard itself; the keyboard already sends the new key, so let it be
+                if (a.StartsWith("hw:", StringComparison.OrdinalIgnoreCase)) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
                 if (a.Equals("disabled", StringComparison.OrdinalIgnoreCase)) return (IntPtr)1;
                 if (a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase))
                 {
                     if (first || up) WheelAction(a.Substring(6), !up);     // hold: while the key is down
+                    return (IntPtr)1;
+                }
+                if (a.StartsWith("mouse:", StringComparison.OrdinalIgnoreCase) && IsMouseButton(a.Substring(6)))
+                {
+                    if (first || up) SendMouse(a.Substring(6), up);   // held like the button (no auto-repeat clicks)
                     return (IntPtr)1;
                 }
                 int vk;

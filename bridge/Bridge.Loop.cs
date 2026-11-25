@@ -38,6 +38,8 @@ static partial class ClaymoreIIBridge
     // set whenever the keyboard may show something other than our last frame (reconnect, onboard lighting shown,
     // settings or profile changed): the next frame is then sent even if it equals the last one
     static volatile bool resendFrame = true;
+    static bool kbWasReady;                                   // v1.9.11: KbReady() in the last loop pass
+    static DateTime linkProbeAt = DateTime.MinValue;          // v1.9.11: last fallback probe while the dongle link is down
 
     static bool SameBytes(byte[] a, byte[] b)
     {
@@ -95,6 +97,8 @@ static partial class ClaymoreIIBridge
             }
             if (ctrl != null && DateTime.UtcNow < watchdogUntil)
             {
+                // v1.9.11: on the dongle the dongle itself answers the status probe even while the keyboard sleeps, so
+                // "not answering" here means the dongle's USB side is stuck, never that the keyboard is asleep
                 double since = (DateTime.UtcNow - openedAt).TotalSeconds;
                 if (lastReply >= openedAt && !answerLogged) { answerLogged = true; Log("Keyboard answered after reconnect (" + since.ToString("0.0") + " s)"); }
                 else if (lastReply < openedAt && since > 3)
@@ -102,8 +106,24 @@ static partial class ClaymoreIIBridge
                     Log("Keyboard connected but not answering; reconnecting");
                     CloseKeyboard(); retryAt = now.AddSeconds(3);
                 }
-                else if (lastReply < openedAt && (now - lastQuery).TotalSeconds > 1) { QuerySide(); lastQuery = now; }
+                else if (lastReply < openedAt && (now - lastQuery).TotalSeconds > 1) { LinkProbe(); lastQuery = now; }
             }
+            // v1.9.11 dongle link (Armoury's way, see Bridge.Keyboard.cs): once the link has settled, draw and ask again.
+            // Nothing extra is sent: no settings, no hand-back - only our frame when the app draws the lighting.
+            bool readyNow = KbReady();
+            if (readyNow != kbWasReady)
+            {
+                kbWasReady = readyNow;
+                if (readyNow && ctrl != null && usbKind == "dongle")
+                {
+                    dirty = true; resendFrame = true; lastQuery = DateTime.MinValue; lastBattery = DateTime.MinValue; DiagReset(now);
+                    Log("Dongle link settled: talking to the keyboard again");
+                }
+            }
+            // missed link-up event (fallback): while the link is down and someone uses the PC, ask the dongle at most
+            // once a minute whether the keyboard is linked (the dongle answers this itself; the keyboard isn't touched)
+            if (ctrl != null && usbKind == "dongle" && linkState == 0 && IdleSeconds() < 2 && (now - linkProbeAt).TotalSeconds > 60)
+            { linkProbeAt = now; LinkProbe(); }
             // status query (numpad side, active profile): every 3 s, so switching the profile on the keyboard is picked up
             // quickly (UNVERIFIED whether the keyboard also sends an event for that; the learn window shows it)
             // v1.9.7: our own sleep timer (SleepLimit): lights off after the chosen time without input, then no writes
@@ -116,9 +136,12 @@ static partial class ClaymoreIIBridge
                 if (idleNow) { dirty = true; Log("No input for " + (limit / 60).ToString("0.#") + " min: lights off" + (usbKind == "wired" ? "" : ", the keyboard sleeps 1 min later")); }
                 else { dirty = true; resendFrame = true; lastQuery = DateTime.MinValue; LinkAfterSleep(); DiagReset(now); if (!blackout) Log("Input again: lighting back"); }
             }
-            if (ctrl != null && !kbIdlePaused && (now - lastQuery).TotalSeconds > 3)
+            if (ctrl != null && (now - lastQuery).TotalSeconds > 3)
             {
-                QuerySide(); lastQuery = now;
+                // v1.9.11: the status query only goes out when the keyboard can take it (dongle linked and settled) and
+                // isn't in our idle pause; the cable / dongle check below only looks at Windows' device list
+                if (readyNow && !kbIdlePaused) QuerySide();
+                lastQuery = now;
                 // v1.9.2: on the dongle and the USB cable got plugged in -> move over to the cable; on the cable, note
                 // whether the dongle is plugged in too (STATUS dongle=1: the app shows "dongle on standby")
                 var hp = new List<string>(HidPaths());
@@ -130,12 +153,12 @@ static partial class ClaymoreIIBridge
             }
             // v1.9.8: on the cable the keyboard never sleeps, so the battery is still read during our idle pause (the
             // charging history goes on overnight); on the dongle a sleeping keyboard is left alone
-            if (ctrl != null && (!kbIdlePaused || usbKind == "wired") && (now - lastBattery).TotalSeconds > 30) { QueryBattery(); lastBattery = now; }
-            if (ctrl != null && usbKind == "dongle" && !kbIdlePaused && !sandbox) DiagBattery(now);       // v1.9.10 link diagnostics
+            if (readyNow && (!kbIdlePaused || usbKind == "wired") && (now - lastBattery).TotalSeconds > 30) { QueryBattery(); lastBattery = now; }
+            if (readyNow && usbKind == "dongle" && !kbIdlePaused && !sandbox) DiagBattery(now);       // v1.9.10 link diagnostics
             // v1.9.6: the keyboard read back "shows the battery" while we had set "follows the lighting" (the write came
             // with a profile switch and was dropped while the keyboard loaded the profile). Send it again when the
             // read-back differs (at most every 10 s).
-            if (ctrl != null && appliedPower != "" && indicatorMode >= 0 && (now - lastPowerFix).TotalSeconds > 10 && (DateTime.UtcNow - powerAppliedAt).TotalSeconds > 3)
+            if (readyNow && appliedPower != "" && indicatorMode >= 0 && (now - lastPowerFix).TotalSeconds > 10 && (DateTime.UtcNow - powerAppliedAt).TotalSeconds > 3)
             {
                 string im = cfg.Indicator;
                 int want = im == "battery" ? (noBattery ? 0 : 1) : (im == "lighting" || im == "levels" || im == "off" || im == "lighting_levels") ? 0 : -1;
@@ -152,7 +175,8 @@ static partial class ClaymoreIIBridge
             else
             {
                 bool pending = settingsTouched || settingsFailed || activeExe.Length > 0 || pendingExe != activeExe || onboardShow || indTest != null || handBackPending || dirty ||
-                               DateTime.UtcNow < watchdogUntil || activeProfile != loadedKbSlot || cfg.LocksOn;
+                               DateTime.UtcNow < watchdogUntil || activeProfile != loadedKbSlot || cfg.LocksOn ||
+                               (ctrl != null && usbKind == "dongle" && linkState == 1 && !readyNow);        // v1.9.11: link settling
                 // no frames go out while the keyboard shows its own lighting or isn't connected: nothing is "due" then
                 bool sending = ctrl != null && !((onboardShow || onboardMode) && !(blackout && !blackShown));
                 double due = sending ? 1000 - (now - lastSend).TotalMilliseconds : 1000;
@@ -208,7 +232,7 @@ static partial class ClaymoreIIBridge
                                 " fx=" + onboardFx + " idle=" + kbIdle + " saving=" + kbSaving + " lowlevel=" + kbLowLevel +
                                 " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0) +
                                 " paused=" + ((sessionLocked || displayOff) && cfg.PauseLocked ? 1 : 0) +
-                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") + " usb=" + usbKind + " dongle=" + (donglePresent ? 1 : 0) + " released=" + (releasedUntil != DateTime.MinValue ? 1 : 0) + " audio=" + (SoundMeterInUse ? 1 : 0) +
+                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") + " usb=" + usbKind + " link=" + LinkWord() + " pair=" + pairState.Replace(' ', '_') + " dongle=" + (donglePresent ? 1 : 0) + " released=" + (releasedUntil != DateTime.MinValue ? 1 : 0) + " audio=" + (SoundMeterInUse ? 1 : 0) +
                                 " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString()))) + LinkStatus();
                     else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
                     else if (req == "POWERRAW") { try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { } Thread.Sleep(150); reply = "POWERRAW " + powerRaw; }   // v1.9.5: D5
@@ -258,6 +282,8 @@ static partial class ClaymoreIIBridge
                     else if (req.StartsWith("FOCUS")) reply = FocusCommand(req);
                     else if (req.StartsWith("FLASH")) reply = FlashCommand(req);
                     else if (req.StartsWith("ONBOARD")) reply = OnboardCommand(req);
+                    else if (req.StartsWith("HW ")) reply = HwCommand(req);                  // v1.9.11 hardware remap / macro
+                    else if (req.StartsWith("PAIR")) reply = PairCommand(req);               // v1.9.11 re-pair the dongle
                     else if (req.StartsWith("IND")) reply = IndCommand(req);
                     else if (req == "FRAME")
                     {
@@ -280,6 +306,8 @@ static partial class ClaymoreIIBridge
                 Log(wantOnboard ? "Onboard-memory mode: the keyboard shows its own profiles" : "App control: Claymore II Control draws the lighting");
             }
             if (ctrl == null) continue;                    // no keyboard: nothing to draw until the next open try
+            // v1.9.11: dongle link down or still settling: send nothing; the frame goes out once it has settled
+            if (!KbReady()) { animating = false; loopAnimating = false; resendFrame = true; continue; }
             if (handBackPending && activeProfile >= 1 && !blackout) handBackPending = !HandBack();
             // the keyboard shows its onboard effect; a blackout still sends its one black frame
             if ((onboardShow || onboardMode) && !(blackout && !blackShown)) { dirty = false; animating = false; loopAnimating = false; continue; }
@@ -329,8 +357,10 @@ static partial class ClaymoreIIBridge
         blackSent.Reset(); blackShown = false;
         blackout = true; dirty = true;
         Wake();
-        bool done = ctrl != null && blackSent.WaitOne(1500);
-        Log("Keyboard black (" + why + ")" + (done ? "" : ctrl == null ? " - not connected" : " - the keyboard didn't take the frame in time"));
+        // v1.9.11: over the dongle with the link down the keyboard is asleep (already dark): nothing is sent then
+        bool asleep = ctrl != null && !KbReady();
+        bool done = ctrl != null && !asleep && blackSent.WaitOne(1500);
+        Log("Keyboard black (" + why + ")" + (done ? "" : ctrl == null ? " - not connected" : asleep ? " - keyboard asleep / link settling, nothing sent" : " - the keyboard didn't take the frame in time"));
     }
 
     // hidden window: receives sleep / resume / shutdown notifications
@@ -384,9 +414,14 @@ static partial class ClaymoreIIBridge
                 if (ev == 4 && cfg.BlackOnSleep) Blackout("sleep");                                         // PBT_APMSUSPEND
                 else if (ev == 0x12 || ev == 7)                                                              // resume
                 {
-                    // the keyboard is often re-enumerated after sleep: drop the old handle and reopen it
-                    blackout = false; reopenKeyboard = true; dirty = true; resendFrame = true; Wake();
-                    Log("Resume: reopening the keyboard and restoring the lighting");
+                    // the keyboard is often re-enumerated after sleep: drop the old handle and reopen it.
+                    // v1.9.11 (Armoury's way): on the dongle nothing is done on resume. The dongle reports the link
+                    // itself (03 81 03 00 01) and we start again 6 s after it; if Windows re-plugged the dongle, the
+                    // failing read on the old handle reopens it (Reader).
+                    blackout = false; dirty = true; resendFrame = true;
+                    if (usbKind == "dongle" && ctrl != null) Log("Resume: waiting for the dongle to report the keyboard's link (link " + LinkWord() + ")");
+                    else { reopenKeyboard = true; Log("Resume: reopening the keyboard and restoring the lighting"); }
+                    Wake();
                 }
             }
             base.WndProc(ref m);

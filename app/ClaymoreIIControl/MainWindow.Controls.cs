@@ -121,6 +121,10 @@ public partial class MainWindow
     internal Button MacroRecord => MacrosPage.MacroRecord;
     internal ComboBox MacroPick => MacrosPage.MacroPick;
     internal ComboBox MacroMedia => MacrosPage.MacroMedia;
+    internal ComboBox MacroMouse => MacrosPage.MacroMouse;
+    internal CheckBox MacroOnKeyboard => MacrosPage.MacroOnKeyboard;
+    internal CheckBox BlockAltTab => MacrosPage.BlockAltTab;
+    internal CheckBox BlockAltF4 => MacrosPage.BlockAltF4;
     internal ComboBox MacroWheelAct => MacrosPage.MacroWheelAct;
     internal ComboBox MacroFocus => MacrosPage.MacroFocus;
     internal ComboBox MacroOther => MacrosPage.MacroOther;
@@ -164,6 +168,7 @@ public partial class MainWindow
     internal ComboBox KbSleep => DevicePage.KbSleep;
     internal ComboBox CableSleep => DevicePage.CableSleep;
     internal ComboBox KbSaving => DevicePage.KbSaving;
+    internal ComboBox KbLowAlert => DevicePage.KbLowAlert;
     internal TextBlock KbPowerNow => DevicePage.KbPowerNow;
     internal ComboBox NumpadSide => DevicePage.NumpadSide;
     internal ComboBox LayoutBox => DevicePage.LayoutBox;

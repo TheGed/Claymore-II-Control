@@ -116,6 +116,7 @@ static partial class ClaymoreIIBridge
         string a = action.Trim();
         if (a.Equals("none", StringComparison.OrdinalIgnoreCase)) return;          // no job: only its media key is dropped
         if (a.StartsWith("focus:", StringComparison.OrdinalIgnoreCase)) { FocusKeyEdge(mi, a.Substring(6), down); return; }
+        if (a.StartsWith("mouse:", StringComparison.OrdinalIgnoreCase) && IsMouseButton(a.Substring(6))) { SendMouse(a.Substring(6), !down); return; }   // v1.9.11
         if (a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase)) WheelAction(a.Substring(6), down);
         else if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk)) SendVk(vk, !down);
         else if (down) ThreadPool.QueueUserWorkItem(_ => RunAction(a));
@@ -439,8 +440,8 @@ static partial class ClaymoreIIBridge
     {
         var s = cfg;
         bool awake = FocusAwake();
-        string sig = s.KbSleep + "|" + s.PowerSaving + "|" + s.Indicator + "|" + noBattery + "|" + s.Control + "|" + awake;
-        if (sig == appliedPower || ctrl == null) return;
+        string sig = s.KbSleep + "|" + s.PowerSaving + "|" + s.LowAlert + "|" + s.Indicator + "|" + noBattery + "|" + s.Control + "|" + awake;
+        if (sig == appliedPower || !KbReady()) return;          // v1.9.11: nothing while the dongle link is down / settling
         try
         {
             // v1.9.7: keyboard_sleep is our own timer (lights off after n minutes, see SleepLimit); the keyboard itself is
@@ -457,8 +458,12 @@ static partial class ClaymoreIIBridge
             if (saveCodes.TryGetValue(s.PowerSaving, out code)) HidWrite(new byte[] { 0x00, 0x51, 0x39, 0x00, 0x00, code });
             if (s.Indicator == "battery" || s.Indicator == "lighting" || s.Indicator == "levels" || s.Indicator == "off" || s.Indicator == "lighting_levels")   // v1.9.6: off = we keep the bars dark
                 HidWrite(new byte[] { 0x00, 0x51, 0x0A, 0x00, 0x00, (byte)(s.Indicator == "battery" && !noBattery ? 1 : 0) });   // v1.9.5: no battery -> never the keyboard's own charge display
+            // v1.9.11: the keyboard's own low-battery lighting alert (51 3A 00 00 p; 0 = never, 25 / 50 % = Armoury's
+            // choices; verified on the wire 2026-11-25, read back in 12 01 [10]). "default" = leave it alone.
+            if (s.LowAlert == "never" || s.LowAlert == "25" || s.LowAlert == "50")
+                HidWrite(new byte[] { 0x00, 0x51, 0x3A, 0x00, 0x00, (byte)(s.LowAlert == "never" ? 0 : int.Parse(s.LowAlert)) });
             appliedPower = sig; powerAppliedAt = DateTime.UtcNow;
-            Log("Keyboard settings applied: sleep=" + (awake ? "never (focus mode)" : s.KbSleep) + " saving=" + s.PowerSaving + " indicator=" + s.Indicator);
+            Log("Keyboard settings applied: sleep=" + (awake ? "never (focus mode)" : s.KbSleep) + " saving=" + s.PowerSaving + " low_alert=" + s.LowAlert + " indicator=" + s.Indicator);
             QueryBattery();                                   // read the values back
         }
         catch (IOException e) { Log("Keyboard settings failed: " + e.Message); }
