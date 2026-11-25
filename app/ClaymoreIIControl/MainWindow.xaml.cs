@@ -1332,6 +1332,7 @@ public partial class MainWindow : Window
         menu.Items.Add("Exit", null, (_, _) =>
         {
             _exiting = true;
+            _ = _bridge.CommandAsync("APP EXIT");         // v1.9.11: the bridge restarts the app otherwise (it keeps it running)
             if (IsLoaded) Close();
             else { FlushPending(); _tray?.Dispose(); _bridge.Dispose(); Application.Current.Shutdown(); }   // started in the tray, never shown
         });

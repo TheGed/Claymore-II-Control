@@ -75,6 +75,7 @@ public partial class MainWindow
             string setup = await Updater.DownloadAsync(rel);
             SP.UpdateStatus.Text = "Checksum OK. Starting the installer…";
             AppLog.Write($"Installing update {rel.Version.ToString(3)}");
+            await _bridge.CommandAsync("APP EXIT");          // v1.9.11: don't let the bridge restart the app during the update
             Process.Start(new ProcessStartInfo(setup) { UseShellExecute = true });
             _exiting = true;
             FlushPending();

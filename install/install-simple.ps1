@@ -96,3 +96,5 @@ try { if (Get-ScheduledTask -TaskName 'Claymore II Control' -ErrorAction Stop) {
 if (-not $viaTask) { Start-Process "$dest\ClaymoreIIBridge.exe" -WorkingDirectory $dest }
 "Installed to $dest. The bridge is running$(if ($startupOff) { " (start with Windows stays off)" } else { " and will start at sign-in" }). Open 'Claymore II Control' from the Start menu."
 if ($OpenApp -and (Test-Path $appExe)) { Start-Process $appExe -WorkingDirectory $dest }
+# v1.9.11 (user): never leave the app closed after an install - its tray icon comes back (when it starts with Windows)
+elseif ((Get-ItemProperty $run -ErrorAction SilentlyContinue).'Claymore II Control (tray)' -and (Test-Path $appExe)) { Start-Process $appExe -ArgumentList '--tray' -WorkingDirectory $dest }

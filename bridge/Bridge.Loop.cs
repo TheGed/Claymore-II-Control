@@ -38,6 +38,40 @@ static partial class ClaymoreIIBridge
     // set whenever the keyboard may show something other than our last frame (reconnect, onboard lighting shown,
     // settings or profile changed): the next frame is then sent even if it equals the last one
     static volatile bool resendFrame = true;
+    // v1.9.11 (user, 2026-11-26: "I don't want to find the app closed - if the bridge runs, the app runs too"): every
+    // 30 s the bridge checks that the app (tray icon) runs in this session and starts it if not. It uses the app's own
+    // sign-in entry (HKCU Run "Claymore II Control (tray)"), so "start the tray icon with Windows" off = left alone.
+    // A deliberate Exit from the tray / an update tells the bridge (APP EXIT); it then waits until the app is seen again.
+    static DateTime appCheckAt = DateTime.UtcNow.AddSeconds(20);   // at sign-in the Run entry starts it first
+    static volatile bool appExitedByUser;
+    static string appStartFailed;
+    static void KeepAppRunning(DateTime now)
+    {
+        if (sandbox || now < appCheckAt) return;
+        appCheckAt = now.AddSeconds(30);
+        try
+        {
+            int sid = System.Diagnostics.Process.GetCurrentProcess().SessionId;
+            bool running = false;
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName("ClaymoreIIControl")) { if (p.SessionId == sid) running = true; p.Dispose(); }
+            if (running) { appExitedByUser = false; return; }
+            if (appExitedByUser) return;
+            string cmd;
+            using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))
+                cmd = k == null ? null : k.GetValue("Claymore II Control (tray)") as string;
+            if (string.IsNullOrEmpty(cmd)) return;                  // the tray icon isn't wanted at sign-in: leave it
+            cmd = cmd.Trim();
+            string exe, args = "";
+            if (cmd.StartsWith("\"")) { int q = cmd.IndexOf('"', 1); exe = q > 0 ? cmd.Substring(1, q - 1) : cmd.Trim('"'); args = q > 0 ? cmd.Substring(q + 1).Trim() : ""; }
+            else { int sp = cmd.IndexOf(' '); exe = sp > 0 ? cmd.Substring(0, sp) : cmd; args = sp > 0 ? cmd.Substring(sp + 1).Trim() : ""; }
+            if (!File.Exists(exe)) return;
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, args) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) }).Dispose();
+            Log("The app wasn't running: started its tray icon");
+            appStartFailed = null;
+        }
+        catch (Exception e) { string m = "Couldn't start the app: " + e.Message; if (m != appStartFailed) { appStartFailed = m; Log(m); } }
+    }
+
     static bool kbWasReady;                                   // v1.9.11: KbReady() in the last loop pass
     static DateTime linkProbeAt = DateTime.MinValue;          // v1.9.11: last fallback probe while the dongle link is down
 
@@ -166,6 +200,7 @@ static partial class ClaymoreIIBridge
                 { lastPowerFix = now; appliedPower = ""; Log("Keyboard's indicator setting read back as " + indicatorMode + ", not " + want + ": sent again"); }
             }
             if (ctrl != null && cfg.BatteryHistory && (now - lastHistory).TotalSeconds >= 60) { WriteHistory(); lastHistory = now; }
+            KeepAppRunning(now);                               // v1.9.11: bridge runs -> the app's tray icon runs
 
             list.Clear(); list.Add(e131); list.Add(control);
             // Wait: one frame time while animating. Otherwise until the next once-a-second frame is due - other threads
@@ -284,6 +319,7 @@ static partial class ClaymoreIIBridge
                     else if (req.StartsWith("ONBOARD")) reply = OnboardCommand(req);
                     else if (req.StartsWith("HW ")) reply = HwCommand(req);                  // v1.9.11 hardware remap / macro
                     else if (req.StartsWith("PAIR")) reply = PairCommand(req);               // v1.9.11 re-pair the dongle
+                    else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App closed by the user (not restarted until it runs again)"); }
                     else if (req.StartsWith("IND")) reply = IndCommand(req);
                     else if (req == "FRAME")
                     {

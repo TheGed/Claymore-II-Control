@@ -832,6 +832,13 @@ tried on the keyboard yet (desk tests M1–M9 in `docs/desk-tests.md`).
   - User, 2026-11-26: the keyboard's own % is shown everywhere again (`BatteryMath.Shown` / `ShownText` = `s.Battery`,
     also used for the low warning). The voltage / usage estimate (`EstimateShown` / `EstimateText`) is only on
     Device › Battery, labelled "App estimate from usage".
+- **App kept running** (user, 2026-11-26):
+  - The bridge's `KeepAppRunning` (`Bridge.Loop.cs`) checks every 30 s, starting 20 s after the bridge starts. If no
+    `ClaymoreIIControl` process runs in this session, it starts the command from the app's HKCU Run entry
+    "Claymore II Control (tray)". No entry means the tray icon is off at sign-in, so the bridge leaves it alone.
+  - The tray Exit and the updater send `APP EXIT`, which stops the restarts until the app is seen running again.
+  - `install-simple.ps1` reopens the tray app after installing.
+  - Tested 2026-11-26: a killed app came back after 12 s; after `APP EXIT` it stayed closed.
 
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 
