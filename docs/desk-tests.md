@@ -140,7 +140,7 @@ does and whether anything shows up on the PC.
 | J8 | Battery learning (time per voltage band): Device › Battery, point at the big number; "Left" | Tooltip says "learned from n runs … bands measured"; Left shows "about n h awake" and goes down sensibly while you use the keyboard; after the next full charge + run-down the % should reach about 0 when the keyboard switches off |
 | J18 | Battery chart: point the mouse at the line (24 h, 7 days) | A box with time, voltage, about %, state and "Keyboard said n %" follows the mouse; nothing in a gap |
 | J9 | Tray icon (v1.9.8): on the dongle, then charging, then charged on the cable | Ring round the icon filled to the %, green / yellow / red; bolt badge while charging; no ring when charged; right-click menu starts with "Keyboard battery: about n %" |
-| J10 | Focus pause (v1.9.8): start a session, press M1 to pause | Lit F keys pulse smoothly from almost off to nearly full about once a second; clearly different from running |
+| J10 | Focus pause (v1.9.9 look "E"): start a session, press M1 to pause | The lit F keys go dim and a bright spot sweeps over only the lit ones and back (~3 s); used-up keys stay their colour |
 | J11 | Focus notification: open the notification centre while a session runs | The time counts down every second; buttons still work; it stays at the top |
 | J12 | Start by itself (Focus › Settings): try each of the 4 choices with 1-minute phases and Wait 5 s | Off = every phase waits for Start; Focus and breaks = all start after 5 s (the end flash shows fully); Only breaks / Only focus as named |
 | J13 | Focus history: Focus page week chart, ◀ / ▶ | Each day shows its total in h + min; earlier weeks can be opened; a focus under 5 min (stopped) isn't logged |
@@ -149,6 +149,25 @@ does and whether anything shows up on the PC.
 | J16 | Lock me in: add your editor / Edge, turn it on, start a focus session, then open another program | After ~1.5 s a "Back to work" banner at the top and your program comes back; "Allow 5 min" stops it for 5 min; "Add …" puts the program on the list |
 | J17 | Lock me in during a break / pause / with the taskbar, Start menu, Task Manager | Nothing happens (allowed) |
 | J5 | Restart the PC (or quit and reopen the app) | The tray icon comes back by itself; Settings › Apps › Startup lists "Claymore II Control (tray)"; turning it off in Settings keeps it off after the next restart |
+
+## K. v1.9.9 checks (added 2026-11-25)
+
+| # | Check | Expect / write down |
+|---|---|---|
+| K1 | Focus mode on, nothing started (v1.9.9 look "B") | All 12 F keys breathe together in the next phase's colour, faint to full, about every 3 s |
+| K2 | Pause a session with 1 key left (or note it when it happens) | That one key breathes (no sweep) |
+| K3 | Bridge gone: Task Manager, end `ClaymoreIIBridge.exe` while the app is open | Within ~10 s the sidebar card says "Starting the service…" and the keyboard lighting comes back by itself |
+| K4 | Bridge gone with the app closed: end the bridge, then open the app from the tray / Start menu | The bridge starts with the app; the card shows the keyboard |
+| K5 | "Start again" button: end the bridge 4 times in a row quickly (so the app stops trying), then press Start again on the card | The bridge comes back |
+| K6 | Lock me in, empty list, switch on | Focus page says the list is empty, so nothing is locked |
+| K7 | Lock me in: add Edge (`msedge.exe`), switch on, start a focus session, open another program (e.g. Notepad) | Page says "Working now"; after ~1.5–2 s the "Back to work" banner shows and Edge comes back to the front. Also: Notepad already in front when you press Start → same within ~2 s. Next day: is Edge still on the list? |
+| K9 | Lock me in with Edge allowed, session running: minimise Edge (empty desktop in front) | Banner "Your program was minimised" and Edge comes back |
+| K10 | Same, close Edge | Banner "Your program was closed: opening it again" and Edge opens again (within ~2–4 s) |
+| K11 | Same, open File Explorer, drag a file into Edge; use Edge's file-upload dialog | Nothing happens (File Explorer and Edge's own dialogs are allowed) |
+| K12 | Lock me in: another program in front during a session | The "Back to work" banner is readable at the top for ~4 s after your program came back; Allow 5 min works from it |
+| K13 | Lock me in: our own app window in front | Nothing happens (allowed on purpose) |
+| K14 | No scrolling (v1.9.9): open every page and tab at the default window size (and maximised) | Nothing needs scrolling; Focus has Timer / Settings tabs, Settings has a Backup tab; nothing looks cramped |
+| K8 | Lock me in: pause / break / before Start | Page says "Waiting…"; nothing happens |
 
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 

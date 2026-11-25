@@ -89,6 +89,10 @@ if ((Test-Path $appExe) -and -not (Test-Path "$dest\coreclr.dll")) {
     }
 }
 
-Start-Process "$dest\ClaymoreIIBridge.exe" -WorkingDirectory $dest
+# v1.9.9: through the sign-in task when there is one, so the bridge isn't a child of this shell (a bridge started from
+# a terminal / tool window died when that window's process tree was closed, 2026-11-25)
+$viaTask = $false
+try { if (Get-ScheduledTask -TaskName 'Claymore II Control' -ErrorAction Stop) { Start-ScheduledTask -TaskName 'Claymore II Control' -ErrorAction Stop; $viaTask = $true } } catch { }
+if (-not $viaTask) { Start-Process "$dest\ClaymoreIIBridge.exe" -WorkingDirectory $dest }
 "Installed to $dest. The bridge is running$(if ($startupOff) { " (start with Windows stays off)" } else { " and will start at sign-in" }). Open 'Claymore II Control' from the Start menu."
 if ($OpenApp -and (Test-Path $appExe)) { Start-Process $appExe -WorkingDirectory $dest }

@@ -52,7 +52,7 @@ public partial class MainWindow
     /// <summary>Tabs of a page, or null for pages without tabs.</summary>
     TabControl? TabsOf(string page) => page switch
     {
-        "Lighting" => LightingTabs, "Macros" => KeysTabs, "Device" => DeviceTabs, "Settings" => SettingsTabs, _ => null
+        "Lighting" => LightingTabs, "Macros" => KeysTabs, "Device" => DeviceTabs, "Settings" => SettingsTabs, "Focus" => FP.FocusTabs, _ => null
     };
 
     static string SubtitleOf(string page) => page switch
@@ -110,9 +110,11 @@ public partial class MainWindow
         var ok = (Brush)FindResource("AccentBrush");
         if (!s.Reachable)
         {
-            StatusConn.Text = "Service not running"; StatusDot.Fill = Brushes.IndianRed;
+            StatusConn.Text = _bridgeStarting ? "Starting the service…" : "Service not running"; StatusDot.Fill = Brushes.IndianRed;
+            StatusRestart.Visibility = _bridgeStarting ? Visibility.Collapsed : Visibility.Visible;
             StatusBatteryRow.Visibility = Visibility.Collapsed; return;
         }
+        StatusRestart.Visibility = Visibility.Collapsed;
         StatusConn.Text = s.Connected ? "ROG Claymore II" : "Keyboard not connected";
         StatusDot.Fill = s.Connected ? ok : Brushes.Goldenrod;
         StatusBatteryRow.Visibility = s.Connected && (s.Battery >= 0 || s.NoBattery) ? Visibility.Visible : Visibility.Collapsed;   // v1.9.4: no cut-off "not reported"
@@ -123,12 +125,65 @@ public partial class MainWindow
         StatusBatteryFill.Background = shown is >= 0 and <= 20 ? Brushes.IndianRed : ok;
     }
 
-    void StatusCard_Click(object sender, MouseButtonEventArgs e) => Select("Device", "Overview");
+    void StatusCard_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject d && IsInside(d, StatusRestart)) return;   // the button has its own job
+        Select("Device", "Overview");
+    }
+
+    static bool IsInside(DependencyObject d, DependencyObject parent)
+    {
+        for (var x = d; x is not null; x = x is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(x) : LogicalTreeHelper.GetParent(x))
+            if (x == parent) return true;
+        return false;
+    }
+
+    // ---- v1.9.9 (user): bridge gone -> "Start again" button + the app starts it by itself --------------------------
+    bool _bridgeStarting;
+    DateTime _bridgeTry = DateTime.MinValue;
+    int _bridgeTries;
+
+    // the status poll stops while the window is hidden (tray), so a light watchdog looks for the process every 10 s
+    readonly System.Windows.Threading.DispatcherTimer _bridgeWatch = new() { Interval = TimeSpan.FromSeconds(10) };
+    void InitBridgeWatch()
+    {
+        _bridgeWatch.Tick += (_, _) => { if (!_bridgeStarting && !StartupManager.BridgeRunning()) BridgeGone(); };
+        _bridgeWatch.Start();
+    }
+
+    void StatusRestart_Click(object sender, RoutedEventArgs e) { e.Handled = true; _bridgeTries = 0; _ = StartBridgeNow(true); }
+
+    /// <summary>Called while the bridge doesn't answer. By itself: only when no bridge process runs (a hung one is left
+    /// alone), at most every 30 s, 3 tries, then only the button (the count resets once the bridge answers).</summary>
+    void BridgeGone()
+    {
+        if (_bridgeStarting || _bridgeTries >= 3 || DateTime.Now - _bridgeTry < TimeSpan.FromSeconds(30)) return;
+        if (StartupManager.BridgeRunning()) return;
+        _ = StartBridgeNow(false);
+    }
+
+    async Task StartBridgeNow(bool byUser)
+    {
+        if (_bridgeStarting) return;
+        _bridgeStarting = true; _bridgeTry = DateTime.Now; _bridgeTries++;
+        StatusConn.Text = "Starting the service…"; StatusRestart.Visibility = Visibility.Collapsed;
+        string? err = await Task.Run(StartupManager.StartBridge);
+        AppLog.Write(err is null ? $"Bridge started again ({(byUser ? "button" : "by itself")})" : "Couldn't start the bridge: " + err);
+        for (int i = 0; i < 20 && err is null; i++)
+        {
+            await Task.Delay(500);
+            if ((await _bridge.StatusAsync()).Reachable) break;
+        }
+        _bridgeStarting = false;
+        await RefreshStatus();
+        if (err is not null && byUser) MessageBox.Show(this, "The background service couldn't be started: " + err, "Claymore II Control", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
 
     // ---- developer check: "--fitcheck <file> [width]" lists every wrapping text on every page / tab and exits ----
     internal async Task FitCheck(string file, double width)
     {
         if (width > 0) { MinWidth = 0; Width = width; }
+        Height = 1000; WindowState = WindowState.Normal;   // v1.9.9: the default height, for the SCROLL lines
         await Task.Delay(1500);
         var lines = new List<string>();
         double worst = 0;
@@ -142,6 +197,10 @@ public partial class MainWindow
                 if (t is not null) tabs!.SelectedItem = t;
                 await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 await Task.Delay(300);
+                // v1.9.9 (user: no scrolling anywhere at the default window size): pages / tabs taller than the window
+                PageScroll.UpdateLayout();
+                if (PageScroll.ExtentHeight - PageScroll.ViewportHeight > 1)
+                    lines.Add($"{it.Tag}/{t?.Tag}	SCROLL	page {PageScroll.ExtentHeight:F0}	view {PageScroll.ViewportHeight:F0}	+{PageScroll.ExtentHeight - PageScroll.ViewportHeight:F0}");
                 foreach (var tb in Descendants<TextBlock>(this))
                 {
                     if (!tb.IsVisible || tb.TextWrapping == TextWrapping.NoWrap || tb.Tag as string == "wrap" || !double.IsInfinity(tb.MaxWidth) || string.IsNullOrWhiteSpace(tb.Text)) continue;

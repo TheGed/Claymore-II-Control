@@ -38,7 +38,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 - `app/ClaymoreIIControl/` — WPF .NET 10 app (Fluent theme). **v1.6 rebuild in progress** (see ROADMAP "v1.6
   decisions", DEVELOPER-MAP 5e): pages are UserControls in `Pages/`, shell in `MainWindow.Shell.cs`, themes in
   `Services/ThemeManager.cs`, `--shots <folder>` saves page pictures, `--fitcheck <file> [width]` lists wrapping texts (v1.8: no text may wrap at the
-  minimum width 1300). v1.8: map badges (lock = fixed colour, M = macro), Lighting › Keys & groups (`MainWindow.Groups.cs`, moved from Keys in v1.9.5), Device ›
+  minimum width 1300) and, v1.9.9, `SCROLL` lines: no page or tab may need scrolling at 1360 x 1000 (user rule). v1.8: map badges (lock = fixed colour, M = macro), Lighting › Keys & groups (`MainWindow.Groups.cs`, moved from Keys in v1.9.5), Device ›
   Overview (`MainWindow.Device.cs`). Old page list (pre-v1.6): Home (live preview), Lighting ("controlled by"
   Claymore II Control / OpenRGB + Add/Remove keyboard in OpenRGB), Ripples, Battery (+ keyboard battery indicator),
   Power (shows the keyboard's settings read back), Onboard memory (`MainWindow.Onboard.cs` + OnboardStore: app is the

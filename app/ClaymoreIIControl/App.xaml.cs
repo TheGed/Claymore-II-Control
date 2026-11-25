@@ -52,13 +52,12 @@ public partial class App : Application
                     });
             }) { IsBackground = true }.Start();
         }
-        // the portable zip has no sign-in task until "Start with Windows" is turned on: the app starts the bridge
-        // (the keyboard driver) itself when it isn't running yet
-        if (Services.AppSettings.IsPortable && System.Diagnostics.Process.GetProcessesByName("ClaymoreIIBridge").Length == 0)
+        // v1.9.9 (user): the app starts the bridge (the keyboard driver) whenever it isn't running - after a crash, or
+        // in the portable zip without a sign-in task. Through the sign-in task when there is one (StartBridge).
+        if (!e.Args.Any(a => a.StartsWith("--uninstall", StringComparison.OrdinalIgnoreCase) || a.StartsWith("--startup", StringComparison.OrdinalIgnoreCase)))
         {
-            string bridge = System.IO.Path.Combine(AppContext.BaseDirectory, "ClaymoreIIBridge.exe");
-            if (System.IO.File.Exists(bridge))
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(bridge) { WorkingDirectory = AppContext.BaseDirectory, UseShellExecute = false }); } catch { }
+            string? err = Services.StartupManager.StartBridge();
+            if (err is not null) Services.AppLog.Write("Couldn't start the bridge: " + err);
         }
         // v1.9.1: crashes go to the app log (Settings › Save logs for a bug report)
         DispatcherUnhandledException += (_, a) => Services.AppLog.Write("Error (UI): " + a.Exception);

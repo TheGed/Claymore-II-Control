@@ -113,7 +113,7 @@ try {
     Page $win 'Lighting'; foreach ($t in 'Presets', 'Keys & groups', 'Battery lights') { Tab $win $t }
     Page $win 'Macros & wheel'; foreach ($t in 'Keys', 'Wheel') { Tab $win $t }
     Page $win 'Device'; foreach ($t in 'Overview', 'Battery', 'Layout & checks') { Tab $win $t }
-    Page $win 'Settings'; foreach ($t in 'Appearance', 'General') { Tab $win $t }
+    Page $win 'Settings'; foreach ($t in 'Appearance', 'Backup', 'General') { Tab $win $t }
     $p.Refresh()
     Check 'all 7 pages + tabs open' (-not $p.HasExited -and (ById $win 'OnbInfo') -eq $null) ''
     Page $win 'Home'
@@ -392,7 +392,7 @@ try {
     Check 'closest effect + note' ($fx -and (($note -ne '') -eq $noteOnScreen)) "effect=$fx note=$note"
 
     # ---- v1.9 restore with parts (user picked 3B): back up, then restore only the main settings
-    Page $win 'Settings'
+    Page $win 'Settings'; Tab $win 'Backup'   # v1.9.9: Backup has its own tab
     $zip = "$env:TEMP\claymore-uitest-backup.zip"; Remove-Item $zip -ErrorAction SilentlyContinue
     function FileDialog() {
         foreach ($i in 1..20) {
@@ -463,6 +463,7 @@ public static bool Fill(IntPtr dlg, string path)
     $appLog = "$data\ClaymoreIIControl.log"; $probe = 'uitest-probe: LEARN pressed A'
     Add-Content $appLog "2000-01-01 00:00:00 $probe"
     $lz = "$env:TEMP\claymore-uitest-logs.zip"; Remove-Item $lz -ErrorAction SilentlyContinue
+    Tab $win 'General'   # v1.9.9: Save logs stays on General, Backup has its own tab
     Click (ByName $win 'Save logs for a bug report…'); FillDialog (FileDialog) $lz
     foreach ($i in 1..10) { if (Test-Path $lz) { break }; Start-Sleep -Milliseconds 300 }
     $bad = @(); $names = @()
@@ -486,7 +487,9 @@ public static bool Fill(IntPtr dlg, string path)
     }
     Check 'log export: zip with summary + logs, no keys / names / user folder' ((Test-Path $lz) -and ($names -contains 'README.txt') -and ($names -contains 'logs/ClaymoreIIBridge.log') -and $bad.Count -eq 0) "files=$($names -join ',') bad=$($bad -join ',')"
     $appNames = @(if (Test-Path $lz) { $za = [System.IO.Compression.ZipFile]::OpenRead($lz); try { foreach ($en in $za.Entries | Where-Object FullName -ne 'README.txt') { $r = New-Object System.IO.StreamReader($en.Open()); [regex]::Matches($r.ReadToEnd(), 'app\d+\.exe') | ForEach-Object Value; $r.Dispose() } } finally { $za.Dispose() } }) | Sort-Object -Unique
-    $bridgeExes = @([regex]::Matches((Get-Content "$data\ClaymoreIIBridge.log" -Raw), '(?<=App rule -> )[^\s(]+\.exe') | ForEach-Object Value | Sort-Object -Unique)
+    # v1.9.9: the Lock me in list (app.json LockApps) is hidden the same way
+    $lockExes = @([regex]::Matches([regex]::Match((Get-Content "$data\app.json" -Raw), '"LockApps":\[([^\]]*)\]').Groups[1].Value, '[^",]+\.exe') | ForEach-Object Value)
+    $bridgeExes = @(@([regex]::Matches((Get-Content "$data\ClaymoreIIBridge.log" -Raw), '(?<=App rule -> )[^\s(]+\.exe') | ForEach-Object Value) + $lockExes | ForEach-Object { $_.ToLowerInvariant() } | Sort-Object -Unique)
     Check 'log export: one hidden name per program' ($appNames.Count -eq $bridgeExes.Count) "programs=$($bridgeExes.Count) hidden=$($appNames -join ',')"
     if ($env:CLAYMORE_KEEP_LOGZIP) { Copy-Item $lz $env:CLAYMORE_KEEP_LOGZIP -Force }
     Remove-Item $lz -ErrorAction SilentlyContinue
@@ -498,7 +501,7 @@ public static bool Fill(IntPtr dlg, string path)
     Tab $win 'Overview'   # v1.9.4: the keyboard check sits under Battery on Overview
     Check 'keyboard check button' ((ByName $win 'Keyboard check…') -ne $null) ''
     # v1.9.4 Google Drive backup: without a Google client in this build it says so and Connect stays off (nothing goes online)
-    Page $win 'Settings'; Tab $win 'General'
+    Page $win 'Settings'; Tab $win 'Backup'   # v1.9.9: Backup has its own tab
     $dc = ByName $win 'Connect Google Drive…'; $ds = ById $win 'DriveStatus'
     Check 'drive: not set up, connect off' ($dc -ne $null -and -not $dc.Current.IsEnabled -and $ds.Current.Name -like 'Not available*') "status=$($ds.Current.Name)"
     # v1.9.4 app tour: Settings › More opens it, Next walks the pages, Close ends it
@@ -524,6 +527,7 @@ public static bool Fill(IntPtr dlg, string path)
     (Pat $sw ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle()
     $fr2 = Until { $x = Frame; if ($x.Substring(3 * 6, 6) -ne $f1) { $x } } 3000; if (-not $fr2) { $fr2 = Frame }
     Check 'focus timer start / mode off' ((($fc -and $f1 -eq $fc) -or (-not $fc -and $f1 -ne '000000')) -and $fr2.Substring(3 * 6, 6) -ne $f1) "focus colour=$fc f1 while running=$f1 after=$($fr2.Substring(18, 6))"
+    Tab $win 'Settings'   # v1.9.9: timer keys moved to Focus › Settings
     $kg = ByName $win 'Key for Start / pause'
     Check 'focus: timer keys listed' ($kg -ne $null) ''
     Page $win 'Lighting'; Tab $win 'Battery lights'

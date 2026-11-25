@@ -4,8 +4,10 @@
       <!-- v1.9.3 (user): Appearance on its own tab -->
       <TabControl x:Name="SettingsTabs" SelectionChanged="Tabs_Changed" Background="Transparent" BorderThickness="0">
         <TabItem Header="General" Tag="General">
-          <StackPanel Margin="0,12,0,0">
-                <!-- v1.9.2 (user picked mockup 5): everyday options first, appearance after them -->
+          <!-- v1.9.9 (user: no scrolling at the default window size): two columns, Backup on its own tab -->
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Start keyboard lighting with Windows"/>
@@ -22,7 +24,7 @@
                             </ComboBox>
                         </StackPanel>
                         <TextBlock x:Name="StartupHint" Style="{StaticResource Hint}" Margin="0,8,0,0"
-                                   Text="Uses a per-user sign-in task (no admin). Windows' normal startup list can wait up to a minute after sign-in."/>
+                                   Text="Uses a per-user sign-in task (no admin). Windows' normal startup list can wait up to a minute after sign-in." Tag="wrap" TextWrapping="Wrap"/>
                         <CheckBox x:Name="TrayAtSignIn" Content="Also put the Claymore II Control icon in the tray at sign-in" ToolTip="Switch profiles and effects from the tray icon without opening this window." Click="TrayAtSignIn_Click" Margin="0,8,0,0"/>
                     </StackPanel>
                 </Border>
@@ -37,61 +39,27 @@
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery care"/>
-                        <TextBlock Style="{StaticResource Hint}" Text="Charge reminders, the voltage chart and the charge history are on Device › Battery."/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Charge reminders, the voltage chart and the charge history are on Device › Battery." Tag="wrap" TextWrapping="Wrap"/>
                         <Button Content="Open Device › Battery" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OpenBatteryTab_Click"/>
                     </StackPanel>
                 </Border>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="OpenRGB"/>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Program" Width="120" VerticalAlignment="Center"/>
-                            <TextBox x:Name="OrgbPathBox" Width="380" IsReadOnly="True"/>
-                            <Button Content="Browse…" Click="OrgbBrowse_Click" Margin="8,0,0,0"/>
-                            <Button Content="Detect" Click="OrgbDetect_Click" Margin="8,0,0,0"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <TextBlock Text="Start with profile" Width="120" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="OrgbProfileBox" Width="380" SelectionChanged="OrgbProfile_Changed"/>
-                        </StackPanel>
-                        <TextBlock x:Name="OrgbHint" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
-                        <Button Content="Open OpenRGB" Click="OpenOpenRGB_Click" HorizontalAlignment="Left" Margin="0,4,0,0" Style="{DynamicResource AccentButtonStyle}"/>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Backup"/>
-                        <WrapPanel>
-                            <Button Content="Back up settings…" Click="Backup_Click" Margin="0,0,8,8"/>
-                            <Button Content="Restore…" Click="Restore_Click" Margin="0,0,8,8"/>
-                            <TextBlock x:Name="BackupInfo" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="4,0,0,8"/>
-                        </WrapPanel>
-                        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="One zip with everything: presets, profiles, macro sets, app rules and settings. Restoring first saves the current settings to the Backups folder."/>
-                        <!-- v1.9.4 Google Drive backup (MainWindow.Drive.cs, Services/DriveBackup.cs) -->
-                        <TextBlock Style="{StaticResource SectionTitle}" FontSize="14" Margin="0,16,0,6" Text="Google Drive"/>
-                        <TextBlock x:Name="DriveStatus" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
-                        <WrapPanel>
-                            <Button x:Name="DriveConnectBtn" Content="Connect Google Drive…" Click="DriveConnect_Click" Margin="0,0,8,8"
-                                    ToolTip="Opens Google's sign-in in your browser. The app gets access only to the files it makes itself."/>
-                            <Button x:Name="DriveNowBtn" Content="Back up now" Click="DriveNow_Click" Margin="0,0,8,8"/>
-                            <Button x:Name="DriveRestoreBtn" Content="Restore from Drive…" Click="DriveRestore_Click" Margin="0,0,8,8"/>
-                            <Button x:Name="DriveDisconnectBtn" Content="Disconnect" Click="DriveDisconnect_Click" Margin="0,0,8,8"/>
-                        </WrapPanel>
-                        <DockPanel Margin="0,2,0,0">
-                            <CheckBox x:Name="DriveAuto" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="DriveAuto_Click" AutomationProperties.Name="Back up to Google Drive once a day"/>
-                            <StackPanel><TextBlock Text="Back up to Google Drive once a day"/>
-                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Only when something changed; keeps the last 10"/></StackPanel>
+                        <DockPanel>
+                            <TextBlock Text="Program" Width="110" VerticalAlignment="Center"/>
+                            <Button DockPanel.Dock="Right" Content="Detect" Click="OrgbDetect_Click" Margin="8,0,0,0"/>
+                            <Button DockPanel.Dock="Right" Content="Browse…" Click="OrgbBrowse_Click" Margin="8,0,0,0"/>
+                            <TextBox x:Name="OrgbPathBox" IsReadOnly="True"/>
                         </DockPanel>
-                        <TextBlock Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online."/>
-                        <Expander Header="Use your own Google client (advanced)" Margin="0,8,0,0">
-                            <StackPanel Margin="0,6,0,0">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="Client ID" Width="100" VerticalAlignment="Center"/><TextBox x:Name="DriveClientId" Width="380"/></StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0"><TextBlock Text="Client secret" Width="100" VerticalAlignment="Center"/><TextBox x:Name="DriveClientSecret" Width="380"/></StackPanel>
-                                <Button Content="Use this client" Click="DriveClientSave_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
-                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" Text="A Google Cloud “Desktop app” client with the Drive API on; empty = the app's own"/>
-                            </StackPanel>
-                        </Expander>
+                        <DockPanel Margin="0,8,0,0">
+                            <TextBlock Text="Start with profile" Width="110" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="OrgbProfileBox" SelectionChanged="OrgbProfile_Changed"/>
+                        </DockPanel>
+                        <TextBlock x:Name="OrgbHint" Style="{StaticResource Hint}" Margin="0,8,0,0" Tag="wrap" TextWrapping="Wrap"/>
+                        <Button Content="Open OpenRGB" Click="OpenOpenRGB_Click" HorizontalAlignment="Left" Margin="0,4,0,0" Style="{DynamicResource AccentButtonStyle}"/>
                     </StackPanel>
                 </Border>
                 <!-- v1.9.5 (user): app updates (MainWindow.Updates.cs) -->
@@ -122,11 +90,53 @@
                             <Button Content="Run first-time setup" Click="FirstRun_Click" Margin="0,0,8,8"/>
                             <Button Content="Show the app tour" Click="Tour_Click" Margin="0,0,8,8" ToolTip="A short walk through every page"/>
                         </WrapPanel>
-                        <TextBlock x:Name="LogsInfo" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Something wrong? Save the logs and attach the zip to a GitHub issue. Pressed keys, macros and typed text are never included."/>
-                        <TextBlock x:Name="AboutText" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                        <TextBlock x:Name="LogsInfo" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Something wrong? Save the logs and attach the zip to a GitHub issue. Pressed keys, macros and typed text are never included." Tag="wrap"/>
+                        <TextBlock x:Name="AboutText" Style="{StaticResource Hint}" Margin="0,8,0,0" Tag="wrap" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
-          </StackPanel>
+            </StackPanel>
+          </Grid>
+        </TabItem>
+        <TabItem Header="Backup" Tag="Backup">
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Backup"/>
+                        <WrapPanel>
+                            <Button Content="Back up settings…" Click="Backup_Click" Margin="0,0,8,8"/>
+                            <Button Content="Restore…" Click="Restore_Click" Margin="0,0,8,8"/>
+                            <TextBlock x:Name="BackupInfo" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="4,0,0,8"/>
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="One zip with everything: presets, profiles, macro sets, app rules and settings. Restoring first saves the current settings to the Backups folder." Tag="wrap"/>
+                        <!-- v1.9.4 Google Drive backup (MainWindow.Drive.cs, Services/DriveBackup.cs) -->
+                        <TextBlock Style="{StaticResource SectionTitle}" FontSize="14" Margin="0,16,0,6" Text="Google Drive"/>
+                        <TextBlock x:Name="DriveStatus" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
+                        <WrapPanel>
+                            <Button x:Name="DriveConnectBtn" Content="Connect Google Drive…" Click="DriveConnect_Click" Margin="0,0,8,8"
+                                    ToolTip="Opens Google's sign-in in your browser. The app gets access only to the files it makes itself."/>
+                            <Button x:Name="DriveNowBtn" Content="Back up now" Click="DriveNow_Click" Margin="0,0,8,8"/>
+                            <Button x:Name="DriveRestoreBtn" Content="Restore from Drive…" Click="DriveRestore_Click" Margin="0,0,8,8"/>
+                            <Button x:Name="DriveDisconnectBtn" Content="Disconnect" Click="DriveDisconnect_Click" Margin="0,0,8,8"/>
+                        </WrapPanel>
+                        <DockPanel Margin="0,2,0,0">
+                            <CheckBox x:Name="DriveAuto" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="DriveAuto_Click" AutomationProperties.Name="Back up to Google Drive once a day"/>
+                            <StackPanel><TextBlock Text="Back up to Google Drive once a day"/>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Only when something changed; keeps the last 10"/></StackPanel>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Text="Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online." Tag="wrap"/>
+                        <Expander Header="Use your own Google client (advanced)" Margin="0,8,0,0">
+                            <StackPanel Margin="0,6,0,0">
+                                <DockPanel><TextBlock Text="Client ID" Width="100" VerticalAlignment="Center"/><TextBox x:Name="DriveClientId"/></DockPanel>
+                                <DockPanel Margin="0,6,0,0"><TextBlock Text="Client secret" Width="100" VerticalAlignment="Center"/><TextBox x:Name="DriveClientSecret"/></DockPanel>
+                                <Button Content="Use this client" Click="DriveClientSave_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" Text="A Google Cloud “Desktop app” client with the Drive API on; empty = the app's own"/>
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+                </Border>
+          </Grid>
         </TabItem>
         <TabItem Header="Appearance" Tag="Appearance">
           <StackPanel Margin="0,12,0,0">

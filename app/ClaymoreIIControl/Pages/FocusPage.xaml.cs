@@ -18,6 +18,7 @@ public partial class FocusPage : UserControl
     void FocusNumSel_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusNum_Changed(sender); }
     void FocusSwitch_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSwitch_Click(sender); }
     void FocusWeekMove_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusWeekMove(int.Parse((string)((Button)sender).Tag)); }
+    void Tabs_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Tabs_Changed(sender, e); }
     void LockOn_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LockOn_Click(); }
     void LockAdd_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LockAdd_Click((Button)sender); }
     void LockRemove_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LockRemove_Click(); }

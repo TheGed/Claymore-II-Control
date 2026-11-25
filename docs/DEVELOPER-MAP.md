@@ -360,6 +360,9 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   **Developer check `--fitcheck <file> [width]`** (`MainWindow.Shell.cs`): visits every page / tab, lists each visible
   wrapping TextBlock (no MaxWidth) whose one-line width (FormattedText) is wider than its space, and the widest extra.
   Run it after adding text: at 1300 it must report "widest extra 0". Keep hints short (≈ 950 px content width).
+  v1.9.9 (user): it sets the window to 1000 high and adds a `SCROLL` line for every page / tab taller than the window -
+  **no page may scroll at 1360 x 1000 or 1300 x 1000**. Most pages are now two columns (a column is ≈ 465 px wide at
+  1300), so paragraph hints there may wrap: give them `Tag="wrap"` (`Ui.Sub` / `Ui.Foot` already have it).
 - Screenshot recipe without touching the user's data: copy `%LOCALAPPDATA%\ClaymoreIIControl` (no logs) to a temp
   folder, edit the copy (static look, demo macros, `KeyStyle`), stop app + bridge, start the installed bridge with
   `CLAYMORE_DATA=<copy>`, run `tools/screenshots.ps1` (or the app's `--shots <dir> theme:skin,…`), then stop both and
@@ -535,6 +538,17 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   minimum 5 min; Focus page week chart browses back (`_focusWeek`, `FocusWeekMove`), day totals in h + min.
   v1.9.8 keys: action "other" = `key:F13`…`F24` (`IsOtherKey`, `MacroOther`); Keys › Changed keys › "A key presses
   twice?" expander (Fn + Esc, then `MacroResetHelp` opens Profiles' Sync). Ripple "Cover" = `[ripple] strength`.
+  v1.9.9 bridge restart: `StartupManager.StartBridge()` (via the sign-in task when it exists, so the bridge is never a
+  child of whatever started the app; else the exe next to the app) runs at every app start and from the status card's
+  "Start again" button (`MainWindow.Shell.cs` `BridgeGone`/`StartBridgeNow`); by itself only when no bridge process runs
+  (a hung one is left alone), every 30 s at most, 3 tries until it answers again; `_bridgeWatch` (10 s process check)
+  also works while the window is hidden (the status poll stops then). Cause (2026-11-25 01:46): a bridge
+  started by `install-simple.ps1` from a tool shell died with that shell's process tree; the script now starts it
+  through the task too. v1.9.9 Lock me in: 2 s poll (`_lockPoll`) also catches a program already in front, a state line
+  on the Focus page (`ShowLockState`: off / empty list / waiting for a running session / working), `ForegroundWatch.Bring`
+  joins the front window's input (AttachThreadInput) when Windows refuses, `FindWindowOf` finds an allowed window when
+  none was in front yet; the empty desktop (`Progman`/`WorkerW`), no window or a minimised one in front = away
+  (`LockAllowedWindow`); all allowed programs closed = `LockReopen` (path from `_lockPaths`, 20 s apart).
   v1.9.8 Lock me in: `MainWindow.Lock.cs` + `Services/ForegroundWatch.cs` (app-side EVENT_SYSTEM_FOREGROUND hook). Active
   = `LockOn` + list not empty + focus phase started and not paused + not inside "Allow 5 min". Another program in front
   for 1.5 s (`_lockCheck`) → topmost banner (`ShowLockBanner`, 10 s) and `ForegroundWatch.Bring(_lastAllowed)` (allowed
@@ -566,7 +580,7 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   step). Shown once after the first-time setup (`AppSettings.TourDone`); Settings › More › "Show the app tour".
 - **Focus mode on / off (later on 2026-11-18):** `FocusTimer.Active` = focus mode on, `Ready` = on but not started
   (`TurnOn` / `TurnOff`, `Toggle` starts from off or ready). Bridge `FOCUS <phase> <left> <total> <state 0 running |
-  1 paused | 2 ready> [RRGGBB]`; `DrawFocus` ready = 12 keys at 15 % + F1 breathing, paused = 20–55 % breathing. New
+  1 paused | 2 ready> [RRGGBB]`; `DrawFocus` ready = 12 keys at 15 % + F1 breathing, paused = 20–55 % breathing (v1.9.9: ready = all 12 breathe together 15–100 %, 3 s; paused = a spot sweeps over the lit keys only and back, 3 s, one lit key breathes). New
   job `focus:mode` (reply `modes=`); `focus:stop` = focus mode off. `FocusKeyEdge`: an M key (M1–M4) with a focus job
   runs it on release; held 1 s (System.Threading.Timer) it counts `stop` instead. Colours: `AppSettings.FocusColor /
   BreakColor / LongColor` (null = default), `PhaseColor()`, Focus page › Settings › Colours (`FocusColor_Click`).

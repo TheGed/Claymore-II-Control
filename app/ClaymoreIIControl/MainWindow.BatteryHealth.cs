@@ -216,7 +216,7 @@ public partial class MainWindow
         _bhHover = o;
     }
 
-    /// <summary>One row per run on battery (dongle, not charging), newest first, at most 10.</summary>
+    /// <summary>One row per run on battery (dongle, not charging), newest first, at most 4 (v1.9.9: half-width card, no scrolling).</summary>
     void FillCharges()
     {
         var g = BhCharges;
@@ -231,8 +231,8 @@ public partial class MainWindow
         if (cur is not null) runs.Add(cur);
         runs = runs.Where(r => r[^1].T - r[0].T >= TimeSpan.FromMinutes(5)).ToList();
         if (runs.Count == 0) { BhChargesHint.Text = "No time on battery recorded yet. One row appears each time the cable comes out."; return; }
-        BhChargesHint.Text = "One row each time the cable comes out. Average = estimated % per hour from the voltage (unverified).";
-        string[] heads = { "Unplugged", "Ran for", "Voltage", "Keyboard %", "Average" };
+        BhChargesHint.Text = "One row per time on battery, newest 4. Average = estimated % per hour (unverified)";
+        string[] heads = { "Unplugged", "Ran for", "Voltage", "Keyboard", "Average" };
         foreach (var _ in heads) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var muted = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray);
         void Cell(string s, int row, int col, bool head = false)
@@ -245,7 +245,7 @@ public partial class MainWindow
         for (int i = 0; i < heads.Length; i++) Cell(heads[i], 0, i, true);
         int row = 1;
         bool running = CurrentRun() is not null;
-        for (int k = runs.Count - 1; k >= 0 && row <= 10; k--, row++)
+        for (int k = runs.Count - 1; k >= 0 && row <= 4; k--, row++)
         {
             var run = runs[k];
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

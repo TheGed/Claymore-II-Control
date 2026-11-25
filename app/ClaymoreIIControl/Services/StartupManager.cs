@@ -22,6 +22,31 @@ public static class StartupManager
         return null;
     }
 
+    public static bool BridgeRunning()
+    {
+        int session = System.Diagnostics.Process.GetCurrentProcess().SessionId;
+        foreach (var p in System.Diagnostics.Process.GetProcessesByName("ClaymoreIIBridge"))
+            using (p) if (p.SessionId == session) return true;
+        return false;
+    }
+
+    /// <summary>v1.9.9: start the bridge when it isn't running (app start, "Start again" button, auto-restart).
+    /// Through the sign-in task when there is one, so the bridge is not a child of whatever started the app;
+    /// otherwise the exe next to the app. Returns an error message or null.</summary>
+    public static string? StartBridge()
+    {
+        if (BridgeRunning()) return null;
+        try { Folder().GetTask(TaskName).Run(null); return null; } catch { }
+        string? exe = BridgePath();
+        if (exe is null) return "ClaymoreIIBridge.exe wasn't found next to the app.";
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, UseShellExecute = true })?.Dispose();
+            return null;
+        }
+        catch (Exception ex) { return ex.Message; }
+    }
+
     static dynamic Folder()
     {
         dynamic svc = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")!)!;

@@ -37,7 +37,7 @@ static class ClaymoreIIBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568, CONTROL_PORT = 5570;
-    const string VERSION = "1.9.8";
+    const string VERSION = "1.9.9";
     static volatile byte[] lastFrame;
     static readonly ushort[] PIDS = { 0x1934, 0x196B };
 
@@ -733,8 +733,8 @@ static class ClaymoreIIBridge
     // v1.9.4 focus timer (Pomodoro): the app runs the timer and sends FOCUS <phase> <left s> <total s> <paused> every few
     // seconds; the bridge draws the F-row countdown on top of the lighting (gone 15 s after the last FOCUS). FLASH <target>
     // <RRGGBB> flashes a light three times (target: esc | logo | bars | frow | all).
-    // State (user, 2026-11-18): 0 running, 1 paused (v1.9.8: lit keys pulse smoothly almost off <-> full), 2 ready = focus mode on but nothing
-    // started (all 12 keys faint in the next phase's colour, F1 breathing). The colour comes from the app.
+    // State (user, 2026-11-18): 0 running, 1 paused (v1.9.9: a spot sweeps over the lit keys and back), 2 ready = focus mode on but
+    // nothing started (v1.9.9: all 12 keys breathe in the next phase's colour). The colour comes from the app.
     static string focusPhase = ""; static double focusLeft, focusTotal; static int focusState;
     static byte[] focusColor = { 255, 24, 24 };
     static byte[] focusSpent = { 0, 0, 0 };                // v1.9.5: used-up keys; null = the normal lighting shows through
@@ -2390,29 +2390,28 @@ static class ClaymoreIIBridge
         byte r = focusColor[0], g = focusColor[1], b = focusColor[2];
         if (focusState == 2)
         {
-            // ready: every key faint in the next phase's colour, F1 breathing ("press Start")
-            double f1 = 0.25 + 0.75 * (0.5 - 0.5 * Math.Cos(ts * Math.PI * 2 / 3.0));
-            for (int i = 0; i < 12; i++)
-            {
-                double k = i == 0 ? f1 : 0.15;
-                Put(rgb, KeyIdx(FROW[i]), n, (byte)(r * k), (byte)(g * k), (byte)(b * k));
-            }
+            // ready: v1.9.9 (user picked "B"): all 12 keys breathe together in the next phase's colour, faint <-> full, 3 s
+            double k = 0.15 + 0.85 * (0.5 - 0.5 * Math.Cos(ts * Math.PI * 2 / 3.0));
+            for (int i = 0; i < 12; i++) Put(rgb, KeyIdx(FROW[i]), n, (byte)(r * k), (byte)(g * k), (byte)(b * k));
             return true;
         }
         bool paused = focusState == 1;
         double left = paused ? focusLeft : Math.Max(0, focusLeft - (now - focusStamp).TotalSeconds);
         int lit = (int)Math.Ceiling(12 * left / focusTotal);
         bool pulse = !paused && left <= 60 && left > 0;
-        // v1.9.8 (user: the pause must be obvious): a smooth pulse from almost off to nearly full and back, ~1.2 s;
-        // squared so it looks even to the eye (the last-minute pulse never goes this dark)
-        double pw = 0.5 - 0.5 * Math.Cos(ts * Math.PI * 2 / 1.2);
-        double kk = paused ? 0.05 + 0.9 * pw * pw
-                  : pulse ? 0.35 + 0.65 * (0.5 + 0.5 * Math.Cos(ts * Math.PI * 2)) : 1;        // last minute pulses
+        double kk = pulse ? 0.35 + 0.65 * (0.5 + 0.5 * Math.Cos(ts * Math.PI * 2)) : 1;        // last minute pulses
+        // v1.9.9 (user picked "E"): paused = the lit keys dim, a bright spot sweeps over only the still-lit keys and back,
+        // 3 s there and back (one lit key: it breathes instead)
+        double spot = -99;
+        if (paused && lit > 1) { double c = (ts / 3.0) % 1.0; spot = (c < 0.5 ? c * 2 : 2 - c * 2) * (lit - 1); }
         for (int i = 0; i < 12; i++)
         {
             int idx = KeyIdx(FROW[i]);
             var sp = focusSpent;
-            if (i < lit) Put(rgb, idx, n, (byte)(r * kk), (byte)(g * kk), (byte)(b * kk)); else if (sp != null) Put(rgb, idx, n, sp[0], sp[1], sp[2]);
+            double k = !paused ? kk
+                     : lit > 1 ? 0.12 + 0.88 * Math.Max(0, 1 - Math.Abs(i - spot) / 1.6)
+                     : 0.12 + 0.88 * (0.5 - 0.5 * Math.Cos(ts * Math.PI * 2 / 2.5));
+            if (i < lit) Put(rgb, idx, n, (byte)(r * k), (byte)(g * k), (byte)(b * k)); else if (sp != null) Put(rgb, idx, n, sp[0], sp[1], sp[2]);
         }
         return pulse || paused;
     }

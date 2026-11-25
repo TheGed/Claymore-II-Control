@@ -78,6 +78,7 @@ public partial class MainWindow : Window
         StartupManager.TrayDefault(_app);      // v1.9.8: tray icon at sign-in by default (once)
         EnsureTray();
         InitBatteryWatch();
+        InitBridgeWatch();          // v1.9.9 (MainWindow.Shell.cs)
         AboutText.Text = $"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  settings: {_ini.Path}";
     }
 
@@ -139,7 +140,7 @@ public partial class MainWindow : Window
         // v1.9.5 (user: "says unavailable, then immediately comes alive"): a poll that lands while another request (live
         // preview frame) is in flight, or a reply that is a little late, is not a dead bridge. Keep the last status
         // until 3 polls in a row get no answer.
-        if (s.Reachable) { _last = s; _misses = 0; }
+        if (s.Reachable) { _last = s; _misses = 0; _bridgeTries = 0; }
         else if (++_misses < 3 && _last is not null) return;
         AppLog.Change("bridge", !s.Reachable ? "Bridge not answering on the control port" : s.Connected ? $"Bridge {s.Version}: keyboard connected ({s.Usb})" : $"Bridge {s.Version}: keyboard not found");
         UpdateKeyboardReadback(s);
@@ -149,6 +150,7 @@ public partial class MainWindow : Window
         UpdateFirmware(s);
         if (!s.Reachable)
         {
+            BridgeGone();
             StatusText.Text = "";
             HomeConn.Text = "Service not running"; HomeSide.Text = "—"; HomeBattery.Text = "—";
             return;
@@ -243,8 +245,8 @@ public partial class MainWindow : Window
         MapBox.MaxHeight = _page switch
         {
             "Home" => HomeMapMax(),
-            "Lighting" => 260,      // v1.9.3 (user): the same size on every tab
-            "Macros" => 260,
+            "Lighting" => 205,      // v1.9.3 (user): the same size on every tab; v1.9.9: 260 -> 205 so no tab scrolls at 1360 x 1000
+            "Macros" => 205,
             _ => 300
         };
         MapLookBtn.Visibility = _page == "Settings" ? Visibility.Collapsed : Visibility.Visible;

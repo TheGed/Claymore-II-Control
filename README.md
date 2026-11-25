@@ -271,9 +271,9 @@ was found, which is why the app reminds you to unplug instead.
 
 A Pomodoro timer (new in v1.9.4): 25 minutes of focus, a 5-minute break, and a 15-minute break after every 4
 sessions, all changeable. **Focus mode** is a switch: on, F1–F12 belong to the timer; off, they show your normal
-lighting again and the timer stops (the rest of the keyboard never changes). Just switched on, all twelve keys glow
-faintly in the next phase's colour and F1 breathes ("press Start"). While it runs, **F1–F12 count down** (F12 goes out
-first, the last minute pulses); paused, the lit keys go dim and breathe slowly. Colours are yours to pick (default red
+lighting again and the timer stops (the rest of the keyboard never changes). Just switched on, all twelve keys breathe
+slowly in the next phase's colour ("press Start"). While it runs, **F1–F12 count down** (F12 goes out
+first, the last minute pulses); paused, the lit keys go dim and a bright spot sweeps over them and back. Colours are yours to pick (default red
 focus, green break, blue long break), or one of the **colour presets** (v1.9.6). At the end, a light of your choice **flashes** (Esc, the ROG logo, the battery
 bars, the F-row, the whole keyboard, or off) and a calm **sound** plays (v1.9.5: singing bowl, soft bell, wind chime,
 marimba or rain drops made by the app, a Windows sound or your own file; one for the end of a session, one for the
@@ -288,6 +288,12 @@ pause (with focus mode off it turns it on and starts), **M2** = skip, and **M1 +
 on / off (any two numpad M keys with timer jobs).
 Any key can also get the job **Focus timer** in Macros & wheel. A **session log** (on this PC
 only, `focus-log.csv`; can be switched off or cleared) shows this week's minutes per day and the last sessions.
+**Lock me in** (Focus › Timer, v1.9.8; v1.9.9 also catches minimising and closing): list the programs you work in;
+while a focus session runs, another program in front, your program minimised or closed brings a "Back to work"
+banner and your program comes back (opened again if it was closed). **Allow 5 min** lets it be. File Explorer, the
+taskbar, Start, search and Task Manager always work; breaks and pauses are never locked. The page says whether it is
+working right now. Durations and "start by itself" sit under the timer; looks, sounds, flash and the timer keys are on **Focus › Settings**
+(v1.9.9).
 
 ### Settings
 
@@ -300,12 +306,14 @@ only, `focus-log.csv`; can be switched off or cleared) shows this week's minutes
     switches profile, effect and onboard profile, turns OpenRGB sync and ripples on or off, and opens the window.
   - **Battery care:** a link to Device › Battery.
   - **OpenRGB:** which OpenRGB.exe to use and which profile it starts with (see below).
+- **Backup** (its own tab since v1.9.9):
   - **Backup:** one zip with everything (presets, profiles, macro sets, app rules, settings). **Restore…** asks which
     parts to take and saves a backup of your current settings first. **Google Drive** (optional, new in v1.9.4, off
     until you connect): sign in with Google in your browser; **Back up now**, **Restore from Drive…** and **Back up
     once a day** (only when something changed, keeps the last 10). The app can see only its own folder "Claymore II
     Control backups" in your Drive, the access is stored encrypted for your Windows account, and **Disconnect**
     removes it. *Not available in this build yet: the project's Google sign-in client still has to be set up.*
+- **General** (continued):
   - **Updates** (new in v1.9.5, off unless you or the installer turn it on): **Check for updates** at start and once
     a day, **Check now**, and **Install** when a new version is out (the setup is downloaded, its SHA-256 checked
     against the release's checksum file, then the per-user installer opens; nothing installs without your click). The

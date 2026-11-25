@@ -30,13 +30,13 @@ public static class Ui
         Themed(new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap }, TextBlock.ForegroundProperty, "TextBrush");
 
     public static TextBlock Sub(string text, double top = 2, double bottom = 10) =>
-        Themed(new TextBlock { Text = text, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top, 0, bottom) }, TextBlock.ForegroundProperty, "MutedBrush");
+        Themed(new TextBlock { Text = text, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top, 0, bottom), Tag = "wrap" }, TextBlock.ForegroundProperty, "MutedBrush");
 
     public static TextBlock Body(string text) =>
         Themed(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, LineHeight = 20 }, TextBlock.ForegroundProperty, "TextBrush");
 
     public static TextBlock Foot(string text) =>
-        Themed(new TextBlock { Text = text, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) }, TextBlock.ForegroundProperty, "MutedBrush");
+        Themed(new TextBlock { Text = text, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Tag = "wrap" }, TextBlock.ForegroundProperty, "MutedBrush");
 
     /// <summary>A small text link ("Macro for this key →").</summary>
     public static Button Link(string text, RoutedEventHandler click)

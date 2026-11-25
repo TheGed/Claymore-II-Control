@@ -1081,6 +1081,94 @@ selftest → keyboard check queued in `docs/desk-tests.md` → tick it here. Det
 - **Still to test on the keyboard (v1.9.8 chat):** I7–I9, I12–I16, I18, I20, I24–I26, I28; G4–G14, G16 Custom/Never,
   G17; blocks A, B, C2/C5–C7, E, H; D over days; overnight battery check that the v1.9.7 sleep really sleeps.
 
+### v1.9.9 (2026-11-25) — bridge restarts itself, Lock me in that really locks, no scrolling
+
+Released 2026-11-25. Summary (details in the items below):
+- The bridge (keyboard driver) is started by the app whenever it isn't running, "Start again" on the sidebar card,
+  and restarted by itself; it is always started through the sign-in task (the 01:45 "crash" was a tool shell closing).
+- Lock me in: the banner stays readable, minimising or closing your program counts too (closed = opened again),
+  File Explorer always allowed, the Focus page says whether it is working.
+- F-row: focus mode on = all 12 keys breathe; paused = a light sweeps over the lit keys.
+- No page scrolls at 1360 x 1000: Focus (Timer / Settings tabs), Settings (+ Backup tab), Device › Battery, Lighting
+  pages in two columns; `--fitcheck` reports `SCROLL`.
+- Not checked on the keyboard yet: K1–K14, J2–J18, overnight sleep check. Release tests: selftest all passed;
+  uitest all passed after fixing the test script for the new tabs.
+
+### v1.9.10 (planned, user 2026-11-25) — code clean-up, then a general UI pass
+User: "a general code optimisation for app and bridge, no bloat, delete needless and conflicting lines, a smoother,
+faster, trouble-free app; then a general UI pass". Plan (agreed 2026-11-25):
+1. Measure first (baseline): app start time, app memory (window open / tray), bridge CPU idle / effect / sync,
+   bridge memory. Write the numbers here.
+2. Clean-up without changing behaviour: dead code, duplicates, conflicting / overlapping logic, old v1.x leftovers,
+   timers that run when nothing needs them; maybe split `bridge/ClaymoreIIBridge.cs` (3,544 lines) into parts.
+   App: 34 C# files + pages, ~14,000 lines with XAML.
+3. selftest after each step, uitest once at the end (user: no repeated full runs - it blocks the PC); keyboard
+   checks queued in `docs/desk-tests.md`. Measure again and compare.
+4. A Fable review of the result (CLAUDE.md rule).
+5. Then the general UI pass (its own plan with the user).
+Still open from v1.9.9 (carry over): items 2–7 below, desk tests, item 14 (Dropping 13.5 %/h).
+
+### v1.9.9 work log (started 2026-11-25)
+
+Open items carried over from v1.9.8 (handoff). Work in batches; the user says when to run desk tests.
+1. **Desk tests J2–J18** (`docs/desk-tests.md` block J) + the **overnight sleep check** (`battery-history.csv`, expect
+   about 1 % per night). Not yet seen on the keyboard / screen: J6 link quality, J8 battery learning, J16–J17 Lock me
+   in, J18 chart hover.
+2. **Wake lag (v1.9.8 item 6, paused):** after sleep the wheel needs ~20 s and the lighting comes back laggy. The
+   bridge log line "Keyboard answers again n s after input came back" measures it - collect a few values first.
+3. **Clear the keyboard's stored macros by command (research):** find a command in ASUS / OpenRGB code so users don't
+   need Fn + Esc for the "a key presses twice" case. Unverified until tried on the keyboard.
+4. **Fitcheck:** 3 pre-existing wraps on Device › Overview at 1300 px (v1.9.8 item 19 note).
+5. **Battery drain rate:** the last charge went ~2x faster per awake hour (likely the testing). Check Device › Battery
+   "Dropping" on a normal day and whether the learned model (4 runs, 23 h awake) holds.
+6. **uitest flake:** once, right after the selftest, "header: profile switch applies + sticks" failed (clicked 2,4,2 ->
+   keyboard stayed 4) and a null error was thrown at `tools/uitest.ps1` line 54; rerun was clean.
+7. **Lag on the dongle (v1.9.8 item 5):** not reproduced; only if it comes back - note when and A/B with `RELEASE 1`.
+
+#### v1.9.9 work notes (user notes from 2026-11-25 on)
+8. ✅ (built 2026-11-25, K3–K5) **Bridge crashed 2026-11-25 ~01:45** (user). Found: no crash or error in the bridge log
+   or Windows' logs; its last line was 01:45:58 and at 01:46:19 the Claude desktop app updated itself (its ssh.exe hung
+   and was closed). The bridge had been started at 00:28 by `install-simple.ps1` from a Claude tool shell, so it was in
+   that app's process tree and was closed with it - not a bridge bug. Fixes (user): the app starts the bridge whenever
+   it isn't running (every app start, also from the tray); "Start again" button next to "Service not running" on the
+   sidebar card; the app also restarts it by itself (only when no bridge process runs; 3 tries, 30 s apart).
+   `install-simple.ps1` now starts the bridge through the sign-in task. Bridge/app started via the task = not a child.
+9. ✅ (built 2026-11-25, K1–K2, J10) **F-row looks** (user picked from a preview): focus mode on, nothing started = all 12
+   keys breathe together (3 s, "B"); paused = the lit keys dim and a bright spot sweeps over only the still-lit keys
+   and back (3 s, "E"; one lit key breathes).
+10. ✅ (built 2026-11-25, K6–K8) **Lock me in "does nothing" in Edge** (user). Found on the test PC: Lock me in was on but
+   the list was **empty** (`LockApps: []`), which locks nothing, and it only locks during a running focus session.
+   Fixes: a state line on the Focus page (off / list empty / waiting for a running session / working now); a 2 s check
+   so a program already in front at Start is caught too; bringing the allowed program back joins the front window's
+   input when Windows refuses (no admin); an allowed window is searched when none was in front yet. User: Edge was the
+   **allowed** program. The app log shows one "back to work" at 01:04:58 (so the list was not empty then); why the list
+   is empty now is unknown (no code path found that clears it) - watch for it. Possible causes of "nothing happens"
+   that v1.9.9 covers: another program already in front at Start (only changes were watched), Windows refusing to
+   bring Edge back from the background, no Edge window remembered yet. Desk test K7 with Edge (`msedge.exe`) allowed.
+   User (2026-11-25): they removed Edge themselves because no banner showed. Wanted: with Edge allowed, **minimising**
+   or **closing** Edge must warn too and bring Edge back. Built (K9–K11): the empty desktop (explorer `Progman` /
+   `WorkerW`), no window in front or a minimised window in front = away; all allowed programs closed = start the last
+   one seen again (full path remembered, else the name via App Paths), at most every 20 s. explorer.exe otherwise stays
+   allowed (user: File Explorer for dragging / uploading files; Edge's file picker belongs to Edge anyway).
+12. ✅ (built 2026-11-25, K12–K13) **Lock me in banner never showed** (user: "only Edge comes back"): it hid the moment the
+   allowed program came back. Now it stays 4 s after that (8 s otherwise). The app itself is allowed on purpose (user: ok).
+13. ✅ (built 2026-11-25, K14) **No scrolling anywhere at the default window size** (user: Lock me in was hidden at the
+   bottom of Focus; "we shouldn't use scroll for anything, fit the default height"). `--fitcheck` now also lists
+   pages / tabs taller than the window (`SCROLL` lines, window 1360 x 1000). Found 7: Focus +453, Settings › General
+   +664, Device › Battery +279, Lighting › Presets +206, Keys & groups +62, Battery lights +69, Macros › Keys +34.
+   Changes: Focus = 2 tabs (Timer: timer + durations / auto-start | Lock me in + history; Settings: look and alerts |
+   sounds + flash + timer keys - user moved durations and timer keys, 2026-11-25);
+   Settings = General in 2 columns + a new **Backup** tab (backup + Google Drive); Device › Battery = Now + Charges |
+   reminder + replacing, chart below (150 px), Charges list newest 4; Lighting › Presets = effect | ripples + lock-key
+   lights; Keys & groups = Groups | Coloured now side by side; Battery lights = gauge | indicator; the map on Lighting
+   and Macros 260 -> 205 px high (still the same on every tab). Result: no SCROLL line at 1360 and 1300 wide.
+   Paragraph hints in the new narrower columns wrap on purpose (`Tag="wrap"`, also `Ui.Sub` / `Ui.Foot`); only the 3
+   old Device › Overview wraps are left (item 4). uitest follows Backup to its tab.
+14. **Seen on Device › Battery (2026-11-25 05:xx):** "Dropping ~13.5 % / h" while the charges list says ~1–2 % / h -
+   probably a short window after a jump in the voltage estimate; watch it with item 5.
+11. uitest/selftest flake seen again: a selftest run right after install + app start failed 14 checks; rerun all passed
+   (same pattern as v1.9.8 item 6 in the handoff list: give the bridge / app a few seconds after a restart).
+
 ### Found by the user on the keyboard (2026-11-13, after the wheel test)
 Target in brackets (confirmed by the user 2026-11-13, see the v1.5 plan).
 - **Bug (big) [v1.5]:** M1–M4 still run their built-in media functions (mute, play/pause, …) as well as their macro
