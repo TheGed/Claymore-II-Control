@@ -162,6 +162,12 @@ Effect types: 0 static, 1 breathing, 2 colour cycle, 3 reactive, 4 wave, 5 rippl
 - **Method names in the tool:** `GetPairingData` (02), `NewPairingData` (01), `ClearPairingData` (00 … 01),
   `WritePairingData` (03), `CheckRFConnection` (06), `EnterRFMode` / `ForceFactoryMode` (04 / 05).
   - The tool also has an `EnablePairingMode` (`FA 20 07 …`, ASCII "EN_PAIR"), which is not used for the Claymore II.
+- **Verified with our bridge (2026-11-26, desk test M4):**
+  - Steps 1–5 + `FA` alone (clear on both) do **not** unpair: the keyboard still linked over the dongle, also after
+    a power cycle.
+  - Steps 1–6 + `FA` (the keyboard gets new pairing data, the dongle doesn't) **do** unpair: link down, no typing.
+  - The full sequence then paired them again in about 3 s.
+  - Read and write the dongle on two handles: on one synchronous handle the write waits behind the pending read.
 - **Re-implement from this table only:** the tool is ASUS code (see `docs/armoury-crate-findings.md` section 6).
 
 ## Not found / not used

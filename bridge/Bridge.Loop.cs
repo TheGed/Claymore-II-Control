@@ -129,7 +129,7 @@ static partial class ClaymoreIIBridge
                     if (onboardMode) handBackPending = true;     // after a reconnect / wake: make sure the keyboard shows its own lighting
                 }
             }
-            if (ctrl != null && DateTime.UtcNow < watchdogUntil)
+            if (ctrl != null && DateTime.UtcNow < watchdogUntil && !pairingActive)   // pairing: our writes are held back, no "not answering"
             {
                 // v1.9.11: on the dongle the dongle itself answers the status probe even while the keyboard sleeps, so
                 // "not answering" here means the dongle's USB side is stuck, never that the keyboard is asleep
@@ -342,8 +342,8 @@ static partial class ClaymoreIIBridge
                 Log(wantOnboard ? "Onboard-memory mode: the keyboard shows its own profiles" : "App control: Claymore II Control draws the lighting");
             }
             if (ctrl == null) continue;                    // no keyboard: nothing to draw until the next open try
-            // v1.9.11: dongle link down or still settling: send nothing; the frame goes out once it has settled
-            if (!KbReady()) { animating = false; loopAnimating = false; resendFrame = true; continue; }
+            // v1.9.11: dongle link down or just up: send nothing; our frame goes out FRAME_SETTLE_S (1 s) after link-up
+            if (!FramesReady()) { animating = false; loopAnimating = false; resendFrame = true; continue; }
             if (handBackPending && activeProfile >= 1 && !blackout) handBackPending = !HandBack();
             // the keyboard shows its onboard effect; a blackout still sends its one black frame
             if ((onboardShow || onboardMode) && !(blackout && !blackShown)) { dirty = false; animating = false; loopAnimating = false; continue; }

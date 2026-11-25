@@ -790,7 +790,7 @@ tried on the keyboard yet (desk tests M1–M9 in `docs/desk-tests.md`).
 - **Dongle link, Armoury's way** (`Bridge.Keyboard.cs` "v1.9.11 dongle link", `Bridge.Loop.cs`):
   - `linkState` comes from the dongle's own event `03 81 03 00 01/00`, matched in `HandleReport` on the dongle only,
     with the rest of the report zero. The fallback is the `12 00` reply byte [12] (`FF` = down).
-  - `KbReady()` is true on the cable, or on the dongle once the link has been up for `LINK_SETTLE_S` (6 s). The loop
+  - `KbReady()` is true on the cable, or on the dongle once the link has been up for `LINK_SETTLE_S` (6 s); `FramesReady()` (the HidWrite gate and the frame path) after `FRAME_SETTLE_S` (1 s, user 2026-11-26: with 6 s the onboard profile showed after every wake). The loop
     gates everything on it: status / battery queries, `ApplyPower`, `HandBack`, the indicator re-send, `DiagBattery`
     and frames.
   - `HidWrite` throws for every other caller while not ready. The only exception is `LinkProbe()`, the one `12 00`
@@ -809,7 +809,7 @@ tried on the keyboard yet (desk tests M1–M9 in `docs/desk-tests.md`).
   - App: the "Store on the keyboard" check box in the key editor saves `hw:<action>` in `[keys]`, and the hook ignores
     `hw:` keys (the keyboard already sends the new key). Remove / change sends `HW <key> default` first.
   - Wait 3 s for the reply (`BridgeClient.SlowCommandAsync`).
-- **Re-pair dongle** (`Bridge.Hardware.cs` `RunPairing`, app `MainWindow.Device.cs` `RepairDongle_Click`):
+- **Re-pair dongle** (`Bridge.Hardware.cs` `RunPairing`, app `MainWindow.Device.cs` `RepairDongle_Click`): verified on the keyboard 2026-11-26 (M4). Test-only control commands `PAIR CLEAR` (steps 1–5, does not unpair) and `PAIR UNPAIR` (steps 1–6, really unpairs) — no UI;
   - `PAIR START` / `PAIR GET`, cable + dongle only.
   - While it runs, `pairingActive` makes `KbReady()` false and `HidWrite` refuses every thread except the pairing one.
   - The dongle's vendor handle is opened on its own, with its own reader. `PairReply` takes the FA / FF AA replies.

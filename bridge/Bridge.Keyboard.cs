@@ -609,7 +609,7 @@ static partial class ClaymoreIIBridge
         // v1.9.11 (Armoury's way): over the dongle nothing at all is sent while the keyboard isn't linked or the link is
         // still settling - only the status probe that asks the dongle whether it is linked.
         if (pairingActive && !pairWriter) throw new IOException("dongle pairing in progress");
-        if (!sandbox && usbKind == "dongle" && !linkProbe && !pairWriter && ctrl != null && !KbReady()) throw new IOException("keyboard not linked (dongle link " + LinkWord() + ")");
+        if (!sandbox && usbKind == "dongle" && !linkProbe && !pairWriter && ctrl != null && !FramesReady()) throw new IOException("keyboard not linked (dongle link " + LinkWord() + ")");
         if (!Monitor.TryEnter(writeLock, 500)) throw new IOException("keyboard busy / not responding");
         try
         {
@@ -630,17 +630,23 @@ static partial class ClaymoreIIBridge
     //    extra on wake (the keyboard keeps its state).
     // Here: linkState from that event, with the 12 00 reply byte [12] (FF / 01) as a fallback. KbReady() = cable, or
     // dongle linked for LINK_SETTLE_S. Every write (frames, queries, settings, profile switches) waits for it.
+    // v1.9.11 desk check (user, 2026-11-26): with 6 s of silence the keyboard showed its own onboard profile after every
+    // wake. User decision: our lighting frames go out after FRAME_SETTLE_S; queries, settings and HW still wait 6 s.
     const double LINK_SETTLE_S = 6;
+    const double FRAME_SETTLE_S = 1;
     static volatile int linkState = 1;       // dongle: -1 unknown (just opened), 0 down, 1 up; the cable is always 1
     static long linkUpTicks;                 // when the link came up (0 = up since we opened: no settling wait)
     static volatile int openGen;             // +1 on every close (a reader of an old handle can tell)
     [ThreadStatic] static bool linkProbe;
     static DateTime linkDownAt = DateTime.MinValue;
-    static bool KbReady()
+    static bool KbReady() { return LinkUpFor(LINK_SETTLE_S); }
+    /// <summary>Lighting frames may go out (dongle linked for FRAME_SETTLE_S); also the HidWrite gate.</summary>
+    static bool FramesReady() { return LinkUpFor(FRAME_SETTLE_S); }
+    static bool LinkUpFor(double s)
     {
         if (ctrl == null || pairingActive) return false;
         if (sandbox || usbKind != "dongle") return true;
-        return linkState == 1 && DateTime.UtcNow.Ticks >= Interlocked.Read(ref linkUpTicks) + (long)(LINK_SETTLE_S * TimeSpan.TicksPerSecond);
+        return linkState == 1 && DateTime.UtcNow.Ticks >= Interlocked.Read(ref linkUpTicks) + (long)(s * TimeSpan.TicksPerSecond);
     }
     /// <summary>For STATUS link=: none | cable | up | wait (settling) | down | unknown.</summary>
     static string LinkWord()
@@ -659,7 +665,7 @@ static partial class ClaymoreIIBridge
         if (up)
         {
             Interlocked.Exchange(ref linkUpTicks, settle ? now.Ticks : 0);
-            Log("Dongle link up (" + src + ")" + (settle ? ", talking to the keyboard again in " + LINK_SETTLE_S + " s" : "") +
+            Log("Dongle link up (" + src + ")" + (settle ? ", lighting again in " + FRAME_SETTLE_S + " s, questions in " + LINK_SETTLE_S + " s" : "") +
                 (linkDownAt != DateTime.MinValue && was == 0 ? "; it was down " + (now - linkDownAt).TotalSeconds.ToString("0") + " s" : ""));
             LinkAfterSleep();
         }

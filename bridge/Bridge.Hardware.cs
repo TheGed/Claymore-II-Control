@@ -120,6 +120,7 @@ static partial class ClaymoreIIBridge
     // While it runs nothing else is sent (KbReady is false, HidWrite refuses other threads).
     static volatile string pairState = "idle";          // idle | running | done | error:<text>
     static volatile bool pairingActive;
+    static volatile int pairStopAt;                  // test commands: 5 = PAIR CLEAR, 6 = PAIR UNPAIR, 0 = full pairing
     [ThreadStatic] static bool pairWriter;
     static readonly object pairLock = new object();
     static byte[] pairReplyK, pairReplyD;
@@ -138,20 +139,24 @@ static partial class ClaymoreIIBridge
     static string PairCommand(string req)
     {
         if (req == "PAIR GET") return "PAIR state=" + pairState;
-        if (req != "PAIR START") return "PAIR error=unknown";
+        // v1.9.11 desk test (user, 2026-11-26): PAIR CLEAR = steps 1-5 only (clear the old pairing on both sides, then
+        // leave the mode), to check that clearing really unpairs before testing PAIR START. Not in the app's UI.
+        // PAIR UNPAIR = steps 1-6: clear both, give the keyboard NEW pairing data and don't write it to the dongle, so
+        // the two no longer match (desk test: PAIR CLEAR alone left them linked, even after a power cycle).
+        if (req != "PAIR START" && req != "PAIR CLEAR" && req != "PAIR UNPAIR") return "PAIR error=unknown";
         if (pairState == "running") return "PAIR busy";
         if (sandbox) return "PAIR error=sandbox";
         if (ctrl == null || usbKind != "wired") return "PAIR error=needs_cable";
         bool dp = false; foreach (var x in HidPaths()) { string l = x.ToLowerInvariant(); if (l.Contains("vid_0b05") && l.Contains("pid_196b")) dp = true; }
         if (!dp) return "PAIR error=needs_dongle";
-        pairState = "running";
+        pairState = "running"; pairStopAt = req == "PAIR CLEAR" ? 5 : req == "PAIR UNPAIR" ? 6 : 0;
         new Thread(RunPairing) { IsBackground = true, Name = "dongle pairing" }.Start();
         return "PAIR started";
     }
 
     static void RunPairing()
     {
-        SafeFileHandle dongle = null;
+        SafeFileHandle dongle = null, dongleRead = null;
         Thread dReader = null;
         bool cleared = false;
         pairWriter = true;
@@ -164,15 +169,17 @@ static partial class ClaymoreIIBridge
                 if (!l.Contains("vid_0b05") || !l.Contains("pid_196b")) continue;
                 HIDP_CAPS caps; var h = OpenHid(path, out caps);
                 if (h == null) continue;
-                if (caps.UsagePage == 0xFF00 && caps.Usage == 1 && caps.OutputReportByteLength >= 65) { dongle = h; break; }
+                // a second handle for reading: on one synchronous handle a write waits behind the pending read forever
+                // (desk test 2026-11-26: PAIR hung at the dongle unlock)
+                if (caps.UsagePage == 0xFF00 && caps.Usage == 1 && caps.OutputReportByteLength >= 65) { dongle = h; HIDP_CAPS c2; dongleRead = OpenHid(path, out c2); break; }
                 h.Dispose();
             }
-            if (dongle == null) throw new IOException("the dongle's interface couldn't be opened");
-            var dh = dongle;
+            if (dongle == null || dongleRead == null) throw new IOException("the dongle's interface couldn't be opened");
+            var dh = dongle; var dr = dongleRead;
             dReader = new Thread(() =>
             {
                 var b = new byte[65]; int rn;
-                while (pairingActive && ReadFile(dh, b, b.Length, out rn, IntPtr.Zero)) PairReply(b, rn, true);
+                while (pairingActive && ReadFile(dr, b, b.Length, out rn, IntPtr.Zero)) PairReply(b, rn, true);
             }) { IsBackground = true };
             pairingActive = true;
             Thread.Sleep(300);                       // let a frame that is being sent finish
@@ -204,6 +211,16 @@ static partial class ClaymoreIIBridge
             cleared = true;
             step(false, new byte[] { 0x00, 0xFA, 0x20, 0x00, 0x00, 0x01 }, "keyboard clear");    // 4
             step(true, new byte[] { 0x00, 0xFA, 0x20, 0x00, 0x00, 0x01 }, "dongle clear");       // 5
+            if (pairStopAt == 6) step(false, new byte[] { 0x00, 0xFA, 0x20, 0x01 }, "keyboard new pairing data");
+            if (pairStopAt > 0)
+            {
+                try { xfer(false, new byte[] { 0x00, 0xFA }); } catch (IOException) { }
+                try { xfer(true, new byte[] { 0x00, 0xFA }); } catch (IOException) { }
+                pairState = pairStopAt == 6 ? "unpaired" : "cleared";
+                Log(pairStopAt == 6 ? "Dongle unpaired (PAIR UNPAIR test): the keyboard has new pairing data the dongle doesn't know"
+                                    : "Dongle pairing cleared (PAIR CLEAR test): keyboard and dongle should no longer link");
+                return;
+            }
             step(false, new byte[] { 0x00, 0xFA, 0x20, 0x01 }, "keyboard new pairing data");     // 6
             var rk = xfer(false, new byte[] { 0x00, 0xFA, 0x20, 0x02 });                         // 7: read 17 bytes
             if (!echo(new byte[] { 0x00, 0xFA, 0x20, 0x02 }, rk) || rk.Length < 21) throw new IOException("keyboard didn't give its pairing data");
@@ -233,7 +250,8 @@ static partial class ClaymoreIIBridge
         finally
         {
             pairingActive = false; pairWriter = false;
-            if (dongle != null) { CancelIoEx(dongle, IntPtr.Zero); dongle.Dispose(); }
+            if (dongleRead != null) { CancelIoEx(dongleRead, IntPtr.Zero); dongleRead.Dispose(); }
+            if (dongle != null) dongle.Dispose();
             dirty = true; resendFrame = true; Wake();
         }
     }

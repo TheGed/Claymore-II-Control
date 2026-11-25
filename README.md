@@ -71,7 +71,7 @@ sources listed under the table.
 | **Low-battery lighting alert** (25 % / 50 % / never) | ✅ Yes (new in v1.9.11) | ✅ Yes **(tested)** |
 | **Sleep and power saving** | ✅ The keyboard's sleep timer and power saving, plus a separate timer when plugged in, and lights off when the PC sleeps or shuts down | ✅ The keyboard's sleep timer and power saving **(tested)** |
 | **Wireless wake-up** | ✅ Waits for the dongle to report the keyboard, then stays quiet a few seconds, like Armoury (new in v1.9.11) | ✅ Sends nothing on wake; but when the keyboard switches cable ↔ dongle it rewrites the whole profile, which reset my sleep setting **(tested)** |
-| **Re-pair the dongle** | ✅ A button on Device (new in v1.9.11; still to be checked on the keyboard) | ❌ Not in Armoury; ASUS has a separate Pairing Tool **(tested)** |
+| **Re-pair the dongle** | ✅ A button on Device (new in v1.9.11; tested: unpaired the keyboard on purpose, then paired it again in 3 s) | ❌ Not in Armoury; ASUS has a separate Pairing Tool **(tested)** |
 | **Profile files** | ✅ Imports and exports Armoury's `.rog` files (lighting, battery bars, power, Alt + Tab block), plus a full backup to a zip or Google Drive | ✅ `.rog` export / import (without macros) **(tested)** |
 | **Sync with your other RGB** | ✅ Through [OpenRGB](https://openrgb.org): free, open source, many brands [6]. Optional | ⚠️ Aura Sync: ASUS and Aura-compatible devices only [2]; an extra download **(tested)** |
 | **Firmware updates** | ❌ Shows the versions and links ASUS's own updater | ✅ Checks and installs the keyboard firmware (not the dongle or numpad). One of my checks failed with "Unable to retrieve updates" **(tested)** |
@@ -400,11 +400,12 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
 Everything we learned from watching Armoury Crate drive the keyboard is now in the app:
 
 - **Wireless like Armoury:** the app listens for the dongle's own "keyboard linked / gone" message, sends nothing
-  while the keyboard sleeps and waits a few seconds after it wakes before it draws again. Waking the keyboard is
+  while the keyboard sleeps and after a wake it draws again within a second but waits a few seconds before it asks the keyboard anything. Waking the keyboard is
   quicker and quieter on the 2.4 GHz link.
 - **Re-pair dongle…** (Device › Overview): pairs the keyboard with its dongle again when the wireless link is lost
   for good, with the cable and the dongle both plugged in. Armoury Crate can't do this; ASUS ships a separate
-  Pairing Tool for it. *Still to be checked on the keyboard: keep ASUS's Pairing Tool at hand the first time.*
+  Pairing Tool for it. Tested on our keyboard: we broke the pairing on purpose (no typing over the dongle), and
+  **Re-pair dongle…** brought it back in about 3 seconds.
 - **Store on the keyboard** (Macros & wheel): a remap to one key, a mouse button, a media key, "off" or a short key
   combination can be written into the keyboard itself, so it works without the app and on other PCs. Software stays
   the default.
@@ -608,8 +609,8 @@ folder as `%USERPROFILE%`. You can open the zip and read every file before you s
 - Fn + F12 (fast charging / USB passthrough) can't be switched from the app; ASUS only offers it as a keyboard
   shortcut.
 - Only simple key jobs can be stored on the keyboard (one key, a mouse button, a media key, off, a short
-  combination); text, programs and the wheel run in the app. Storing on the keyboard and **Re-pair dongle** are new in
-  1.9.11 and not yet checked on a real keyboard.
+  combination); text, programs and the wheel run in the app. Storing on the keyboard is new in 1.9.11 and not yet
+  checked on a real keyboard.
 - No command to limit charging is known; the app can only remind you to unplug.
 - The battery voltage and the estimates from it are not yet checked with a meter.
 - The 2.4 GHz dongle hasn't been tested as thoroughly as the cable yet.
@@ -629,6 +630,9 @@ folder as `%USERPROFILE%`. You can open the zip and read every file before you s
 - Protocol knowledge comes from SignalRGB's publicly distributed Claymore II plugin and from OpenRGB's ASUS Aura
   keyboard driver. This project re-implements it and copies no code.
 - [OpenRGB](https://openrgb.org), for the E1.31 device and sync.
+- [Asus-pairing-utility-tool](https://github.com/GG-GhostGaming/Asus-pairing-utility-tool) by GG-GhostGaming, which
+  shares ASUS's pairing utility. Watching it pair the Claymore II with its dongle showed us the pairing steps behind
+  **Re-pair dongle…** (re-implemented from our own notes; no ASUS code is copied).
 - Keycap font: [Oxanium](https://fonts.google.com/specimen/Oxanium) (SIL Open Font License).
 
 ## License
