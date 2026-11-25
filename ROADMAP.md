@@ -1097,6 +1097,19 @@ Released 2026-11-25. Summary (details in the items below):
 ### v1.9.10 (planned, user 2026-11-25) — code clean-up, then a general UI pass
 User: "a general code optimisation for app and bridge, no bloat, delete needless and conflicting lines, a smoother,
 faster, trouble-free app; then a general UI pass". Plan (agreed 2026-11-25):
+0. **Rework the uitest first** (user, 2026-11-25: "it must not affect my use of the PC or the keyboard, and must not
+   start from the beginning every time: when a check fails, go on to the next one"). Goals:
+   - No focus stealing: today it calls `SetFocus` (3x, battery steps), opens real file dialogs (backup, restore, log
+     export) and popup menus that come to the front. Use only UI Automation patterns (Invoke / Value / Toggle /
+     Selection) on the off-screen window; give the app test-only ways round file dialogs (e.g. a `--uitest` path
+     instead of the dialog) so nothing pops up.
+   - The keyboard stays usable: today the test switches the real keyboard's profiles, macro sets and lighting while
+     it runs (the user types with it). Run the test against its own data folder and a bridge that doesn't take over
+     the keyboard (a test/dry-run mode that writes no HID reports and installs no key hook), or at least never touch
+     macros / profiles the user is typing with.
+   - Every check on its own: one failure (or exception) is recorded and the test goes on to the next check; the
+     summary lists all failures. `-Only <names>` / `-From <name>` to rerun just the failed checks.
+   - Same rules for the selftest where it touches the keyboard (it already runs without a window).
 1. Measure first (baseline): app start time, app memory (window open / tray), bridge CPU idle / effect / sync,
    bridge memory. Write the numbers here.
 2. Clean-up without changing behaviour: dead code, duplicates, conflicting / overlapping logic, old v1.x leftovers,
