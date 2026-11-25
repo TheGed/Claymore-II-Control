@@ -3,8 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
       <!-- v1.9.2 (user picked mockup 3): your rules on the left, programs running now on the right, the rule editor below -->
       <StackPanel>
-            <TextBlock x:Name="AppIntroHint" Style="{StaticResource Hint}" Text="While a listed program is in front, the keyboard uses its profile, and goes back when you leave it. Nothing is logged."/>
-            <Grid Margin="0,8,0,0">
+            <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="340"/></Grid.ColumnDefinitions>
                 <Border Style="{StaticResource Card}" VerticalAlignment="Stretch">
                     <StackPanel>
@@ -13,6 +12,8 @@
                                     ToolTip="Start a new rule: pick a program under Running now, or Browse"/>
                             <TextBlock x:Name="AppRulesTitle" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Your games and apps"/>
                         </DockPanel>
+                        <!-- v1.9.10 UI pass: the page's notes live inside its cards -->
+                        <TextBlock x:Name="AppIntroHint" Style="{StaticResource Hint}" Margin="0,0,0,8" TextWrapping="Wrap" Tag="wrap" Text="While a listed program is in front, the keyboard uses its profile, and goes back when you leave it. Nothing is logged."/>
                         <!-- empty state (v1.8 mockup 3A) -->
                         <StackPanel x:Name="AppEmpty" HorizontalAlignment="Center" Margin="0,6,0,12" Visibility="Collapsed">
                             <TextBlock Text="&#xE7FC;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="30" HorizontalAlignment="Center" Foreground="{DynamicResource AccentBrush}"/>
@@ -80,12 +81,12 @@
                     </StackPanel>
                     <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0">
                         <Button Content="Save rule" Width="100" Click="AppSave_Click" Style="{DynamicResource AccentButtonStyle}"/>
-                        <Button Content="Remove" Width="90" Margin="8,0,0,0" Click="AppRemove_Click"/>
+                        <Button x:Name="AppRemoveBtn" Content="Remove" Width="90" Margin="8,0,0,0" Click="AppRemove_Click" Visibility="Collapsed" ToolTip="Delete this rule"/>
                         <TextBlock x:Name="AppMsg" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                     </StackPanel>
                 </Grid>
+                <TextBlock Style="{StaticResource Hint}" Margin="0,12,0,0" TextWrapping="Wrap" Text="A profile's preset and wheel are set on the Profiles page, its macro set on Macros &amp; wheel. Per-key colours stay the same in every program."/>
                 </StackPanel>
             </Border>
-            <TextBlock Style="{StaticResource Hint}" Text="A profile's preset and wheel are set on the Profiles page, its macro set on Macros &amp; wheel. Per-key colours stay the same in every program."/>
       </StackPanel>
 </UserControl>

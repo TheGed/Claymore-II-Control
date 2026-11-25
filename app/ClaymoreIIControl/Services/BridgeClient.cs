@@ -39,7 +39,8 @@ public sealed record BridgeStatus(bool Reachable, bool Connected, string Side, i
 /// <summary>Talks to ClaymoreIIBridge on 127.0.0.1:5570 (STATUS / FRAME / ONBOARD). Never blocks the UI for long.</summary>
 public sealed class BridgeClient : IDisposable
 {
-    const int Port = 5570;
+    // v1.9.10: the UI test talks to the sandbox bridge on its own port (CLAYMORE_PORT, only with --uitest)
+    static int Port => UiTestMode.On && int.TryParse(Environment.GetEnvironmentVariable("CLAYMORE_PORT"), out int p) && p > 1024 ? p : 5570;
     readonly UdpClient _udp = new(new IPEndPoint(IPAddress.Loopback, 0));
     readonly IPEndPoint _bridge = new(IPAddress.Loopback, Port);
     readonly SemaphoreSlim _gate = new(1, 1);

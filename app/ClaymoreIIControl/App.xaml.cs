@@ -26,9 +26,18 @@ public partial class App : Application
             cfg.Save();
             Shutdown(0); return;
         }
+        // v1.9.10 tools/uitest.ps1: a test copy next to the user's own one (Services/UiTestMode.cs)
+        bool uitest = e.Args.Any(a => a.Equals("--uitest", StringComparison.OrdinalIgnoreCase));
+        if (uitest)
+        {
+            string std = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaymoreIIControl", "ClaymoreIIBridge.ini");
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CLAYMORE_DATA")) || string.Equals(System.IO.Path.GetFullPath(Services.AppSettings.BridgeIniPath()), std, StringComparison.OrdinalIgnoreCase))
+            { Shutdown(2); return; }                       // never on the user's own settings
+            Services.UiTestMode.Start();
+        }
         // single instance: a second launch just brings the existing window to the front
-        _single = new Mutex(true, "Local\\ClaymoreIIControlApp", out bool first);
-        _show = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClaymoreIIControlAppShow");
+        _single = new Mutex(true, uitest ? "Local\\ClaymoreIIControlAppUiTest" : "Local\\ClaymoreIIControlApp", out bool first);
+        _show = new EventWaitHandle(false, EventResetMode.AutoReset, uitest ? "Local\\ClaymoreIIControlAppUiTestShow" : "Local\\ClaymoreIIControlAppShow");
         // v1.9.5: a focus-notification button starts the app with "claymoreii-control:focus/<job>"; the running copy does the job
         string? link = e.Args.FirstOrDefault(a => a.StartsWith(Services.FocusNotification.Scheme + ":", StringComparison.OrdinalIgnoreCase));
         string job = link is null ? "" : link[(link.LastIndexOf('/') + 1)..].Trim().ToLowerInvariant();
@@ -38,7 +47,7 @@ public partial class App : Application
             else _show.Set();
             Shutdown(); return;
         }
-        foreach (var j in new[] { "toggle", "skip", "off" })
+        foreach (var j in uitest ? Array.Empty<string>() : new[] { "toggle", "skip", "off" })
         {
             string jj = j;
             var ev = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ClaymoreIIControlFocus_" + jj);
@@ -54,7 +63,7 @@ public partial class App : Application
         }
         // v1.9.9 (user): the app starts the bridge (the keyboard driver) whenever it isn't running - after a crash, or
         // in the portable zip without a sign-in task. Through the sign-in task when there is one (StartBridge).
-        if (!e.Args.Any(a => a.StartsWith("--uninstall", StringComparison.OrdinalIgnoreCase) || a.StartsWith("--startup", StringComparison.OrdinalIgnoreCase)))
+        if (!uitest)
         {
             string? err = Services.StartupManager.StartBridge();
             if (err is not null) Services.AppLog.Write("Couldn't start the bridge: " + err);
@@ -90,7 +99,7 @@ public partial class App : Application
             w.Show();
             _ = w.FitCheck(e.Args[fc + 1], fc + 2 < e.Args.Length && double.TryParse(e.Args[fc + 2], out var fw) ? fw : 0);
         }
-        else if (e.Args.Any(a => a.Equals("--offscreen", StringComparison.OrdinalIgnoreCase)))
+        else if (uitest || e.Args.Any(a => a.Equals("--offscreen", StringComparison.OrdinalIgnoreCase)))
         {
             // v1.9.5 tools/uitest.ps1: the window (and dialogs centred on it) stays off the screen, takes no front, no taskbar button
             w.WindowStartupLocation = WindowStartupLocation.Manual;   // one pixel left on the screen: drop-down lists only fill in then

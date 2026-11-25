@@ -206,7 +206,7 @@ public partial class MainWindow
         browse.Click += (_, _) =>
         {
             var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Programs (*.exe)|*.exe", Title = "Allowed program" };
-            if (dlg.ShowDialog(this) == true)
+            if (UiTestMode.ShowDialog(dlg, this))
             {
                 string exe = System.IO.Path.GetFileName(dlg.FileName);
                 if (!_app.LockApps.Contains(exe, StringComparer.OrdinalIgnoreCase)) { _app.LockApps.Add(exe); _app.Save(); ShowLockSettings(); }

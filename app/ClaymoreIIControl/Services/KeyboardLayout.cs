@@ -139,10 +139,6 @@ public static class KeyboardLayout
     /// (frame index Names.Length + n); must match BARS in the bridge.</summary>
     public const int IndicatorBars = 4;
 
-    /// <summary>Name of a light in frame order: a key name, or Bar1..Bar4 for the indicator bars (as in [fixed]).</summary>
-    public static string LightName(int i) =>
-        i >= 0 && i < Names.Length ? Names[i] : i < Names.Length + IndicatorBars ? "Bar" + (i - Names.Length + 1) : "";
-
     /// <summary>Frame index of a light name (key name, or Bar1..Bar4); -1 if unknown.</summary>
     public static int LightIndex(string name) =>
         name.Length == 4 && name.StartsWith("Bar") && name[3] is >= '1' and <= '4' ? Names.Length + name[3] - '1' : Array.IndexOf(Names, name);

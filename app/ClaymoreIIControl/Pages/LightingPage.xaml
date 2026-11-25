@@ -64,7 +64,7 @@
                         <Slider x:Name="EffBright" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Left" Width="460" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
                                 ValueChanged="Slider_Changed" Tag="effect:brightness:F0" AutomationProperties.Name="Lighting brightness"
                                 ToolTip="How bright the lighting is, whatever the source. Saved in this preset. Ripples and per-key colours have their own brightness."/>
-                        <TextBlock Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=EffBright, StringFormat={}{0:F0} %}"/>
+                        <TextBlock Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=EffBright, StringFormat={}{0:F0}%}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -175,7 +175,7 @@
               <StackPanel Grid.Column="2">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="A ring spreads from every key you press"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Key ripples" ToolTip="A ring of light spreads from every key you press."/>
                     <WrapPanel>
                         <RadioButton x:Name="RipAuto" GroupName="rip" Content="Contrast with the lighting" Checked="RippleMode_Changed" Margin="0,0,28,0"/>
                         <RadioButton x:Name="RipColor" GroupName="rip" Content="Custom colour" Checked="RippleMode_Changed" Margin="0,0,28,0"/>
@@ -214,17 +214,17 @@
                             <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="The ring colour's own brightness"/></StackPanel>
                         <Slider x:Name="RipBright" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
                                 ValueChanged="Slider_Changed" Tag="ripple:brightness:F0" AutomationProperties.Name="Ripple brightness" ToolTip="How bright the rings are (v1.9.5). Saved in this preset."/>
-                        <TextBlock Grid.Row="5" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipBright, StringFormat={}{0:F0} %}"/>
+                        <TextBlock Grid.Row="5" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipBright, StringFormat={}{0:F0}%}"/>
                     </Grid>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Lock-key lights"/>
-                    <WrapPanel>
-                        <CheckBox x:Name="LocksOnBox" Content="Light Caps / Num / Scroll Lock while they are on" Tag="locks:on" Click="Check_Click"/>
-                        <Button x:Name="LockColorBtn" Width="64" Height="28" Margin="12,0,0,0" Click="PickColor_Click" Tag="locks:color" ToolTip="Colour of the lock-key lights"/>
-                    </WrapPanel>
+                    <DockPanel>
+                        <Button x:Name="LockColorBtn" DockPanel.Dock="Right" Width="64" Height="28" Margin="16,0,0,0" Click="PickColor_Click" Tag="locks:color" ToolTip="Colour of the lock-key lights"/>
+                        <CheckBox x:Name="LocksOnBox" Style="{StaticResource SwitchRow}" Content="Light Caps / Num / Scroll Lock while they are on" Tag="locks:on" Click="Check_Click"/>
+                    </DockPanel>
                 </StackPanel>
             </Border>
               </StackPanel>
@@ -249,7 +249,7 @@
                         <TextBlock Text="Brightness" VerticalAlignment="Center"/>
                         <Slider x:Name="FixedBright" Grid.Column="1" VerticalAlignment="Center" Width="360" HorizontalAlignment="Left" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
                                 ValueChanged="Slider_Changed" Tag="keyboard:fixed_brightness:F0" AutomationProperties.Name="Per-key colour brightness" ToolTip="How bright the per-key colours are. Saved in this preset."/>
-                        <TextBlock Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=FixedBright, StringFormat={}{0:F0} %}"/>
+                        <TextBlock Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=FixedBright, StringFormat={}{0:F0}%}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -312,13 +312,13 @@
                     <WrapPanel x:Name="BarStepsPanel" Margin="0,10,0,0" Visibility="Collapsed">
                         <TextBlock Text="Steps:" VerticalAlignment="Center" Margin="0,0,10,0" Opacity="0.8"/>
                         <TextBlock Text="4 bars above" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBox x:Name="BarStep1" Width="52" Tag="0" LostFocus="BarStep_LostFocus" KeyDown="BarStep_KeyDown" AutomationProperties.Name="4 bars above percent"/>
+                        <TextBox x:Name="BarStep1" Width="52" Tag="0" LostFocus="BarStep_LostFocus" KeyDown="BarStep_KeyDown" TextChanged="BarStep_TextChanged" AutomationProperties.Name="4 bars above percent"/>
                         <TextBlock Text="%,  3 bars above" VerticalAlignment="Center" Margin="6,0,6,0"/>
-                        <TextBox x:Name="BarStep2" Width="52" Tag="1" LostFocus="BarStep_LostFocus" KeyDown="BarStep_KeyDown" AutomationProperties.Name="3 bars above percent"/>
+                        <TextBox x:Name="BarStep2" Width="52" Tag="1" LostFocus="BarStep_LostFocus" KeyDown="BarStep_KeyDown" TextChanged="BarStep_TextChanged" AutomationProperties.Name="3 bars above percent"/>
                         <TextBlock Text="%,  2 bars above" VerticalAlignment="Center" Margin="6,0,6,0"/>
-                        <TextBox x:Name="BarStep3" Width="52" Tag="2" LostFocus="BarStep_LostFocus" KeyDown="BarStep_KeyDown" AutomationProperties.Name="2 bars above percent"/>
+                        <TextBox x:Name="BarStep3" Width="52" Tag="2" LostFocus="BarStep_LostFocus" KeyDown="BarStep_KeyDown" TextChanged="BarStep_TextChanged" AutomationProperties.Name="2 bars above percent"/>
                         <TextBlock Text="%,  else 1 bar" VerticalAlignment="Center" Margin="6,0,12,0"/>
-                        <Button Content="Reset" Click="BarStepsReset_Click" Padding="10,4" ToolTip="Back to 75 / 50 / 25 %"/>
+                        <Button Content="Reset" Click="BarStepsReset_Click" Padding="10,4" ToolTip="Back to 75 / 50 / 25%"/>
                     </WrapPanel>
                     <StackPanel x:Name="BarColorsPanel" Visibility="Collapsed">
                         <WrapPanel Margin="0,10,0,0">

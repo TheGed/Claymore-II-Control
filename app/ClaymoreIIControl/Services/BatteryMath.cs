@@ -86,7 +86,7 @@ public static class BatteryMath
         int p = Shown(s);
         if (p < 0) return "";
         bool est = s!.Usb == "dongle" && s.BatteryState != 1 && s.Mv > 0;
-        return (est && about ? "about " : "") + p + " %";
+        return (est && about ? "about " : "") + p + "%";
     }
 
     public static int Estimate(int mv) => Estimate(Curve, mv);
@@ -111,7 +111,7 @@ public static class BatteryMath
         if (s.Mv <= 0) return "";
         string v = $"Voltage {s.Mv / 1000.0:0.00} V";
         if (s.BatteryState == 1) return v + " (charging)";
-        return s.Battery >= 0 ? $"{v} · keyboard says {s.Battery} %" : v;
+        return s.Battery >= 0 ? $"{v} · keyboard says {s.Battery}%" : v;
     }
 
     /// <summary>"USB cable" / "2.4 GHz dongle" / "".</summary>
@@ -130,7 +130,7 @@ public static class BatteryMath
 
     public static string LinkDetail(BridgeStatus s) =>
         LinkQuality(s) is { Length: > 0 } q
-            ? $"Connection: {q}. The keyboard answers in {s.LinkMs} ms; {s.LinkLost} % of the last {s.LinkN} checks (one every 3 s) got no answer."
+            ? $"Connection: {q}. The keyboard answers in {s.LinkMs} ms; {s.LinkLost}% of the last {s.LinkN} checks (one every 3 s) got no answer."
               + (s.Usb == "dongle" ? " Keep the dongle close and in view (a USB extension helps)." : "")
             : "Connection quality: measuring…";
 

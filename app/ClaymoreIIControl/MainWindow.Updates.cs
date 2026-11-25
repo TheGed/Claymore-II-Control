@@ -17,6 +17,7 @@ public partial class MainWindow
 
     void InitUpdates()
     {
+        if (UiTestMode.On) return;                 // v1.9.10: the UI test's copy looks for nothing online
         SP.UpdateAuto.IsChecked = _app.UpdateCheck;
         SP.UpdateStatus.Text = $"This is version {Updater.Current.ToString(3)}." + (_app.LastUpdateCheck is { } t ? $" Last check {t.ToLocalTime():d MMM HH:mm}." : "");
         // first look a minute after the start (the "at start" check), then hourly: a check runs when 23.5 h have passed

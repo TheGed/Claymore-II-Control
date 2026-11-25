@@ -169,6 +169,15 @@ does and whether anything shows up on the PC.
 | K14 | No scrolling (v1.9.9): open every page and tab at the default window size (and maximised) | Nothing needs scrolling; Focus has Timer / Settings tabs, Settings has a Backup tab; nothing looks cramped |
 | K8 | Lock me in: pause / break / before Start | Page says "Waiting…"; nothing happens |
 
+## L. v1.9.10 checks (added 2026-11-25)
+
+| # | Check | Expect / write down |
+|---|---|---|
+| L1 | Header profile buttons quickly: 2, 4, 2 (on the real keyboard, cable and dongle) | Profile 2 sticks on the keyboard and in the app, no jump back to 4 (v1.9.10 fix in `SelectProfile`: a quick second click within 5 s always re-sends; found with the sandbox uitest, v1.9.9 item 6) |
+| L2 | Everyday use after the bridge was split into 7 files (no behaviour change meant) | Lighting, ripples, macros, wheel, Fn + number, sleep / wake, battery all as before; anything odd → note the time for the log |
+| L3 | UI pass look: Device › Overview, Device › Battery, Lighting › Presets, Macros & wheel › Wheel, Apps & games | On/off rows use the same switch on the right; switch text readable (not grey); "80%" everywhere; Apps notes inside the cards; Remove shows only for a saved rule |
+| L4 | Run `tools\uitest.ps1` while you work (type, use the mouse) | Nothing pops up, your window keeps the focus, the keyboard's profile / lighting / macros don't change (it uses a simulated keyboard) |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

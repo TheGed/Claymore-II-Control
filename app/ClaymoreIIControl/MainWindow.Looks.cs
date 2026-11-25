@@ -19,7 +19,7 @@ public partial class MainWindow
         if (name is null || !ProfileStore.Exists(name))
         {
             name = ProfileStore.List().FirstOrDefault();
-            if (name is null) { name = SlotStore.Name(_slot) + " look"; LookStore.Create(name, null); LookStore.SetLook(_slot, name); }
+            if (name is null) { name = SlotStore.Name(_slot) + " preset"; LookStore.Create(name, null); LookStore.SetLook(_slot, name); }
         }
         _look = name;
         _lookIni = new IniFile(LookStore.FileOf(name));
@@ -192,10 +192,10 @@ public partial class MainWindow
     {
         var st = BarSteps(); var lp = LightingPage;
         lp.BarStep1.Text = st[0].ToString(); lp.BarStep2.Text = st[1].ToString(); lp.BarStep3.Text = st[2].ToString();
-        lp.Bar4Label.Text = $"4 bars · over {st[0]} %";
-        lp.Bar3Label.Text = $"3 bars · {st[0]}–{st[1] + 1} %";
-        lp.Bar2Label.Text = $"2 bars · {st[1]}–{st[2] + 1} %";
-        lp.Bar1Label.Text = $"1 bar · {st[2]} % or less";
+        lp.Bar4Label.Text = $"4 bars · over {st[0]}%";
+        lp.Bar3Label.Text = $"3 bars · {st[0]}–{st[1] + 1}%";
+        lp.Bar2Label.Text = $"2 bars · {st[1]}–{st[2] + 1}%";
+        lp.Bar1Label.Text = $"1 bar · {st[2]}% or less";
         ShowIndicatorParts();
     }
 
@@ -205,7 +205,7 @@ public partial class MainWindow
         var st = new int[3]; bool ok = true;
         var boxes = new[] { lp.BarStep1, lp.BarStep2, lp.BarStep3 };
         for (int i = 0; i < 3; i++) ok &= int.TryParse(boxes[i].Text.Trim().TrimEnd('%'), out st[i]) && st[i] >= 1 && st[i] <= 99 && (i == 0 || st[i] < st[i - 1]);
-        if (!ok) { StatusText.Text = "Steps must go down, between 99 and 1 % (for example 75, 50, 25)."; ShowBarSteps(); return; }
+        if (!ok) { StatusText.Text = "Steps must go down, between 99 and 1% (for example 75, 50, 25)."; ShowBarSteps(); return; }
         if (st.SequenceEqual(BarSteps())) { ShowBarSteps(); return; }
         Set("battery", "bar_steps", string.Join(",", st));
         FlushPending();

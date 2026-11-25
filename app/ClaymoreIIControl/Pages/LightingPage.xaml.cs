@@ -19,6 +19,8 @@ public partial class LightingPage : UserControl
     void LookRename_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LookRename_Click(sender, e); }
     void IndicatorLevels_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.IndicatorLevels_Click(sender, e); }
     void BarStep_LostFocus(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BarSteps_Commit(); }
+    // v1.9.10: the UI test sets the value without focus (it never takes the front), so it commits on every change
+    void BarStep_TextChanged(object sender, TextChangedEventArgs e) { if (Services.UiTestMode.On && MainWindow.Ready && ((TextBox)sender).IsLoaded) MainWindow.Instance.BarSteps_Commit(); }
     void BarStep_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == System.Windows.Input.Key.Enter && MainWindow.Ready) MainWindow.Instance.BarSteps_Commit(); }
     void BarStepsReset_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BarStepsReset_Click(); }
     void BarColor_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BarColor_Click(sender, e); }

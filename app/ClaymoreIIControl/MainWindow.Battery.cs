@@ -100,7 +100,7 @@ public partial class MainWindow
             else if (_app.UnplugAt > 0 && full && !_fullTold)
             {
                 _fullTold = true;
-                Notify(_app.UnplugAt == 100 || !charging ? "Keyboard charged" : $"Keyboard at about {_app.UnplugAt} %", "Unplug the USB cable: staying on the charger all the time wears out the battery." +
+                Notify(_app.UnplugAt == 100 || !charging ? "Keyboard charged" : $"Keyboard at about {_app.UnplugAt}%", "Unplug the USB cable: staying on the charger all the time wears out the battery." +
                        (s.DonglePresent ? " The keyboard keeps working on the dongle." : ""), WinForms.ToolTipIcon.Info);
             }
             else if (_app.LowNotify == true && low && LowSteps.Where(t => lowLevel <= t).DefaultIfEmpty(int.MaxValue).Min() is int step
@@ -108,7 +108,7 @@ public partial class MainWindow
             {
                 _lowToldAt = step;
                 Notify(step <= 5 ? "Keyboard battery almost empty" : "Keyboard battery low",
-                       $"About {Math.Max(lowLevel, 0)} % left (estimated from the voltage). Connect the USB cable to charge.", WinForms.ToolTipIcon.Warning);
+                       $"About {Math.Max(lowLevel, 0)}% left (estimated from the voltage). Connect the USB cable to charge.", WinForms.ToolTipIcon.Warning);
             }
         }
 

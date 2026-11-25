@@ -20,7 +20,9 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 - Opus does the day-to-day work; a stronger model (Fable) reviews now and then. Keep `docs/DEVELOPER-MAP.md` current.
 
 ## Layout
-- `bridge/ClaymoreIIBridge.cs` — keyboard driver (C# 5, .NET Framework 4.8, built with in-box `csc.exe`, x64).
+- `bridge/*.cs` — keyboard driver (C# 5, .NET Framework 4.8, built with in-box `csc.exe`, x64). v1.9.10: one partial
+  class in 7 files (`ClaymoreIIBridge.cs` entry + `Bridge.Keyboard/Numpad/Settings/Effects/Loop/Hook.cs`, see DEVELOPER-MAP 1);
+  `--sandbox` = simulated keyboard for the uitest (needs `CLAYMORE_DATA`, port `CLAYMORE_PORT`).
   Runs per-user (sign-in task "Claymore II Control"), HID writes to the keyboard, built-in effects, key-press ripples,
   macros/remap (low-level keyboard hook), battery gauge, black on sleep/shutdown, wake recovery with I/O time limits,
   fixed key colours (`[fixed]`), macro sets (`[macros] set`, files in `Macros`), app rules (`Apps.ini`, foreground-window
@@ -66,10 +68,11 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   wizard, self-contained, "for me" no-admin default / "for all users") + portable zip (`Portable.txt` → `.\Data`).
   The app's `--startup now|off|keep|<s>` / `--uninstall` command line is used by the installer.
 - `build.ps1` — builds bridge + app into `build/` (no NuGet downloads; framework-dependent app).
-- `tools/selftest.ps1` (bridge, over the control port) and `tools/uitest.ps1` (app, via UI Automation): run both
-  after every change. They need nobody at the keyboard and restore the settings afterwards. v1.9.5: both run in the
-  background (user ask): selftest opens no window and plays no sound (`-Sound`, `-Foreground` for the old checks;
-  app rules use the bridge's `FRONT <exe>|-` test command), uitest starts the app with `--offscreen` (`-Visible` to watch).
+- `tools/selftest.ps1` (bridge, over the control port, real keyboard) and `tools/uitest.ps1` (app via UI Automation;
+  v1.9.10: own data folder + sandbox bridge + app `--uitest` (`Services/UiTestMode.cs`: windows cloaked, never
+  activated, file dialogs via `uitest-file.txt`), so it never touches the user's keyboard, profiles or focus).
+  Both: independent groups, a failure doesn't stop the run, `-Only a,b` / `-From x` / `-List`. Selftest ~40 s, uitest
+  ~90 s. `tools/measure.ps1` = CPU / memory numbers. UI rules + words for new pages: DEVELOPER-MAP 5q.
 - `tools/openrgb-wake-fix.ps1` — optional OpenRGB helper (not part of the app): after wake, rescan OpenRGB + re-apply
   a profile (Gigabyte Fusion 2 chip falls back to rainbow after sleep). `-Install` adds a per-user wake task.
 - `docs/openrgb-kingston-fury-report.md` — bug report for OpenRGB (Kingston Fury DDR5 ~10 fps limit), user posts it.

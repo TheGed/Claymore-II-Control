@@ -39,6 +39,7 @@ public static class FocusSounds
     /// <summary>Plays a choice (no-op for "off" or a missing file). Must be called on the UI thread.</summary>
     public static void Play(string? choice, int volume)
     {
+        if (UiTestMode.On) return;                 // v1.9.10: the UI test plays nothing
         try
         {
             string? path = PathOf(choice);

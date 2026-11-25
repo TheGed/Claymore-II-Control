@@ -37,8 +37,6 @@ public static class KeyNames
         return l.ToArray();
     }
 
-    public static bool IsModifier(string name) => Modifiers.Contains(name) || name is "RightCtrl" or "RightShift" or "RightAlt";
-
     /// <summary>Name for a virtual-key code from a key press, or null. Left/right modifiers: left = the plain name.</summary>
     public static string? FromVk(int vk) => vk switch
     {

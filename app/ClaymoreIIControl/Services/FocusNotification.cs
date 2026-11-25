@@ -18,9 +18,7 @@ public static class FocusNotification
     const string Tag = "focus", Group = "focus";
     static ToastNotifier? _notifier;
     static bool _shown;
-    static string _lastButtons = "";
     static uint _seq;
-    static bool _lastPopUp;
 
     [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     static extern int SetCurrentProcessExplicitAppUserModelID(string id);
@@ -61,6 +59,7 @@ public static class FocusNotification
     /// Between those, only the bound text and the progress bar change (no new toast, nothing pops up).</summary>
     public static bool Show(string title, string body, string phase, double progress, string valueText, string startLabel, bool popUp)
     {
+        if (UiTestMode.On) return false;           // v1.9.10: the UI test shows no notification
         var n = Notifier();
         if (n is null) return false;
         try
@@ -69,7 +68,6 @@ public static class FocusNotification
             data.Values["title"] = title; data.Values["body"] = body; data.Values["phase"] = phase;
             data.Values["value"] = Math.Clamp(progress, 0, 1).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
             data.Values["valueText"] = valueText;
-            _lastButtons = startLabel; _lastPopUp = popUp;
             // user (v1.9.5): buttons visible without the expand arrow. Windows folds older notifications in the notification
             // centre, so instead of updating the same toast in place, every refresh (10 s) silently replaces it with a new
             // one (same tag, SuppressPopup) so it stays the newest. UNVERIFIED that Windows then keeps it open.
@@ -127,7 +125,7 @@ public static class FocusNotification
     public static void Hide()
     {
         if (!_shown) return;
-        _shown = false; _lastButtons = "";
+        _shown = false;
         try { ToastNotificationManager.History.Remove(Tag, Group, Aumid); } catch { }
     }
 

@@ -1121,6 +1121,60 @@ faster, trouble-free app; then a general UI pass". Plan (agreed 2026-11-25):
 5. Then the general UI pass (its own plan with the user).
 Still open from v1.9.9 (carry over): items 2–7 below, desk tests, item 14 (Dropping 13.5 %/h).
 
+### v1.9.10 work log (2026-11-25, overnight; user asleep, asked for all 3 tasks done by morning)
+
+**Decisions (user, 2026-11-25):** the uitest runs against a **simulated keyboard** (sandbox bridge); hardware checks may
+stay wherever they don't touch typing or Windows focus; the **selftest stays on the real keyboard**.
+
+0. **uitest rework (done).**
+   - Bridge `--sandbox` (needs `CLAYMORE_DATA`, refuses the user's own folder; port from `CLAYMORE_PORT`, default 5580):
+     a simulated HID keyboard (`Sandbox` class answers status / battery / profile / power queries in memory), no key
+     hook, no foreground hook, no E1.31 port, no wake / sleep window work, no on-screen notes.
+   - App `--uitest` (also needs `CLAYMORE_DATA`): `Services/UiTestMode.cs` cloaks every top-level window (DWM) and
+     refuses activation (thread CBT hook), so nothing comes to the front; file dialogs read the path from
+     `uitest-file.txt`; no tray, no bridge start, no first run, no updates, no sounds / toasts.
+   - `tools/uitest.ps1` rewritten: 28 independent groups (56 checks), a failure doesn't stop the run, `-Only` / `-From` /
+     `-List`, prints the rerun line. ~88 s. Your app and bridge keep running.
+   - `tools/selftest.ps1`: 17 independent groups with `-Only` / `-From` / `-List` (still the real keyboard, ~40 s).
+   - **Bug found and fixed:** header profile clicks 2, 4, 2 quickly could stick on 4 (v1.9.9 item 6): the second
+     click on 2 was skipped because the last STATUS still said 2. `SelectProfile` now always sends within 5 s of the
+     previous click. Desk test L1.
+1. Version 1.9.10 (bridge, csproj, installer).
+2. **Clean-up (done, no behaviour change).**
+   - `bridge/ClaymoreIIBridge.cs` (3,600 lines) split into `ClaymoreIIBridge.cs` (entry, tables, HID, log, Main) +
+     `Bridge.Keyboard.cs`, `Bridge.Numpad.cs`, `Bridge.Settings.cs`, `Bridge.Effects.cs`, `Bridge.Loop.cs`,
+     `Bridge.Hook.cs` (one `static partial class`; `build.ps1` compiles `bridge\*.cs`). Cross-file static initialiser
+     order checked (none depend on another file).
+   - Removed unused code: bridge `LookHasOwnBattery`, `PIDS`; app `KeyNames.IsModifier`, `KeyboardLayout.LightName`,
+     `FocusNotification._lastButtons/_lastPopUp`, unused locals (analyzer).
+   - Keyboard map: `RefreshFrame` skips identical frames and only touches changed keys.
+   - New `tools/measure.ps1` (CPU / memory of your bridge and tray app, sandbox bridge per effect, app start).
+   - **Numbers (12 cores, % of the whole PC):** app start ~0.9 s; app window open 0.23 % CPU, ~135 MB private; tray app
+     0.07 %, 56 MB; bridge 0.00–0.02 %, ~25–30 MB. Before and after the clean-up the same within noise (it was already
+     light; the clean-up is about readability).
+3. **UI pass (done).** One language and one look:
+   - Every setting that applies at once on its own row = `SwitchRow` (text left, switch right; App.xaml). Plain check
+     boxes stay only for options inside a form or a list (effect options, onboard editor, wheel steps, restore dialog).
+   - "80%" everywhere (no space), "…" for every button that opens a dialog.
+   - Card titles are short names, not sentences: "Key ripples", "Numpad wheel", "Wheel modes", "Start with Windows",
+     "Closing the window", "Active profile", "Lights off", "Idle".
+   - At most one accent button per card, for the action that commits (Save, Start, Sync, Add, Use); "Open OpenRGB" is
+     a normal button.
+   - Page notes live inside cards (Apps), the Home note shares the row with "Edit Home".
+   - Apps: Remove shows only for a saved rule. Device: tab "Layout" (was "Layout & checks"; the check moved to Overview
+     in v1.9.4), page subtitles follow the tab order. Power combos widened (no "Default (3 minute…").
+   - New presets get "<profile> preset" (was "… look"); existing names are the user's and stay.
+   - `--fitcheck`: no wrap at 1300 and no SCROLL at 1360 x 1000.
+4. Tests at the end: selftest 17/17 (40 s), uitest 56 checks: 54 + 2 fixed (one expected "80 %", one timing) → all pass.
+5. Next: a **Fable review** of v1.9.10 (bridge split, sandbox, UiTestMode, UI rules); desk tests L1–L4.
+6. **Dongle link lost (2026-11-23 and 2026-11-25):** the dongle stayed plugged in but the keyboard stopped talking to it;
+   replugging the dongle, switching the keyboard off/on and Fn + Esc (held 10-15 s) did not help, only the cable did.
+   Both times the dongle first dropped off USB (HID error 1167) while the keyboard slept - never in 86 other wakes.
+   23 Nov the battery was low (3.73 V), 25 Nov it was not (3.92 V), so the battery alone does not explain it; the
+   battery model's "0% = 3.73 V" came from the 23 Nov run and may be wrong. Bridge now logs link diagnostics (dongle's
+   device-info reply when it changes, no battery answer over the dongle for 90 s, dongle plugged in / removed). Next:
+   check firmware and re-pair in Armoury Crate inside a VirtualBox VM (keeps the PC clean).
+
 ### v1.9.9 work log (started 2026-11-25)
 
 Open items carried over from v1.9.8 (handoff). Work in batches; the user says when to run desk tests.

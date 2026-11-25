@@ -31,7 +31,7 @@ public partial class MainWindow
             "battery" => "The battery level.",
             "lighting" => "Follow the lighting.",
             "levels" => "Level in your colours.",
-            "lighting_levels" => "Follows the lighting, lit bars = charge.",
+            "lighting_levels" => "Lit bars = charge.",
             "off" => "Off (dark).",
             _ => "The keyboard's own.",
         };
@@ -40,7 +40,7 @@ public partial class MainWindow
         {
             "off" => "Nothing.",
             "always" => "F1–F10 always show the level.",
-            _ => $"Esc pulses red below {Get("battery", "low", "20")} %.",
+            _ => $"Esc pulses red below {Get("battery", "low", "20")}%.",
         };
     }
 

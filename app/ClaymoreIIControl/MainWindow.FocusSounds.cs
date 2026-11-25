@@ -19,9 +19,9 @@ public partial class MainWindow
             FillSoundBox(FP.SoundBreakBox, _app.FocusSoundBreak);
             FillSoundBox(FP.SoundWarnBox, _app.FocusSoundWarn);
             FP.FocusVolumeSlider.Value = Math.Clamp(_app.FocusVolume, 0, 100);
-            FP.FocusVolumeValue.Text = $"{_app.FocusVolume} %";
+            FP.FocusVolumeValue.Text = $"{_app.FocusVolume}%";
             FP.FocusBrightSlider.Value = Math.Clamp(_app.FocusBright, 10, 100);
-            FP.FocusBrightValue.Text = $"{_app.FocusBright} %";
+            FP.FocusBrightValue.Text = $"{_app.FocusBright}%";
             string mode = _app.FocusSpent is "black" or "normal" ? _app.FocusSpent : "color";
             SelectByTag(FP.FocusSpentBox, mode);
             FP.FocusSpentColor.Visibility = mode == "color" ? Visibility.Visible : Visibility.Collapsed;
@@ -45,11 +45,11 @@ public partial class MainWindow
 
     internal void FocusSound_Changed(object sender)
     {
-        if (_focusExtrasLoading || sender is not ComboBox { Tag: string ev, SelectedItem: ComboBoxItem { Tag: string choice } } box) return;
+        if (_focusExtrasLoading || sender is not ComboBox { Tag: string ev, SelectedItem: ComboBoxItem { Tag: string choice } }) return;
         if (choice == "pick")
         {
             var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Pick a sound", Filter = "Sounds (*.wav;*.mp3;*.wma;*.m4a)|*.wav;*.mp3;*.wma;*.m4a" };
-            if (dlg.ShowDialog(this) != true) { LoadFocusExtras(); return; }
+            if (!UiTestMode.ShowDialog(dlg, this)) { LoadFocusExtras(); return; }
             choice = "file:" + dlg.FileName;
         }
         if (ev == "end") _app.FocusSoundEnd = choice; else if (ev == "break") _app.FocusSoundBreak = choice; else _app.FocusSoundWarn = choice;
@@ -65,7 +65,7 @@ public partial class MainWindow
     {
         if (_focusExtrasLoading) return;
         _app.FocusVolume = (int)FP.FocusVolumeSlider.Value;
-        FP.FocusVolumeValue.Text = $"{_app.FocusVolume} %";
+        FP.FocusVolumeValue.Text = $"{_app.FocusVolume}%";
         _app.Save();
     }
 
@@ -73,7 +73,7 @@ public partial class MainWindow
     {
         if (_focusExtrasLoading) return;
         _app.FocusBright = (int)FP.FocusBrightSlider.Value;
-        FP.FocusBrightValue.Text = $"{_app.FocusBright} %";
+        FP.FocusBrightValue.Text = $"{_app.FocusBright}%";
         _app.Save();
         _ = FocusNow();
     }

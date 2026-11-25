@@ -36,7 +36,7 @@ public partial class MainWindow
     /// bars and the logo show their colour themselves and get no badge).</summary>
     void ResetKeyBorders()
     {
-        foreach (var (i, (b, _)) in _keys)
+        foreach (var (_, (b, _)) in _keys)
         {
             if (b.Tag is "LogoLeft" or "LogoRight") { b.BorderBrush = Brushes.Transparent; continue; }    // the logo never gets a box
             b.BorderBrush = MapEdge;
@@ -381,14 +381,18 @@ public partial class MainWindow
         AppExe.Focus();
     }
 
-    void ShowEditTitle() =>
-        AppsPage.AppEditTitle.Text = AppRuleStore.Normalise(AppExe.Text) is { } exe
-            ? (AppRuleStore.List().Any(r => r.Exe == exe) ? "Rule for " + exe : "New rule for " + exe) : "New rule";
+    void ShowEditTitle()
+    {
+        // v1.9.10 UI pass: Remove only shows for a rule that exists (a new rule has nothing to remove yet)
+        bool exists = AppRuleStore.Normalise(AppExe.Text) is { } exe && AppRuleStore.List().Any(r => r.Exe == exe);
+        AppsPage.AppEditTitle.Text = AppRuleStore.Normalise(AppExe.Text) is { } x ? (exists ? "Rule for " : "New rule for ") + x : "New rule";
+        AppsPage.AppRemoveBtn.Visibility = exists ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     internal void AppBrowse_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Pick the game or program", Filter = "Programs (*.exe)|*.exe" };
-        if (dlg.ShowDialog(this) == true) AppExe.Text = System.IO.Path.GetFileName(dlg.FileName).ToLowerInvariant();
+        if (UiTestMode.ShowDialog(dlg, this)) AppExe.Text = System.IO.Path.GetFileName(dlg.FileName).ToLowerInvariant();
     }
 
     void AppSaved() => AppMsg.Foreground = (Brush)FindResource("AccentBrush");

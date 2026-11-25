@@ -11,6 +11,12 @@ Claymore II Control app --UDP 5570 (STATUS / FRAME / ONBOARD / IND)--> bridge
 app --writes--> ClaymoreIIBridge.ini, Onboard.ini, Apps.ini, Profiles\*.ini, Macros\*.ini --re-read every second--> bridge
 ```
 
+- **Bridge files (v1.9.10):** one `static partial class ClaymoreIIBridge` in 7 files: `ClaymoreIIBridge.cs` (entry,
+  key tables, Win32 HID, log, battery history, Main), `Bridge.Keyboard.cs` (reports in, onboard, indicator finder,
+  open / write with time limits, the `Sandbox` keyboard, link quality), `Bridge.Numpad.cs` (learner, wheel, notes,
+  key counts, power queries), `Bridge.Settings.cs` (ini, profiles, looks, app rules), `Bridge.Effects.cs` (everything
+  that draws), `Bridge.Loop.cs` (main loop, control port, E1.31, power window), `Bridge.Hook.cs` (key hook, macros).
+  Build with `csc … bridge\*.cs` (build.ps1). Static fields with initialisers must not read a field of another file.
 - **The bridge is the product.** It runs all the time, owns the keyboard and renders every frame.
   The app is only a settings editor and preview; closing it changes nothing.
 - **Settings travel through the .ini file**, not through the control port. The app debounces writes
@@ -113,6 +119,25 @@ Adding things:
   running.
 
 ## 4. Testing without the user
+
+**v1.9.10 (user decision): the uitest never touches the user's keyboard or focus.**
+- Bridge `--sandbox`: needs `CLAYMORE_DATA` (refuses the user's own folder), port `CLAYMORE_PORT` (default 5580, never
+  5570 / 5568), own mutex. `HidWrite` goes to `Sandbox.Write` (answers `00 12 00/01/02` queries, keeps `51 00`
+  profile and `51 38/39/0A` power settings in memory, replies through `HandleReport` on the thread pool). No key
+  hook, no foreground hook, E1.31 bound to port 0, the power window ignores messages, `ShowHint` / `SleepLimit` off.
+- App `--uitest`: needs `CLAYMORE_DATA`; `UiTestMode.Start()` installs a thread CBT hook: new top-level windows are
+  DWM-cloaked, activation is refused (UI Automation still sees them). `UiTestMode.ShowDialog` replaces every file
+  dialog (path from `<data>\uitest-file.txt`, missing = cancelled). No tray, bridge start / watch, first run,
+  updates, sounds, toasts; `BridgeClient.Port` follows `CLAYMORE_PORT`. New file dialogs must go through
+  `UiTestMode.ShowDialog`; new windows / popups are covered by the hook.
+- `tools/uitest.ps1`: fresh `%TEMP%\ClaymoreUiTest`, 28 groups in `$tests` (ordered), each on its own (goes to its page
+  itself, `Calm` closes leftovers, the app restarts if it died). `-Only a,b*` / `-From x` / `-List` / `-Dir` / `-Keep`.
+  Only UI Automation patterns (no SetFocus, no mouse, no keys). Add a group for every new feature.
+- `tools/selftest.ps1`: 17 groups, same `-Only` / `-From` / `-List`; still on the real keyboard (user decision).
+- `tools/measure.ps1`: CPU / memory of your bridge and tray app, a sandbox bridge per effect (port 5581), app start.
+- `--shots <dir>` and `--fitcheck <file> [width]` also work with `--uitest` + a sandbox bridge (copy your data folder).
+
+Older notes:
 
 - `tools/selftest.ps1`: bridge over the control port (effects, fixed keys, app rules, indicator finder).
   v1.9.5 background run: app rules via `FRONT <exe>` (bridge pretends that program is in front, 2 min at most,
@@ -726,6 +751,32 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   Note: uitest still takes the keyboard focus for a moment when dialogs open (file dialogs, name dialog, picker).
 - **Tests:** selftest adds used-up keys (colour / none) and brightness (static colour + per-key); uitest adds the
   macro set ⋯ menu (duplicate, rename, reset all keys).
+
+## 5q. v1.9.10 UI rules and words (2026-11-25) — keep new pages to these
+
+**Look**
+- Cards (`Card`) hold everything; no loose notes between cards. A card = `SectionTitle` + rows + at most one `Hint` at
+  the end. Sub-headings inside a card use `SectionTitle` with top margin 16.
+- A setting that applies at once and is on/off = `SwitchRow` (text left, wraps; switch right). A check box only for an
+  option inside a form, list or dialog that is saved with it. Choices of 2–4 = `ChipRadio` / toggle chips; more =
+  combo box (wide enough for the longest item — no truncation).
+- Rows with a label: label column 110–150 px, control left-aligned after it; the value of a slider on the right
+  (`RowValue`).
+- At most one accent button per card, for the action that commits (Save, Start, Sync to keyboard, Add, Use for this
+  profile). Opening something (Open OpenRGB, Edit preset, Battery lights) is a normal button or a link.
+- Buttons that open a dialog or ask for more end in "…" (one character). Destructive buttons say what they remove
+  and only show when there is something to remove.
+- No text wraps at 1300 px unless it is a paragraph (mark it `Tag="wrap"`); no page or tab scrolls at 1360 x 1000
+  (`--fitcheck`).
+
+**Words** (English UI, British spelling: colour, minimise)
+- Card titles are names ("Key ripples"), not sentences; page subtitles list the tabs in their order.
+- Percent "80%" (no space); times "3 minutes", "1 h 20 min"; ranges with an en dash "75–51%".
+- **Profile** = one of the keyboard's 6 slots (1–5 + Default). **Preset** = a lighting setup a profile uses (old
+  word "look" only in code / file names). **Macro set** = the keys' jobs a profile uses. **Onboard** = stored on the
+  keyboard. **Bridge** in code = "background service" in the UI. **Lighting mode** = Effect / Solid colour / OpenRGB
+  sync / Off. **Battery lights** = the 4 bars + logo (indicator) and the key gauge. **Focus mode** / **focus timer**.
+- Say what happens, not how ("Lights off when the PC sleeps"), mark guesses "(unverified)".
 
 ## 6. Next: M5 = v1.5 "Release" (then v1.6, …)
 

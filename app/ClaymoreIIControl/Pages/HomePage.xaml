@@ -12,10 +12,12 @@
                 <Button x:Name="HomeAddBtn" DockPanel.Dock="Right" Content="+ Add card" Margin="0,0,8,0" Click="HomeAdd_Click" Visibility="Collapsed"/>
                 <TextBlock x:Name="HomeEditHint" DockPanel.Dock="Left" Style="{StaticResource Hint}" VerticalAlignment="Center" Visibility="Collapsed"
                            Text="Drag a card to move it, drag its right edge to make it wider or narrower, ✕ = hide. Saved on this PC."/>
+                <!-- v1.9.10 UI pass: the page note shares the row with "Edit Home" instead of floating under the board -->
+                <TextBlock x:Name="HomeIntroHint" DockPanel.Dock="Left" Style="{StaticResource Hint}" VerticalAlignment="Center"
+                           Text="Live preview of the keyboard. Click a key to assign a macro."/>
             </DockPanel>
             <!-- v1.9.5 (user): a board of 3 columns; every card keeps its own height (MasonryPanel) -->
             <local:MasonryPanel x:Name="HomeGrid" Margin="0,0,0,12"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Live preview of the keyboard. Click a key to assign a macro."/>
 
             <!-- the cards (moved into HomeGrid at start) -->
             <StackPanel x:Name="HomeCardStore" Visibility="Collapsed">

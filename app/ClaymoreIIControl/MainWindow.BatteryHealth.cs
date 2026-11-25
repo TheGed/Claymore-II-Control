@@ -76,9 +76,9 @@ public partial class MainWindow
         BhState.ToolTip = s is { Connected: true } ? BatteryMath.LinkDetail(s) : null;
         BhVolt.Text = known && s!.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" : "—";
         int est = known && !charging && s!.Mv > 0 ? BatteryMath.Shown(s) : -1;
-        BhEst.Text = known ? $"{s!.Battery} %" : "—";          // v1.9.8: "Keyboard says" (its own %, small; can't tell empty)
+        BhEst.Text = known ? $"{s!.Battery}%" : "—";          // v1.9.8: "Keyboard says" (its own %, small; can't tell empty)
         double rate = run is null || charging ? 0 : DropRate(run);
-        BhRate.Text = rate > 0 ? $"~{rate:0.#} % / h" : "—";
+        BhRate.Text = rate > 0 ? $"~{rate:0.#}% / h" : "—";
         // v1.9.8: time left from the learned model (awake time; sleep costs almost nothing), else from the recent drop rate
         BhLeft.Text = est >= 0 && BatteryMath.TimeLeft(est) is TimeSpan tl ? $"about {Span(tl)} awake"
                     : rate > 0 && est > 0 ? $"about {Span(TimeSpan.FromHours(est / rate))}" : "—";
@@ -196,9 +196,9 @@ public partial class MainWindow
         text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         text.Inlines.Add(new System.Windows.Documents.Run($"{day} {r.T:HH:mm}") { FontWeight = FontWeights.SemiBold });
         text.Inlines.Add(new System.Windows.Documents.LineBreak());
-        text.Inlines.Add(new System.Windows.Documents.Run($"{r.Mv / 1000.0:0.00} V · {(r.State == 1 ? "" : "about ")}{pct} % · {state}"));
+        text.Inlines.Add(new System.Windows.Documents.Run($"{r.Mv / 1000.0:0.00} V · {(r.State == 1 ? "" : "about ")}{pct}% · {state}"));
         text.Inlines.Add(new System.Windows.Documents.LineBreak());
-        text.Inlines.Add(new System.Windows.Documents.Run($"Keyboard said {r.Pct} %") { Foreground = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray) });
+        text.Inlines.Add(new System.Windows.Documents.Run($"Keyboard said {r.Pct}%") { Foreground = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray) });
         var box = new Border { Child = text, Padding = new Thickness(10, 6, 10, 6), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1) };
         box.SetResourceReference(Border.BackgroundProperty, "SurfBrush");
         box.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
@@ -254,9 +254,9 @@ public partial class MainWindow
             Cell($"{day} {a.T:HH:mm}", row, 0);
             Cell(Span(b.T - a.T) + (k == runs.Count - 1 && running ? " (running)" : ""), row, 1);
             Cell(a.Mv > 0 && b.Mv > 0 ? $"{a.Mv / 1000.0:0.00} → {b.Mv / 1000.0:0.00} V" : "—", row, 2);
-            Cell($"{a.Pct} → {b.Pct} %", row, 3);
+            Cell($"{a.Pct} → {b.Pct}%", row, 3);
             double rate = AvgRate(run);
-            Cell(rate > 0 ? $"~{rate:0.#} % / h" : "—", row, 4);
+            Cell(rate > 0 ? $"~{rate:0.#}% / h" : "—", row, 4);
         }
     }
 

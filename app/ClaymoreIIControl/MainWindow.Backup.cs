@@ -48,7 +48,7 @@ public partial class MainWindow
     {
         FlushPending();
         var d = new Microsoft.Win32.SaveFileDialog { Filter = "Claymore II Control backup (*.zip)|*.zip", FileName = $"ClaymoreIIControl-backup-{DateTime.Now:yyyy-MM-dd}.zip" };
-        if (d.ShowDialog(this) != true) return;
+        if (!UiTestMode.ShowDialog(d, this)) return;
         try { WriteBackup(d.FileName); BackupInfo.Text = "Saved " + Path.GetFileName(d.FileName); }
         catch (Exception ex) { BackupInfo.Text = "Couldn't save the backup: " + ex.Message; }
     }
@@ -56,7 +56,7 @@ public partial class MainWindow
     internal void Restore_Click(object sender, RoutedEventArgs e)
     {
         var d = new Microsoft.Win32.OpenFileDialog { Filter = "Claymore II Control backup (*.zip)|*.zip" };
-        if (d.ShowDialog(this) != true) return;
+        if (!UiTestMode.ShowDialog(d, this)) return;
         RestoreFromZip(d.FileName);
     }
 

@@ -1,0 +1,395 @@
+﻿// Claymore II Control bridge — The main loop (control port, E1.31 in, settings reload, frames out) and the hidden window for sleep / lock.
+// Part of the ClaymoreIIBridge class (v1.9.10: the one 3,600-line file was split by area; see ClaymoreIIBridge.cs).
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Win32.SafeHandles;
+
+static partial class ClaymoreIIBridge
+{
+    // ---- bridge main loop -------------------------------------------------------------------
+    static int universe = 1;
+
+    // Wakes the worker loop out of its wait (it sleeps in Socket.Select). Other threads call this after changing
+    // something the loop must act on at once: one empty datagram to the loop's own control port, at most one in flight.
+    static Socket wakeSocket;
+    static IPEndPoint wakeTarget;                        // set in BridgeLoop (the port is known only then)
+    static readonly byte[] WAKE = { 0 };
+    static int wakeSent;
+    static void Wake()
+    {
+        if (Interlocked.Exchange(ref wakeSent, 1) == 1) return;
+        try
+        {
+            var w = wakeSocket;
+            if (w != null && wakeTarget != null) w.SendTo(WAKE, wakeTarget);
+        }
+        catch (SocketException) { }          // the loop wakes within a second anyway
+        catch (ObjectDisposedException) { }  // shutting down
+    }
+
+    // set whenever the keyboard may show something other than our last frame (reconnect, onboard lighting shown,
+    // settings or profile changed): the next frame is then sent even if it equals the last one
+    static volatile bool resendFrame = true;
+
+    static bool SameBytes(byte[] a, byte[] b)
+    {
+        if (a.Length != b.Length) return false;
+        for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+        return true;
+    }
+
+    static void BridgeLoop()
+    {
+        var e131 = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        e131.Bind(new IPEndPoint(IPAddress.Loopback, sandbox ? 0 : E131_PORT));     // sandbox: no OpenRGB input
+        var control = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        control.Bind(new IPEndPoint(IPAddress.Loopback, CONTROL_PORT));
+        wakeTarget = new IPEndPoint(IPAddress.Loopback, CONTROL_PORT);
+        wakeSocket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        Log("Listening: E1.31 127.0.0.1:" + (sandbox ? "- (sandbox)" : E131_PORT.ToString()) + " universe " + universe + ", app control :" + CONTROL_PORT);
+        var buf = new byte[1500];
+        var list = new List<Socket>(2);
+        byte[] sentFrame = null; object sentSide = null, sentTest = null, sentIds = null;   // what the keyboard shows now
+        DateTime lastQuery = DateTime.MinValue, lastSend = DateTime.MinValue, lastIni = DateTime.MinValue, lastBattery = DateTime.MinValue, lastHistory = DateTime.UtcNow;
+        bool animating = false;
+        // While the keyboard is gone the loop doesn't sleep: it waits for the next open try in Socket.Select, so app
+        // commands are still answered and OpenRGB packets don't pile up.
+        DateTime retryAt = DateTime.MinValue;
+        while (true)
+        {
+            DateTime now = DateTime.UtcNow;
+            // also re-read at once when the keyboard reports another active profile (switched with its own key)
+            // Settings: when the watcher saw a change, when the program in front or the keyboard's profile changed, once
+            // a second while an app rule is active (LoadSettings then checks its program is still in front), and
+            // otherwise every 10 s as a safety net (every second without a watcher).
+            double sinceIni = (now - lastIni).TotalSeconds;
+            if (settingsTouched || sinceIni > (watching && activeExe.Length == 0 && !settingsFailed ? 10 : 1) || pendingExe != activeExe || activeProfile != loadedKbSlot)
+            { settingsTouched = false; settingsFailed = false; LoadSettings(); ApplyPower(); lastIni = now; }
+            else if (ctrl != null && FocusAwake() != focusAwakeApplied) ApplyPower();      // v1.9.8: focus mode on / off -> keyboard sleep code
+            if (reopenKeyboard)
+            {
+                // after a wake Windows often re-plugs the keyboard a few seconds later: drop the old handle, wait,
+                // and for the next 90 s make sure the keyboard really answers after every reconnect
+                reopenKeyboard = false; CloseKeyboard(); watchdogUntil = DateTime.UtcNow.AddSeconds(90); retryAt = now.AddSeconds(3);
+            }
+            if (releasedUntil != DateTime.MinValue && now >= releasedUntil) { releasedUntil = DateTime.MinValue; Log("Keyboard taken back (release timed out after 30 min)"); }
+            if (ctrl == null && now >= retryAt && releasedUntil == DateTime.MinValue)
+            {
+                bool opened = false;
+                try { if (!TimedIo(() => opened = OpenKeyboard(), 3000, "open")) opened = false; } catch (IOException) { opened = false; }
+                now = DateTime.UtcNow;
+                if (!opened) retryAt = now.AddSeconds(2);
+                else
+                {
+                    dirty = true; resendFrame = true; appliedPower = ""; lastQuery = DateTime.MinValue; openedAt = now; answerLogged = false; LinkReset(); DiagReset(now);
+                    if (onboardMode) handBackPending = true;     // after a reconnect / wake: make sure the keyboard shows its own lighting
+                }
+            }
+            if (ctrl != null && DateTime.UtcNow < watchdogUntil)
+            {
+                double since = (DateTime.UtcNow - openedAt).TotalSeconds;
+                if (lastReply >= openedAt && !answerLogged) { answerLogged = true; Log("Keyboard answered after reconnect (" + since.ToString("0.0") + " s)"); }
+                else if (lastReply < openedAt && since > 3)
+                {
+                    Log("Keyboard connected but not answering; reconnecting");
+                    CloseKeyboard(); retryAt = now.AddSeconds(3);
+                }
+                else if (lastReply < openedAt && (now - lastQuery).TotalSeconds > 1) { QuerySide(); lastQuery = now; }
+            }
+            // status query (numpad side, active profile): every 3 s, so switching the profile on the keyboard is picked up
+            // quickly (UNVERIFIED whether the keyboard also sends an event for that; the learn window shows it)
+            // v1.9.7: our own sleep timer (SleepLimit): lights off after the chosen time without input, then no writes
+            double limit = SleepLimit();
+            bool idleNow = ctrl != null && !blackout && limit > 0 && cfg.Control != "onboard" &&
+                           Math.Min(IdleSeconds(), (DateTime.UtcNow - lastBridgeActivity).TotalSeconds) >= limit;
+            if (idleNow != kbIdlePaused)
+            {
+                kbIdlePaused = idleNow; idleBlackSent = false;
+                if (idleNow) { dirty = true; Log("No input for " + (limit / 60).ToString("0.#") + " min: lights off" + (usbKind == "wired" ? "" : ", the keyboard sleeps 1 min later")); }
+                else { dirty = true; resendFrame = true; lastQuery = DateTime.MinValue; LinkAfterSleep(); DiagReset(now); if (!blackout) Log("Input again: lighting back"); }
+            }
+            if (ctrl != null && !kbIdlePaused && (now - lastQuery).TotalSeconds > 3)
+            {
+                QuerySide(); lastQuery = now;
+                // v1.9.2: on the dongle and the USB cable got plugged in -> move over to the cable; on the cable, note
+                // whether the dongle is plugged in too (STATUS dongle=1: the app shows "dongle on standby")
+                var hp = new List<string>(HidPaths());
+                bool dp = usbKind == "dongle" || hp.Exists(x => x.ToLowerInvariant().Contains("vid_0b05") && x.ToLowerInvariant().Contains("pid_196b"));
+                if (dp != donglePresent && usbKind == "wired") Log(dp ? "Dongle plugged in (on standby while the cable is used)" : "Dongle removed");   // v1.9.10 diagnostics
+                donglePresent = dp;
+                if (usbKind == "dongle" && WiredPresent(hp))
+                { Log("USB cable plugged in: switching from the dongle to the cable"); CloseKeyboard(); retryAt = now.AddSeconds(1); continue; }
+            }
+            // v1.9.8: on the cable the keyboard never sleeps, so the battery is still read during our idle pause (the
+            // charging history goes on overnight); on the dongle a sleeping keyboard is left alone
+            if (ctrl != null && (!kbIdlePaused || usbKind == "wired") && (now - lastBattery).TotalSeconds > 30) { QueryBattery(); lastBattery = now; }
+            if (ctrl != null && usbKind == "dongle" && !kbIdlePaused && !sandbox) DiagBattery(now);       // v1.9.10 link diagnostics
+            // v1.9.6: the keyboard read back "shows the battery" while we had set "follows the lighting" (the write came
+            // with a profile switch and was dropped while the keyboard loaded the profile). Send it again when the
+            // read-back differs (at most every 10 s).
+            if (ctrl != null && appliedPower != "" && indicatorMode >= 0 && (now - lastPowerFix).TotalSeconds > 10 && (DateTime.UtcNow - powerAppliedAt).TotalSeconds > 3)
+            {
+                string im = cfg.Indicator;
+                int want = im == "battery" ? (noBattery ? 0 : 1) : (im == "lighting" || im == "levels" || im == "off" || im == "lighting_levels") ? 0 : -1;
+                if (want >= 0 && indicatorMode != want)
+                { lastPowerFix = now; appliedPower = ""; Log("Keyboard's indicator setting read back as " + indicatorMode + ", not " + want + ": sent again"); }
+            }
+            if (ctrl != null && cfg.BatteryHistory && (now - lastHistory).TotalSeconds >= 60) { WriteHistory(); lastHistory = now; }
+
+            list.Clear(); list.Add(e131); list.Add(control);
+            // Wait: one frame time while animating. Otherwise until the next once-a-second frame is due - other threads
+            // call Wake() when something changes - or 250 ms while something is pending that this loop has to time itself.
+            int waitUs;
+            if (animating) waitUs = 1000000 / cfg.Fps;
+            else
+            {
+                bool pending = settingsTouched || settingsFailed || activeExe.Length > 0 || pendingExe != activeExe || onboardShow || indTest != null || handBackPending || dirty ||
+                               DateTime.UtcNow < watchdogUntil || activeProfile != loadedKbSlot || cfg.LocksOn;
+                // no frames go out while the keyboard shows its own lighting or isn't connected: nothing is "due" then
+                bool sending = ctrl != null && !((onboardShow || onboardMode) && !(blackout && !blackShown));
+                double due = sending ? 1000 - (now - lastSend).TotalMilliseconds : 1000;
+                waitUs = (int)Math.Max(20, Math.Min(pending ? 250 : 1000, due + 5)) * 1000;
+            }
+            if (ctrl == null) waitUs = (int)Math.Max(20000, Math.Min(waitUs, (retryAt - now).TotalMilliseconds * 1000));
+            Socket.Select(list, null, null, waitUs);
+            Interlocked.Exchange(ref wakeSent, 0);
+            foreach (var sock in list)
+            {
+                EndPoint ep = new IPEndPoint(IPAddress.Any, 0);
+                int len;
+                if (sock == e131)
+                {
+                    // Take everything that is waiting and keep only the newest frame: when OpenRGB sends faster than
+                    // the keyboard takes frames, old ones would queue up and the lighting would lag behind.
+                    for (int taken = 0; taken < 64; taken++)
+                    {
+                        try { len = sock.ReceiveFrom(buf, ref ep); } catch (SocketException) { break; }
+                        if (len >= 126 && buf[4] == (byte)'A' && buf[5] == (byte)'S' && buf[6] == (byte)'C' && buf[125] == 0 &&
+                            ((buf[113] << 8) | buf[114]) == universe)
+                        {
+                            int count = Math.Max(0, Math.Min(Math.Min(((buf[123] << 8) | buf[124]) - 1, len - 126), GRID_LEDS * 3));
+                            byte[] g = lastGrid;
+                            if (g == null) g = new byte[GRID_LEDS * 3];
+                            Array.Copy(buf, 126, g, 0, count);
+                            Array.Clear(g, count, g.Length - count);
+                            lastGrid = g; lastGridTime = now; dirty = true;
+                        }
+                        if (sock.Available <= 0) break;
+                    }
+                    continue;
+                }
+                try { len = sock.ReceiveFrom(buf, ref ep); } catch (SocketException) { continue; }
+                if (sock == control)
+                {
+                    if (len == 1 && buf[0] == 0) continue;       // Wake(): nothing to answer
+
+                    // app requests: STATUS, FRAME, ONBOARD ... Replies go back to the sender (localhost only).
+                    string req = System.Text.Encoding.ASCII.GetString(buf, 0, len).Trim();
+                    // only this Windows user may give orders: every request starts with the key from control.key
+                    if (controlKey == null || !req.StartsWith(controlKey + " ", StringComparison.Ordinal)) continue;
+                    req = req.Substring(controlKey.Length + 1).Trim();
+                    // an order from the app (not a question) counts as "someone is using it" for the idle pause
+                    if (req != "STATUS" && req != "FRAME" && req != "KEYS" && req != "LEARN GET" && req != "FOCUS POLL") lastBridgeActivity = DateTime.UtcNow;
+                    string reply = null;
+                    if (req == "STATUS")
+                        reply = "STATUS connected=" + (ctrl != null ? 1 : 0) + " side=" + side + " sideraw=" + sideRaw + " battery=" + battery +
+                                " state=" + batteryState + " mv=" + batteryMv + " nobat=" + (noBattery ? 1 : 0) + " blackout=" + (blackout ? 1 : 0) + " version=" + VERSION +
+                                " sync=" + ((DateTime.UtcNow - lastGridTime).TotalSeconds < 3 ? 1 : 0) + " base=" + cfg.Base +
+                                " fw=" + (firmware.Length > 0 ? firmware : "-") + " dongle_fw=" + (dongleFw.Length > 0 ? dongleFw : "-") +
+                                " numpad_fw=" + (numpadFw.Length > 0 ? numpadFw : "-") + " profiles=" + profileCount + " profile=" + activeProfile +
+                                " fx=" + onboardFx + " idle=" + kbIdle + " saving=" + kbSaving + " lowlevel=" + kbLowLevel +
+                                " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0) +
+                                " paused=" + ((sessionLocked || displayOff) && cfg.PauseLocked ? 1 : 0) +
+                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") + " usb=" + usbKind + " dongle=" + (donglePresent ? 1 : 0) + " released=" + (releasedUntil != DateTime.MinValue ? 1 : 0) + " audio=" + (SoundMeterInUse ? 1 : 0) +
+                                " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString()))) + LinkStatus();
+                    else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
+                    else if (req == "POWERRAW") { try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { } Thread.Sleep(150); reply = "POWERRAW " + powerRaw; }   // v1.9.5: D5
+                    else if (req.StartsWith("KBSLEEP "))
+                    {
+                        // v1.9.7 desk test: send a raw sleep code (51 38, ASUS only uses 0-4 and FF) and read it back ([7] of 12 01)
+                        byte code;
+                        if (byte.TryParse(req.Substring(8).Trim(), System.Globalization.NumberStyles.HexNumber, null, out code))
+                        {
+                            try { HidWrite(new byte[] { 0x00, 0x51, 0x38, 0x00, 0x00, code }); Thread.Sleep(150); HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { }
+                            Thread.Sleep(200); Log("Test: sleep code " + code.ToString("X2") + " sent, read back " + kbIdle.ToString("X2"));
+                            reply = "KBSLEEP sent=" + code.ToString("X2") + " readback=" + kbIdle.ToString("X2");
+                        }
+                        else reply = "KBSLEEP bad";
+                    }
+                    else if (req.StartsWith("PREVIEW "))
+                    {
+                        string pl = req.Substring(8).Trim();
+                        bool changed = (pl == "-" ? null : pl) != PreviewLook();
+                        previewLook = pl == "-" || pl.Length == 0 || pl.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ? null : pl;
+                        previewUntil = DateTime.UtcNow.AddSeconds(15);
+                        if (changed) { Log(previewLook != null ? "Preview of preset \"" + previewLook + "\"" : "Preview ended"); settingsTouched = true; Wake(); }   // v1.9.6: reload now (Wake alone waited up to 10 s)
+                        reply = "PREVIEW " + (previewLook ?? "-");
+                    }
+                    else if (req.StartsWith("FRONT "))
+                    {
+                        string fe = req.Substring(6).Trim().ToLowerInvariant();
+                        testFront = fe == "-" || fe.Length == 0 ? null : fe; testFrontUntil = DateTime.UtcNow.AddMinutes(2);
+                        string front = FrontExe(GetForegroundWindow()); var rr = rules;
+                        pendingExe = rr.ContainsKey(front) ? front : ""; pendingAt = DateTime.UtcNow; Wake();
+                        reply = "FRONT " + (testFront ?? "-");
+                    }
+                    else if (req == "KEYS") { QuerySide(); reply = KeysReply(); }      // also asks the keyboard for its profile again
+                    else if (req == "PAUSE 1" || req == "PAUSE 0")
+                    {
+                        // the app records a key press for a macro: let keys through untouched for up to 30 s
+                        macrosPausedUntil = req == "PAUSE 1" ? DateTime.UtcNow.AddSeconds(30) : DateTime.MinValue;
+                        reply = "PAUSE ok";
+                    }
+                    else if (req == "RELEASE 1" || req == "RELEASE 0")
+                    {
+                        // v1.9.4 firmware update: let go of the keyboard so ASUS's updater can use it (30 min at most)
+                        if (req == "RELEASE 1") { releasedUntil = DateTime.UtcNow.AddMinutes(30); CloseKeyboard(); Log("Keyboard released for a firmware update"); }
+                        else if (releasedUntil != DateTime.MinValue) { releasedUntil = DateTime.MinValue; retryAt = DateTime.UtcNow; Log("Keyboard taken back after the firmware update"); }
+                        reply = "RELEASE ok";
+                    }
+                    else if (req.StartsWith("FOCUS")) reply = FocusCommand(req);
+                    else if (req.StartsWith("FLASH")) reply = FlashCommand(req);
+                    else if (req.StartsWith("ONBOARD")) reply = OnboardCommand(req);
+                    else if (req.StartsWith("IND")) reply = IndCommand(req);
+                    else if (req == "FRAME")
+                    {
+                        var f = lastFrame;
+                        var sb = new System.Text.StringBuilder("FRAME side=" + side + " ");
+                        if (f != null) foreach (byte x in f) sb.Append(x.ToString("X2"));
+                        reply = sb.ToString();
+                    }
+                    if (reply != null) { var rb = System.Text.Encoding.ASCII.GetBytes(reply); try { control.SendTo(rb, ep); } catch (SocketException) { /* the asker is gone */ } }
+                }
+            }
+            if (sideChanged) { sideChanged = false; dirty = true; }
+            if (cfg.LocksOn && LockState() != lockState) dirty = true;   // a lock key was toggled: redraw its light
+            if (onboardShow && DateTime.UtcNow > onboardShowUntil) { onboardShow = false; dirty = true; resendFrame = true; Log("Our lighting resumed"); }
+            if (indTest != null && DateTime.UtcNow > indTestUntil) { indTest = null; dirty = true; }
+            bool wantOnboard = cfg.Control == "onboard";
+            if (wantOnboard != onboardMode)
+            {
+                onboardMode = wantOnboard; dirty = true; resendFrame = true; handBackPending = wantOnboard;
+                Log(wantOnboard ? "Onboard-memory mode: the keyboard shows its own profiles" : "App control: Claymore II Control draws the lighting");
+            }
+            if (ctrl == null) continue;                    // no keyboard: nothing to draw until the next open try
+            if (handBackPending && activeProfile >= 1 && !blackout) handBackPending = !HandBack();
+            // the keyboard shows its onboard effect; a blackout still sends its one black frame
+            if ((onboardShow || onboardMode) && !(blackout && !blackShown)) { dirty = false; animating = false; loopAnimating = false; continue; }
+            // v1.9.7 sleep timer: after the one black frame nothing more is sent (so the keyboard's own 1-min sleep runs)
+            bool idleBlack = kbIdlePaused && !(blackout && !blackShown);
+            if (idleBlack && idleBlackSent) { animating = false; loopAnimating = false; dirty = false; continue; }
+            if (!idleBlack && !dirty && !animating && (now - lastSend).TotalSeconds < 1) continue;
+            // cleared before drawing, not after sending: a key press that arrives while this frame is drawn or sent
+            // sets it again and gets its own frame (it used to be lost until the next once-a-second frame)
+            dirty = false;
+            byte[] rgb;
+            animating = Render(DateTime.UtcNow, out rgb);
+            if (idleBlack) { rgb = new byte[rgb.Length]; animating = false; resendFrame = true; }   // everything black: fixed keys, bars, lock lights
+            // Nobody is looking while the PC is locked or the screen is off: the effect then stands still (it moves on
+            // with the once-a-second frame). Ripples and the low-battery pulse still play.
+            if (animating && onlyEffectAnimates && (sessionLocked || displayOff) && cfg.PauseLocked) animating = false;
+            loopAnimating = animating;
+            lastFrame = rgb;
+            // Nothing new to show (a still OpenRGB picture, a cooled-down heatmap, ...): skip the 8 packets. A frame
+            // still goes out once a second, as before, so the keyboard never waits longer than that for our lighting.
+            byte[] test = indTest; int[] ids = cfg.IndicatorLeds; string sideNow = side;
+            if (sentFrame != null && !resendFrame && (now - lastSend).TotalSeconds < 1 && ReferenceEquals(sentSide, sideNow) && ReferenceEquals(sentTest, test) &&
+                ReferenceEquals(sentIds, ids) && SameBytes(sentFrame, rgb))
+            { if (blackout) { blackShown = true; blackSent.Set(); } continue; }
+            try
+            {
+                ioFrame = rgb;
+                if (!TimedIo(sendFrameJob, 1500, "write")) { dirty = true; CloseKeyboard(); retryAt = DateTime.UtcNow.AddSeconds(1); continue; }
+                lastSend = now;
+                if (blackout) { blackShown = true; blackSent.Set(); }
+                if (sentFrame == null || sentFrame.Length != rgb.Length) sentFrame = new byte[rgb.Length];
+                Buffer.BlockCopy(rgb, 0, sentFrame, 0, rgb.Length);
+                sentSide = sideNow; sentTest = test; sentIds = ids; resendFrame = false;
+                if (idleBlack) idleBlackSent = true;
+            }
+            catch (IOException ex) { dirty = true; Log("Keyboard write failed (" + ex.Message + "); reconnecting"); CloseKeyboard(); }
+        }
+    }
+
+    // Sleep / shutdown: the worker sends the black frame (it owns all keyboard writes); this only asks for it and
+    // waits a moment so Windows doesn't go on before the keyboard is dark. Never writes to the keyboard itself.
+    static readonly ManualResetEvent blackSent = new ManualResetEvent(false);
+    static volatile bool blackShown;
+    static void Blackout(string why)
+    {
+        lock (rippleLock) ripples.Clear();
+        blackSent.Reset(); blackShown = false;
+        blackout = true; dirty = true;
+        Wake();
+        bool done = ctrl != null && blackSent.WaitOne(1500);
+        Log("Keyboard black (" + why + ")" + (done ? "" : ctrl == null ? " - not connected" : " - the keyboard didn't take the frame in time"));
+    }
+
+    // hidden window: receives sleep / resume / shutdown notifications
+    class PowerWindow : Form
+    {
+        public PowerWindow()
+        {
+            ShowInTaskbar = false; FormBorderStyle = FormBorderStyle.None; Opacity = 0; Width = 1; Height = 1;
+            WindowState = FormWindowState.Minimized; Load += (a, b) => Hide();
+        }
+        // lock / unlock and screen on / off notifications for this window (no polling, no admin rights)
+        [DllImport("wtsapi32.dll")] static extern bool WTSRegisterSessionNotification(IntPtr hwnd, int flags);
+        [DllImport("user32.dll")] static extern IntPtr RegisterPowerSettingNotification(IntPtr recipient, ref Guid setting, int flags);
+        static Guid GUID_CONSOLE_DISPLAY_STATE = new Guid("6FE69556-704A-47A0-8F24-C28D936FDA47");
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try
+            {
+                WTSRegisterSessionNotification(Handle, 0);                                  // NOTIFY_FOR_THIS_SESSION
+                RegisterPowerSettingNotification(Handle, ref GUID_CONSOLE_DISPLAY_STATE, 0);
+            }
+            catch (Exception ex) { Log("Lock / screen notifications not available: " + ex.Message); }
+        }
+        protected override void WndProc(ref Message m)
+        {
+            const int WM_QUERYENDSESSION = 0x11, WM_ENDSESSION = 0x16, WM_POWERBROADCAST = 0x218, WM_WTSSESSION_CHANGE = 0x2B1;
+            if (sandbox) { base.WndProc(ref m); return; }                               // v1.9.10: a test run ignores lock / sleep
+            if (m.Msg == WM_WTSSESSION_CHANGE)
+            {
+                int what = m.WParam.ToInt32();                                              // 7 = locked, 8 = unlocked
+                if (what == 7 || what == 8) { sessionLocked = what == 7; dirty = true; Wake(); }
+            }
+            else if (m.Msg == WM_POWERBROADCAST && m.WParam.ToInt32() == 0x8013 && m.LParam != IntPtr.Zero)   // PBT_POWERSETTINGCHANGE
+            {
+                // POWERBROADCAST_SETTING: GUID (16 bytes), data length (4), data. Display state: 0 = off, 1 = on, 2 = dimmed
+                var setting = (Guid)Marshal.PtrToStructure(m.LParam, typeof(Guid));
+                if (setting == GUID_CONSOLE_DISPLAY_STATE && Marshal.ReadInt32(m.LParam, 16) >= 4)
+                { displayOff = Marshal.ReadInt32(m.LParam, 20) == 0; dirty = true; Wake(); }
+            }
+            // WM_QUERYENDSESSION is only a question (another program may still cancel the shutdown): agree and wait.
+            // The keyboard goes black on WM_ENDSESSION with wParam set, which means the session really ends.
+            if (m.Msg == WM_QUERYENDSESSION) { m.Result = (IntPtr)1; return; }
+            if (m.Msg == WM_ENDSESSION && m.WParam != IntPtr.Zero)
+            {
+                if (cfg.BlackOnShutdown) Blackout("shutdown / sign-out");
+            }
+            else if (m.Msg == WM_POWERBROADCAST)
+            {
+                int ev = m.WParam.ToInt32();
+                if (ev == 4 && cfg.BlackOnSleep) Blackout("sleep");                                         // PBT_APMSUSPEND
+                else if (ev == 0x12 || ev == 7)                                                              // resume
+                {
+                    // the keyboard is often re-enumerated after sleep: drop the old handle and reopen it
+                    blackout = false; reopenKeyboard = true; dirty = true; resendFrame = true; Wake();
+                    Log("Resume: reopening the keyboard and restoring the lighting");
+                }
+            }
+            base.WndProc(ref m);
+        }
+    }
+}

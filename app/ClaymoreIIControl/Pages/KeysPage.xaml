@@ -24,7 +24,7 @@
                                 </ContextMenu>
                             </Button.ContextMenu>
                         </Button>
-                        <CheckBox x:Name="MacrosEnabled" Content="Macros and remaps on" Click="MacrosEnabled_Click" VerticalAlignment="Center" Margin="32,0,0,0"/>
+                        <CheckBox x:Name="MacrosEnabled" Style="{StaticResource SwitchRow}" Content="Macros and remaps on" Click="MacrosEnabled_Click" VerticalAlignment="Center" Margin="32,0,0,0"/>
                     </WrapPanel>
                     <TextBlock x:Name="MacroSetFor" Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
@@ -160,7 +160,7 @@
           <StackPanel Margin="0,12,0,0">
             <Border Style="{StaticResource Card}">
                 <StackPanel x:Name="WheelPanel">
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="The numpad wheel"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Numpad wheel"/>
                     <ComboBox x:Name="WheelModeBox" Width="320" HorizontalAlignment="Left" SelectionChanged="WheelMode_Changed">
                             <ComboBoxItem Tag="volume">Volume (the keyboard's own)</ComboBoxItem>
                             <ComboBoxItem Tag="scroll">Scroll, like a mouse wheel</ComboBoxItem>
@@ -180,7 +180,7 @@
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Switching modes"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Wheel modes"/>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Next-mode key" Width="130" VerticalAlignment="Center"/>
                         <ComboBox x:Name="WheelCycleKeyBox" Width="200" SelectionChanged="WheelKeyBox_Changed" Tag="cycle_key"/>
@@ -193,7 +193,7 @@
                         <TextBlock Text="while held, the wheel does" VerticalAlignment="Center" Margin="12,0,8,0"/>
                         <ComboBox x:Name="WheelHoldBox" Width="200" SelectionChanged="WheelHold_Changed"/>
                     </StackPanel>
-                    <CheckBox x:Name="WheelHintBox" Margin="0,12,0,0" Content="Show a small note near the mouse when the wheel mode changes"
+                    <CheckBox x:Name="WheelHintBox" Style="{StaticResource SwitchRow}" Margin="0,12,0,0" Content="Show a small note near the mouse when the wheel mode changes"
                               Checked="WheelHintBox_Click" Unchecked="WheelHintBox_Click"/>
                     <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left"
                                Text="The wheel settings belong to this profile, so an app rule that picks the profile also brings its wheel. A key's own macro always wins over these jobs. Needs “Macros and remaps on”."/>

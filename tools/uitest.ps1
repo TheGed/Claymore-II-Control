@@ -1,41 +1,50 @@
 ﻿<#
-  UI smoke test of the INSTALLED Claymore II Control app through Windows UI Automation (no mouse or keyboard input,
-  works with the window in the background or the PC locked). Opens every page, picks the new effects, sets a fixed
-  key colour from the macro editor, saves and removes an app rule. Restores ClaymoreIIBridge.ini and puts the app back
-  in the tray at the end.
+  UI test of the INSTALLED Claymore II Control app through Windows UI Automation (no mouse or keyboard input).
       powershell -ExecutionPolicy Bypass -File tools/uitest.ps1
-  v1.9.6: also colours (+/−, picker palettes), lighting mode Off, preset preview, battery lights per profile (my
-  colours, presets, own steps, follow + charge), link quality and the header profile switch; waits poll instead of sleeping.
-  v1.9.5: by default the app opens off-screen, without a taskbar button and without taking the front, so you can keep
-  using the PC (a drop-down list may flash at the screen edge for a moment). -Visible shows the window as before.
+      -Only ids     run only these checks (ids or wildcards, e.g. -Only colours,macro-*); the summary prints the line
+      -From id      start at this check and run the rest
+      -List         list the check ids and exit
+      -Dir folder   test another copy (default: the installed one, %LOCALAPPDATA%\Programs\ClaymoreIIControl)
+      -Keep         keep the test's data folder afterwards (it is always kept when a check failed)
+  v1.9.10 (user 2026-11-25: "it must not affect my use of the PC or the keyboard, and must go on when a check fails"):
+  - Your keyboard, your settings and your running app are never touched. The test starts its own bridge in the
+    sandbox (--sandbox: a simulated keyboard, no HID writes, no key hook, port 5580) and its own copy of the app
+    (--uitest) on a fresh data folder in %TEMP%. Your bridge and your app keep running as they are.
+  - Nothing shows on the screen or takes the front: the test app's windows, drop-down lists, menus and dialogs are
+    cloaked and never activated, file dialogs are answered through uitest-file.txt, no sound, no notification.
+  - Every check runs on its own: a failure or an error is recorded and the test goes on with the next check.
 #>
-param([switch]$Visible)
+param([string[]]$Only, [string]$From, [switch]$List, [string]$Dir = "$env:LOCALAPPDATA\Programs\ClaymoreIIControl", [switch]$Keep)
 $ErrorActionPreference = 'Stop'
 $clock = [Diagnostics.Stopwatch]::StartNew()
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $AE = [System.Windows.Automation.AutomationElement]
-$data = "$env:LOCALAPPDATA\ClaymoreIIControl"; $ini = "$data\ClaymoreIIBridge.ini"
-$backup = "$ini.selftest-backup"; Copy-Item $ini $backup -Force
-$slots = "$data\Slots"; $slotsBak = "$data\Slots.uitest-backup"
-if (Test-Path $slots) { Remove-Item $slotsBak -Recurse -Force -ErrorAction SilentlyContinue; Copy-Item $slots $slotsBak -Recurse }
-$looks = "$data\Profiles"; $looksBak = "$data\Profiles.uitest-backup"     # v1.6 looks (all lighting)
-if (Test-Path $looks) { Remove-Item $looksBak -Recurse -Force -ErrorAction SilentlyContinue; Copy-Item $looks $looksBak -Recurse }
-# v1.9: the new checks touch these too (app rules, Home layout, stored keyboard profiles, groups); put back at the end
-$keep = @(@('Apps.ini', 'app.json', 'Onboard.ini', 'Groups.ini') | ForEach-Object { $f = "$data\$_"; if (Test-Path $f) { Copy-Item $f "$f.uitest-backup" -Force; $f } })
+$TS = [System.Windows.Automation.TreeScope]
+$data = "$env:TEMP\ClaymoreUiTest"; $port = 5580
+$exe = "$Dir\ClaymoreIIControl.exe"; $bridgeExe = "$Dir\ClaymoreIIBridge.exe"
+$ini = "$data\ClaymoreIIBridge.ini"; $slots = "$data\Slots"; $looks = "$data\Profiles"
+
+# ---- helpers --------------------------------------------------------------------------------------------------------
 function Ask($msg) {
     $u = New-Object System.Net.Sockets.UdpClient(0); $u.Client.ReceiveTimeout = 1500
-    $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, 5570)
-    $b = [Text.Encoding]::ASCII.GetBytes((Get-Content "$data\control.key" -Raw).Trim() + " " + $msg); [void]$u.Send($b, $b.Length, $ep)
+    $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, $port)
+    $k = try { (Get-Content "$data\control.key" -Raw).Trim() } catch { '' }
+    $b = [Text.Encoding]::ASCII.GetBytes($k + " " + $msg); [void]$u.Send($b, $b.Length, $ep)
     $r = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
     try { [Text.Encoding]::ASCII.GetString($u.Receive([ref]$r)) } catch { 'no reply' } finally { $u.Close() }
 }
 # the profile being edited = the keyboard's active profile (lighting settings live in Slots\<n>.ini since v1.4)
 function SlotText() { $n = ([regex]'profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; if (-not $n -or $n -eq '-1' -or $n -eq '0') { $n = 1 }; Get-Content "$slots\$n.ini" -Raw }
-$exe = "$env:LOCALAPPDATA\Programs\ClaymoreIIControl\ClaymoreIIControl.exe"
-$script:fails = 0
-function Check($name, $ok, $detail) { if (-not $ok) { $script:fails++ }; '{0,-40} {1}  {2}' -f $name, $(if ($ok) { 'PASS' } else { 'FAIL' }), $detail }
-function Skip($name, $why) { '{0,-40} SKIP  {1}' -f $name, $why }
-# v1.9.6: poll for a result instead of fixed waits (the app saves 250 ms after a change)
+function LookText() { $l = ([regex]'(?m)^look = (.+)$').Match((SlotText)).Groups[1].Value.Trim(); if ($l) { Get-Content "$looks\$l.ini" -Raw } else { '' } }
+function AppJson() { if (Test-Path "$data\app.json") { Get-Content "$data\app.json" -Raw } else { '' } }
+$script:results = New-Object System.Collections.Generic.List[object]
+$script:current = ''
+function Check($name, $ok, $detail) {
+    $script:results.Add([pscustomobject]@{ Id = $script:current; Name = $name; Ok = [bool]$ok })
+    '{0,-16} {1,-44} {2}  {3}' -f $script:current, $name, $(if ($ok) { 'PASS' } else { 'FAIL' }), $detail
+}
+function Skip($name, $why) { '{0,-16} {1,-44} SKIP  {2}' -f $script:current, $name, $why }
+# polls for a result instead of fixed waits (the app saves 250 ms after a change)
 function Until([scriptblock]$cond, $max = 3000) {
     $sw = [Diagnostics.Stopwatch]::StartNew()
     do { $r = & $cond; if ($r) { return $r }; Start-Sleep -Milliseconds 100 } while ($sw.ElapsedMilliseconds -lt $max)
@@ -43,292 +52,326 @@ function Until([scriptblock]$cond, $max = 3000) {
 }
 function Frame() { ((Ask 'FRAME') -split ' ')[2] }
 function Visible($el) { $el -and -not $el.Current.IsOffscreen }
-function ById($root, $id) {
-    $c = New-Object System.Windows.Automation.PropertyCondition($AE::AutomationIdProperty, $id)
-    $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c)
-}
-function ByName($root, $name) {
-    $c = New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $name)
-    $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c)
-}
+function Cond($prop, $val) { New-Object System.Windows.Automation.PropertyCondition($prop, $val) }
+function And($a, $b) { New-Object System.Windows.Automation.AndCondition($a, $b) }
+function ById($root, $id) { $root.FindFirst($TS::Descendants, (Cond $AE::AutomationIdProperty $id)) }
+function ByName($root, $name) { $root.FindFirst($TS::Descendants, (Cond $AE::NameProperty $name)) }
+function Must($el, $what) { if (-not $el) { throw "$what not found" }; $el }
 function Pat($el, $p) { $el.GetCurrentPattern($p) }
+$SEL = [System.Windows.Automation.SelectionItemPattern]::Pattern
+$EXP = [System.Windows.Automation.ExpandCollapsePattern]::Pattern
+$TOG = [System.Windows.Automation.TogglePattern]::Pattern
+$VAL = [System.Windows.Automation.ValuePattern]::Pattern
 function SelectItem($combo, $text) {
-    (Pat $combo ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Expand(); Start-Sleep -Milliseconds 150
+    $combo = Must $combo "list for '$text'"
+    (Pat $combo $EXP).Expand(); Start-Sleep -Milliseconds 150
     $it = ByName $combo $text
     if (-not $it) {
-        # v1.9.5: a long list off the screen only makes the rows it shows; ask the list for the row and let it make it
+        # a long list only makes the rows it shows; ask the list for the row and let it make it
         try {
             $ic = Pat $combo ([System.Windows.Automation.ItemContainerPattern]::Pattern)
             $it = $ic.FindItemByProperty($null, $AE::NameProperty, $text)
             if ($it) { try { (Pat $it ([System.Windows.Automation.VirtualizedItemPattern]::Pattern)).Realize() } catch { } }
         } catch { }
     }
-    if (-not $it) { throw "item '$text' not found in $($combo.Current.AutomationId)" }
-    (Pat $it ([System.Windows.Automation.SelectionItemPattern]::Pattern)).Select()
-    (Pat $combo ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Collapse(); Start-Sleep -Milliseconds 150
+    if (-not $it) { try { (Pat $combo $EXP).Collapse() } catch { }; throw "item '$text' not found in $($combo.Current.AutomationId)" }
+    (Pat $it $SEL).Select()
+    (Pat $combo $EXP).Collapse(); Start-Sleep -Milliseconds 150
 }
-function Click($el) { (Pat $el ([System.Windows.Automation.InvokePattern]::Pattern)).Invoke(); Start-Sleep -Milliseconds 200 }
-# v1.9.5: opens a ⋯ button's menu and picks an item (the menu is its own popup window under the desktop)
-function MenuPick($win, $btnId, $item) {
+function Click($el) { (Pat (Must $el 'button') ([System.Windows.Automation.InvokePattern]::Pattern)).Invoke(); Start-Sleep -Milliseconds 200 }
+function Choose($id) { (Pat (Must (ById $win $id) $id) $SEL).Select(); Start-Sleep -Milliseconds 300 }
+# opens a ⋯ button's menu and picks an item (the menu is its own (cloaked) popup window)
+function MenuPick($btnId, $item) {
     Click (ById $win $btnId); Start-Sleep -Milliseconds 300
-    $m = $AE::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.AndCondition(
-        (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $item)),
-        (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)))))
+    $m = Until { $AE::RootElement.FindFirst($TS::Descendants, (And (Cond $AE::NameProperty $item) (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::MenuItem)))) } 2000
     if (-not $m) { throw "menu item '$item' not found" }
     Click $m
 }
-function Page($win, $contains) {
-    $nav = ById $win 'Nav'
-    $items = $nav.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
-    foreach ($i in $items) { if ($i.Current.Name -like "*$contains*") { (Pat $i ([System.Windows.Automation.SelectionItemPattern]::Pattern)).Select(); Start-Sleep -Milliseconds 250; return } }
+function Page($contains) {
+    $nav = Must (ById $win 'Nav') 'navigation'
+    foreach ($i in $nav.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)) { if ($i.Current.Name -like "*$contains*") { (Pat $i $SEL).Select(); Start-Sleep -Milliseconds 250; return } }
     throw "page '$contains' not found"
 }
-function IniText() { Get-Content $ini -Raw }
-# the active profile's look file (v1.6: lighting and fixed keys live there)
-function LookText() { $l = ([regex]'(?m)^look = (.+)$').Match((SlotText)).Groups[1].Value.Trim(); if ($l) { Get-Content "$looks\$l.ini" -Raw } else { '' } }
-function Tab($win, $name) {
-    $c = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::TabItem)
-    # v1.9.6: a page is built when first shown: look again for up to 3 s instead of waiting a fixed time
-    $t = Until { $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c) | Where-Object { $_.Current.Name -eq $name } | Select-Object -First 1 } 3000
+function Tab($name) {
+    $c = Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::TabItem)
+    # a page is built when first shown: look again for up to 3 s
+    $t = Until { $win.FindAll($TS::Descendants, $c) | Where-Object { $_.Current.Name -eq $name } | Select-Object -First 1 } 3000
     if (-not $t) { throw "tab '$name' not found" }
-    (Pat $t ([System.Windows.Automation.SelectionItemPattern]::Pattern)).Select(); Start-Sleep -Milliseconds 300
+    (Pat $t $SEL).Select(); Start-Sleep -Milliseconds 300
+}
+# a window of the test app other than the main one (dialogs, the colour picker, the tour), found by its name or a button
+function AppWindow([scriptblock]$match, $max = 3000) {
+    Until {
+        $wt = Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Window)
+        $c = @($AE::RootElement.FindAll($TS::Children, (Cond $AE::ProcessIdProperty $script:app.Id))) + @($win.FindAll($TS::Children, $wt))
+        $c | Where-Object { $_ -and -not (ById $_ 'Nav') -and (& $match $_) } | Select-Object -First 1
+    } $max
+}
+function NameDialog($title, $value) {
+    $d = AppWindow { param($w) $w.Current.Name -eq $title } 6000
+    if (-not $d) { throw "dialog '$title' did not open" }
+    $tb = $d.FindFirst($TS::Descendants, (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Edit)))
+    (Pat $tb $VAL).SetValue($value); Start-Sleep -Milliseconds 300
+    Click (ByName $d 'OK'); Start-Sleep -Milliseconds 600
+}
+# the answer for the next file dialog (the test app opens none: it reads this file instead)
+function FileAnswer($path) { Set-Content "$data\uitest-file.txt" $path }
+# after a failed check: close any dialog the check left open, collapse open lists
+function Calm() {
+    if (-not $win) { return }
+    for ($i = 0; $i -lt 3; $i++) {
+        $d = AppWindow { param($w) $true } 300
+        if (-not $d) { break }
+        try { (Pat $d ([System.Windows.Automation.WindowPattern]::Pattern)).Close() } catch { break }
+        Start-Sleep -Milliseconds 300
+    }
+    foreach ($cb in @($win.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::ComboBox))))) {
+        try { $e = Pat $cb $EXP; if ($e.Current.ExpandCollapseState -eq 'Expanded') { $e.Collapse() } } catch { }
+    }
+    Remove-Item "$data\uitest-file.txt" -ErrorAction SilentlyContinue
 }
 
-Get-Process ClaymoreIIControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
-$p = if ($Visible) { Start-Process $exe -PassThru } else { Start-Process $exe -ArgumentList '--offscreen' -PassThru }
-try {
-    $win = $null
-    foreach ($n in 1..60) {
-        Start-Sleep -Milliseconds 250; $p.Refresh()
-        if ($p.HasExited) { throw 'the app exited at start' }
-        # v1.9.5: found through UI Automation by process (an off-screen window without a taskbar button has no MainWindowHandle)
-        $win = $null
-        foreach ($w in $AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $p.Id)))) { if (ById $w 'Nav') { $win = $w; break } }
-        if ($win) { break }
+function StartBridge() {
+    $script:bridge = Start-Process $bridgeExe -ArgumentList '--sandbox' -PassThru
+    $st = Until { $s = Ask 'STATUS'; if ($s -match 'connected=1' -and $s -match ' profile=[1-6]') { $s } } 10000
+    if (-not $st) { throw "the sandbox bridge didn't answer on port $port (old bridge without --sandbox?)" }
+}
+function StartApp() {
+    $script:app = Start-Process $exe -ArgumentList '--uitest' -PassThru
+    $script:win = $null
+    foreach ($n in 1..80) {
+        Start-Sleep -Milliseconds 250; $script:app.Refresh()
+        if ($script:app.HasExited) { throw "the app exited at start (code $($script:app.ExitCode))" }
+        foreach ($w in $AE::RootElement.FindAll($TS::Children, (Cond $AE::ProcessIdProperty $script:app.Id))) { if (ById $w 'Nav') { $script:win = $w; break } }
+        if ($script:win) { break }
     }
-    Check 'app window opens' ($null -ne $win) "title=$($win.Current.Name)"
+    if (-not $script:win) { throw 'the app window was not found' }
+}
 
-    foreach ($pg in 'Home', 'Profiles', 'Lighting', 'Macros & wheel', 'Apps', 'Device', 'Settings') { Page $win $pg; $p.Refresh(); if ($p.HasExited) { throw "crashed on page $pg" } }
-    Page $win 'Profiles'; Click (ByName $win 'Edit onboard profiles'); Click (ByName $win 'Close the editor')
-    Page $win 'Lighting'; foreach ($t in 'Presets', 'Keys & groups', 'Battery lights') { Tab $win $t }
-    Page $win 'Macros & wheel'; foreach ($t in 'Keys', 'Wheel') { Tab $win $t }
-    Page $win 'Device'; foreach ($t in 'Overview', 'Battery', 'Layout & checks') { Tab $win $t }
-    Page $win 'Settings'; foreach ($t in 'Appearance', 'Backup', 'General') { Tab $win $t }
-    $p.Refresh()
-    Check 'all 7 pages + tabs open' (-not $p.HasExited -and (ById $win 'OnbInfo') -eq $null) ''
-    Page $win 'Home'
-    # the user's own Home layout decides which cards are there (app.json HomeCards; none saved = the default, which has both)
-    $hcards = [regex]::Match((Get-Content "$data\app.json" -Raw), '"HomeCards":"([^"]*)"').Groups[1].Value
-    $wantProf = -not $hcards -or $hcards -match 'profiles'; $wantCtl = -not $hcards -or $hcards -match 'control'
-    $oi = Until { if ((-not $wantProf -or (ById $win 'OnbInfo')) -and (-not $wantCtl -or (ById $win 'CtlAppHome'))) { $true } } 3000
-    Check 'home: profiles + control cards' ([bool]$oi) "in layout: profiles=$wantProf control=$wantCtl"
-
-    # Lighting > Looks: new effects are listed and selectable
-    Page $win 'Lighting'; Tab $win 'Presets'
+# ---- the checks (each one on its own: it goes to its page itself) -----------------------------------------------------
+$tests = [ordered]@{}
+$tests['pages'] = {
+    foreach ($pg in 'Home', 'Profiles', 'Lighting', 'Macros & wheel', 'Apps', 'Device', 'Settings', 'Focus') { Page $pg; $app.Refresh(); if ($app.HasExited) { throw "crashed on page $pg" } }
+    Page 'Profiles'; Click (ByName $win 'Edit onboard profiles'); Click (ByName $win 'Close the editor')
+    Page 'Lighting'; foreach ($t in 'Presets', 'Keys & groups', 'Battery lights') { Tab $t }
+    Page 'Macros & wheel'; foreach ($t in 'Keys', 'Wheel') { Tab $t }
+    Page 'Device'; foreach ($t in 'Overview', 'Battery', 'Layout') { Tab $t }
+    Page 'Settings'; foreach ($t in 'Appearance', 'Backup', 'General') { Tab $t }
+    Page 'Focus'; foreach ($t in 'Settings', 'Timer') { Tab $t }
+    $app.Refresh()
+    Check 'all pages + tabs open' (-not $app.HasExited -and (ById $win 'OnbInfo') -eq $null) ''
+}
+$tests['home-cards'] = {
+    Page 'Home'
+    $oi = Until { if ((ById $win 'OnbInfo') -and (ById $win 'CtlAppHome')) { $true } } 3000
+    Check 'home: profiles + control cards' ([bool]$oi) ''
+}
+$tests['effects'] = {
+    Page 'Lighting'; Tab 'Presets'
     Check 'preview on the Lighting tab' ((ByName $win 'Esc') -ne $null) ''      # panels aren't in the UIA tree: look for a key label
-    (Pat (ById $win 'SrcEffect') ([System.Windows.Automation.SelectionItemPattern]::Pattern)).Select(); Start-Sleep -Milliseconds 300
+    Choose 'SrcEffect'
     foreach ($fx in 'Fire', 'Aurora', 'Typing heatmap', 'Gradient (still)') { SelectItem (ById $win 'EffectBox') $fx }
     Check 'effect saved in the active look' ([bool](Until { (LookText) -match '(?m)^name = gradient' })) (ById $win 'ColorsLabel').Current.Name
     Check 'looks on Lighting' ((ById $win 'LookBox') -ne $null -and (ById $win 'LocksOnBox') -ne $null) ''
+}
+$tests['effect-list'] = {
     # v1.9.5 (user): Static is only a source; Reverse shows only for effects with a direction; every slider explains itself
-    $sel = [System.Windows.Automation.SelectionItemPattern]::Pattern
-    $combo = ById $win 'EffectBox'; (Pat $combo ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Expand(); Start-Sleep -Milliseconds 300
+    Page 'Lighting'; Tab 'Presets'; Choose 'SrcEffect'
+    $combo = ById $win 'EffectBox'; (Pat $combo $EXP).Expand(); Start-Sleep -Milliseconds 300
     $noStatic = -not (ByName $combo 'Static'); $hasEq = [bool](ByName $combo 'Music: equalizer bars')
-    (Pat $combo ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Collapse(); Start-Sleep -Milliseconds 200
+    (Pat $combo $EXP).Collapse(); Start-Sleep -Milliseconds 200
     Check 'effect list: no Static, music effects' ($noStatic -and $hasEq) "noStatic=$noStatic eq=$hasEq"
     SelectItem $combo 'Aurora'; Start-Sleep -Milliseconds 300; $revAurora = (ById $win 'EffReverse') -ne $null
     SelectItem $combo 'Music: equalizer bars'; Start-Sleep -Milliseconds 300; $revEq = (ById $win 'EffReverse') -ne $null
     $hint = (ById $win 'SpeedHint').Current.Name
     Check 'reverse only where it works' (-not $revAurora -and $revEq -and $hint -like '*bars fall*') "aurora=$revAurora eq=$revEq speed='$hint'"
-    SelectItem $combo 'Gradient (still)'; Start-Sleep -Milliseconds 800
-    # ripple settings fold away while ripples are off (restored afterwards)
-    $ripWas = @('RipAuto', 'RipColor', 'RipOff') | Where-Object { (Pat (ById $win $_) $sel).Current.IsSelected } | Select-Object -First 1
-    (Pat (ById $win 'RipOff') $sel).Select(); Start-Sleep -Milliseconds 300; $hidden = (ById $win 'RipSpeed') -eq $null
-    (Pat (ById $win 'RipAuto') $sel).Select(); Start-Sleep -Milliseconds 300; $shown = (ById $win 'RipSpeed') -ne $null
-    if ($ripWas) { (Pat (ById $win $ripWas) $sel).Select(); Start-Sleep -Milliseconds 300 }
+    SelectItem $combo 'Gradient (still)'; Start-Sleep -Milliseconds 500
+}
+$tests['ripple-fold'] = {
+    Page 'Lighting'; Tab 'Presets'
+    $was = @('RipAuto', 'RipColor', 'RipOff') | Where-Object { (Pat (ById $win $_) $SEL).Current.IsSelected } | Select-Object -First 1
+    Choose 'RipOff'; $hidden = (ById $win 'RipSpeed') -eq $null
+    Choose 'RipAuto'; $shown = (ById $win 'RipSpeed') -ne $null
+    if ($was) { Choose $was }
     Check 'ripple settings fold when off' ($hidden -and $shown) "hiddenWhenOff=$hidden shownWhenOn=$shown"
-
-    # ---- v1.9.6 colours: any number per effect (+ / −), palettes in the colour picker
-    $chips = { @((ById $win 'ColorChips').FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)).Count }
+}
+$tests['colours'] = {
+    # v1.9.6: any number of colours per effect (+ / −)
+    Page 'Lighting'; Tab 'Presets'; Choose 'SrcEffect'
+    $chips = { @((ById $win 'ColorChips').FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)).Count }
     $colsInLook = { $m = [regex]::Match((LookText), '(?m)^colors = (.*)$'); if ($m.Success) { @($m.Groups[1].Value.Trim() -split ',' | Where-Object { $_ }).Count } else { 0 } }
     $n0 = & $chips
     if ($n0 -ge 6) { Click (ById $win 'RemoveColorBtn'); $n0 = & $chips }
-    Click (ById $win 'AddColorBtn'); $n1 = Until { $c = & $chips; if ($c -eq $n0 + 1) { $c } } 1500
-    $saved = Until { (& $colsInLook) -eq $n0 + 1 } 4500
-    Click (ById $win 'RemoveColorBtn'); $n2 = Until { $c = & $chips; if ($c -eq $n0) { $c } } 1500
-    Check 'colours: add + remove a colour' ($n1 -eq $n0 + 1 -and $saved -and $n2 -eq $n0) "chips $n0 -> $n1 -> $n2, saved=$([bool]$saved) look='$(([regex]'(?m)^colors = .*$').Match((LookText)).Value)' kb=$(([regex]' profile=\d+').Match((Ask 'STATUS')).Value)"
-    function PickerWindow() {
-        # the picker is its own window (owned: it may sit under the app window in the tree); it has the OK / Cancel row
-        Until {
-            $wt = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window)
-            $c = @($AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $p.Id)))) + @($win.FindAll([System.Windows.Automation.TreeScope]::Children, $wt))
-            $c | Where-Object { $_ -and -not (ById $_ 'Nav') -and (ByName $_ 'Cancel') } | Select-Object -First 1
-        } 3000
-    }
-    Click (ById $win 'PalettesBtn'); $pw = PickerWindow
+    Click (ById $win 'AddColorBtn'); $n1 = Until { $c = & $chips; if ($c -eq $n0 + 1) { $c } } 2500
+    $saved = Until { (& $colsInLook) -eq $n0 + 1 } 6000
+    Click (ById $win 'RemoveColorBtn'); $n2 = Until { $c = & $chips; if ($c -eq $n0) { $c } } 2500
+    Check 'colours: add + remove a colour' ($n1 -eq $n0 + 1 -and $saved -and $n2 -eq $n0) "chips $n0 -> $n1 -> $n2, saved=$([bool]$saved) look='$(([regex]'(?m)^colors = .*$').Match((LookText)).Value)'"
+}
+$tests['picker'] = {
+    Page 'Lighting'; Tab 'Presets'; Choose 'SrcEffect'
+    Click (ById $win 'PalettesBtn'); $pw = AppWindow { param($w) ByName $w 'Cancel' }
     $rec = $pw -and (ByName $pw '★ Recommended'); $four = $pw -and (ByName $pw '4+ colours')
-    if ($pw) { $c = ByName $pw 'Cancel'; if ($c) { Click $c } }
+    if ($pw) { Click (ByName $pw 'Cancel') }
     Check 'colour picker: recommended + palettes' ($rec -and $four) "window=$([bool]$pw) recommended=$([bool]$rec) 4+tab=$([bool]$four)"
-    # ---- v1.9.6 lighting mode "Off": dark, per-key colours stay
-    (Pat (ById $win 'SrcOff') $sel).Select()
+}
+$tests['mode-off'] = {
+    # v1.9.6 lighting mode "Off": dark, per-key colours stay
+    Page 'Lighting'; Tab 'Presets'
+    Choose 'SrcOff'
     $off = Until { (LookText) -match '(?m)^base = off' }; $hint = Visible (ById $win 'OffHint')
-    (Pat (ById $win 'SrcEffect') $sel).Select(); [void](Until { (LookText) -match '(?m)^base = effect' })
+    Choose 'SrcEffect'; [void](Until { (LookText) -match '(?m)^base = effect' })
     Check 'lighting mode Off (+ hint)' ($off -and $hint) "saved=$([bool]$off) hint=$hint"
-    # ---- v1.9.6 preset preview: picking another preset shows it on the keyboard with a banner; Back ends it
-    Tab $win 'Presets'
-    $lb = ById $win 'LookBox'; $ownLook = $lb.Current.Name
-    (Pat $lb ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Expand(); Start-Sleep -Milliseconds 150
-    $other = @($lb.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)))) | Where-Object { -not (Pat $_ ([System.Windows.Automation.SelectionItemPattern]::Pattern)).Current.IsSelected } | Select-Object -First 1
-    if ($other) {
-        $logLen = (Get-Item "$data\ClaymoreIIBridge.log").Length
-        (Pat $other ([System.Windows.Automation.SelectionItemPattern]::Pattern)).Select()
-        (Pat $lb ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Collapse()
-        $banner = Until { Visible (ById $win 'PreviewText') } 2000
-        $pv = Until { $t = Get-Content "$data\ClaymoreIIBridge.log" -Raw; $t.Substring([Math]::Min($logLen, $t.Length)) -match 'Preview of preset' } 2500
-        Click (ById $win 'PreviewBack')
-        $gone = Until { -not (Visible (ById $win 'PreviewText')) } 2000
-        $ended = Until { $t = Get-Content "$data\ClaymoreIIBridge.log" -Raw; $t.Substring([Math]::Min($logLen, $t.Length)) -match 'Preview ended' } 2500
-        Check 'preset preview: banner, keyboard, back' ($banner -and $pv -and $gone -and $ended) "banner=$([bool]$banner) bridge=$([bool]$pv) back=$([bool]$gone) ended=$([bool]$ended)"
-    } else { (Pat $lb ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Collapse(); Skip 'preset preview: banner, keyboard, back' 'only one preset' }
-
-    # ---- v1.9.6 battery lights: per profile, no "Leave as it is", my colours + presets + own steps, follow + charge
-    Tab $win 'Battery lights'
+}
+$tests['preset-preview'] = {
+    # v1.9.6: picking another preset shows it on the keyboard with a banner; Back ends it
+    Page 'Lighting'; Tab 'Presets'
+    $lb = ById $win 'LookBox'
+    (Pat $lb $EXP).Expand(); Start-Sleep -Milliseconds 150
+    $other = @($lb.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::ListItem)))) | Where-Object { -not (Pat $_ $SEL).Current.IsSelected } | Select-Object -First 1
+    if (-not $other) { (Pat $lb $EXP).Collapse(); Skip 'preset preview: banner, keyboard, back' 'only one preset'; return }
+    $logLen = (Get-Item "$data\ClaymoreIIBridge.log").Length
+    (Pat $other $SEL).Select(); (Pat $lb $EXP).Collapse()
+    $banner = Until { Visible (ById $win 'PreviewText') } 2000
+    $pv = Until { $t = Get-Content "$data\ClaymoreIIBridge.log" -Raw; $t.Substring([Math]::Min($logLen, $t.Length)) -match 'Preview of preset' } 2500
+    Click (ById $win 'PreviewBack')
+    $gone = Until { -not (Visible (ById $win 'PreviewText')) } 2000
+    $ended = Until { $t = Get-Content "$data\ClaymoreIIBridge.log" -Raw; $t.Substring([Math]::Min($logLen, $t.Length)) -match 'Preview ended' } 2500
+    Check 'preset preview: banner, keyboard, back' ($banner -and $pv -and $gone -and $ended) "banner=$([bool]$banner) bridge=$([bool]$pv) back=$([bool]$gone) ended=$([bool]$ended)"
+}
+$tests['battery-lights'] = {
+    # v1.9.6: per profile, no "Leave as it is", my colours + presets + own steps, follow + charge
+    Page 'Lighting'; Tab 'Battery lights'
     $ib = ById $win 'IndicatorBox'
-    (Pat $ib ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Expand(); Start-Sleep -Milliseconds 150
-    $leave = ByName $ib 'Leave as it is'; (Pat $ib ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Collapse()
+    (Pat $ib $EXP).Expand(); Start-Sleep -Milliseconds 150
+    $leave = ByName $ib 'Leave as it is'; (Pat $ib $EXP).Collapse()
     Check 'battery: per profile, no "Leave as it is"' (-not $leave -and (ById $win 'OwnBatteryBox') -eq $null -and (ById $win 'OwnBatteryNote').Current.Name -like '*per profile*') "$((ById $win 'OwnBatteryNote').Current.Name)"
     SelectItem $ib 'Battery level in my colours'
     $lv = Until { (SlotText) -match '(?m)^indicator = levels' }
     $panel = Visible (ById $win 'Bar4Btn'); $steps = Visible (ById $win 'BarStep1')
     $preset = ByName $win 'Battery colours Neon'; if ($preset) { Click $preset }
     $neon = Until { (SlotText) -match '(?m)^bar_colors = 00FFA3,00C2FF,FF00D4,FF2E2E' }
-    $vp = [System.Windows.Automation.ValuePattern]::Pattern
-    (Pat (ById $win 'BarStep1') $vp).SetValue('80'); (ById $win 'BarStep2').SetFocus()
-    (Pat (ById $win 'BarStep2') $vp).SetValue('60'); (ById $win 'BarStep3').SetFocus()
-    (Pat (ById $win 'BarStep3') $vp).SetValue('30'); (ById $win 'BarStep1').SetFocus()
+    # v1.9.10: no SetFocus (it took the front); the test app commits a step as soon as its value is set
+    (Pat (ById $win 'BarStep1') $VAL).SetValue('80'); Start-Sleep -Milliseconds 150
+    (Pat (ById $win 'BarStep2') $VAL).SetValue('60'); Start-Sleep -Milliseconds 150
+    (Pat (ById $win 'BarStep3') $VAL).SetValue('30')
     $st = Until { (SlotText) -match '(?m)^bar_steps = 80,60,30' }
     $lbl = (ById $win 'Bar3Label').Current.Name
-    Check 'battery: my colours, preset, own steps' ($lv -and $panel -and $steps -and $neon -and $st -and $lbl -eq '3 bars · 80–61 %') "saved=$([bool]$lv) colours shown=$panel preset=$([bool]$neon) steps=$([bool]$st) label='$lbl'"
+    Check 'battery: my colours, preset, own steps' ($lv -and $panel -and $steps -and $neon -and $st -and $lbl -eq '3 bars · 80–61%') "saved=$([bool]$lv) colours shown=$panel preset=$([bool]$neon) steps=$([bool]$st) label='$lbl'"
     SelectItem $ib 'Follows the lighting'
     $cb = ById $win 'IndicatorLevelsBox'; $cbShown = Visible $cb; $barsHidden = -not (Visible (ById $win 'Bar4Btn'))
-    if ((Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Current.ToggleState -ne 'On') { (Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle() }
+    if ((Pat $cb $TOG).Current.ToggleState -ne 'On') { (Pat $cb $TOG).Toggle() }
     $ll = Until { (SlotText) -match '(?m)^indicator = lighting_levels' }
     Check 'battery: follow lighting + charge' ($cbShown -and $barsHidden -and $ll) "checkbox=$cbShown colours hidden=$barsHidden saved=$([bool]$ll)"
-
-    # ---- v1.9.6 link quality on Home / Device (measured by the bridge: answer time + lost queries)
-    $stq = Ask 'STATUS'; $lq = ([regex]'link_n=(\d+)').Match($stq).Groups[1].Value
-    Page $win 'Home'
+}
+$tests['link'] = {
+    # v1.9.6 link quality on Home (measured by the bridge: answer time + lost queries; the sandbox answers in ~3 ms)
+    Page 'Home'
+    $st = Until { $s = Ask 'STATUS'; if ($s -match 'link_n=([3-9]|\d\d)') { $s } } 12000; if (-not $st) { $st = Ask 'STATUS' }
     $hc = ById $win 'HomeConn'
-    if ($stq -match 'usb=dongle' -and [int]$lq -ge 3) { Check 'link quality shown (dongle)' ($hc.Current.Name -match '\d+ ms' -and $hc.Current.HelpText -like 'Connection:*') "home='$($hc.Current.Name)'" }
-    else { Check 'link quality measured' ($stq -match 'link_ms=') "home='$($hc.Current.Name)' $(([regex]'link_\w+=-?\d+').Matches($stq) -join ' ')" }
-
-    # ---- v1.9.6 header profile buttons: a switch applies and sticks (user: "sometimes turned back to the old one")
+    Check 'link quality measured' ($st -match 'link_ms=\d+' -and $hc) "home='$($hc.Current.Name)' $(([regex]'link_\w+=-?\d+').Matches($st) -join ' ')"
+}
+$tests['header-switch'] = {
+    # v1.9.6 header profile buttons: a switch applies and sticks (user: "sometimes turned back to the old one")
     $orig = [int](([regex]' profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value)
-    if ($orig -ge 1) {
-        $a = if ($orig -eq 2) { 3 } else { 2 }; $b = if ($orig -eq 4) { 5 } else { 4 }
-        # the header's toggle buttons (control type Button, named "Profile n"); the Profiles page list items are ListItems
-        function HeaderBtn($n) { $win.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.AndCondition(
-            (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, "Profile $n")),
-            (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button))))) }
-        function HeaderClick($n) { (Pat (HeaderBtn $n) ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle(); Start-Sleep -Milliseconds 150 }
-        HeaderClick $a; HeaderClick $b; HeaderClick $a
-        $got = Until { (Ask 'STATUS') -match " profile=$a " } 3000
-        $seen = @(); foreach ($i in 1..8) { Start-Sleep -Milliseconds 400; $seen += ([regex]' profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value }
-        $hdr = (Pat (HeaderBtn $a) ([System.Windows.Automation.TogglePattern]::Pattern)).Current.ToggleState
-        Check 'header: profile switch applies + sticks' ($got -and @($seen | Where-Object { $_ -ne "$a" }).Count -eq 0 -and $hdr -eq 'On') "clicked $a,$b,$a -> keyboard: $($seen -join ',') header=$hdr"
-        HeaderClick $orig; [void](Until { (Ask 'STATUS') -match " profile=$orig " } 3000)
-    } else { Skip 'header: profile switch applies + sticks' 'keyboard reports no profile (asleep?)' }
-    Page $win 'Lighting'
-    Page $win 'Profiles'
-    $pb = ById $win 'ProfileBox'; (Pat $pb ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Expand(); Start-Sleep -Milliseconds 300
-    $items = $pb.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)))
-    (Pat $pb ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)).Collapse()
+    if ($orig -lt 1) { Skip 'header: profile switch applies + sticks' 'no profile reported'; return }
+    $a = if ($orig -eq 2) { 3 } else { 2 }; $b = if ($orig -eq 4) { 5 } else { 4 }
+    # the header's toggle buttons (control type Button, named "Profile n"); the Profiles page list items are ListItems
+    function HeaderBtn($n) { $win.FindFirst($TS::Descendants, (And (Cond $AE::NameProperty "Profile $n") (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))) }
+    function HeaderClick($n) { (Pat (Must (HeaderBtn $n) "header button $n") $TOG).Toggle(); Start-Sleep -Milliseconds 150 }
+    HeaderClick $a; HeaderClick $b; HeaderClick $a
+    $got = Until { (Ask 'STATUS') -match " profile=$a " } 3000
+    $seen = @(); foreach ($i in 1..8) { Start-Sleep -Milliseconds 400; $seen += ([regex]' profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value }
+    $hdr = (Pat (HeaderBtn $a) $TOG).Current.ToggleState
+    Check 'header: profile switch applies + sticks' ($got -and @($seen | Where-Object { $_ -ne "$a" }).Count -eq 0 -and $hdr -eq 'On') "clicked $a,$b,$a -> keyboard: $($seen -join ',') header=$hdr"
+    HeaderClick $orig; [void](Until { (Ask 'STATUS') -match " profile=$orig " } 3000)
+}
+$tests['profiles'] = {
+    Page 'Profiles'
+    $pb = ById $win 'ProfileBox'; (Pat $pb $EXP).Expand(); Start-Sleep -Milliseconds 300
+    $items = $pb.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::ListItem)))
+    (Pat $pb $EXP).Collapse()
     Check 'six profiles' ($items.Count -eq 6) "profiles=$($items.Count)"
     Check 'profile picks its look' ((ById $win 'ProfileLookBox') -ne $null) ''
-
-    # Keys > Wheel: next-mode key can move to another key (saved in the profile)
-    Page $win 'Macros & wheel'; Tab $win 'Wheel'
+}
+$tests['wheel-key'] = {
+    # the next-mode key can move to another key (saved in the profile)
+    Page 'Macros & wheel'; Tab 'Wheel'
     Check 'map pinned on Macros & wheel' ((ByName $win 'Esc') -ne $null) ''
     SelectItem (ById $win 'WheelCycleKeyBox') 'M2 (numpad)'
     Check 'wheel: next-mode key moves to M2' ([bool](Until { (SlotText) -match '(?m)^cycle_key = M2' })) "$((ById $win 'WheelHint').Current.Name)"
     SelectItem (ById $win 'WheelCycleKeyBox') 'M3 (numpad)'; [void](Until { (SlotText) -match '(?m)^cycle_key = M3' })
-
-    # Lighting > Fixed keys (paint) and Keys > Keys (macro editor): fixed colour for a key
-    Page $win 'Lighting'; Tab $win 'Keys & groups'
+}
+$tests['paint'] = {
+    Page 'Lighting'; Tab 'Keys & groups'
     Check 'paint controls on Lighting' ((ById $win 'PaintToggle') -ne $null -and (ById $win 'EraseToggle') -ne $null) "info=$((ById $win 'PaintInfo').Current.Name)"
-    Check 'groups + coloured list on Lighting' ((ByName $win '+ New group') -ne $null -and (ByName $win 'Coloured now') -ne $null) 'v1.9.5: Groups moved from Keys'
-    # paint / eraser switch off when leaving the Fixed keys tab (user, 2026-11-13); nothing is painted here
-    $tg = [System.Windows.Automation.TogglePattern]::Pattern
-    (Pat (ById $win 'EraseToggle') $tg).Toggle(); Start-Sleep -Milliseconds 300
-    $on = (Pat (ById $win 'EraseToggle') $tg).Current.ToggleState -eq 'On'
-    Tab $win 'Presets'; Tab $win 'Keys & groups'
-    Check 'eraser off after a tab switch' ($on -and (Pat (ById $win 'EraseToggle') $tg).Current.ToggleState -eq 'Off') "was on=$on"
-    Page $win 'Macros & wheel'; Tab $win 'Keys'
+    Check 'groups + coloured list on Lighting' ((ByName $win '+ New group') -ne $null -and (ByName $win 'Coloured now') -ne $null) ''
+    # paint / eraser switch off when leaving the tab (user, 2026-11-13); nothing is painted here
+    (Pat (ById $win 'EraseToggle') $TOG).Toggle(); Start-Sleep -Milliseconds 300
+    $on = (Pat (ById $win 'EraseToggle') $TOG).Current.ToggleState -eq 'On'
+    Tab 'Presets'; Tab 'Keys & groups'
+    Check 'eraser off after a tab switch' ($on -and (Pat (ById $win 'EraseToggle') $TOG).Current.ToggleState -eq 'Off') "was on=$on"
+}
+$tests['macro-editor'] = {
+    Page 'Macros & wheel'; Tab 'Keys'
     SelectItem (ById $win 'MacroKey') 'F9'
     $cb = ById $win 'MacroFixed'
-    # the user's own look may already give F9 a fixed colour (e.g. an F-keys group): start from "off" (restored at the end)
-    if ((Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Current.ToggleState -eq 'On') { (Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle(); [void](Until { -not ((LookText) -match '(?m)^F9 = [0-9A-F]{6}') }) }
-    (Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle()
+    if ((Pat $cb $TOG).Current.ToggleState -eq 'On') { (Pat $cb $TOG).Toggle(); [void](Until { -not ((LookText) -match '(?m)^F9 = [0-9A-F]{6}') }) }
+    (Pat $cb $TOG).Toggle()
     $m = Until { $x = [regex]::Match((LookText), '(?m)^F9 = ([0-9A-F]{6})'); if ($x.Success) { $x } }
     $f = Until { $x = Frame; if ($m -and $x.Substring(11 * 6, 6) -eq $m.Groups[1].Value) { $x } } 2500; if (-not $f) { $f = Frame }
     if (-not $m) { $m = [regex]::Match((LookText), '(?m)^F9 = ([0-9A-F]{6})') }
     Check 'macro editor: fixed colour on' ($m.Success -and $f.Substring(11 * 6, 6) -eq $m.Groups[1].Value) "ini F9=$($m.Groups[1].Value) keyboard F9=$($f.Substring(66, 6))"
-    (Pat $cb ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle()
+    (Pat $cb $TOG).Toggle()
     Check 'macro editor: fixed colour off' ([bool](Until { -not ((LookText) -match '(?m)^F9 = [0-9A-F]{6}') })) ''
     SelectItem (ById $win 'MacroKey') 'F8'
-    $mt = ById $win 'MacroTypeChips'; $sel = (Pat $mt ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection()
-    Check 'unset key shows Default action' ($sel.Count -eq 1 -and $sel[0].Current.Name -like 'Default*') "shown=$($sel[0].Current.Name)"
+    $chosen = (Pat (ById $win 'MacroTypeChips') ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection()
+    Check 'unset key shows Default action' ($chosen.Count -eq 1 -and $chosen[0].Current.Name -like 'Default*') "shown=$($chosen[0].Current.Name)"
     SelectItem (ById $win 'MacroKey') 'Wheel'
     Check 'wheel: direction row + link to its settings' ((ById $win 'WheelEditNote') -ne $null -and (ByName $win 'Wheel settings…') -ne $null) "$((ById $win 'WheelEditNote').Current.Name)"
-    $sets = ById $win 'MacroSetBox'
-    Check 'macro set selector on the Keys tab (v1.9.5)' ($sets -ne $null -and (ById $win 'MacroSetMore') -ne $null) "for=$((ById $win 'MacroSetFor').Current.Name)"
+    Check 'macro set selector on the Keys tab' ((ById $win 'MacroSetBox') -ne $null -and (ById $win 'MacroSetMore') -ne $null) "for=$((ById $win 'MacroSetFor').Current.Name)"
     SelectItem (ById $win 'MacroKey') 'Bar1'
     $note = ById $win 'MacroLightNote'; $type = ById $win 'MacroTypeChips'
     Check 'light-only editor (Bar1)' ($note -and -not $note.Current.IsOffscreen -and (-not $type -or $type.Current.IsOffscreen) -and (ById $win 'MacroFixed').Current.IsEnabled) ''
     SelectItem (ById $win 'MacroKey') 'M1'
-    $t = ById $win 'MacroTypeChips'; $rec = $t -and -not $t.Current.IsOffscreen; $pick = ById $win 'MacroValue'; $fx = (ById $win 'MacroFixed').Current.IsEnabled
-    Check 'numpad M1 in key list, macro editor' ($rec -and -not $fx) "editor=$([bool]$rec) value box=$([bool]$pick) colourOn=$fx (value box only for actions that need one)"
-    $sel = (Pat $t ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection()
-    Check 'M1 shows its real state (not "does what it normally does")' ($sel.Count -eq 1 -and $sel[0].Current.Name -notlike '*normally*') "shown=$($sel[0].Current.Name)"
-
-    # Apps & games: save and remove a rule
-    Page $win 'Apps'
-    $box = ById $win 'AppExe'
-    (Pat $box ([System.Windows.Automation.ValuePattern]::Pattern)).SetValue('SelfTest Game'); Start-Sleep -Milliseconds 300
+    $t = ById $win 'MacroTypeChips'; $rec = $t -and -not $t.Current.IsOffscreen; $fx = (ById $win 'MacroFixed').Current.IsEnabled
+    Check 'numpad M1 in key list, macro editor' ($rec -and -not $fx) "editor=$([bool]$rec) colourOn=$fx"
+    $chosen = (Pat $t ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection()
+    Check 'M1 shows its real state' ($chosen.Count -eq 1 -and $chosen[0].Current.Name -notlike '*normally*') "shown=$($chosen[0].Current.Name)"
+}
+$tests['app-rule'] = {
+    Page 'Apps'
+    (Pat (ById $win 'AppExe') $VAL).SetValue('SelfTest Game'); Start-Sleep -Milliseconds 300
     $name2 = ([regex]'(?m)^name = (.+)$').Match((Get-Content "$slots\2.ini" -Raw)).Groups[1].Value.Trim()
     SelectItem (ById $win 'AppProfile') "2 · $name2"
     Click (ByName $win 'Save rule')
     $apps = if (Test-Path "$data\Apps.ini") { Get-Content "$data\Apps.ini" -Raw } else { '' }
     Check 'app rule saved' ($apps -match '\[selftest game\.exe\]' -and $apps -match 'slot = 2') "msg=$((ById $win 'AppMsg').Current.Name)"
-    $list = ById $win 'AppList'
-    $rows = $list.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
+    $rows = (ById $win 'AppList').FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)
     Check 'rule listed' ($rows.Count -ge 1) "rows=$($rows.Count) now=$((ById $win 'AppNow').Current.Name)"
     Click (ByName $win 'Remove')
     $apps = if (Test-Path "$data\Apps.ini") { Get-Content "$data\Apps.ini" -Raw } else { '' }
     Check 'app rule removed' (-not ($apps -match 'selftest')) ''
-
-    # ---- v1.9 Home cards (user picked 2A): edit mode, move a card, reset
-    Page $win 'Home'
+}
+$tests['home-edit'] = {
+    # v1.9 Home cards (user picked 2A): edit mode, move a card, reset
+    Page 'Home'
     Click (ByName $win 'Edit Home')
-    $tools = @($win.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.AndCondition(
-        (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, '↓')),
-        (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button))))))
+    $tools = @($win.FindAll($TS::Descendants, (And (Cond $AE::NameProperty '↓') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))))
     Check 'home: edit tools on the cards' ($tools.Count -ge 3 -and (ByName $win 'Done') -ne $null -and (ByName $win '+ Add card') -ne $null) "down arrows=$($tools.Count)"
-    # v1.9.3: works with any saved layout: the second card moves one place down
-    $before = [regex]::Match((Get-Content "$data\app.json" -Raw), '"HomeCards":"([^"]*)"').Groups[1].Value
+    $before = [regex]::Match((AppJson), '"HomeCards":"([^"]*)"').Groups[1].Value
     if (-not $before) { $before = 'map:L,status:L,battery:S,look:S,quick:S,control:M,profiles:S' }
     $c = $before -split ','; $c[0], $c[1] = $c[1], $c[0]
     Click $tools[0]
-    $aj = Get-Content "$data\app.json" -Raw
+    $aj = AppJson
     Check 'home: card order saved' ($aj -match [regex]::Escape('"HomeCards":"' + ($c -join ','))) ([regex]'"HomeCards":"[^"]*"').Match($aj).Value
     Click (ByName $win 'Reset'); Click (ByName $win 'Done')
-    $aj = Get-Content "$data\app.json" -Raw
+    $aj = AppJson
     Check 'home: reset + done' ($aj -match '"HomeCards":null' -and (ByName $win 'Edit Home') -ne $null -and (ByName $win 'Quick switches') -ne $null) ''
-
-    # ---- v1.9 game profile (user picked 1A): own profile for a rule, edited in the rule
-    Page $win 'Apps'
-    $box = ById $win 'AppExe'
-    (Pat $box ([System.Windows.Automation.ValuePattern]::Pattern)).SetValue('SelfTest Game'); Start-Sleep -Milliseconds 300
+}
+$tests['game-profile'] = {
+    # v1.9 (user picked 1A): own profile for a rule, edited in the rule
+    Page 'Apps'
+    (Pat (ById $win 'AppExe') $VAL).SetValue('SelfTest Game'); Start-Sleep -Milliseconds 300
     SelectItem (ById $win 'AppProfile') 'Own profile for this program'
     Click (ByName $win 'Save rule')
     $apps = if (Test-Path "$data\Apps.ini") { Get-Content "$data\Apps.ini" -Raw } else { '' }
@@ -337,51 +380,30 @@ try {
     $gl = ([regex]'(?m)^look = (.+)$').Match($g).Groups[1].Value.Trim()
     Check 'game profile made' ($apps -match 'own = true' -and $gl -and (Test-Path "$looks\$gl.ini")) "look=$gl msg=$((ById $win 'AppMsg').Current.Name)"
     SelectItem (ById $win 'AppOwnWheel') 'Scroll'
-    $g = Get-Content $gf -Raw
-    Check 'game profile edited in the rule' ($g -match '(?m)^mode = scroll') ''
+    Check 'game profile edited in the rule' ((Get-Content $gf -Raw) -match '(?m)^mode = scroll') ''
     Click (ByName $win 'Remove')
     Check 'game profile removed with its rule' (-not (Test-Path $gf)) ''
-
-    # ---- v1.9.3 macro sets: Duplicate and Rename (user), through the real name dialog
-    function NameDialog($title, $value) {
-        $d = $null
-        foreach ($i in 1..20) {
-            Start-Sleep -Milliseconds 300
-            $d = $AE::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.AndCondition(
-                (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $title)),
-                (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $p.Id)))))
-            if (-not $d) { $d = ByName $win $title }
-            if ($d) { break }
-        }
-        if (-not $d) { throw "dialog '$title' did not open" }
-        $tb = $d.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)))
-        (Pat $tb ([System.Windows.Automation.ValuePattern]::Pattern)).SetValue($value); Start-Sleep -Milliseconds 300
-        Click ($d.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'OK'))))
-        Start-Sleep -Milliseconds 600
-    }
+}
+$tests['macro-sets'] = {
+    # v1.9.3 Duplicate and Rename through the real name dialog; v1.9.5 Reset all keys asks first
     $msets = "$data\Macros"
-    Page $win 'Macros & wheel'; Tab $win 'Keys'
-    MenuPick $win 'MacroSetMore' 'Duplicate…'; NameDialog 'Duplicate macro set' 'UiTest set'
+    Page 'Macros & wheel'; Tab 'Keys'
+    MenuPick 'MacroSetMore' 'Duplicate…'; NameDialog 'Duplicate macro set' 'UiTest set'
     $dupOk = (Test-Path "$msets\UiTest set.ini") -and ((SlotText) -match '(?m)^set = UiTest set\s*$')
-    MenuPick $win 'MacroSetMore' 'Rename…'; NameDialog 'Rename macro set' 'UiTest renamed'
+    MenuPick 'MacroSetMore' 'Rename…'; NameDialog 'Rename macro set' 'UiTest renamed'
     $renOk = (Test-Path "$msets\UiTest renamed.ini") -and -not (Test-Path "$msets\UiTest set.ini") -and ((SlotText) -match '(?m)^set = UiTest renamed\s*$')
-    Check 'macro set duplicated + renamed' ($dupOk -and $renOk) "dup=$dupOk rename=$renOk files=$((Get-ChildItem $msets -Name) -join ',') set=$(([regex]'(?m)^set = (.*)$').Match((SlotText)).Groups[1].Value)"
-    # v1.9.5: ⋯ › Reset all keys… asks first, then empties the set's [keys]
-    # one [keys] section only (a renamed set already has one; a second one would be ignored)
+    Check 'macro set duplicated + renamed' ($dupOk -and $renOk) "dup=$dupOk rename=$renOk files=$((Get-ChildItem $msets -Name) -join ',')"
     $ms = Get-Content "$msets\UiTest renamed.ini" -Raw
     $ms = if ($ms -match '(?m)^\[keys\]') { $ms -replace '(?m)^\[keys\]\s*$', "[keys]`r`nF13 = text:uitest" } else { $ms + "`r`n[keys]`r`nF13 = text:uitest`r`n" }
     [IO.File]::WriteAllText("$msets\UiTest renamed.ini", $ms, (New-Object Text.UTF8Encoding $true))
-    MenuPick $win 'MacroSetMore' 'Reset all keys…'
-    $btn = Until { $AE::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.AndCondition(
-        (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'Reset all keys')),
-        (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button))))) } 3000
+    MenuPick 'MacroSetMore' 'Reset all keys…'
+    $btn = Until { $AE::RootElement.FindFirst($TS::Descendants, (And (Cond $AE::NameProperty 'Reset all keys') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))) } 3000
     $asked = $btn -ne $null; if ($btn) { Click $btn; Start-Sleep -Milliseconds 400 }
-    Check 'macro set: reset all keys asks, then clears' ($asked -and -not ((Get-Content "$msets\UiTest renamed.ini" -Raw) -match 'F13')) "asked=$asked note=$((ById $win 'MacroSetFor').Current.Name) file=$(((Get-Content "$msets\UiTest renamed.ini" -Raw) -replace "`r?`n", '|'))"
-    Remove-Item "$msets\UiTest set.ini", "$msets\UiTest renamed.ini" -ErrorAction SilentlyContinue
-    if (-not (Get-ChildItem $msets -ErrorAction SilentlyContinue)) { Remove-Item $msets -ErrorAction SilentlyContinue }
-
-    # ---- v1.9 sync note (user picked 4A): closest effect + note on the stored profile
-    Page $win 'Profiles'; Click (ByName $win 'Edit onboard profiles')
+    Check 'macro set: reset all keys asks, then clears' ($asked -and -not ((Get-Content "$msets\UiTest renamed.ini" -Raw) -match 'F13')) "asked=$asked"
+}
+$tests['sync-note'] = {
+    # v1.9 (user picked 4A): closest effect + note on the stored profile
+    Page 'Profiles'; Click (ByName $win 'Edit onboard profiles')
     Click (ByName $win 'Match preset')
     $n = ([regex]'profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; if (-not $n -or $n -eq '-1' -or $n -eq '0') { $n = 1 }
     $onb = Get-Content "$data\Onboard.ini" -Raw
@@ -390,83 +412,35 @@ try {
     $shown = ById $win 'OnbNote'
     $noteOnScreen = $shown -and -not $shown.Current.IsOffscreen -and $shown.Current.Name -ne ''
     Check 'closest effect + note' ($fx -and (($note -ne '') -eq $noteOnScreen)) "effect=$fx note=$note"
-
-    # ---- v1.9 restore with parts (user picked 3B): back up, then restore only the main settings
-    Page $win 'Settings'; Tab $win 'Backup'   # v1.9.9: Backup has its own tab
-    $zip = "$env:TEMP\claymore-uitest-backup.zip"; Remove-Item $zip -ErrorAction SilentlyContinue
-    function FileDialog() {
-        foreach ($i in 1..20) {
-            Start-Sleep -Milliseconds 300
-            $d = $AE::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.AndCondition(
-                (New-Object System.Windows.Automation.PropertyCondition($AE::ClassNameProperty, '#32770')),
-                (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $p.Id)))))
-            if (-not $d) { $d = $win.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::ClassNameProperty, '#32770'))) }   # owned: under the app window
-            if ($d) { return $d }
-        }
-        throw 'file dialog did not open'
-    }
-    # the file name box of the Windows file dialog is a native control: fill it and press Save / Open with window
-    # messages (no real keyboard or mouse input)
-    Add-Type -Namespace W -Name Dlg -MemberDefinition @'
-[DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, EnumProc f, IntPtr l);
-delegate bool EnumProc(IntPtr h, IntPtr l);
-[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
-[DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr h);
-[DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr h);
-[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, string l);
-[DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, int m, IntPtr w, IntPtr l);
-static string Cls(IntPtr h) { var sb = new System.Text.StringBuilder(64); GetClassName(h, sb, 64); return sb.ToString(); }
-public static bool Fill(IntPtr dlg, string path)
-{
-    IntPtr edit = IntPtr.Zero, ok = IntPtr.Zero;
-    EnumChildWindows(dlg, (h, l) =>
-    {
-        string c = Cls(h);
-        if (c == "Edit" && edit == IntPtr.Zero)
-            for (IntPtr a = h; a != IntPtr.Zero && a != dlg; a = GetParent(a)) { int id = GetDlgCtrlID(a); if (id == 1001 || id == 1148) { edit = h; break; } }
-        if (c == "Button" && GetDlgCtrlID(h) == 1) ok = h;
-        return true;
-    }, IntPtr.Zero);
-    if (edit == IntPtr.Zero || ok == IntPtr.Zero) return false;
-    SendMessage(edit, 0x000C, IntPtr.Zero, path);          // WM_SETTEXT
-    PostMessage(ok, 0x00F5, IntPtr.Zero, IntPtr.Zero);     // BM_CLICK
-    return true;
+    Click (ByName $win 'Close the editor')
 }
-'@
-    function FillDialog($d, $path) {
-        if (-not [W.Dlg]::Fill([IntPtr]$d.Current.NativeWindowHandle, $path)) { throw 'file name box not found' }
-        Start-Sleep -Milliseconds 1200
-    }
-    Click (ByName $win 'Back up settings…'); FillDialog (FileDialog) $zip
-    Check 'backup written' (Test-Path $zip) "info=$((ById $win 'BackupInfo').Current.Name)"
-    $before = @(Get-ChildItem "$data\Backups\auto-*.zip" -ErrorAction SilentlyContinue | ForEach-Object Name)
-    Click (ByName $win 'Restore…'); FillDialog (FileDialog) $zip
-    $pick = $null
-    foreach ($i in 1..20) {
-        Start-Sleep -Milliseconds 300
-        $pick = $AE::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.AndCondition(
-            (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'Restore settings')),
-            (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $p.Id)))))
-        if (-not $pick) { $pick = ByName $win 'Restore settings' }
-        if ($pick) { break }
-    }
-    $boxes = @($pick.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::CheckBox))))
-    foreach ($b in $boxes) { if ($b.Current.Name -notlike 'Main settings*') { (Pat $b ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle() } }
-    Click ($pick.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'Restore'))))
-    Start-Sleep -Milliseconds 800
-    $info = (ById $win 'BackupInfo').Current.Name
+$tests['backup-restore'] = {
+    # v1.9 (user picked 3B): back up, then restore only the main settings (the file dialogs are answered by the test)
+    Page 'Settings'; Tab 'Backup'
+    $zip = "$data\uitest-backup.zip"; Remove-Item $zip -ErrorAction SilentlyContinue
+    FileAnswer $zip; Click (ByName $win 'Back up settings…')
+    $made = Until { Test-Path $zip } 4000
+    Check 'backup written' $made "info=$((ById $win 'BackupInfo').Current.Name)"
+    FileAnswer $zip; Click (ByName $win 'Restore…')
+    $pick = AppWindow { param($w) $w.Current.Name -eq 'Restore settings' } 6000
+    if (-not $pick) { throw "the 'Restore settings' window did not open" }
+    $boxes = @($pick.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::CheckBox))))
+    foreach ($b in $boxes) { if ($b.Current.Name -notlike 'Main settings*') { (Pat $b $TOG).Toggle() } }
+    Click ($pick.FindFirst($TS::Descendants, (Cond $AE::NameProperty 'Restore')))
+    $info = Until { $i = (ById $win 'BackupInfo').Current.Name; if ($i -eq 'Restored: main settings.') { $i } } 4000
+    if (-not $info) { $info = (ById $win 'BackupInfo').Current.Name }
     Check 'restore asks for parts, takes only those' ($boxes.Count -ge 4 -and $info -eq 'Restored: main settings.') "parts=$($boxes.Count) info=$info"
     Remove-Item $zip -ErrorAction SilentlyContinue
-    Get-ChildItem "$data\Backups\auto-*.zip" -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Name } | Remove-Item
-
-    # ---- v1.9.1 "Save logs for a bug report": zip written, no key data, no program names, no user folder
+}
+$tests['log-export'] = {
+    # v1.9.1 "Save logs for a bug report": zip written, no key data, no program names, no user folder
     $appLog = "$data\ClaymoreIIControl.log"; $probe = 'uitest-probe: LEARN pressed A'
     Add-Content $appLog "2000-01-01 00:00:00 $probe"
-    $lz = "$env:TEMP\claymore-uitest-logs.zip"; Remove-Item $lz -ErrorAction SilentlyContinue
-    Tab $win 'General'   # v1.9.9: Save logs stays on General, Backup has its own tab
-    Click (ByName $win 'Save logs for a bug report…'); FillDialog (FileDialog) $lz
-    foreach ($i in 1..10) { if (Test-Path $lz) { break }; Start-Sleep -Milliseconds 300 }
-    $bad = @(); $names = @()
+    $lz = "$data\uitest-logs.zip"; Remove-Item $lz -ErrorAction SilentlyContinue
+    Page 'Settings'; Tab 'General'
+    FileAnswer $lz; Click (ByName $win 'Save logs for a bug report…')
+    [void](Until { Test-Path $lz } 4000); Start-Sleep -Milliseconds 300
+    $bad = @(); $names = @(); $appNames = @()
     if (Test-Path $lz) {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $za = [System.IO.Compression.ZipFile]::OpenRead($lz)
@@ -476,6 +450,7 @@ public static bool Fill(IntPtr dlg, string path)
             foreach ($en in $za.Entries) {
                 if ($en.FullName -match 'keyboard-check|ClaymoreKeys|^Macros/') { $bad += "file:$($en.FullName)" }
                 $r = New-Object System.IO.StreamReader($en.Open()); $t = $r.ReadToEnd(); $r.Dispose()
+                if ($en.FullName -ne 'README.txt') { $appNames += @([regex]::Matches($t, 'app\d+\.exe') | ForEach-Object Value) }
                 if ($t -match 'Fn \+ \d+:') { $bad += "fn:$($en.FullName)" }
                 if ($t.Contains($probe)) { $bad += "probe:$($en.FullName)" }
                 if ($t -match '(?m)^\[(keys|special|macros)\]\r?\n(?!; \(left out)') { $bad += "keys:$($en.FullName)" }
@@ -485,80 +460,99 @@ public static bool Fill(IntPtr dlg, string path)
             }
         } finally { $za.Dispose() }
     }
-    Check 'log export: zip with summary + logs, no keys / names / user folder' ((Test-Path $lz) -and ($names -contains 'README.txt') -and ($names -contains 'logs/ClaymoreIIBridge.log') -and $bad.Count -eq 0) "files=$($names -join ',') bad=$($bad -join ',')"
-    $appNames = @(if (Test-Path $lz) { $za = [System.IO.Compression.ZipFile]::OpenRead($lz); try { foreach ($en in $za.Entries | Where-Object FullName -ne 'README.txt') { $r = New-Object System.IO.StreamReader($en.Open()); [regex]::Matches($r.ReadToEnd(), 'app\d+\.exe') | ForEach-Object Value; $r.Dispose() } } finally { $za.Dispose() } }) | Sort-Object -Unique
-    # v1.9.9: the Lock me in list (app.json LockApps) is hidden the same way
-    $lockExes = @([regex]::Matches([regex]::Match((Get-Content "$data\app.json" -Raw), '"LockApps":\[([^\]]*)\]').Groups[1].Value, '[^",]+\.exe') | ForEach-Object Value)
+    Check 'log export: summary + logs, no keys / names / home' ((Test-Path $lz) -and ($names -contains 'README.txt') -and ($names -contains 'logs/ClaymoreIIBridge.log') -and $bad.Count -eq 0) "files=$($names -join ',') bad=$($bad -join ',')"
+    $appNames = @($appNames | Sort-Object -Unique)
+    $lockExes = @([regex]::Matches([regex]::Match((AppJson), '"LockApps":\[([^\]]*)\]').Groups[1].Value, '[^",]+\.exe') | ForEach-Object Value)
     $bridgeExes = @(@([regex]::Matches((Get-Content "$data\ClaymoreIIBridge.log" -Raw), '(?<=App rule -> )[^\s(]+\.exe') | ForEach-Object Value) + $lockExes | ForEach-Object { $_.ToLowerInvariant() } | Sort-Object -Unique)
     Check 'log export: one hidden name per program' ($appNames.Count -eq $bridgeExes.Count) "programs=$($bridgeExes.Count) hidden=$($appNames -join ',')"
-    if ($env:CLAYMORE_KEEP_LOGZIP) { Copy-Item $lz $env:CLAYMORE_KEEP_LOGZIP -Force }
     Remove-Item $lz -ErrorAction SilentlyContinue
-    try { $kept = @(Get-Content $appLog | Where-Object { $_ -notlike "*$probe*" }); Set-Content $appLog $kept } catch { }
-
+}
+$tests['device'] = {
     # v1.9: the light finder and the key learner are no longer in the app; the keyboard check stays
-    Page $win 'Device'; Tab $win 'Layout & checks'
+    Page 'Device'; Tab 'Layout'
     Check 'learn button gone' ((ByName $win 'Learn the numpad keys (M1–M4, wheel)…') -eq $null) ''
-    Tab $win 'Overview'   # v1.9.4: the keyboard check sits under Battery on Overview
+    Tab 'Overview'
     Check 'keyboard check button' ((ByName $win 'Keyboard check…') -ne $null) ''
-    # v1.9.4 Google Drive backup: without a Google client in this build it says so and Connect stays off (nothing goes online)
-    Page $win 'Settings'; Tab $win 'Backup'   # v1.9.9: Backup has its own tab
+}
+$tests['drive'] = {
+    # v1.9.4: without a Google client in this build it says so and Connect stays off (nothing goes online)
+    Page 'Settings'; Tab 'Backup'
     $dc = ByName $win 'Connect Google Drive…'; $ds = ById $win 'DriveStatus'
     Check 'drive: not set up, connect off' ($dc -ne $null -and -not $dc.Current.IsEnabled -and $ds.Current.Name -like 'Not available*') "status=$($ds.Current.Name)"
-    # v1.9.4 app tour: Settings › More opens it, Next walks the pages, Close ends it
-    Page $win 'Settings'; Tab $win 'General'
-    Click (ByName $win 'Show the app tour'); Start-Sleep -Milliseconds 700
-    $tw = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'App tour')))
-    if (-not $tw) { $tw = $win.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'App tour'))) }   # an owned window may sit under the main window
+}
+$tests['tour'] = {
+    # v1.9.4: Settings opens the tour, Next walks the pages, Close ends it
+    Page 'Settings'; Tab 'General'
+    Click (ByName $win 'Show the app tour')
+    $tw = AppWindow { param($w) $w.Current.Name -eq 'App tour' } 3000
     if ($tw) { Click (ByName $tw 'Next'); Click (ByName $tw 'Next'); Start-Sleep -Milliseconds 500 }
     $title = (ById $win 'PageTitle').Current.Name
     if ($tw) { Click (ByName $tw 'Close') }
     Check 'app tour walks the pages' ($tw -ne $null -and $title -eq 'Lighting') "tour=$([bool]$tw) page=$title"
-    # v1.9.4 focus mode: the switch turns it on (ready = all F keys faint), Start runs it (F1 red), the switch off clears it
-    Page $win 'Focus'
+}
+$tests['focus'] = {
+    # v1.9.4: the switch turns focus mode on (ready look), Start runs it (F1 in the focus colour), the switch off clears it
+    Page 'Focus'; Tab 'Timer'
     $sw = ById $win 'FocusModeSwitch'
-    (Pat $sw ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle()
+    if ((Pat $sw $TOG).Current.ToggleState -eq 'On') { (Pat $sw $TOG).Toggle(); Start-Sleep -Milliseconds 500 }
+    (Pat $sw $TOG).Toggle()
     $f12r = Until { $x = (Frame).Substring(14 * 6, 6); if ($x -ne '000000' -and $x -ne 'FF1818' -and $x -ne '006FFF') { $x } } 3000; if (-not $f12r) { $f12r = (Frame).Substring(14 * 6, 6) }
     Check 'focus mode on = ready look' ($f12r -ne '000000' -and $f12r -ne 'FF1818' -and $f12r -ne '006FFF') "f12 ready=$f12r"
-    # the user's own focus colour (app.json FocusColor, default FF1818) at full F-row brightness
-    $fc = [regex]::Match((Get-Content "$data\app.json" -Raw), '"FocusColor":"([0-9A-Fa-f]{6})"').Groups[1].Value.ToUpper(); if (-not $fc) { $fc = 'FF1818' }
-    $fb = [regex]::Match((Get-Content "$data\app.json" -Raw), '"FocusBright":(\d+)').Groups[1].Value; if ($fb -and [int]$fb -lt 100) { $fc = '' }   # dimmed: compare "not black" only
+    $fc = [regex]::Match((AppJson), '"FocusColor":"([0-9A-Fa-f]{6})"').Groups[1].Value.ToUpper(); if (-not $fc) { $fc = 'FF1818' }
+    $fb = [regex]::Match((AppJson), '"FocusBright":(\d+)').Groups[1].Value; if ($fb -and [int]$fb -lt 100) { $fc = '' }   # dimmed: compare "not black" only
     Click (ById $win 'FocusStartBtn')
     $f1 = Until { $x = (Frame).Substring(3 * 6, 6); if (($fc -and $x -eq $fc) -or (-not $fc -and $x -ne '000000' -and $x -ne $f12r)) { $x } } 3000; if (-not $f1) { $f1 = (Frame).Substring(3 * 6, 6) }
-    (Pat $sw ([System.Windows.Automation.TogglePattern]::Pattern)).Toggle()
+    (Pat $sw $TOG).Toggle()
     $fr2 = Until { $x = Frame; if ($x.Substring(3 * 6, 6) -ne $f1) { $x } } 3000; if (-not $fr2) { $fr2 = Frame }
     Check 'focus timer start / mode off' ((($fc -and $f1 -eq $fc) -or (-not $fc -and $f1 -ne '000000')) -and $fr2.Substring(3 * 6, 6) -ne $f1) "focus colour=$fc f1 while running=$f1 after=$($fr2.Substring(18, 6))"
-    Tab $win 'Settings'   # v1.9.9: timer keys moved to Focus › Settings
-    $kg = ByName $win 'Key for Start / pause'
-    Check 'focus: timer keys listed' ($kg -ne $null) ''
-    Page $win 'Lighting'; Tab $win 'Battery lights'
-    Check 'indicator finder gone' ((($win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like 'Find the indicator*' }) -eq $null)) ''
-    $p.Refresh(); Check 'app still running' (-not $p.HasExited) ''
+    Tab 'Settings'
+    Check 'focus: timer keys listed' ((ByName $win 'Key for Start / pause') -ne $null) ''
 }
-catch { $script:fails++; "ERROR: $($_.Exception.Message)  (line $($_.InvocationInfo.ScriptLineNumber))" }
-finally {
-    Get-Process ClaymoreIIControl -ErrorAction SilentlyContinue | Stop-Process -Force
-    Start-Sleep -Milliseconds 500
-    Remove-Item "$data\Apps.ini" -ErrorAction SilentlyContinue
-    # v1.9: the bridge may be reading a file for a moment: retry the time stamp, never stop the clean-up over it
-    function Touch($f) { for ($i = 0; $i -lt 20; $i++) { try { (Get-Item $f).LastWriteTime = Get-Date; return } catch { Start-Sleep -Milliseconds 150 } } }
-    foreach ($f in $keep) { if (Test-Path "$f.uitest-backup") { Move-Item "$f.uitest-backup" $f -Force; Touch $f } }
-    Remove-Item "$data\Games\selftest game.exe.ini" -ErrorAction SilentlyContinue
-    if (-not (Get-ChildItem "$data\Games" -ErrorAction SilentlyContinue)) { Remove-Item "$data\Games" -ErrorAction SilentlyContinue }
-    Copy-Item $backup $ini -Force; Touch $ini; Remove-Item $backup -ErrorAction SilentlyContinue
-    # no profiles before the test: the app recreates them from the restored settings. v1.9: retry while the bridge holds a
-    # file, and never move a backup INTO a left-over folder
-    function PutBack($dir, $bak) {
-        for ($i = 0; $i -lt 20 -and (Test-Path $dir); $i++) { Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue; if (Test-Path $dir) { Start-Sleep -Milliseconds 150 } }
-        if (Test-Path $bak) {
-            if (Test-Path $dir) { Get-ChildItem $bak | Move-Item -Destination $dir -Force; Remove-Item $bak -Recurse -Force } else { Move-Item $bak $dir }
-            Get-ChildItem $dir | % { try { $_.LastWriteTime = Get-Date } catch { } }
+$tests['indicator-gone'] = {
+    Page 'Lighting'; Tab 'Battery lights'
+    Check 'indicator finder gone' ((($win.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like 'Find the indicator*' }) -eq $null)) ''
+}
+
+if ($List) { $tests.Keys; return }
+$run = @($tests.Keys)
+if ($From) { $i = $run.IndexOf($From); if ($i -lt 0) { throw "no check '$From' (see -List)" }; $run = $run[$i..($run.Count - 1)] }
+if ($Only) { $Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ }); $run = @($run | Where-Object { $id = $_; @($Only | Where-Object { $id -like $_ }).Count -gt 0 }) }
+if (-not $run) { throw 'no check matches (see -List)' }
+
+# ---- run ------------------------------------------------------------------------------------------------------------
+$errors = @(); $failed = @()
+$env:CLAYMORE_DATA = $data; $env:CLAYMORE_PORT = "$port"       # only this script and the programs it starts see these
+$script:bridge = $null; $script:app = $null; $script:win = $null
+try {
+    Get-CimInstance Win32_Process -Filter "Name like 'ClaymoreII%'" | Where-Object { $_.CommandLine -match '--sandbox|--uitest' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $data | Out-Null
+    StartBridge
+    StartApp
+    '{0,-16} {1,-44} {2}  {3}' -f 'start', 'test app + sandbox bridge', 'PASS', "data=$data"
+    foreach ($id in $run) {
+        $script:current = $id
+        $n0 = $script:results.Count
+        try {
+            $app.Refresh(); if ($app.HasExited) { StartApp }
+            & $tests[$id]
         }
+        catch {
+            $errors += $id
+            '{0,-16} {1,-44} {2}  {3}' -f $id, 'ERROR', 'FAIL', "$($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"
+            try { Calm } catch { }
+        }
+        if (@($script:results | Select-Object -Skip $n0 | Where-Object { -not $_.Ok }).Count) { $failed += $id; try { Calm } catch { } }
+        $app.Refresh(); if ($app.HasExited) { $errors += "$id (the app exited)"; '{0,-16} app exited during this check: restarting it' -f $id }
     }
-    PutBack $slots $slotsBak
-    if (Test-Path $looksBak) { PutBack $looks $looksBak }
-    Start-Process $exe -ArgumentList '--tray' -WorkingDirectory (Split-Path $exe)
-    'settings restored, app back in the tray'
-    "uitest: $(if ($script:fails) { "$($script:fails) FAILED" } else { 'all passed' }) in $([int]$clock.Elapsed.TotalSeconds) s"
 }
-
-
+catch { $errors += 'start'; "ERROR: $($_.Exception.Message)  (line $($_.InvocationInfo.ScriptLineNumber))" }
+finally {
+    foreach ($p in $script:app, $script:bridge) { if ($p) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } }
+    Remove-Item Env:CLAYMORE_DATA, Env:CLAYMORE_PORT -ErrorAction SilentlyContinue
+    $bad = @($failed + $errors | ForEach-Object { ($_ -split ' ')[0] } | Sort-Object -Unique)
+    $nf = @($script:results | Where-Object { -not $_.Ok }).Count
+    if ($bad.Count -eq 0 -and -not $Keep) { Start-Sleep -Milliseconds 300; Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue }
+    else { "data folder kept: $data" }
+    if ($bad.Count) { "rerun the failed ones: powershell -ExecutionPolicy Bypass -File tools/uitest.ps1 -Only $($bad -join ',')" }
+    "uitest: $(if ($bad.Count) { "$nf FAILED, $($errors.Count) errors" } else { 'all passed' }) ($($script:results.Count) checks in $($run.Count) groups) in $([int]$clock.Elapsed.TotalSeconds) s"
+}

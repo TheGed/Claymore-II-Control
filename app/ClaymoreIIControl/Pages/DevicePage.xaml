@@ -50,21 +50,21 @@
             <StackPanel Grid.Column="2">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Turn lights off"/>
-                    <CheckBox x:Name="BlackSleep" Content="When the PC sleeps" Click="Check_Click" Tag="power:black_on_sleep"/>
-                    <CheckBox x:Name="BlackShutdown" Content="When the PC shuts down or you sign out" Click="Check_Click" Tag="power:black_on_shutdown" Margin="0,6,0,0"/>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,8" Text="When idle"/>
-                    <CheckBox x:Name="PauseLocked" Content="Pause effects when the PC is locked or the screen is off" Click="Check_Click" Tag="power:pause_locked"
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Lights off"/>
+                    <CheckBox x:Name="BlackSleep" Style="{StaticResource SwitchRow}" Content="When the PC sleeps" Click="Check_Click" Tag="power:black_on_sleep"/>
+                    <CheckBox x:Name="BlackShutdown" Style="{StaticResource SwitchRow}" Content="When the PC shuts down or you sign out" Click="Check_Click" Tag="power:black_on_shutdown" Margin="0,10,0,0"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,8" Text="Idle"/>
+                    <CheckBox x:Name="PauseLocked" Style="{StaticResource SwitchRow}" Content="Pause effects when the PC is locked or the screen is off" Click="Check_Click" Tag="power:pause_locked"
                               ToolTip="Uses less CPU. Ripples and the low-battery warning still play."/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Sleep and power"/>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Lights go off after this long without keyboard or mouse input. Effects run until then. On the dongle the keyboard then sleeps 1 minute later (only a key press wakes it)."/>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Text="Lights go off after this long without keyboard or mouse input. Effects run until then. On the dongle the keyboard then sleeps 1 minute later (only a key press wakes it)."/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="Wireless" Width="120" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="KbSleep" Width="160" SelectionChanged="Combo_Changed" Tag="power:keyboard_sleep">
+                        <ComboBox x:Name="KbSleep" Width="200" SelectionChanged="Combo_Changed" Tag="power:keyboard_sleep">
                             <ComboBoxItem Tag="default">Default (3 minutes)</ComboBoxItem>
                             <ComboBoxItem Tag="1">1 minute</ComboBoxItem>
                             <ComboBoxItem Tag="2">2 minutes</ComboBoxItem>
@@ -76,7 +76,7 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="Plugged in" Width="120" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="CableSleep" Width="160" SelectionChanged="CableSleep_Changed" Tag="power:cable_sleep"
+                        <ComboBox x:Name="CableSleep" Width="200" SelectionChanged="CableSleep_Changed" Tag="power:cable_sleep"
                                   ToolTip="On the USB cable the keyboard never sleeps by itself; this only turns the lights off.">
                             <ComboBoxItem Tag="never">Never</ComboBoxItem>
                             <ComboBoxItem Tag="1">1 minute</ComboBoxItem>
@@ -92,14 +92,14 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="Power saving" Width="120" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="KbSaving" Width="160" SelectionChanged="Combo_Changed" Tag="power:power_saving">
+                        <ComboBox x:Name="KbSaving" Width="200" SelectionChanged="Combo_Changed" Tag="power:power_saving">
                             <ComboBoxItem Tag="default">Default</ComboBoxItem>
                             <ComboBoxItem Tag="off">Off</ComboBoxItem>
                             <ComboBoxItem Tag="dim">Dim lights</ComboBoxItem>
                             <ComboBoxItem Tag="leds_off">Lights off</ComboBoxItem>
                         </ComboBox>
                     </StackPanel>
-                    <TextBlock x:Name="KbPowerNow" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    <TextBlock x:Name="KbPowerNow" Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,10,0,0"/>
                 </StackPanel>
             </Border>
             <!-- v1.9.3: firmware of keyboard, dongle and numpad (bridge STATUS fw / dongle_fw / numpad_fw) -->
@@ -169,18 +169,18 @@
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Charge reminder"/>
                     <TextBlock Text="Tell me to unplug the cable at"/>
                     <WrapPanel Margin="0,6,0,8">
-                        <RadioButton x:Name="Unplug80" GroupName="unplug" Tag="80" Content="80 %" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
-                                     ToolTip="When the keyboard reports 80 % while charging"/>
-                        <RadioButton x:Name="Unplug90" GroupName="unplug" Tag="90" Content="90 %" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
-                                     ToolTip="When the keyboard reports 90 % while charging"/>
+                        <RadioButton x:Name="Unplug80" GroupName="unplug" Tag="80" Content="80%" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
+                                     ToolTip="When the keyboard reports 80% while charging"/>
+                        <RadioButton x:Name="Unplug90" GroupName="unplug" Tag="90" Content="90%" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
+                                     ToolTip="When the keyboard reports 90% while charging"/>
                         <RadioButton x:Name="Unplug100" GroupName="unplug" Tag="100" Content="Full" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
-                                     ToolTip="When the keyboard reports 100 % (kept 30 minutes) or stops charging"/>
+                                     ToolTip="When the keyboard reports 100% (kept 30 minutes) or stops charging"/>
                         <RadioButton x:Name="Unplug0" GroupName="unplug" Tag="0" Content="Off" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Checked="Unplug_Changed"/>
                     </WrapPanel>
-                    <CheckBox x:Name="BatLowNotify" Content="Remind me to plug in at 20 %" Click="BatteryCare_Click"/>
-                    <CheckBox x:Name="VoltageWarn" Content="Warn me if the charging voltage is high" Click="BatteryCare_Click" Margin="0,6,0,0"
+                    <CheckBox x:Name="BatLowNotify" Style="{StaticResource SwitchRow}" Margin="0,4,0,0" Content="Remind me to plug in at 20%" Click="BatteryCare_Click"/>
+                    <CheckBox x:Name="VoltageWarn" Style="{StaticResource SwitchRow}" Content="Warn me if the charging voltage is high" Click="BatteryCare_Click" Margin="0,10,0,0"
                               ToolTip="Above 4.41 V for 5 minutes while charging (full is 4.35 V)."/>
-                    <CheckBox x:Name="TrayBatteryIcon" Content="Show the battery on the tray icon (ring + badge)" Click="BatteryCare_Click" Margin="0,6,0,0"/>
+                    <CheckBox x:Name="TrayBatteryIcon" Style="{StaticResource SwitchRow}" Content="Show the battery on the tray icon (ring + badge)" Click="BatteryCare_Click" Margin="0,10,0,0"/>
                     <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"
                                Text="No command to limit charging was found. Reminders need the app in the tray."/>
                 </StackPanel>
@@ -202,7 +202,7 @@
             <Border Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Card}">
                 <StackPanel>
                     <DockPanel>
-                        <CheckBox x:Name="BatHistory" DockPanel.Dock="Right" Content="Record battery readings" Click="BatHistory_Click"
+                        <CheckBox x:Name="BatHistory" DockPanel.Dock="Right" Style="{StaticResource SwitchRow}" Content="Record battery readings" Click="BatHistory_Click"
                                   ToolTip="The background service saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses."/>
                         <TextBlock Style="{StaticResource SectionTitle}" Text="Voltage" VerticalAlignment="Center"/>
                         <StackPanel Orientation="Horizontal" Margin="16,0,0,0">
@@ -218,7 +218,7 @@
             </Border>
           </Grid>
         </TabItem>
-        <TabItem Header="Layout &amp; checks" Tag="Layout">
+        <TabItem Header="Layout" Tag="Layout">
           <StackPanel Margin="0,12,0,0">
             <Border Style="{StaticResource Card}">
                 <StackPanel>

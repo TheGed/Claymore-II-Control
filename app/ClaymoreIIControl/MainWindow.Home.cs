@@ -85,6 +85,7 @@ public partial class MainWindow
         HP.HomeEditBtn.Content = _homeEdit ? "Done" : "Edit Home";
         var v = _homeEdit ? Visibility.Visible : Visibility.Collapsed;
         HP.HomeAddBtn.Visibility = HP.HomeResetBtn.Visibility = HP.HomeEditHint.Visibility = v;
+        HP.HomeIntroHint.Visibility = v == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;   // v1.9.10: one note at a time
         HP.HomeQuickPick.Visibility = Visibility.Collapsed;      // v1.9.5: in the card's edit toolbar (the edit layer covers the card)
         HP.HomeAddBtn.IsEnabled = map.Keys.Any(k => !_homeCards.Any(c => c.Id == k));
         UpdateHomeCards();

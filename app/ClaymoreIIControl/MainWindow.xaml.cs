@@ -72,13 +72,16 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             UpdateTimers();
-            if (!_app.FirstRunDone) RunFirstRun();
+            if (!_app.FirstRunDone && !UiTestMode.On) RunFirstRun();
             await RefreshStatus();
         };
-        StartupManager.TrayDefault(_app);      // v1.9.8: tray icon at sign-in by default (once)
-        EnsureTray();
+        if (!UiTestMode.On)         // v1.9.10: the UI test's copy changes no sign-in entry and has no tray icon or bridge watch
+        {
+            StartupManager.TrayDefault(_app);      // v1.9.8: tray icon at sign-in by default (once)
+            EnsureTray();
+            InitBridgeWatch();      // v1.9.9 (MainWindow.Shell.cs)
+        }
         InitBatteryWatch();
-        InitBridgeWatch();          // v1.9.9 (MainWindow.Shell.cs)
         AboutText.Text = $"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  settings: {_ini.Path}";
     }
 
@@ -327,12 +330,16 @@ public partial class MainWindow : Window
 
     async Task SelectProfile(int n)
     {
+        // v1.9.10 (v1.9.9 item 6, reproduced in the sandbox): clicks 2, 4, 2 in quick succession sent only 2 and 4 - the
+        // last status still said 2, so the final switch looked unnecessary. While an earlier switch is under way the
+        // status is stale: always send.
+        bool switching = DateTime.UtcNow < _switchingUntil;
         _switchingUntil = DateTime.UtcNow.AddSeconds(5);
         _switchTarget = Math.Clamp(n, 1, SlotStore.Count);
         UseSlot(n);
         try { _ini.Load(); _ini.Set("profiles", "active", _slot.ToString(CultureInfo.InvariantCulture)); _ini.Save(); }
         catch (Exception ex) { StatusText.Text = "Couldn't save settings: " + ex.Message; }
-        if (_last is { Connected: true } && _last.Profile != _slot)
+        if (_last is { Connected: true } && (_last.Profile != _slot || switching))
         {
             string? r = await _bridge.OnboardAsync("SWITCH " + _slot);
             if (r is null || !r.Contains("ok")) StatusText.Text = "Couldn't switch the keyboard's profile (the app's lighting switched anyway)";
@@ -626,10 +633,10 @@ public partial class MainWindow : Window
         var st = BarSteps();
         IndicatorHint.Text = t switch
         {
-            "battery" => "The keyboard shows the charge itself, in its own steps: 4 bars over 75 %, 3 bars 75–51 %, 2 bars 50–26 %, "
-                + "1 bar 25 % or less (unverified on the keyboard; can't be changed). Below 25 % the ROG logo breathes red (ASUS manual).",
+            "battery" => "The keyboard shows the charge itself, in its own steps: 4 bars over 75%, 3 bars 75–51%, 2 bars 50–26%, "
+                + "1 bar 25% or less (unverified on the keyboard; can't be changed). Below 25% the ROG logo breathes red (ASUS manual).",
             "lighting" => charge
-                ? $"The bars show the lighting's colours, and only as many light up as the charge: 4 bars over {st[0]} %, 3 bars {st[0]}–{st[1] + 1} %, 2 bars {st[1]}–{st[2] + 1} %, 1 bar {st[2]} % or less."
+                ? $"The bars show the lighting's colours, and only as many light up as the charge: 4 bars over {st[0]}%, 3 bars {st[0]}–{st[1] + 1}%, 2 bars {st[1]}–{st[2] + 1}%, 1 bar {st[2]}% or less."
                 : "The bars show the lighting's colours, like the rest of the keyboard.",
             "levels" => "Claymore II Control lights the bars itself, in these colours:",
             "off" => "The 4 bars stay dark, whatever the lighting shows.",
@@ -1213,7 +1220,7 @@ public partial class MainWindow : Window
 
     void EnsureTray()
     {
-        if (_tray is not null) return;
+        if (_tray is not null || UiTestMode.On) return;
         System.Drawing.Icon? icon = null;
         try { icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!); } catch { }
         _tray = new WinForms.NotifyIcon { Icon = icon ?? System.Drawing.SystemIcons.Application, Text = "Claymore II Control", Visible = true };

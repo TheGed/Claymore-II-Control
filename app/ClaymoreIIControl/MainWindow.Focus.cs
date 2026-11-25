@@ -489,7 +489,7 @@ public partial class MainWindow
     // ---- phase colours (user, 2026-11-18: "think about colours"): one swatch each, the classic red / green / blue by default
     internal void FocusColor_Click(object sender)
     {
-        if (sender is not Button { Tag: string phase } b) return;
+        if (sender is not Button { Tag: string phase }) return;
         string cur = PhaseColor(phase);
         string what = phase switch { "focus" => "Focus colour", "long" => "Long break colour", _ => "Short break colour" };
         var dlg = new ColorPickerWindow(FromHex(cur), _app.RecentColors, what) { Owner = this };

@@ -63,8 +63,8 @@ public partial class MainWindow
         "Macros" => "What the keys do",
         "Apps" => "Profiles that switch with the program in front",
         "Focus" => "A Pomodoro timer on the F-row: focus, short breaks, long breaks",
-        "Device" => "ROG Claymore II: battery, power, layout and checks",
-        "Settings" => "The app itself: appearance, startup, backup",
+        "Device" => "ROG Claymore II: status, power, battery and layout",
+        "Settings" => "The app itself: startup, backup and appearance",
         _ => ""
     };
 
@@ -157,7 +157,7 @@ public partial class MainWindow
     /// alone), at most every 30 s, 3 tries, then only the button (the count resets once the bridge answers).</summary>
     void BridgeGone()
     {
-        if (_bridgeStarting || _bridgeTries >= 3 || DateTime.Now - _bridgeTry < TimeSpan.FromSeconds(30)) return;
+        if (_bridgeStarting || _bridgeTries >= 3 || DateTime.Now - _bridgeTry < TimeSpan.FromSeconds(30) || UiTestMode.On) return;
         if (StartupManager.BridgeRunning()) return;
         _ = StartBridgeNow(false);
     }

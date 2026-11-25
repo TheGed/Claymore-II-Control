@@ -10,7 +10,7 @@
             <StackPanel>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Start keyboard lighting with Windows"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Start with Windows"/>
                         <RadioButton x:Name="StartOff" GroupName="start" Content="Off — I start it manually" Checked="Startup_Changed"/>
                         <RadioButton x:Name="StartNow" GroupName="start" Content="Right after I sign in (fastest)" Checked="Startup_Changed" Margin="0,6,0,0"/>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
@@ -30,7 +30,7 @@
                 </Border>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="When I close this window"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Closing the window"/>
                         <RadioButton x:Name="CloseExit" GroupName="close" Content="Exit the app (the lighting keeps running)" Checked="Close_Changed"/>
                         <RadioButton x:Name="CloseTray" GroupName="close" Content="Minimise to the tray" Checked="Close_Changed" Margin="0,6,0,0"/>
                     </StackPanel>
@@ -59,7 +59,7 @@
                             <ComboBox x:Name="OrgbProfileBox" SelectionChanged="OrgbProfile_Changed"/>
                         </DockPanel>
                         <TextBlock x:Name="OrgbHint" Style="{StaticResource Hint}" Margin="0,8,0,0" Tag="wrap" TextWrapping="Wrap"/>
-                        <Button Content="Open OpenRGB" Click="OpenOpenRGB_Click" HorizontalAlignment="Left" Margin="0,4,0,0" Style="{DynamicResource AccentButtonStyle}"/>
+                        <Button Content="Open OpenRGB" Click="OpenOpenRGB_Click" HorizontalAlignment="Left" Margin="0,4,0,0"/>
                     </StackPanel>
                 </Border>
                 <!-- v1.9.5 (user): app updates (MainWindow.Updates.cs) -->

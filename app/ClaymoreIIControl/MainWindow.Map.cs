@@ -34,7 +34,7 @@ public partial class MainWindow
 
     void BuildKeys(string side)
     {
-        _side = side;
+        _side = side; _lastFrame = null;           // new key brushes: the next frame paints them all
         NoNumpadChip.Visibility = side == "none" ? Visibility.Visible : Visibility.Collapsed;
         KeyCanvas.Children.Clear();
         _keys.Clear(); _badges.Clear(); _pending3dBrush.Clear(); _lightMarks.Clear(); _hasFix.Clear();
@@ -415,7 +415,16 @@ public partial class MainWindow
         if (f is null) return;
         var (side, rgb) = f.Value;
         if (side != _side) BuildKeys(side);
+        // v1.9.10: a still frame (static colour, lights off, a paused effect) changes nothing on the screen, and only the
+        // keys whose colour changed are touched - every brush change makes WPF draw that key again
+        if (_lastFrame is not null && rgb.AsSpan().SequenceEqual(_lastFrame)) return;
+        _lastFrame = rgb;
         foreach (var (i, (_, brush)) in _keys)
-            if (i * 3 + 2 < rgb.Length) brush.Color = Color.FromRgb(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]);
+        {
+            if (i * 3 + 2 >= rgb.Length) continue;
+            var c = Color.FromRgb(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]);
+            if (brush.Color != c) brush.Color = c;
+        }
     }
+    byte[]? _lastFrame;
 }
