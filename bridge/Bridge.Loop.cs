@@ -1,4 +1,4 @@
-﻿// Claymore II Control bridge — The main loop (control port, E1.31 in, settings reload, frames out) and the hidden window for sleep / lock.
+// Claymore II Control bridge — The main loop (control port, E1.31 in, settings reload, frames out) and the hidden window for sleep / lock.
 // Part of the ClaymoreIIBridge class (v1.9.10: the one 3,600-line file was split by area; see ClaymoreIIBridge.cs).
 
 using System;
@@ -43,7 +43,7 @@ static partial class ClaymoreIIBridge
     // sign-in entry (HKCU Run "Claymore II Control (tray)"), so "start the tray icon with Windows" off = left alone.
     // A deliberate Exit from the tray / an update tells the bridge (APP EXIT); it then waits until the app is seen again.
     static DateTime appCheckAt = DateTime.UtcNow.AddSeconds(20);   // at sign-in the Run entry starts it first
-    static volatile bool appExitedByUser;
+    static volatile bool appExitedByUser, quitRequested;
     static string appStartFailed;
     static void KeepAppRunning(DateTime now)
     {
@@ -102,6 +102,14 @@ static partial class ClaymoreIIBridge
         while (true)
         {
             DateTime now = DateTime.UtcNow;
+            if (quitRequested)
+            {
+                // the keyboard gets its own (onboard) lighting back, then the bridge ends (macros, remaps, effects stop)
+                try { if (ctrl != null && FramesReady() && activeProfile >= 1) HandBack(); } catch (Exception ex) { Log("Hand-back on quit failed: " + ex.Message); }
+                Log("Stopped: the user quit the app from the tray (the bridge starts again with the app or at the next sign-in)");
+                try { CloseKeyboard(); } catch { }
+                Environment.Exit(0);
+            }
             // also re-read at once when the keyboard reports another active profile (switched with its own key)
             // Settings: when the watcher saw a change, when the program in front or the keyboard's profile changed, once
             // a second while an app rule is active (LoadSettings then checks its program is still in front), and
@@ -170,7 +178,8 @@ static partial class ClaymoreIIBridge
                 if (idleNow) { dirty = true; Log("No input for " + (limit / 60).ToString("0.#") + " min: lights off" + (usbKind == "wired" ? "" : ", the keyboard sleeps 1 min later")); }
                 else { dirty = true; resendFrame = true; lastQuery = DateTime.MinValue; LinkAfterSleep(); DiagReset(now); if (!blackout) Log("Input again: lighting back"); }
             }
-            if (ctrl != null && (now - lastQuery).TotalSeconds > 3)
+            // v1.9.11: on the dongle a question waits until no frame went out for 100 ms (one in flight made the keyboard drop the answer)
+            if (ctrl != null && (now - lastQuery).TotalSeconds > QueryGap(now) && !(usbKind == "dongle" && !sandbox && readyNow && (now - lastSend).TotalMilliseconds < 100 && (now - lastQuery).TotalSeconds < QueryGap(now) + 5))   // never held back more than 5 s (an animation sends every 67 ms)
             {
                 // v1.9.11: the status query only goes out when the keyboard can take it (dongle linked and settled) and
                 // isn't in our idle pause; the cable / dongle check below only looks at Windows' device list
@@ -200,6 +209,7 @@ static partial class ClaymoreIIBridge
                 { lastPowerFix = now; appliedPower = ""; Log("Keyboard's indicator setting read back as " + indicatorMode + ", not " + want + ": sent again"); }
             }
             if (ctrl != null && cfg.BatteryHistory && (now - lastHistory).TotalSeconds >= 60) { WriteHistory(); lastHistory = now; }
+            if ((now - lastHookLog).TotalSeconds >= 60) { lastHookLog = now; HookTimingLog(); }
             KeepAppRunning(now);                               // v1.9.11: bridge runs -> the app's tray icon runs
 
             list.Clear(); list.Add(e131); list.Add(control);
@@ -218,6 +228,16 @@ static partial class ClaymoreIIBridge
                 waitUs = (int)Math.Max(20, Math.Min(pending ? 250 : 1000, due + 5)) * 1000;
             }
             if (ctrl == null) waitUs = (int)Math.Max(20000, Math.Min(waitUs, (retryAt - now).TotalMilliseconds * 1000));
+            else if (dirty || animating)
+            {
+                // v1.9.11 P1: on the dongle the next frame waits for the frame gap (no busy loop, no 250 ms delay either)
+                double g = DongleGap(now, lastSend);
+                if (g > 0)
+                {
+                    int left = (int)Math.Max(5000, (g - (now - lastSend).TotalSeconds) * 1000000);
+                    waitUs = animating ? Math.Max(waitUs, left) : Math.Min(waitUs, left);
+                }
+            }
             Socket.Select(list, null, null, waitUs);
             Interlocked.Exchange(ref wakeSent, 0);
             foreach (var sock in list)
@@ -319,7 +339,8 @@ static partial class ClaymoreIIBridge
                     else if (req.StartsWith("ONBOARD")) reply = OnboardCommand(req);
                     else if (req.StartsWith("HW ")) reply = HwCommand(req);                  // v1.9.11 hardware remap / macro
                     else if (req.StartsWith("PAIR")) reply = PairCommand(req);               // v1.9.11 re-pair the dongle
-                    else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App closed by the user (not restarted until it runs again)"); }
+                    else if (req == "APP QUIT") { appExitedByUser = true; quitRequested = true; reply = "APP ok"; }   // v1.9.11 (user): tray Exit stops the bridge too
+            else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App closed by the user (not restarted until it runs again)"); }
                     else if (req.StartsWith("IND")) reply = IndCommand(req);
                     else if (req == "FRAME")
                     {
@@ -351,6 +372,10 @@ static partial class ClaymoreIIBridge
             bool idleBlack = kbIdlePaused && !(blackout && !blackShown);
             if (idleBlack && idleBlackSent) { animating = false; loopAnimating = false; dirty = false; continue; }
             if (!idleBlack && !dirty && !animating && (now - lastSend).TotalSeconds < 1) continue;
+            // v1.9.11 P1: over the dongle at most 15 frames a second (2 on a weak link); a key press in between keeps
+            // "dirty" and is drawn with the next frame. The black frame (sleep / idle) is never held back.
+            double frameGap = DongleGap(now, lastSend);
+            if (frameGap > 0 && !idleBlack && !(blackout && !blackShown) && (now - lastSend).TotalSeconds < frameGap) continue;
             // cleared before drawing, not after sending: a key press that arrives while this frame is drawn or sent
             // sets it again and gets its own frame (it used to be lost until the next once-a-second frame)
             dirty = false;
@@ -381,6 +406,28 @@ static partial class ClaymoreIIBridge
             }
             catch (IOException ex) { dirty = true; Log("Keyboard write failed (" + ex.Message + "); reconnecting"); CloseKeyboard(); }
         }
+    }
+
+    // ---- v1.9.11 P1 safeguards: less radio traffic over the dongle (user, 2026-11-26: keys stuck + lights stuttering
+    // while typing with Type heat; the log showed 35-60 % of status checks lost). Type heat / ripples used to send a
+    // frame (8 packets) per key press and per animation step at the effect's frame rate.
+    // Desk test 2026-11-26 22:08: the "lost" status answers were our own traffic (static colour 0 %, Type heat 21-40 %),
+    // not the radio, and the user saw no missing lights - so no slowdown on lost answers any more. The frame cap stays,
+    // and after every status question no frame goes out for QUERY_QUIET_MS so the keyboard can answer.
+    static DateTime weakUntil = DateTime.MinValue, lastHookLog = DateTime.MinValue;
+    const double DONGLE_FRAME_GAP_S = 1.0 / 15;
+    const int QUERY_QUIET_MS = 150;
+    static long queryQuietUntil;                         // ticks: no frame before this (set when a 00 12 question goes out)
+    static double DongleGap(DateTime now, DateTime lastSend)
+    {
+        if (usbKind != "dongle" || sandbox) return 0;
+        double quiet = (Interlocked.Read(ref queryQuietUntil) - now.Ticks) / (double)TimeSpan.TicksPerSecond;
+        return quiet > 0 ? quiet + (now - lastSend).TotalSeconds : DONGLE_FRAME_GAP_S;
+    }
+    /// <summary>Status query interval: 3 s, on the dongle 10 s while typing or while the link is weak.</summary>
+    static double QueryGap(DateTime now)
+    {
+        return usbKind == "dongle" && !sandbox && IdleSeconds() < 5 ? 10 : 3;
     }
 
     // Sleep / shutdown: the worker sends the black frame (it owns all keyboard writes); this only asks for it and

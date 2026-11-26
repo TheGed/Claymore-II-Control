@@ -130,7 +130,37 @@ static partial class ClaymoreIIBridge
         catch (Exception e) { Log("Macro failed: " + e.Message); }
     }
 
+    // ---- v1.9.11 P1 safeguards (user, 2026-11-26: on the dongle, while typing with Type heat, keys stayed pressed and
+    // the lights stuttered until the dongle was replugged). A key-up the keyboard sent can be lost when the radio link
+    // drops; Windows then keeps the key pressed (and repeats it). On every link drop / link-up / momentary unlink the
+    // bridge lets go of every key our hook still sees held. Only the count is logged, never which keys.
+    static void ReleaseHeld(string why)
+    {
+        int[] keys;
+        lock (held) { keys = new int[held.Count]; held.CopyTo(keys); held.Clear(); }
+        if (keys.Length == 0) return;
+        var list = new List<INPUT>();
+        foreach (int sc in keys)
+            list.Add(new INPUT { type = 1, wScan = (ushort)(sc & 0xFF), dwFlags = (uint)(0x8 | 0x2 | ((sc & 0x100) != 0 ? 0x1 : 0)), extra = (IntPtr)INJECT_MARK });
+        try { SendInput((uint)list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT))); } catch { }
+        Log("Released " + keys.Length + " held key(s) so none stays pressed (" + why + ")");
+    }
+
+    // the hook must stay fast (Windows drops a slow hook and keys feel stuck): the slowest call is logged once a minute
+    static long hookMaxTicks;
     static IntPtr KeyHook(int code, IntPtr wParam, IntPtr lParam)
+    {
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        try { return KeyHookBody(code, wParam, lParam); }
+        finally { long d = System.Diagnostics.Stopwatch.GetTimestamp() - t0; if (d > hookMaxTicks) hookMaxTicks = d; }
+    }
+    static void HookTimingLog()
+    {
+        long ms = hookMaxTicks * 1000 / System.Diagnostics.Stopwatch.Frequency; hookMaxTicks = 0;
+        if (ms >= 15) Log("Slowest key hook call in the last minute: " + ms + " ms (should stay under 15)");
+    }
+
+    static IntPtr KeyHookBody(int code, IntPtr wParam, IntPtr lParam)
     {
         if (code >= 0)
         {
@@ -172,7 +202,7 @@ static partial class ClaymoreIIBridge
             if ((gm.BlockAltTab || gm.BlockAltF4) && (k.flags & 0x20) != 0 && DateTime.UtcNow >= macrosPausedUntil &&
                 ((gm.BlockAltTab && k.vkCode == 0x09) || (gm.BlockAltF4 && k.vkCode == 0x73)))
                 return (IntPtr)1;
-            bool first = down && held.Add(scan);
+            bool first; lock (held) first = down && held.Add(scan);
             if (first)
             {
                 // only when the press changes the picture (it used to cost a frame, and a second of animation, per
@@ -183,7 +213,7 @@ static partial class ClaymoreIIBridge
                 if (heat) AddHeat(KeyIndex(scan));
                 if (ripple || heat) { dirty = true; if (!loopAnimating) Wake(); }
             }
-            else if (up) held.Remove(scan);
+            else if (up) lock (held) held.Remove(scan);
 
             // macros / remap
             var s = cfg;

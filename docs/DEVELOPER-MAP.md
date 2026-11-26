@@ -852,3 +852,10 @@ a one-click installer replaces "build it yourself". Don't add features in M5 unl
 Build (`.\build.ps1`) → install → check `STATUS` shows the new version → user tests on the keyboard → update
 `ROADMAP.md` status + decisions, `README.md`, `CLAUDE.md` → commit, tag `vX.Y`, push to private
 `TheGed/Claymore-II-Control` (only when the user asks) → hand-off note for the next chat.
+
+### v1.9.11 late additions (2026-11-26)
+- Bridge dongle traffic (Bridge.Loop.cs `DongleGap` / `QueryGap`): frames over the dongle at most 15/s; after any `00 12` question (Bridge.Keyboard.cs HidWrite -> `queryQuietUntil`) no frame for 150 ms, and a question waits for 100 ms without frames (max 5 s). `link_lost` counts unanswered questions - our own traffic, not a radio measure (desk test: static 0 %, Type heat 21-40 % before the quiet window, 5 % after).
+- Stuck-key guard (Bridge.Hook.cs `ReleaseHeld`): on a real dongle link down / up the keys our hook still sees held get a key-up (count logged, never keys). `KeyHook` wraps `KeyHookBody` and logs the slowest call once a minute (>= 15 ms).
+- Link down reason (`linkDownWhy`, STATUS link=down|off|lost): off = lights were on (app control).
+- Control `APP QUIT` (tray Exit): hand back to onboard lighting, then the bridge exits. `APP EXIT` (updates) only stops the app restart.
+- App: a second `--tray` copy exits without showing the window (App.xaml.cs). Home: Keyboard / Battery history / Macros cards (MainWindow.HomeCards.cs), `StatusLayout` (even gaps), `MainWindow.LinkPill.cs`; `Cap()` for standalone fragments; titles / tabs / nav in Title Case (buttons, labels, hints stay sentence case).

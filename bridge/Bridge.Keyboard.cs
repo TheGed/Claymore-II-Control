@@ -616,7 +616,7 @@ static partial class ClaymoreIIBridge
             var h = ctrl;
             if (sandbox) { if (h == null) throw new IOException("HID write failed: closed"); }
             else if (h == null || !WriteFile(h, buf, buf.Length, out w, IntPtr.Zero)) throw new IOException("HID write failed: " + Marshal.GetLastWin32Error());
-            if (data.Length >= 2 && data[1] == 0x12) LinkQuerySent();
+            if (data.Length >= 2 && data[1] == 0x12) { LinkQuerySent(); Interlocked.Exchange(ref queryQuietUntil, DateTime.UtcNow.Ticks + QUERY_QUIET_MS * TimeSpan.TicksPerMillisecond); }
             if (sandbox) Sandbox.Write(buf);
         }
         finally { Monitor.Exit(writeLock); }
@@ -673,10 +673,12 @@ static partial class ClaymoreIIBridge
             Log("Dongle link up (" + src + ")" + (settle ? ", lighting again in " + FRAME_SETTLE_S + " s, questions in " + LINK_SETTLE_S + " s" : "") +
                 (linkDownAt != DateTime.MinValue && was == 0 ? "; it was down " + (now - linkDownAt).TotalSeconds.ToString("0") + " s" : ""));
             LinkAfterSleep();
+            ReleaseHeld("dongle link back up");
         }
         else
         {
             linkDownAt = now;
+            ReleaseHeld("dongle link down");
             linkDownWhy = onboardMode ? 2 : (kbIdlePaused || blackout) ? 0 : 1;
             Log("Dongle link down (" + src + "): " + (linkDownWhy == 0 ? "the keyboard sleeps (lights were off)" : linkDownWhy == 1 ? "the lights were on, so the keyboard was probably switched off or is out of range" : "the keyboard sleeps or is off") + "; sending nothing until it links up");
         }
@@ -705,6 +707,10 @@ static partial class ClaymoreIIBridge
         string raw = BitConverter.ToString(buf, 5, 17).Replace("-", " ");
         if (raw == diagInfo) return;
         diagInfo = raw;
+        // v1.9.11 P1: the dongle reporting no keyboard firmware = the keyboard is momentarily not linked (seen flapping
+        // every few seconds before keys got stuck): let go of held keys and treat the link as weak for 30 s
+        if (usbKind == "dongle" && buf[13] == 0 && buf[14] == 0)
+        { }   // nothing done here (only logged): no key release: this reply may only be the dongle answering for a busy keyboard (unverified), and letting go of a key the user really holds (Shift, W) would be worse
         Log("Dongle reports: dongle fw " + Ver(buf, 5) + ", keyboard fw " + Ver(buf, 13) + ", profile " + buf[11] +
             ", numpad byte 0x" + buf[17].ToString("X2") + " (bytes 5-21: " + raw + ")");
     }
@@ -763,6 +769,16 @@ static partial class ClaymoreIIBridge
             if (!linkPending) return;
             linkPending = false;
             LinkRecord(false, (int)((DateTime.UtcNow.Ticks - linkSentTicks) / TimeSpan.TicksPerMillisecond));
+        }
+    }
+    /// <summary>v1.9.11 P1: % of the last status checks without an answer (0 until 5 were measured).</summary>
+    static int LinkLostPct()
+    {
+        lock (linkLock)
+        {
+            if (linkCount < 5) return 0;
+            int lost = 0; for (int i = 0; i < linkCount; i++) if (linkLost[i]) lost++;
+            return lost * 100 / linkCount;
         }
     }
     static void LinkReset() { lock (linkLock) { linkPending = false; linkCount = 0; linkPos = 0; linkAnswered = false; pauseEndedAt = DateTime.MinValue; } }

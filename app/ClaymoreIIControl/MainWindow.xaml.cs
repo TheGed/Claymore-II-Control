@@ -1342,7 +1342,9 @@ public partial class MainWindow : Window
         menu.Items.Add("Exit", null, (_, _) =>
         {
             _exiting = true;
-            _ = _bridge.CommandAsync("APP EXIT");         // v1.9.11: the bridge restarts the app otherwise (it keeps it running)
+            // v1.9.11 (user): Exit stops the bridge too - nothing keeps running unseen. The keyboard gets its own lighting
+            // back; the bridge starts again with the app or at the next sign-in.
+            _ = _bridge.CommandAsync("APP QUIT");
             if (IsLoaded) Close();
             else { FlushPending(); _tray?.Dispose(); _bridge.Dispose(); Application.Current.Shutdown(); }   // started in the tray, never shown
         });

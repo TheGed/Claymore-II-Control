@@ -44,7 +44,9 @@ public partial class App : Application
         if (!first)
         {
             if (job is "toggle" or "skip" or "off") { using var ev = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ClaymoreIIControlFocus_" + job); ev.Set(); }
-            else _show.Set();
+            // v1.9.11 (user: "the app opens its window after boot"): at sign-in the bridge may start the tray icon before
+            // Windows runs the Run entry; that second "--tray" copy used to ask the first one to show its window
+            else if (!e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase))) _show.Set();
             Shutdown(); return;
         }
         foreach (var j in uitest ? Array.Empty<string>() : new[] { "toggle", "skip", "off" })
