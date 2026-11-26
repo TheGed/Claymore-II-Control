@@ -7,7 +7,7 @@
             <UniformGrid x:Name="ProfileCards" Columns="3" Margin="-6,0,-6,6"/>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Active profile"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Active Profile"/>
                     <WrapPanel>
                         <ComboBox x:Name="ProfileBox" Width="240" Margin="0,0,8,8" SelectionChanged="Profile_Changed"
                                   ToolTip="Profiles 1–6 are the keyboard's own profiles. Switching here also switches the keyboard; switching with the keyboard's profile key (Fn + 1…6) switches here."/>
@@ -53,8 +53,8 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <DockPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Onboard memory" VerticalAlignment="Center"/>
-                        <TextBlock Style="{StaticResource Hint}" Margin="12,0,0,0" VerticalAlignment="Center" Text="shown when the app isn't running"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Onboard Memory" VerticalAlignment="Center"/>
+                        <TextBlock Style="{StaticResource Hint}" Margin="12,0,0,0" VerticalAlignment="Center" Text="Shown when the app isn't running"/>
                     </DockPanel>
                     <TextBlock x:Name="OnbOverview" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">

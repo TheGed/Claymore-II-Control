@@ -277,7 +277,7 @@ public partial class MainWindow
         }
         else KbPowerNow.Text = ok ? "Waiting for the keyboard to report its settings…" : "";
 
-        if (HomePage.Visibility != Visibility.Visible) return;      // "Profiles on the keyboard" card lives on Home
+        if (HomePage.Visibility != Visibility.Visible) return;      // "Profiles on the Keyboard" card lives on Home
         if (!ok || s.Profiles <= 0)
         {
             OnbInfo.Text = !s.Reachable ? "The background service isn't running." : !s.Connected ? "Keyboard not connected." : "Waiting for the keyboard…";

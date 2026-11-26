@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -11,7 +11,7 @@ using WinForms = System.Windows.Forms;
 namespace ClaymoreIIControl;
 
 /// <summary>v1.9.4 focus timer (Pomodoro, user picked mockup P5 A): the Focus page, the Home card, the tray submenu and
-/// the "Focus timer" key job. The timer itself is <see cref="FocusTimer"/>; it ticks here once a second, also while the
+/// the "Focus Timer" key job. The timer itself is <see cref="FocusTimer"/>; it ticks here once a second, also while the
 /// window is hidden. The bridge draws the F-row (FOCUS command, times out by itself 15 s after the app's last word) and
 /// flashes the chosen light at the end of a phase (FLASH). A key with the job "focus:toggle|skip|stop" is counted by
 /// the bridge; the counts come back in every FOCUS reply and are acted on here.</summary>
@@ -22,7 +22,7 @@ public partial class MainWindow
     bool _focusLoading, _focusBridgeOn, _focusBusy;
     int[]? _focusCounts;
 
-    /// <summary>The "Focus timer" key jobs (Macros &amp; wheel and the Focus page's "Timer keys"); tags = focus:&lt;job&gt;.</summary>
+    /// <summary>The "Focus Timer" key jobs (Macros &amp; wheel and the Focus page's "Timer Keys"); tags = focus:&lt;job&gt;.</summary>
     static readonly (string Job, string Label)[] FocusJobs =
     {
         ("toggle", "Start / pause"), ("skip", "Skip to the next"), ("break", "Short break now"),
@@ -350,7 +350,7 @@ public partial class MainWindow
         int oldest = -(int)Math.Ceiling((thisMonday - first.AddDays(-(((int)first.DayOfWeek + 6) % 7))).TotalDays / 7);
         _focusWeek = Math.Clamp(_focusWeek, Math.Min(0, oldest), 0);
         var monday = thisMonday.AddDays(7 * _focusWeek);
-        FP.FocusWeekTitle.Text = _focusWeek == 0 ? "This week" : _focusWeek == -1 ? "Last week" : $"Week of {monday:d MMM}";
+        FP.FocusWeekTitle.Text = _focusWeek == 0 ? "This Week" : _focusWeek == -1 ? "Last Week" : $"Week of {monday:d MMM}";
         FP.FocusWeekBack.IsEnabled = _focusWeek > Math.Min(0, oldest);
         FP.FocusWeekNext.IsEnabled = _focusWeek < 0;
         var todays = log.Where(e => e.Start.Date == today).ToList();

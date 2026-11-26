@@ -11,7 +11,6 @@ public partial class MainWindow
     internal TextBlock HomeProfile => HomePage.HomeProfile;
     internal TextBlock HomeConn => HomePage.HomeConn;
     internal TextBlock HomeSide => HomePage.HomeSide;
-    internal TextBlock HomeBattery => HomePage.HomeBattery;
     internal TextBlock HomeMode => HomePage.HomeMode;
     internal RadioButton CtlAppHome => HomePage.CtlAppHome;
     internal RadioButton CtlOnboardHome => HomePage.CtlOnboardHome;

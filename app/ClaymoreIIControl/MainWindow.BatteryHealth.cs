@@ -67,7 +67,7 @@ public partial class MainWindow
         bool known = s is { Reachable: true, Connected: true } && s.Battery >= 0;
         BhBig.Text = known ? BatteryMath.ShownText(s) : "—";          // v1.9.8: the one battery number
         BhBig.ToolTip = known ? "The keyboard's own battery level." : null;
-        string link = known ? BatteryMath.LinkShort(s!) : "";
+        string link = known ? BatteryMath.LinkShort(s!, false) : "";
         bool charging = known && s!.BatteryState == 1;
         var run = CurrentRun();
         string state = s is { Reachable: true, Connected: true } && BatteryMath.State(s) is { Length: > 0 } st ? st : "Keyboard not connected";
@@ -81,8 +81,8 @@ public partial class MainWindow
         double rate = run is null || charging ? 0 : DropRate(run);
         BhRate.Text = rate > 0 ? $"~{rate:0.#}% / h" : "—";
         // v1.9.8: time left from the learned model (awake time; sleep costs almost nothing), else from the recent drop rate
-        BhLeft.Text = est >= 0 && BatteryMath.TimeLeft(est) is TimeSpan tl ? $"about {Span(tl)} awake"
-                    : rate > 0 && est > 0 ? $"about {Span(TimeSpan.FromHours(est / rate))}" : "—";
+        BhLeft.Text = est >= 0 && BatteryMath.TimeLeft(est) is TimeSpan tl ? $"About {Span(tl)} awake"
+                    : rate > 0 && est > 0 ? $"About {Span(TimeSpan.FromHours(est / rate))}" : "—";
         BhLeft.ToolTip = BatteryMath.FullMinutes > 0 ? $"Time the keyboard can still be in use (awake). Learned: full to empty ≈ {Span(TimeSpan.FromMinutes(BatteryMath.FullMinutes))} awake." : null;
     }
 

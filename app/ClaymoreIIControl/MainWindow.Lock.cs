@@ -6,7 +6,7 @@ using ClaymoreIIControl.Services;
 
 namespace ClaymoreIIControl;
 
-/// <summary>v1.9.8 "Lock me in" (user idea 2026-11-20, decisions 2026-11-20 / 11-25): during a running focus session
+/// <summary>v1.9.8 "Lock Me In" (user idea 2026-11-20, decisions 2026-11-20 / 11-25): during a running focus session
 /// only the programs on the list may be in front. Another program in front for 1.5 s → a "back to work" banner at the top
 /// of the screen and the last allowed program comes back by itself; the banner offers "Allow 5 min" and "Add to the
 /// list". Breaks, pauses and focus mode off: no lock. The Windows shell (taskbar, Start, search, Task Manager) and this
@@ -137,7 +137,7 @@ public partial class MainWindow
             {
                 WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, Topmost = true,
                 ShowInTaskbar = false, ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight,
-                Content = card, Title = "Back to work", WindowStartupLocation = WindowStartupLocation.Manual
+                Content = card, Title = "Back to Work", WindowStartupLocation = WindowStartupLocation.Manual
             };
             _lockBanner.SourceInitialized += (_, _) => PlaceLockBanner();
             _lockBanner.SizeChanged += (_, _) => PlaceLockBanner();
@@ -161,7 +161,7 @@ public partial class MainWindow
 
     void HideLockBanner() { _lockBannerHide.Stop(); _lockBanner?.Hide(); }
 
-    // ---- Focus page › Lock me in ------------------------------------------------------------------------------
+    // ---- Focus page › Lock Me In ------------------------------------------------------------------------------
     void ShowLockSettings()
     {
         bool was = _focusLoading; _focusLoading = true;
@@ -205,7 +205,7 @@ public partial class MainWindow
         var browse = new MenuItem { Header = "Choose a program file…" };
         browse.Click += (_, _) =>
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Programs (*.exe)|*.exe", Title = "Allowed program" };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Programs (*.exe)|*.exe", Title = "Allowed Program" };
             if (UiTestMode.ShowDialog(dlg, this))
             {
                 string exe = System.IO.Path.GetFileName(dlg.FileName);

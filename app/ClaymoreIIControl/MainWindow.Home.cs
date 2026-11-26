@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ClaymoreIIControl.Services;
@@ -26,6 +26,7 @@ public partial class MainWindow
     {
         ["status"] = HP.CardStatus, ["control"] = HP.CardControl, ["profiles"] = HP.CardProfiles,
         ["look"] = HP.CardLook, ["battery"] = HP.CardBattery, ["quick"] = HP.CardQuick, ["map"] = HP.CardMap, ["focus"] = HP.CardFocus,
+        ["history"] = HP.CardHistory, ["macros"] = HP.CardMacros,
     };
 
     bool HomeHasMap => _homeCards.Any(c => c.Id == "map");
@@ -80,7 +81,7 @@ public partial class MainWindow
             if (_homeEdit) AddEditLayer(cell, i, size);
             MasonryPanel.SetSpan(cell, span);
             board.Children.Add(cell);
-            if (id == "status") HP.HomeStatusGrid.Columns = size == "L" ? 5 : size == "M" ? 3 : 2;
+            ApplyCardSize(id, span);
         }
         HP.HomeEditBtn.Content = _homeEdit ? "Done" : "Edit Home";
         var v = _homeEdit ? Visibility.Visible : Visibility.Collapsed;
@@ -129,6 +130,7 @@ public partial class MainWindow
         layer.LostMouseCapture += (_, _) => DragEnd(cell);
         cell.Children.Add(layer);
 
+        var label = new TextBlock { Text = size switch { "S" => "1 column", "M" => "2 columns", _ => "3 columns" }, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Opacity = 0.7 };
         // the right edge: drag sideways for 1, 2 or 3 columns
         var grip = new System.Windows.Controls.Primitives.Thumb
         {
@@ -158,6 +160,8 @@ public partial class MainWindow
             {
                 MasonryPanel.SetSpan(cell, span);
                 _homeCards[idx] = (_homeCards[idx].Id, span == 3 ? "L" : span == 2 ? "M" : "S");
+                ApplyCardSize(_homeCards[idx].Id, span);      // v1.9.11 (user): the inside reflows while dragging, not after
+                if (label is not null) label.Text = span == 3 ? "3 columns" : span == 2 ? "2 columns" : "1 column";
             }
         };
         grip.DragCompleted += (_, _) => { cell.Effect = CardShadow(false); SaveHomeCards(); RebuildHomeSoon(); };
@@ -170,7 +174,6 @@ public partial class MainWindow
             b.Click += (_, _) => { a(); SaveHomeCards(); BuildHome(); };
             return b;
         }
-        var label = new TextBlock { Text = size switch { "S" => "1 column", "M" => "2 columns", _ => "3 columns" }, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Opacity = 0.7 };
         bar.Children.Add(label);
         if (cell.Tag as string == "quick")
         {
@@ -182,6 +185,45 @@ public partial class MainWindow
         bar.Children.Add(Tool("↓", "Later", () => (_homeCards[i + 1], _homeCards[i]) = (_homeCards[i], _homeCards[i + 1]), i < _homeCards.Count - 1));
         bar.Children.Add(Tool("✕", "Hide this card (+ Add card brings it back)", () => _homeCards.RemoveAt(i)));
         cell.Children.Add(bar);
+    }
+
+    /// <summary>v1.9.11: everything inside a card that depends on its width (1, 2 or 3 columns). Called when the board is
+    /// built AND while the right edge is dragged, so the card's content reflows live.</summary>
+    void ApplyCardSize(string id, int span)
+    {
+        switch (id)
+        {
+            case "status": StatusLayout(span == 1 ? 2 : 4); break;
+            case "macros": SideBySide(HP.HomeMacroBtn, span > 1); break;
+            case "history": HP.HomeHistCanvas.Height = span == 1 ? 70 : span == 2 ? 90 : 110; DrawHomeHistory(); break;
+            case "map": if (_page == "Home") MapBox.MaxHeight = HomeMapMax(); break;
+            case "control": HP.HomeCtlGrid.Columns = span == 1 ? 1 : 2; break;
+            case "quick":
+                HP.HomeQuickList.Columns = span;
+                foreach (FrameworkElement row in HP.HomeQuickList.Children) row.Margin = new Thickness(0, 4, span > 1 ? 28 : 0, 4);
+                break;
+            case "look": SideBySide(HP.HomeLookBtn, span > 1); break;
+            case "battery": SideBySide(HP.HomeBatBtn, span > 1); break;
+            case "focus": HP.HomeFocusBtns.HorizontalAlignment = span > 1 ? HorizontalAlignment.Right : HorizontalAlignment.Left; break;
+        }
+    }
+
+    /// <summary>Keyboard card: items in 2 or 4 columns with the same gap between them (Auto columns; the last one fills
+    /// the rest so a long app name is cut with "…" instead of leaving the card).</summary>
+    void StatusLayout(int cols)
+    {
+        var g = HP.HomeStatusGrid; int i = 0;
+        for (int c = 0; c < g.ColumnDefinitions.Count; c++)
+            g.ColumnDefinitions[c].Width = c == cols - 1 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+        foreach (UIElement e in g.Children) { Grid.SetColumn(e, i % cols); Grid.SetRow(e, i / cols); i++; }
+    }
+
+    /// <summary>A card's button under its content (1 column) or to the right of it (2-3 columns).</summary>
+    static void SideBySide(FrameworkElement button, bool wide)
+    {
+        Grid.SetRow(button, wide ? 0 : 1);
+        Grid.SetColumn(button, wide ? 1 : 0);
+        button.Margin = wide ? new Thickness(16, 0, 0, 0) : new Thickness(0, 10, 0, 0);
     }
 
     static ControlTemplate GripTemplate()
@@ -277,7 +319,7 @@ public partial class MainWindow
     internal void HomeQuickPick_Click(object sender, RoutedEventArgs e)
     {
         var cur = QuickIds();
-        var pick = Dialog.Pick(this, "Quick switches", "Which switches the card shows.", QuickAll.Select(q => q.Label).ToArray(), "Show these",
+        var pick = Dialog.Pick(this, "Quick Switches", "Which switches the card shows.", QuickAll.Select(q => q.Label).ToArray(), "Show these",
                                QuickAll.Select(q => cur.Contains(q.Id)).ToArray());
         if (pick is null) return;
         _app.QuickSwitches = string.Join(",", QuickAll.Where((_, i) => pick[i]).Select(q => q.Id));
@@ -313,6 +355,9 @@ public partial class MainWindow
 
         var s = _last;
         HP.HomeBatBig.Text = BatteryMath.Shown(s) is >= 0 and var hp ? $"{hp}%" : "—";     // v1.9.8: the one battery number
+        int hb = BatteryMath.Shown(s);
+        HP.HomeBatBar.Value = Math.Max(0, hb);
+        HP.HomeBatBar.Foreground = hb is >= 0 and <= 20 ? Brushes.IndianRed : hb is > 20 and <= 40 ? Brushes.Goldenrod : (Brush)FindResource("AccentBrush");
         HP.HomeBatState.Text = s is null || !s.Reachable ? "Service not running" : BatteryMath.State(s) is { Length: > 0 } st ? st : "Not reported";
         HP.HomeBatVolt.Text = s is { Reachable: true } ? BatteryMath.Line(s).Replace("Voltage ", "").Replace("estimated about", "about") : "";
         HP.HomeBatVolt.Visibility = HP.HomeBatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -360,7 +405,11 @@ public partial class MainWindow
             });
             list.Children.Add(row);
         }
+        UpdateHomeMacros();
+        UpdateHomeHistory();
         if (list.Children.Count == 0) list.Children.Add(new TextBlock { Text = "No switches picked.", Style = TryFindResource("Hint") as Style });
+        var qc = _homeCards.FirstOrDefault(c => c.Id == "quick");
+        if (qc.Id is not null) ApplyCardSize("quick", qc.Size == "L" ? 3 : qc.Size == "M" ? 2 : 1);
     }
 
     void QuickToggle(string id, bool on)

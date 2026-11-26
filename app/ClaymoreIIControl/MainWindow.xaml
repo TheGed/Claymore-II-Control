@@ -47,11 +47,11 @@
             <ListBoxItem Tag="Lighting" AutomationProperties.Name="Lighting">
                 <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xEA80;"/><TextBlock Text="Lighting" VerticalAlignment="Center"/></StackPanel>
             </ListBoxItem>
-            <ListBoxItem Tag="Macros" AutomationProperties.Name="Macros &amp; wheel">
-                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE765;"/><TextBlock Text="Macros &amp; wheel" VerticalAlignment="Center"/></StackPanel>
+            <ListBoxItem Tag="Macros" AutomationProperties.Name="Macros &amp; Wheel">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE765;"/><TextBlock Text="Macros &amp; Wheel" VerticalAlignment="Center"/></StackPanel>
             </ListBoxItem>
-            <ListBoxItem Tag="Apps" AutomationProperties.Name="Apps &amp; games">
-                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE7FC;"/><TextBlock Text="Apps &amp; games" VerticalAlignment="Center"/></StackPanel>
+            <ListBoxItem Tag="Apps" AutomationProperties.Name="Apps &amp; Games">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE7FC;"/><TextBlock Text="Apps &amp; Games" VerticalAlignment="Center"/></StackPanel>
             </ListBoxItem>
             <ListBoxItem Tag="Focus" AutomationProperties.Name="Focus">
                 <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE916;"/><TextBlock Text="Focus" VerticalAlignment="Center"/></StackPanel>

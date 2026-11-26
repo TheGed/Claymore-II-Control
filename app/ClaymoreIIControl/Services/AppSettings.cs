@@ -43,7 +43,7 @@ public sealed class AppSettings
     public string? HomeCards { get; set; }
     /// <summary>v1.9.3: the map was added to a saved Home layout once (the user may hide it after that)</summary>
     public bool HomeMapCard { get; set; }
-    /// <summary>v1.9 switches on the Home "Quick switches" card (ripples, locks, macros, openrgb, battery); null = standard</summary>
+    /// <summary>v1.9 switches on the Home "Quick Switches" card (ripples, locks, macros, openrgb, battery); null = standard</summary>
     public string? QuickSwitches { get; set; }
     /// <summary>v1.9.2 battery care (MainWindow.Battery.cs): notifications "charged, unplug" / "low, plug in"</summary>
     public bool ChargeNotify { get; set; } = true;
@@ -67,7 +67,7 @@ public sealed class AppSettings
     public string? FocusAuto { get; set; }
     /// <summary>v1.9.8: seconds to wait before an automatic start, so the end flash shows (user: default 5, changeable).</summary>
     public int FocusAutoWait { get; set; } = 5;
-    /// <summary>v1.9.8 "Lock me in": during a running focus session only these programs (file names) may be in front.</summary>
+    /// <summary>v1.9.8 "Lock Me In": during a running focus session only these programs (file names) may be in front.</summary>
     public bool LockOn { get; set; }
     public List<string> LockApps { get; set; } = new();
     [System.Text.Json.Serialization.JsonIgnore]

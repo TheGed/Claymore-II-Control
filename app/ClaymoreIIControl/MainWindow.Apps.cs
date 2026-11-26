@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -347,7 +347,7 @@ public partial class MainWindow
         AppExe.Text = text;
     }
 
-    /// <summary>v1.9.2 (mockup 3): the "Running now" list; programs that already have a rule are marked.</summary>
+    /// <summary>v1.9.2 (mockup 3): the "Running Now" list; programs that already have a rule are marked.</summary>
     internal void FillRunning()
     {
         var list = AppsPage.AppRunning;
@@ -391,7 +391,7 @@ public partial class MainWindow
 
     internal void AppBrowse_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Pick the game or program", Filter = "Programs (*.exe)|*.exe" };
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Pick the Game or Program", Filter = "Programs (*.exe)|*.exe" };
         if (UiTestMode.ShowDialog(dlg, this)) AppExe.Text = System.IO.Path.GetFileName(dlg.FileName).ToLowerInvariant();
     }
 
@@ -451,7 +451,7 @@ public partial class MainWindow
         bool exists = exe is not null && GameStore.Exists(exe) && AppRuleStore.List().Any(r => r.Exe == exe && r.Own);
         ap.AppOwnEdit.Visibility = exists ? Visibility.Visible : Visibility.Collapsed;
         ap.AppOwnHint.Text = exists ? "Only in the app, not stored in the keyboard. Changes are saved at once."
-                                    : $"Save rule makes it as a copy of {SlotStore.Label(_slot)} and its preset; then edit it here.";
+                                    : $"Save rule makes it a copy of {SlotStore.Label(_slot)} and its preset; then edit it here.";
         if (!exists) return;
         var g = new IniFile(GameStore.FileOf(exe!));
         bool was = _loading; _loading = true;

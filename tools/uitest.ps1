@@ -1,4 +1,4 @@
-﻿<#
+<#
   UI test of the INSTALLED Claymore II Control app through Windows UI Automation (no mouse or keyboard input).
       powershell -ExecutionPolicy Bypass -File tools/uitest.ps1
       -Only ids     run only these checks (ids or wildcards, e.g. -Only colours,macro-*); the summary prints the line
@@ -151,10 +151,10 @@ function StartApp() {
 # ---- the checks (each one on its own: it goes to its page itself) -----------------------------------------------------
 $tests = [ordered]@{}
 $tests['pages'] = {
-    foreach ($pg in 'Home', 'Profiles', 'Lighting', 'Macros & wheel', 'Apps', 'Device', 'Settings', 'Focus') { Page $pg; $app.Refresh(); if ($app.HasExited) { throw "crashed on page $pg" } }
+    foreach ($pg in 'Home', 'Profiles', 'Lighting', 'Macros & Wheel', 'Apps', 'Device', 'Settings', 'Focus') { Page $pg; $app.Refresh(); if ($app.HasExited) { throw "crashed on page $pg" } }
     Page 'Profiles'; Click (ByName $win 'Edit onboard profiles'); Click (ByName $win 'Close the editor')
-    Page 'Lighting'; foreach ($t in 'Presets', 'Keys & groups', 'Battery lights') { Tab $t }
-    Page 'Macros & wheel'; foreach ($t in 'Keys', 'Wheel') { Tab $t }
+    Page 'Lighting'; foreach ($t in 'Presets', 'Keys & Groups', 'Battery Lights') { Tab $t }
+    Page 'Macros & Wheel'; foreach ($t in 'Keys', 'Wheel') { Tab $t }
     Page 'Device'; foreach ($t in 'Overview', 'Battery', 'Layout') { Tab $t }
     Page 'Settings'; foreach ($t in 'Appearance', 'Backup', 'General') { Tab $t }
     Page 'Focus'; foreach ($t in 'Settings', 'Timer') { Tab $t }
@@ -240,7 +240,7 @@ $tests['preset-preview'] = {
 }
 $tests['battery-lights'] = {
     # v1.9.6: per profile, no "Leave as it is", my colours + presets + own steps, follow + charge
-    Page 'Lighting'; Tab 'Battery lights'
+    Page 'Lighting'; Tab 'Battery Lights'
     $ib = ById $win 'IndicatorBox'
     (Pat $ib $EXP).Expand(); Start-Sleep -Milliseconds 150
     $leave = ByName $ib 'Leave as it is'; (Pat $ib $EXP).Collapse()
@@ -295,24 +295,24 @@ $tests['profiles'] = {
 }
 $tests['wheel-key'] = {
     # the next-mode key can move to another key (saved in the profile)
-    Page 'Macros & wheel'; Tab 'Wheel'
+    Page 'Macros & Wheel'; Tab 'Wheel'
     Check 'map pinned on Macros & wheel' ((ByName $win 'Esc') -ne $null) ''
     SelectItem (ById $win 'WheelCycleKeyBox') 'M2 (numpad)'
     Check 'wheel: next-mode key moves to M2' ([bool](Until { (SlotText) -match '(?m)^cycle_key = M2' })) "$((ById $win 'WheelHint').Current.Name)"
     SelectItem (ById $win 'WheelCycleKeyBox') 'M3 (numpad)'; [void](Until { (SlotText) -match '(?m)^cycle_key = M3' })
 }
 $tests['paint'] = {
-    Page 'Lighting'; Tab 'Keys & groups'
+    Page 'Lighting'; Tab 'Keys & Groups'
     Check 'paint controls on Lighting' ((ById $win 'PaintToggle') -ne $null -and (ById $win 'EraseToggle') -ne $null) "info=$((ById $win 'PaintInfo').Current.Name)"
     Check 'groups + coloured list on Lighting' ((ByName $win '+ New group') -ne $null -and (ByName $win 'Coloured now') -ne $null) ''
     # paint / eraser switch off when leaving the tab (user, 2026-11-13); nothing is painted here
     (Pat (ById $win 'EraseToggle') $TOG).Toggle(); Start-Sleep -Milliseconds 300
     $on = (Pat (ById $win 'EraseToggle') $TOG).Current.ToggleState -eq 'On'
-    Tab 'Presets'; Tab 'Keys & groups'
+    Tab 'Presets'; Tab 'Keys & Groups'
     Check 'eraser off after a tab switch' ($on -and (Pat (ById $win 'EraseToggle') $TOG).Current.ToggleState -eq 'Off') "was on=$on"
 }
 $tests['macro-editor'] = {
-    Page 'Macros & wheel'; Tab 'Keys'
+    Page 'Macros & Wheel'; Tab 'Keys'
     SelectItem (ById $win 'MacroKey') 'F9'
     $cb = ById $win 'MacroFixed'
     if ((Pat $cb $TOG).Current.ToggleState -eq 'On') { (Pat $cb $TOG).Toggle(); [void](Until { -not ((LookText) -match '(?m)^F9 = [0-9A-F]{6}') }) }
@@ -366,7 +366,7 @@ $tests['home-edit'] = {
     Check 'home: card order saved' ($aj -match [regex]::Escape('"HomeCards":"' + ($c -join ','))) ([regex]'"HomeCards":"[^"]*"').Match($aj).Value
     Click (ByName $win 'Reset'); Click (ByName $win 'Done')
     $aj = AppJson
-    Check 'home: reset + done' ($aj -match '"HomeCards":null' -and (ByName $win 'Edit Home') -ne $null -and (ByName $win 'Quick switches') -ne $null) ''
+    Check 'home: reset + done' ($aj -match '"HomeCards":null' -and (ByName $win 'Edit Home') -ne $null -and (ByName $win 'Quick Switches') -ne $null) ''
 }
 $tests['game-profile'] = {
     # v1.9 (user picked 1A): own profile for a rule, edited in the rule
@@ -387,7 +387,7 @@ $tests['game-profile'] = {
 $tests['macro-sets'] = {
     # v1.9.3 Duplicate and Rename through the real name dialog; v1.9.5 Reset all keys asks first
     $msets = "$data\Macros"
-    Page 'Macros & wheel'; Tab 'Keys'
+    Page 'Macros & Wheel'; Tab 'Keys'
     MenuPick 'MacroSetMore' 'Duplicate…'; NameDialog 'Duplicate macro set' 'UiTest set'
     $dupOk = (Test-Path "$msets\UiTest set.ini") -and ((SlotText) -match '(?m)^set = UiTest set\s*$')
     MenuPick 'MacroSetMore' 'Rename…'; NameDialog 'Rename macro set' 'UiTest renamed'
@@ -509,7 +509,7 @@ $tests['focus'] = {
     Check 'focus: timer keys listed' ((ByName $win 'Key for Start / pause') -ne $null) ''
 }
 $tests['indicator-gone'] = {
-    Page 'Lighting'; Tab 'Battery lights'
+    Page 'Lighting'; Tab 'Battery Lights'
     Check 'indicator finder gone' ((($win.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like 'Find the indicator*' }) -eq $null)) ''
 }
 

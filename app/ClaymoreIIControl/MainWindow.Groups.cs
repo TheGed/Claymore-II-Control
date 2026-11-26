@@ -135,7 +135,7 @@ public partial class MainWindow
 
     void NewGroup()
     {
-        if (_sel.Count == 0) { _groupName = null; RenderGroups(); Dialog.Info(this, "New group", "Click the keys you want on the map first, then press “Save as group…”."); return; }
+        if (_sel.Count == 0) { _groupName = null; RenderGroups(); Dialog.Info(this, "New Group", "Click the keys you want on the map first, then press “Save as group…”."); return; }
         SaveGroupFromTab(_sel.ToArray());
     }
 

@@ -62,7 +62,7 @@ sealed class FocusTimer
         Phase = "idle"; Paused = false; Started = false; Done = 0;
     }
 
-    /// <summary>Start / pause / resume (the Home card, tray and the "Focus timer" key all use this). With focus mode off it
+    /// <summary>Start / pause / resume (the Home card, tray and the "Focus Timer" key all use this). With focus mode off it
     /// turns it on and starts the first session.</summary>
     public void Toggle()
     {

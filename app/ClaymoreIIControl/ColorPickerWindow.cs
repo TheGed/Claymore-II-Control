@@ -50,7 +50,7 @@ public sealed class ColorPickerWindow : Window
     /// <param name="recommended">A colour that goes with the rest (hex), shown at the top and marked when in use.</param>
     /// <param name="palettes">Show palettes (effect colours): a click sets the whole list.</param>
     /// <param name="currentList">The effect's colour list, so its palette is outlined.</param>
-    public ColorPickerWindow(Color initial, IEnumerable<string> recent, string title = "Pick a colour", bool palettes = false,
+    public ColorPickerWindow(Color initial, IEnumerable<string> recent, string title = "Pick a Colour", bool palettes = false,
                              string? recommended = null, string recommendedWhy = "Goes with your colours", IList<string>? currentList = null)
     {
         WindowStartupLocation = WindowStartupLocation.CenterOwner;

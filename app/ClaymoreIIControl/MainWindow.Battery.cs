@@ -10,7 +10,7 @@ namespace ClaymoreIIControl;
 /// <summary>v1.9.2 battery care (user, 2026-11-18: the first battery swelled after months on the cable). The keyboard
 /// has no command to stop or limit charging, so the app can only tell: Windows notifications "charged — unplug the
 /// cable", "battery low — plug it in", "charging voltage high", and a tray icon with a small badge for charging /
-/// charged / low / high voltage. All three can be switched off (Settings › Battery care). While the window is hidden
+/// charged / low / high voltage. All three can be switched off (Settings › Battery Care). While the window is hidden
 /// a 30 s timer asks the bridge; while it is open RefreshStatus calls <see cref="BatteryWatch"/>.
 /// The low level comes from the voltage reading (12 01 [12..13], verified as the voltage in v1.9.5; ASUS C11P1707, 4.35 V full).</summary>
 public partial class MainWindow

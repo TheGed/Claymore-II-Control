@@ -120,7 +120,7 @@ public partial class MainWindow
         StatusBatteryRow.Visibility = s.Connected && (s.Battery >= 0 || s.NoBattery) ? Visibility.Visible : Visibility.Collapsed;   // v1.9.4: no cut-off "not reported"
         StatusBatteryBar.Visibility = s.NoBattery ? Visibility.Collapsed : Visibility.Visible;   // v1.9.5: no bar for a missing battery
         int shown = BatteryMath.Shown(s);      // v1.9.8: one number everywhere (voltage estimate on battery)
-        StatusBattery.Text = s.NoBattery ? "No battery · USB power" : shown >= 0 ? $"{BatteryMath.ShownText(s)}{(BatteryMath.Charging(s) ? " · charging" : s.Battery >= 100 && s.Usb == "wired" ? " · charged" : "")}" : "battery not reported";
+        StatusBattery.Text = s.NoBattery ? "No battery · USB power" : shown >= 0 ? $"{BatteryMath.ShownText(s)}{(BatteryMath.Charging(s) ? " · charging" : s.Battery >= 100 && s.Usb == "wired" ? " · charged" : "")}" : "Battery not reported";
         StatusBatteryFill.Width = 56 * Math.Clamp(shown, 0, 100) / 100.0;
         StatusBatteryFill.Background = shown is >= 0 and <= 20 ? Brushes.IndianRed : ok;
     }
@@ -278,6 +278,18 @@ public partial class MainWindow
             }
         }
         _app.KeyStyle = keep;
+        // v1.9.11 (user: "check every Home card in all 3 sizes"): Home with every card at 1, 2 and 3 columns (not saved)
+        var keepCards = _homeCards.ToList();
+        Nav.SelectedItem = Nav.Items.Cast<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == "Home");
+        foreach (var size in new[] { "S", "M", "L" })
+        {
+            _homeCards = HomeCardMap().Keys.Where(k => k != "map").Select(k => (k, size)).ToList();
+            BuildHome();
+            await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            await Task.Delay(500);
+            Shot($"home-cards-{size}.png");
+        }
+        _homeCards = keepCards; BuildHome();
         // v1.9.6: the battery-indicator card in each mode (shown only, nothing saved: _loading)
         Nav.SelectedItem = Nav.Items.Cast<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == "Lighting");
         if (LightingPage.Content is TabControl ltc && ltc.Items.Cast<TabItem>().FirstOrDefault(t => (t.Header?.ToString() ?? "").Contains("Battery")) is { } bt) ltc.SelectedItem = bt;

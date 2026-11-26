@@ -1,4 +1,4 @@
-﻿// Claymore II Control bridge — The keyboard itself: reading its reports (status, battery, profile), onboard memory, the indicator-light finder,
+// Claymore II Control bridge — The keyboard itself: reading its reports (status, battery, profile), onboard memory, the indicator-light finder,
 // opening it and writing to it (with time limits), the v1.9.10 sandbox (simulated keyboard), link quality.
 // Part of the ClaymoreIIBridge class (v1.9.10: the one 3,600-line file was split by area; see ClaymoreIIBridge.cs).
 
@@ -639,6 +639,11 @@ static partial class ClaymoreIIBridge
     static volatile int openGen;             // +1 on every close (a reader of an old handle can tell)
     [ThreadStatic] static bool linkProbe;
     static DateTime linkDownAt = DateTime.MinValue;
+    // v1.9.11 (user: "when I turn off the keyboard the app thinks it's sleeping"): the dongle reports the same "link down"
+    // for sleep and power-off. In app control the bridge resends the lights every second, so the keyboard doesn't sleep
+    // while they are on: a drop then means switched off / out of range / flat battery (UNVERIFIED, desk test M12).
+    // 0 = lights were off (our sleep timer / PC asleep: the keyboard sleeps), 1 = lights were on, 2 = onboard mode (can't tell)
+    static volatile int linkDownWhy;
     static bool KbReady() { return LinkUpFor(LINK_SETTLE_S); }
     /// <summary>Lighting frames may go out (dongle linked for FRAME_SETTLE_S); also the HidWrite gate.</summary>
     static bool FramesReady() { return LinkUpFor(FRAME_SETTLE_S); }
@@ -648,12 +653,12 @@ static partial class ClaymoreIIBridge
         if (sandbox || usbKind != "dongle") return true;
         return linkState == 1 && DateTime.UtcNow.Ticks >= Interlocked.Read(ref linkUpTicks) + (long)(s * TimeSpan.TicksPerSecond);
     }
-    /// <summary>For STATUS link=: none | cable | up | wait (settling) | down | unknown.</summary>
+    /// <summary>For STATUS link=: none | cable | up | wait (settling) | down (asleep) | off (switched off) | lost (either) | unknown.</summary>
     static string LinkWord()
     {
         if (ctrl == null) return "none";
         if (sandbox || usbKind != "dongle") return "cable";
-        return linkState == 0 ? "down" : linkState < 0 ? "unknown" : KbReady() ? "up" : "wait";
+        return linkState == 0 ? (linkDownWhy == 1 ? "off" : linkDownWhy == 2 ? "lost" : "down") : linkState < 0 ? "unknown" : KbReady() ? "up" : "wait";
     }
     static bool RestZero(byte[] b, int from, int n) { for (int i = from; i < Math.Min(n, 16); i++) if (b[i] != 0) return false; return true; }
     static void SetLink(bool up, string src, bool settle = true)
@@ -669,7 +674,12 @@ static partial class ClaymoreIIBridge
                 (linkDownAt != DateTime.MinValue && was == 0 ? "; it was down " + (now - linkDownAt).TotalSeconds.ToString("0") + " s" : ""));
             LinkAfterSleep();
         }
-        else { linkDownAt = now; Log("Dongle link down (" + src + "): the keyboard sleeps or is off; sending nothing until it links up"); }
+        else
+        {
+            linkDownAt = now;
+            linkDownWhy = onboardMode ? 2 : (kbIdlePaused || blackout) ? 0 : 1;
+            Log("Dongle link down (" + src + "): " + (linkDownWhy == 0 ? "the keyboard sleeps (lights were off)" : linkDownWhy == 1 ? "the lights were on, so the keyboard was probably switched off or is out of range" : "the keyboard sleeps or is off") + "; sending nothing until it links up");
+        }
         Wake();
     }
     /// <summary>The one status query allowed while the dongle link is down or unknown (the dongle answers it itself).</summary>

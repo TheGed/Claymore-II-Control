@@ -8,7 +8,7 @@ using ClaymoreIIControl.Services;
 namespace ClaymoreIIControl;
 
 /// <summary>
-/// "Keyboard check": lets the user see, without any tools, (1) which profile the keyboard reports right now (Fn + 1…6),
+/// "Keyboard Check": lets the user see, without any tools, (1) which profile the keyboard reports right now (Fn + 1…6),
 /// (2) that M1–M4 and the wheel are recognised (tiles light up, with the macro that runs), and optionally (3) what
 /// the keyboard sends that isn't an ordinary key (bridge LEARN mode, in memory; macros are paused meanwhile). The list
 /// can be saved to keyboard-check.txt when the user presses Save, so it can be looked at later.
@@ -32,7 +32,7 @@ public sealed class KeyboardCheckWindow : Window
     public KeyboardCheckWindow(BridgeClient bridge, Func<string, string?> actionOf)
     {
         _bridge = bridge; _actionOf = actionOf;
-        Title = "Keyboard check";
+        Title = "Keyboard Check";
         Width = 620; SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -92,7 +92,7 @@ public sealed class KeyboardCheckWindow : Window
         {
             var (b, t, count, lit) = _tiles["Fn" + i];
             b.Background = (DateTime.UtcNow - lit).TotalMilliseconds < 900 ? new SolidColorBrush(Color.FromRgb(30, 140, 70)) : Brushes.Transparent;
-            t.Text = $"Fn + {i}\n" + (count > 0 ? $"seen {count}×" : "not yet");
+            t.Text = $"Fn + {i}\n" + (count > 0 ? $"Seen {count}×" : "Not yet");
         }
         foreach (var (name, label) in KeyboardLayout.SpecialKeys)
         {
@@ -100,7 +100,7 @@ public sealed class KeyboardCheckWindow : Window
             string? a = _actionOf(name);
             bool on = (DateTime.UtcNow - lit).TotalMilliseconds < 700;
             b.Background = on ? new SolidColorBrush(Color.FromRgb(30, 140, 70)) : Brushes.Transparent;
-            t.Text = $"{label}\n" + (count > 0 ? $"pressed {count}× " : "not pressed yet ") + (a is { Length: > 0 } ? $"→ {a}" : "(no macro)");
+            t.Text = $"{label}\n" + (count > 0 ? $"Pressed {count}× " : "Not pressed yet ") + (a is { Length: > 0 } ? $"→ {a}" : "(no macro)");
         }
     }
 
@@ -139,7 +139,7 @@ public sealed class KeyboardCheckWindow : Window
             }
             if (prof != _lastProfile)
             {
-                if (_lastProfile != -2) Add($"keyboard reports profile {prof}");
+                if (_lastProfile != -2) Add($"Keyboard reports profile {prof}");
                 _lastProfile = prof;
             }
             foreach (var part in (kv.GetValueOrDefault("counts") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))

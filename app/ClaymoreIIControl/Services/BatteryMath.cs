@@ -127,16 +127,23 @@ public static class BatteryMath
         return s.BatteryState == 1 ? v + " (charging)" : v;            // v1.9.11: the big number is the keyboard's % again
     }
 
-    /// <summary>"USB cable" / "2.4 GHz dongle" / "".</summary>
-    public static string Link(BridgeStatus s) => s.Usb == "wired" ? (s.DonglePresent ? "wired (USB cable), dongle on standby" : "wired (USB cable)")
-        : s.Usb == "dongle" ? "wireless (2.4 GHz dongle)" + (LinkAsleep(s) is { Length: > 0 } z ? ", " + z : LinkQuality(s) is { Length: > 0 } q ? $", connection {q.ToLowerInvariant()} ({s.LinkMs} ms)" : "") : "";
+    /// <summary>"USB cable" / "2.4 GHz dongle" / "". v1.9.11 (user, option A): the rating and the answer time are
+    /// separate (the app draws the rating as a pill); withQuality = false leaves both out.</summary>
+    public static string Link(BridgeStatus s, bool withQuality = true) => s.Usb == "wired" ? (s.DonglePresent ? "wired (USB cable), dongle on standby" : "wired (USB cable)")
+        : s.Usb == "dongle" ? "wireless (2.4 GHz dongle)" + (LinkAsleep(s) is { Length: > 0 } z ? ", " + z : withQuality && LinkQuality(s) is { Length: > 0 } q ? $", connection {q.ToLowerInvariant()}, answer time {s.LinkMs} ms" : "") : "";
 
     /// <summary>v1.9.11: the dongle's own link report: "keyboard asleep" (link down) / "linking…" (settling) / "".</summary>
-    public static string LinkAsleep(BridgeStatus s) => s.Usb != "dongle" ? "" : s.LinkState == "down" ? "keyboard asleep" : s.LinkState is "wait" or "unknown" ? "linking…" : "";
+    /// v1.9.11 (user): "off" = the link dropped while our lights were on (app control resends them every second, so the
+    /// keyboard doesn't sleep then: switched off or out of range, UNVERIFIED desk test M12); "lost" = onboard mode, can't tell.
+    public static string LinkAsleep(BridgeStatus s) => s.Usb != "dongle" ? "" : s.LinkState switch
+    {
+        "down" => "keyboard asleep", "off" => "keyboard switched off", "lost" => "keyboard asleep or off",
+        "wait" or "unknown" => "linking…", _ => ""
+    };
 
     /// <summary>Short form for Home and the sidebar: "Wired" / "Wired · dongle on standby" / "Wireless" / "".</summary>
-    public static string LinkShort(BridgeStatus s) => s.Usb == "wired" ? (s.DonglePresent ? "Wired · dongle on standby" : "Wired")
-        : s.Usb == "dongle" ? "Wireless" + (LinkAsleep(s) is { Length: > 0 } z ? " · " + z : LinkQuality(s) is { Length: > 0 } q ? $" · {q.ToLowerInvariant()} ({s.LinkMs} ms)" : "") : "";
+    public static string LinkShort(BridgeStatus s, bool withQuality = true) => s.Usb == "wired" ? (s.DonglePresent ? "Wired · dongle on standby" : "Wired")
+        : s.Usb == "dongle" ? "Wireless" + (LinkAsleep(s) is { Length: > 0 } z ? " · " + z : withQuality && LinkQuality(s) is { Length: > 0 } q ? $" · {q} · {s.LinkMs} ms" : "") : "";
 
     /// <summary>v1.9.6 (user): connection quality from the bridge's own measurement (the keyboard reports no signal
     /// strength we know of): answer time of its status query + how many of the last ~20 (one a 3 s) got no answer.
@@ -146,8 +153,10 @@ public static class BatteryMath
 
     public static string LinkDetail(BridgeStatus s) =>
         LinkQuality(s) is { Length: > 0 } q
-            ? $"Connection: {q}. The keyboard answers in {s.LinkMs} ms; {s.LinkLost}% of the last {s.LinkN} checks (one every 3 s) got no answer."
-              + (s.Usb == "dongle" ? " Keep the dongle close and in view (a USB extension helps)." : "")
+            ? $"Connection: {q}. {s.LinkLost}% of the last {s.LinkN} checks (one every 3 s) got no answer; the keyboard answers in {s.LinkMs} ms."
+              + "\n\nHow it's rated (our own limits; the keyboard reports no signal strength):\n"
+              + "Good: under 5% lost and under 40 ms\nFair: 5% or more lost, or 40 ms or more\nWeak: 20% or more lost"
+              + (s.Usb == "dongle" ? "\n\nLost answers count most. Keep the dongle close and in view (a USB extension helps)." : "")
             : "Connection quality: measuring…";
 
     /// <summary>v1.9.5 (user: one wording everywhere): "Charging" / "Charged · on the cable" / "On battery" /

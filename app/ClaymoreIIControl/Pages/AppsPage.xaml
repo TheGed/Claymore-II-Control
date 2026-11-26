@@ -10,7 +10,7 @@
                         <DockPanel Margin="0,0,0,8">
                             <Button x:Name="AppAddBtn" DockPanel.Dock="Right" Content="+ Add game or app" Click="AppAdd_Click"
                                     ToolTip="Start a new rule: pick a program under Running now, or Browse"/>
-                            <TextBlock x:Name="AppRulesTitle" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Your games and apps"/>
+                            <TextBlock x:Name="AppRulesTitle" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Your Games and Apps"/>
                         </DockPanel>
                         <!-- v1.9.10 UI pass: the page's notes live inside its cards -->
                         <TextBlock x:Name="AppIntroHint" Style="{StaticResource Hint}" Margin="0,0,0,8" TextWrapping="Wrap" Tag="wrap" Text="While a listed program is in front, the keyboard uses its profile, and goes back when you leave it. Nothing is logged."/>
@@ -30,7 +30,7 @@
                     <StackPanel>
                         <DockPanel Margin="0,0,0,8">
                             <Button DockPanel.Dock="Right" Content="Refresh" Click="AppRunningRefresh_Click" Padding="8,2"/>
-                            <TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Running now"/>
+                            <TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Running Now"/>
                         </DockPanel>
                         <ListBox x:Name="AppRunning" Height="200" SelectionChanged="AppRunning_Changed" BorderThickness="0" Background="Transparent"
                                  ToolTip="Programs with a window open now. Click one to make a rule for it."/>

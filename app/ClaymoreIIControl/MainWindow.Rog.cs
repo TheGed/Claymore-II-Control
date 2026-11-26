@@ -9,15 +9,15 @@ public partial class MainWindow
 {
     internal void RogImport_Click(object sender, RoutedEventArgs e)
     {
-        var d = new Microsoft.Win32.OpenFileDialog { Title = "Import an Armoury Crate profile", Filter = "Armoury Crate profile (*.rog)|*.rog|All files (*.*)|*.*" };
+        var d = new Microsoft.Win32.OpenFileDialog { Title = "Import an Armoury Crate Profile", Filter = "Armoury Crate profile (*.rog)|*.rog|All files (*.*)|*.*" };
         if (!UiTestMode.ShowDialog(d, this)) return;
         RogFile.Profile p;
         try { p = RogFile.Read(d.FileName); }
-        catch (Exception ex) { Dialog.Info(this, "Import Armoury profile", "Couldn't read that file: " + ex.Message); return; }
+        catch (Exception ex) { Dialog.Info(this, "Import Armoury Profile", "Couldn't read that file: " + ex.Message); return; }
         int n = _slot;
         string fx = OnboardStore.Effects.FirstOrDefault(x => x.Tag == p.Lighting.Effect).Label ?? p.Lighting.Effect;
         if (!Dialog.Confirm(this, $"Import “{p.Name}” into profile {SlotStore.Label(n)}?",
-                $"Onboard lighting of this profile: {fx}, brightness {p.Lighting.Brightness} %.\n" +
+                $"Onboard lighting of this profile: {fx}, brightness {p.Lighting.Brightness}%.\n" +
                 $"Battery indicator: {(p.Indicator == "battery" ? "shows the battery" : "follows the lighting")}. " +
                 $"Gaming mode: Alt + Tab {(p.BlockAltTab ? "blocked" : "allowed")}, Alt + F4 {(p.BlockAltF4 ? "blocked" : "allowed")}.\n" +
                 $"Keyboard power (all profiles): sleep {p.Sleep}, power saving {p.Saving.Replace('_', ' ')}, low-battery alert {p.LowAlert}.\n\n" +

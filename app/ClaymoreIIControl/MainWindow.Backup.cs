@@ -74,7 +74,7 @@ public partial class MainWindow
             // v1.9 (user): a backup is always complete; restoring asks which parts to take (all ticked)
             var parts = BackupParts.Where(pt => entries.Any(en => pt.Has(en.FullName))).ToArray();
             string[] labels = parts.Select(pt => pt.Label(entries.Count(en => pt.Has(en.FullName)))).ToArray();
-            var pick = Dialog.Pick(this, "Restore settings", "Take these from the backup. They replace what you have now; your current settings are saved to the Backups folder first.",
+            var pick = Dialog.Pick(this, "Restore Settings", "Take these from the backup. They replace what you have now; your current settings are saved to the Backups folder first.",
                                    labels, "Restore");
             if (pick is null) return;
             var chosen = parts.Where((_, i) => pick[i]).ToArray();

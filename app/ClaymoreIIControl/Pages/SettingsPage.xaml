@@ -30,7 +30,7 @@
                 </Border>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Closing the window"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Closing the Window"/>
                         <RadioButton x:Name="CloseExit" GroupName="close" Content="Exit the app (the lighting keeps running)" Checked="Close_Changed"/>
                         <RadioButton x:Name="CloseTray" GroupName="close" Content="Minimise to the tray" Checked="Close_Changed" Margin="0,6,0,0"/>
                     </StackPanel>
@@ -38,7 +38,7 @@
                 <!-- v1.9.2 battery care (MainWindow.Battery.cs) -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery care"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery Care"/>
                         <TextBlock Style="{StaticResource Hint}" Text="Charge reminders, the voltage chart and the charge history are on Device › Battery." Tag="wrap" TextWrapping="Wrap"/>
                         <Button Content="Open Device › Battery" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OpenBatteryTab_Click"/>
                     </StackPanel>

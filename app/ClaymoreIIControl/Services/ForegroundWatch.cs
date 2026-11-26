@@ -4,7 +4,7 @@ using System.Text;
 
 namespace ClaymoreIIControl.Services;
 
-/// <summary>v1.9.8 "Lock me in": tells the app which program comes to the front (EVENT_SYSTEM_FOREGROUND, out-of-context,
+/// <summary>v1.9.8 "Lock Me In": tells the app which program comes to the front (EVENT_SYSTEM_FOREGROUND, out-of-context,
 /// per-user, no admin). Must be created on the UI thread (the hook's events arrive through its message loop).</summary>
 sealed class ForegroundWatch : IDisposable
 {

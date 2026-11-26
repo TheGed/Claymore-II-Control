@@ -175,7 +175,7 @@
               <StackPanel Grid.Column="2">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Key ripples" ToolTip="A ring of light spreads from every key you press."/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Key Ripples" ToolTip="A ring of light spreads from every key you press."/>
                     <WrapPanel>
                         <RadioButton x:Name="RipAuto" GroupName="rip" Content="Contrast with the lighting" Checked="RippleMode_Changed" Margin="0,0,28,0"/>
                         <RadioButton x:Name="RipColor" GroupName="rip" Content="Custom colour" Checked="RippleMode_Changed" Margin="0,0,28,0"/>
@@ -220,7 +220,7 @@
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Lock-key lights"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Lock-Key Lights"/>
                     <DockPanel>
                         <Button x:Name="LockColorBtn" DockPanel.Dock="Right" Width="64" Height="28" Margin="16,0,0,0" Click="PickColor_Click" Tag="locks:color" ToolTip="Colour of the lock-key lights"/>
                         <CheckBox x:Name="LocksOnBox" Style="{StaticResource SwitchRow}" Content="Light Caps / Num / Scroll Lock while they are on" Tag="locks:on" Click="Check_Click"/>
@@ -231,11 +231,11 @@
             </Grid>
           </StackPanel>
         </TabItem>
-        <TabItem Header="Keys &amp; groups" Tag="Fixed">
+        <TabItem Header="Keys &amp; Groups" Tag="Fixed">
           <StackPanel Margin="0,12,0,0">
             <Border Style="{StaticResource Card}" Margin="0,16,0,12">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Paint keys"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Paint Keys"/>
                     <TextBlock Style="{StaticResource Hint}" Text="Painted keys keep their colour whatever the lighting does, in every profile. Turn on Paint keys, then click or drag over keys in the preview."/>
                     <WrapPanel Margin="0,6,0,0">
                         <ToggleButton x:Name="PaintToggle" Content="Paint keys" Click="Paint_Click" Margin="0,0,8,0"/>
@@ -265,14 +265,14 @@
             </Border>
             <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0" VerticalAlignment="Top">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Coloured now"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Coloured Now"/>
                     <StackPanel x:Name="FixedListHost"/>
                 </StackPanel>
             </Border>
             </Grid>
           </StackPanel>
         </TabItem>
-        <TabItem Header="Battery lights" Tag="BatteryLights">
+        <TabItem Header="Battery Lights" Tag="BatteryLights">
           <StackPanel Margin="0,12,0,0">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
@@ -284,7 +284,7 @@
               <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="1.7*"/></Grid.ColumnDefinitions>
             <Border Style="{StaticResource Card}" VerticalAlignment="Stretch">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery gauge (keys)"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery Gauge (Keys)"/>
                     <RadioButton x:Name="GaugeOff" GroupName="gauge" Content="Off" Checked="Gauge_Changed"/>
                     <RadioButton x:Name="GaugeLow" GroupName="gauge" Content="Warn when low (Esc pulses red)" Checked="Gauge_Changed" Margin="0,6,0,0"/>
                     <RadioButton x:Name="GaugeAlways" GroupName="gauge" Content="Always show level on F1–F10" Checked="Gauge_Changed" Margin="0,6,0,0"/>
@@ -294,7 +294,7 @@
             </Border>
             <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Stretch">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery indicator (keyboard)"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery Indicator (Keyboard)"/>
                     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="What the 4 bars next to the ROG logo show."/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <ComboBox x:Name="IndicatorBox" Width="220" SelectionChanged="Combo_Changed" Tag="battery:indicator">

@@ -110,7 +110,7 @@ public partial class MainWindow
 
     static string KeyTitle(string n) =>
         n.StartsWith("Bar") && n.Length == 4 ? "Battery bar " + n[3]
-        : n == "Wheel" ? "Numpad wheel"
+        : n == "Wheel" ? "Numpad Wheel"
         : KeyboardLayout.SpecialKeys.FirstOrDefault(k => k.Name == n).Label ?? KeyboardLayout.DisplayName(n);
 
     /// <summary>All groups with the keys that are on this map (ISO / ANSI).</summary>
@@ -229,7 +229,7 @@ public partial class MainWindow
         if (!KeyboardLayout.LightOnly.Contains(key))
             row.Children.Add(Tile("", "Macro or remap", does, () => GoToMacro(key)));
         p.Children.Add(row);
-        p.Children.Add(Ui.Foot("Colour changes the preset of the active profile. Macro opens Macros & wheel with this key picked."));
+        p.Children.Add(Ui.Foot("Colour changes the preset of the active profile. Macro opens Macros & Wheel with this key picked."));
     }
 
     Button Tile(string glyph, string label, string state, Action click)
@@ -259,7 +259,7 @@ public partial class MainWindow
     // ---- M1–M4 and the wheel: no light -------------------------------------------------------------------
     void NoLightContent(StackPanel p, string key)
     {
-        p.Children.Add(Ui.Sub(key == "Wheel" ? "The wheel has no light. What it does is set in Macros & wheel › Wheel."
+        p.Children.Add(Ui.Sub(key == "Wheel" ? "The wheel has no light. What it does is set in Macros & Wheel › Wheel."
                                              : $"{key} has no light, so it can't get a colour."));
         p.Children.Add(Ui.Link(key == "Wheel" ? "Wheel settings →" : "Macro for this key →", (_, _) => GoToMacro(key)));
     }

@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -155,17 +155,18 @@ public partial class MainWindow : Window
         {
             BridgeGone();
             StatusText.Text = "";
-            HomeConn.Text = "Service not running"; HomeSide.Text = "—"; HomeBattery.Text = "—";
+            HomeConn.Text = "Service not running"; HomeSide.Text = "—";
             return;
         }
         // v1.9.4 (mockup 8): plain words in the sidebar; the service version is under Settings › More
         StatusText.Text = s.Connected ? (s.Usb == "wired" ? (s.DonglePresent ? "Wired · dongle on standby" : "Wired") : s.Usb == "dongle" ? "Wireless" : "Connected") : "";   // v1.9.5 (user): short, fits the card
         AboutText.Text = $"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  background service {s.Version}  ·  settings: {_ini.Path}";
-        HomeConn.Text = !s.Connected ? "Not connected" : BatteryMath.LinkShort(s) is { Length: > 0 } l ? l : "Connected";
-        HomeConn.ToolTip = (s.Usb == "wired" && s.DonglePresent ? "Wired (USB cable). The 2.4 GHz dongle is on standby and takes over if you unplug the cable. " : "")
-            + (s.Connected ? BatteryMath.LinkDetail(s) : "");
+        // v1.9.11 (user): the value is one word; under it, on the dongle, the signal pill + ms (or "dongle on standby")
+        HomeConn.Text = !s.Connected ? "Not connected" : s.Usb == "wired" ? "Wired" : s.Usb == "dongle" ? "Wireless" : "Connected";
+        HomeConn.ToolTip = ConnWords(s);
+        if (HasSignal(s)) SetSignal(HP.HomeConnSub, s, false);
+        else { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = Cap(s.Usb == "wired" && s.DonglePresent ? "dongle on standby" : s.Usb == "dongle" ? BatteryMath.LinkAsleep(s) : ""); HP.HomeConnSub.ToolTip = null; }
         HomeSide.Text = s.Side switch { "left" => "Left", "none" => "Not attached", _ => "Right" };
-        HomeBattery.Text = s.NoBattery ? "No battery" : BatteryMath.Shown(s) >= 0 ? BatteryMath.ShownText(s) : "Not reported";
         // the keyboard's profile was switched (with its own key, or elsewhere): follow it
         if (s.Profile == _switchTarget) { _switchTarget = 0; _switchingUntil = DateTime.MinValue; }   // v1.9.6: the bridge confirmed our switch
         if (s.Connected && s.Profile is >= 1 and <= SlotStore.Count && s.Profile != _slot && s.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil)
@@ -174,7 +175,10 @@ public partial class MainWindow : Window
             try { _ini.Load(); _ini.Set("profiles", "active", _slot.ToString(CultureInfo.InvariantCulture)); _ini.Save(); } catch { }
             if (IsVisible) LoadValues();
         }
-        HomeProfile.Text = SlotStore.Label(_slot) + (s.App.Length > 0 && s.Slot is >= 1 && s.Slot != _slot ? $" (now {s.Slot}: rule for {s.App})" : "");
+        // v1.9.11 (user): the Keyboard card shows the app rule in effect (the profile itself is in the header)
+        bool ruleOn = s.App.Length > 0;
+        HomeProfile.Text = ruleOn ? s.App : "None";
+        HP.HomeRuleSub.Text = ruleOn ? (s.Slot is >= 1 && s.Slot != _slot ? "Uses profile " + SlotStore.Label(s.Slot) : "Uses its own profile") : "No listed program in front";
         HomeMode.Text = s.Control == "onboard" ? "Onboard memory" : (ActiveLookIni().Get("keyboard", "base") ?? "effect") switch
         {
             "follow" => s.Sync ? "OpenRGB (synced)" : "OpenRGB (waiting)",
@@ -188,15 +192,17 @@ public partial class MainWindow : Window
         BatBig.Text = lvlNow >= 0 ? $"{lvlNow}%" : "—";
         BatBar.Value = Math.Max(0, lvlNow);
         BatBar.Foreground = lvlNow is >= 0 and <= 20 ? Brushes.IndianRed : lvlNow is > 20 and <= 40 ? Brushes.Goldenrod : (Brush)FindResource("AccentBrush");
-        string link = BatteryMath.Link(s);
-        BatState.Text = s.NoBattery ? "No battery · runs on USB power"
-            : s.Battery < 0
-            ? "The keyboard hasn't reported a level (wired mode may not report one)."
-            : BatteryMath.State(s) + (link.Length > 0 ? " · " + link : "");
-        BatState.ToolTip = s.Connected ? BatteryMath.LinkDetail(s) : null;
-        BatVolt.Text = BatteryMath.Line(s);
-        BatVolt.Visibility = BatVoltHint.Visibility = BatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (s.BatteryState == 1) BatVoltHint.Visibility = Visibility.Collapsed;
+        // v1.9.11 (user: "its own line"): Power / Connection / Signal / Voltage / App estimate rows
+        BatState.Text = s.NoBattery ? "No battery · runs on USB power" : s.Battery < 0 ? "Not reported" : BatteryMath.State(s) is { Length: > 0 } pst ? pst : "—";
+        DevicePage.BatConn.Text = ConnWords(s);
+        bool sig = HasSignal(s);
+        if (sig) SetSignal(DevicePage.BatSignal, s, true);
+        DevicePage.BatSignal.Visibility = DevicePage.BatSignalLabel.Visibility = sig ? Visibility.Visible : Visibility.Collapsed;
+        BatVolt.Text = s.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" + (s.BatteryState == 1 ? " (charging)" : "") : "";
+        BatVolt.Visibility = DevicePage.BatVoltLabel.Visibility = BatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        string est = BatteryMath.EstimateText(s);      // the app's own % (on battery only)
+        BatVoltHint.Text = est.Length > 0 ? est + " (from your usage)" : "";
+        BatVoltHint.Visibility = DevicePage.BatEstLabel.Visibility = est.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (_page == "Home") UpdateHomeCards();
     }
 
@@ -706,14 +712,18 @@ public partial class MainWindow : Window
         MacroList.Items.Clear();
         // v1.9.2 (mockup 2): rows in words ("PageDown → remapped to Tab"), the key name in the Tag
         foreach (var (k, v) in KeysIni().Entries("keys"))
-            MacroList.Items.Add(new ListBoxItem { Tag = k, Content = $"{KeyWord(k)}  →  {DescribeAction(v)}", ToolTip = $"{k} = {v}" });
+            MacroList.Items.Add(new ListBoxItem { Tag = k, Content = $"{KeyWord(k)}  →  {Cap(DescribeAction(v))}", ToolTip = $"{k} = {v}" });
         MacrosPage.MacroListEmpty.Visibility = MacroList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateKeyTips();
     }
 
     static string KeyWord(string k) => k switch { "WheelUp" => "Wheel up", "WheelDown" => "Wheel down", _ => k };
 
-    /// <summary>A [keys] entry in words for the "Changed keys" list.</summary>
+    /// <summary>v1.9.11 (user: "use caps when start of the sentence"): first letter upper case, for word fragments
+    /// shown on their own line (the same fragments stay lower case inside sentences).</summary>
+    internal static string Cap(string s) => s.Length == 0 ? s : char.ToUpper(s[0]) + s[1..];
+
+    /// <summary>A [keys] entry in words for the "Changed Keys" list.</summary>
     static string DescribeAction(string a)
     {
         if (a.TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase)) return DescribeAction(a.Trim()[3..]) + " (on the keyboard)";   // v1.9.11
@@ -879,7 +889,7 @@ public partial class MainWindow : Window
         if (MacroMouse is not null) MacroMouse.Visibility = t == "mouse" ? Visibility.Visible : Visibility.Collapsed;
         if (t == "mouse" && MacroMouse is { SelectedIndex: < 0 }) MacroMouse.SelectedIndex = 0;
         if (MacroFocus is not null) MacroFocus.Visibility = t == "focus" ? Visibility.Visible : Visibility.Collapsed;
-        MacroValueHint.Text = t switch
+        MacroValueHint.Text = Cap(t switch
         {
             "key" => "",
             "text" => "typed exactly as written",
@@ -888,12 +898,12 @@ public partial class MainWindow : Window
                 ? (b == "nothing" ? "the key does nothing (Save removes a macro)" : $"built in: {b} (Save removes a macro)")
                 : "no macro: the key works normally (Save removes a macro)",
             "own" => "the keyboard's built-in media function",
-            "focus" => "works the timer on the Focus page",
+            "focus" => "controls the timer on the Focus page",
             "other" => "no real key sends these: bind it in a game, OBS, Discord, AutoHotkey…",
             "mouse" => "held like the mouse button while the key is held",
             "wheel" => "next mode / hold use the wheel's settings (Key: Wheel)",
             _ => ""
-        };
+        });
     }
 
     // ---- numpad wheel mode ([wheel] mode, per profile) -------------------------------------------------

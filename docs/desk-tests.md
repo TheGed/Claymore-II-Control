@@ -1,4 +1,4 @@
-﻿# Desk tests — every keyboard check still open
+# Desk tests — every keyboard check still open
 
 All checks that need someone at the keyboard, in the order to do them so the cables are moved as little as possible.
 **How we run it:** the owner says "desk tests" in the chat; Claude gives **one step at a time**, the owner answers
@@ -196,6 +196,7 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | M9 | Mouse action (software): a key → Mouse → Back; Alt + Tab block on in a profile | The key works as the mouse Back button in a browser; Alt + Tab does nothing in that profile, works in others |
 | M10 | `.rog`: import `p1.rog` from the research folder into a profile; Export a profile and import it in Armoury (VM) if you ever open it again | Starry night (two colours, red background) appears on the onboard editor; whether Armoury accepts our export (no key list) is unknown |
 | M11 | Battery %: everywhere (Home, sidebar, tray) the keyboard's own % shows; Device › Battery also shows "App estimate from usage" on the dongle | At about 3.74 V the estimate says about 40% (it used to say 0–5%). Compare both over a run-down; a real run-down (keyboard dark, no "link down" just before) teaches the true bottom |
+| M12 | Switched off vs asleep (dongle, app control): switch the keyboard off with its lights on; later let it sleep (lock the PC or wait for the sleep timer) | Off → Home and the sidebar say "Keyboard switched off"; asleep → "Keyboard asleep" (onboard control: "asleep or off"). The bridge log says which. **Switched off: passed 2026-11-26** (Home said "Keyboard switched off"); asleep still to check |
 
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 

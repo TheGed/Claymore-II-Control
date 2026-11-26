@@ -156,7 +156,7 @@
             </Border>
             <Border Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,12" VerticalAlignment="Top">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Changed keys"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Changed Keys"/>
                     <TextBlock x:Name="MacroListEmpty" Style="{StaticResource Hint}" Text="No keys changed in this macro set." Visibility="Collapsed"/>
                     <ListBox x:Name="MacroList" MaxHeight="300" SelectionChanged="MacroList_Changed" BorderThickness="0" Background="Transparent"/>
                     <!-- v1.9.8 (user, 2026-11-24): PageUp / PageDown pressed twice - the keyboard had its own macros stored too -->
@@ -179,7 +179,7 @@
           <StackPanel Margin="0,12,0,0">
             <Border Style="{StaticResource Card}">
                 <StackPanel x:Name="WheelPanel">
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Numpad wheel"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Numpad Wheel"/>
                     <ComboBox x:Name="WheelModeBox" Width="320" HorizontalAlignment="Left" SelectionChanged="WheelMode_Changed">
                             <ComboBoxItem Tag="volume">Volume (the keyboard's own)</ComboBoxItem>
                             <ComboBoxItem Tag="scroll">Scroll, like a mouse wheel</ComboBoxItem>
@@ -199,12 +199,12 @@
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Wheel modes"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Wheel Modes"/>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Next-mode key" Width="130" VerticalAlignment="Center"/>
                         <ComboBox x:Name="WheelCycleKeyBox" Width="200" SelectionChanged="WheelKeyBox_Changed" Tag="cycle_key"/>
                     </StackPanel>
-                    <TextBlock Margin="130,8,0,0" Text="steps through:"/>
+                    <TextBlock Margin="130,8,0,0" Text="Steps through:"/>
                     <WrapPanel x:Name="WheelCyclePanel" Margin="130,4,0,0" MaxWidth="560" HorizontalAlignment="Left"/>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                         <TextBlock Text="Hold key" Width="130" VerticalAlignment="Center"/>

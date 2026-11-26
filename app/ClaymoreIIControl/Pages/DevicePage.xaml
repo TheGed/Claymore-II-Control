@@ -17,11 +17,22 @@
                     <Border Height="8" Margin="0,8,0,0" CornerRadius="4" Background="{DynamicResource LineBrush}">
                         <ProgressBar x:Name="BatBar" Height="8" Maximum="100" Background="Transparent" BorderThickness="0"/>
                     </Border>
-                    <TextBlock x:Name="BatState" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
-                    <!-- v1.9.2 (user mockup A): voltage + estimate under the keyboard's own number -->
-                    <TextBlock x:Name="BatVolt" Margin="0,6,0,0" ToolTip="Read from the keyboard's battery report. The estimate uses a typical Li-ion curve; the voltage reading itself is not yet confirmed."/>
-                    <TextBlock x:Name="BatVoltHint" Style="{StaticResource Hint}" FontSize="12" Text="Estimate from the voltage (unverified)"/>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,18,0,8" Text="Battery display"/>
+                    <!-- v1.9.11 (user: "its own line, not everything on one line"): label / value rows like Battery display -->
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <TextBlock Style="{StaticResource Hint}" Text="Power" VerticalAlignment="Center" Margin="0"/>
+                        <TextBlock Grid.Column="1" x:Name="BatState" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Grid.Row="1" Style="{StaticResource Hint}" Text="Connection" VerticalAlignment="Center" Margin="0,6,0,0"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" x:Name="BatConn" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
+                        <TextBlock Grid.Row="2" x:Name="BatSignalLabel" Style="{StaticResource Hint}" Text="Signal" VerticalAlignment="Center" Margin="0,6,0,0"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="BatSignal" Margin="0,6,0,0"/>
+                        <TextBlock Grid.Row="3" x:Name="BatVoltLabel" Style="{StaticResource Hint}" Text="Voltage" VerticalAlignment="Center" Margin="0,6,0,0"/>
+                        <TextBlock Grid.Row="3" Grid.Column="1" x:Name="BatVolt" Margin="0,6,0,0" ToolTip="Read from the keyboard's battery report; not yet checked with a meter."/>
+                        <TextBlock Grid.Row="4" x:Name="BatEstLabel" Style="{StaticResource Hint}" Text="App estimate" VerticalAlignment="Center" Margin="0,6,0,0"/>
+                        <TextBlock Grid.Row="4" Grid.Column="1" x:Name="BatVoltHint" Margin="0,6,0,0" ToolTip="The app's own estimate from the voltage and how long your battery lasted before (Device › Battery)."/>
+                    </Grid>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,20,0,8" Text="Battery Display"/>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
@@ -40,7 +51,7 @@
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Keyboard check"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Keyboard Check"/>
                     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="See live what the keyboard reports: Fn + 1…6, M1–M4 and the wheel."/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <Button Content="Keyboard check…" Click="KeyboardCheck_Click"
@@ -55,7 +66,7 @@
             <StackPanel Grid.Column="2">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Lights off"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Lights Off"/>
                     <CheckBox x:Name="BlackSleep" Style="{StaticResource SwitchRow}" Content="When the PC sleeps" Click="Check_Click" Tag="power:black_on_sleep"/>
                     <CheckBox x:Name="BlackShutdown" Style="{StaticResource SwitchRow}" Content="When the PC shuts down or you sign out" Click="Check_Click" Tag="power:black_on_shutdown" Margin="0,10,0,0"/>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,8" Text="Idle"/>
@@ -65,7 +76,7 @@
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Sleep and power"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Sleep and Power"/>
                     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Text="Lights go off after this long without keyboard or mouse input. Effects run until then. On the dongle the keyboard then sleeps 1 minute later (only a key press wakes it)."/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="Wireless" Width="120" VerticalAlignment="Center"/>
@@ -182,7 +193,7 @@
             <StackPanel Grid.Column="2">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Charge reminder"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Charge Reminder"/>
                     <TextBlock Text="Tell me to unplug the cable at"/>
                     <WrapPanel Margin="0,6,0,8">
                         <RadioButton x:Name="Unplug80" GroupName="unplug" Tag="80" Content="80%" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
@@ -204,7 +215,7 @@
             <!-- v1.9.5 (user): which battery to buy + the iFixit guide -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Replacing the battery"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Replacing the Battery"/>
                     <TextBlock x:Name="BatteryPartText" Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap"
                                Text="Battery: ASUS C11P1707 (part 0B200-02880000), the same cell as the ASUS Zenfone Max (M1) ZB555KL phone: lithium-polymer, 3.85 V, 4000 mAh. Search for &#x201C;C11P1707&#x201D;. Many replacements are sold as 3700&#x2013;3820 mAh; they fit but last a little shorter. Check the plug matches before you buy."/>
                     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,6,0,0"
@@ -238,7 +249,7 @@
           <StackPanel Margin="0,12,0,0">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard layout"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard Layout"/>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Numpad side" Width="120" VerticalAlignment="Center"/>
                         <ComboBox x:Name="NumpadSide" Width="200" SelectionChanged="Combo_Changed" Tag="keyboard:numpad">
