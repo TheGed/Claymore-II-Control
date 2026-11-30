@@ -47,7 +47,7 @@ public partial class MainWindow
         Fill(FP.ShortMinBox, 3, 5, 10, 15);
         Fill(FP.LongMinBox, 10, 15, 20, 30);
         Fill(FP.LongEveryBox, 2, 3, 4, 5, 6);
-        foreach (var box in new[] { FP.FocusFlashBox, FP.NotifyFlashBox })
+        foreach (var box in new[] { FP.FocusFlashBox })
             foreach (var (tag, label) in FlashLights) box.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
         LoadFocusSettings();
         LoadFocusExtras();
@@ -69,7 +69,7 @@ public partial class MainWindow
         FP.FocusWaitRow.Visibility = _app.AutoMode == "off" ? Visibility.Collapsed : Visibility.Visible;
         FP.FocusFRow.IsChecked = _app.FocusFRow;
         FP.FocusNotify.IsChecked = _app.FocusNotify; FP.FocusLogOn.IsChecked = _app.FocusLog;
-        SelectByTag(FP.FocusFlashBox, _app.FocusFlash); SelectByTag(FP.NotifyFlashBox, _app.NotifyFlash);
+        SelectByTag(FP.FocusFlashBox, _app.FocusFlash);
         _focusLoading = was;
     }
 

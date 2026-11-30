@@ -41,7 +41,7 @@ static partial class ClaymoreIIBridge
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568;
     static int CONTROL_PORT = 5570;                      // v1.9.10: the sandbox uses CLAYMORE_PORT (5580)
-    const string VERSION = "1.9.12";
+    const string VERSION = "1.9.13";
     static volatile byte[] lastFrame;
 
     // ---- key tables (same order everywhere) -------------------------------------------------

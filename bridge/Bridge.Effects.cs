@@ -182,10 +182,10 @@ static partial class ClaymoreIIBridge
                 if (ki >= 0 && ki < n) { keyRgb[ki * 3] = s.LockColor[0]; keyRgb[ki * 3 + 1] = s.LockColor[1]; keyRgb[ki * 3 + 2] = s.LockColor[2]; }
             }
         }
-        bool focusMoves = DrawFocus(keyRgb, n, now), flashing = DrawFlash(keyRgb, n, now);
+        bool focusMoves = DrawFocus(keyRgb, n, now), logoMoves = DrawLogo(keyRgb, s, n, now), flashing = DrawFlash(keyRgb, n, now);
         bool effectAnimates = effect && (s.FxId == FX_HEATMAP ? heatLeft : s.FxId != FX_STATIC && s.FxId != FX_GRADIENT);
-        onlyEffectAnimates = effectAnimates && live.Count == 0 && !pulsing && !focusMoves && !flashing;
-        return live.Count > 0 || pulsing || effectAnimates || focusMoves || flashing;
+        onlyEffectAnimates = effectAnimates && live.Count == 0 && !pulsing && !focusMoves && !flashing && !logoMoves;
+        return live.Count > 0 || pulsing || effectAnimates || focusMoves || flashing || logoMoves;
     }
 
     // ---- v1.9.4 sound meter effect ---------------------------------------------------------------
@@ -526,6 +526,113 @@ static partial class ClaymoreIIBridge
             case "all": for (int i = 0; i < n; i++) Put(rgb, i, n, r, g, b); break;
         }
         return true;
+    }
+
+    // ---- v1.9.13 notification light: the ROG logo's two LEDs (LogoLeft / LogoRight) --------------------------------
+    // The app watches Windows' notification list (it reads only which app sent one, never the text) and sends
+    //   NOTIFY SHOW <style> <RRGGBB> <RRGGBB> <speed> <seconds> <brightness 0-100> [wake]   one notification
+    //   NOTIFY REMIND <style> <RRGGBB> <RRGGBB> <speed> <brightness>   unread ones remain (gone 15 s after the last)
+    //   NOTIFY REMIND OFF | NOTIFY OFF
+    // Order on the logo: a notification > the reminder > [logo] own look > the lighting. FLASH (focus) still wins.
+    // NOTIFY is not "someone is using the PC" (the reminder must not stop the sleep timer); only "wake" counts.
+    static readonly string[] LOGO_STYLES = { "static", "split", "flash", "double", "breathe", "heartbeat", "alternate", "wave", "rainbow", "off" };
+    static string notifyStyle = "", remindStyle = "";
+    static byte[] notifyC1, notifyC2, remindC1, remindC2;
+    static double notifySpeed = 1, notifyBright = 1, remindSpeed = 1, remindBright = 1;
+    static DateTime notifyStart, notifyUntil, remindUntil;
+    static int logoL = -2, logoR = -2;
+
+    static bool DrawLogo(byte[] rgb, Settings s, int n, DateTime now)
+    {
+        if (logoL == -2) { logoL = KeyIdx("LogoLeft"); logoR = KeyIdx("LogoRight"); }
+        double t = (now - startTime).TotalSeconds;
+        if (notifyStyle.Length > 0)
+        {
+            if (now < notifyUntil) { LogoLook(rgb, n, notifyStyle, notifyC1, notifyC2, notifySpeed, notifyBright, (now - notifyStart).TotalSeconds); return true; }
+            notifyStyle = "";
+        }
+        if (remindStyle.Length > 0)
+        {
+            if (now < remindUntil) return LogoLook(rgb, n, remindStyle, remindC1, remindC2, remindSpeed, remindBright, t);
+            remindStyle = "";
+        }
+        if (s.LogoOwn) return LogoLook(rgb, n, s.LogoStyle, s.LogoColor, s.LogoColor2, s.LogoSpeed, s.LogoBright, t);
+        return false;
+    }
+
+    /// <summary>Draws one logo style on the two LEDs; true while it moves.</summary>
+    static bool LogoLook(byte[] rgb, int n, string style, byte[] c1, byte[] c2, double speed, double bright, double t)
+    {
+        if (c1 == null) c1 = new byte[] { 255, 255, 255 };
+        if (c2 == null) c2 = c1;
+        speed = Math.Max(0.1, speed);
+        double kl = 1, kr = 1, f; byte[] cl = c1, cr = c1;
+        bool moves = true;
+        switch (style)
+        {
+            case "off": kl = kr = 0; moves = false; break;
+            case "split": cr = c2; moves = false; break;
+            case "flash": kl = kr = (t * speed / 0.6) % 1.0 < 0.5 ? 1 : 0; break;                       // 0.6 s on / off
+            case "double":                                                                             // two quick blinks, then a pause
+                f = (t * speed / 1.6) % 1.0; kl = kr = (f < 0.12 || (f >= 0.24 && f < 0.36)) ? 1 : 0; break;
+            case "breathe": kl = kr = 0.05 + 0.95 * (0.5 - 0.5 * Math.Cos(t * speed * Math.PI * 2 / 2.5)); break;
+            case "heartbeat":
+                f = (t * speed / 1.2) % 1.0; kl = kr = Math.Max(Bump(f, 0.08), 0.7 * Bump(f, 0.28)); break;
+            case "alternate":                                                                          // left c1 / right c2 in turn
+                bool a = (t * speed / 0.8) % 1.0 < 0.5; kl = a ? 1 : 0; kr = a ? 0 : 1; cr = c2; break;
+            case "wave":                                                                               // colours flow across, L and R opposite
+            {
+                f = 0.5 - 0.5 * Math.Cos(t * speed * Math.PI * 2 / 2.0);
+                byte[] m1 = Mix(c1, c2, f), m2 = Mix(c1, c2, 1 - f);
+                cl = m1; cr = m2; break;
+            }
+            case "rainbow":
+            {
+                double h = (t * speed * 90) % 360;
+                cl = Hue(h); cr = Hue((h + 45) % 360); break;
+            }
+            default: moves = false; break;                                                              // static
+        }
+        Put(rgb, logoL, n, (byte)(cl[0] * kl * bright), (byte)(cl[1] * kl * bright), (byte)(cl[2] * kl * bright));
+        Put(rgb, logoR, n, (byte)(cr[0] * kr * bright), (byte)(cr[1] * kr * bright), (byte)(cr[2] * kr * bright));
+        return moves;
+    }
+    static double Bump(double f, double at) { double d = Math.Abs(f - at); return d < 0.08 ? 1 - d / 0.08 : 0; }
+    static byte[] Mix(byte[] a, byte[] b, double f) { return new[] { (byte)(a[0] + (b[0] - a[0]) * f), (byte)(a[1] + (b[1] - a[1]) * f), (byte)(a[2] + (b[2] - a[2]) * f) }; }
+    static byte[] Hue(double h)
+    {
+        double x = 1 - Math.Abs((h / 60) % 2 - 1), r = 0, g = 0, b = 0;
+        if (h < 60) { r = 1; g = x; } else if (h < 120) { r = x; g = 1; } else if (h < 180) { g = 1; b = x; }
+        else if (h < 240) { g = x; b = 1; } else if (h < 300) { r = x; b = 1; } else { r = 1; b = x; }
+        return new[] { (byte)(r * 255), (byte)(g * 255), (byte)(b * 255) };
+    }
+
+    static string NotifyCommand(string req)
+    {
+        var p = req.Split(' ');
+        var inv = System.Globalization.CultureInfo.InvariantCulture; var fl = System.Globalization.NumberStyles.Float;
+        if (p.Length >= 2 && p[1] == "OFF") { notifyStyle = remindStyle = ""; dirty = true; return "NOTIFY ok"; }
+        if (p.Length >= 3 && p[1] == "REMIND" && p[2] == "OFF") { if (remindStyle.Length > 0) dirty = true; remindStyle = ""; return "NOTIFY ok"; }
+        double sp, sec, br;
+        if (p.Length >= 8 && p[1] == "SHOW" && Array.IndexOf(LOGO_STYLES, p[2]) >= 0 && double.TryParse(p[5], fl, inv, out sp) &&
+            double.TryParse(p[6], fl, inv, out sec) && double.TryParse(p[7], fl, inv, out br))
+        {
+            notifyC1 = Hex(p[3], new byte[] { 255, 255, 255 }); notifyC2 = Hex(p[4], notifyC1);
+            notifySpeed = Math.Max(0.1, Math.Min(5, sp)); notifyBright = Math.Max(0, Math.Min(100, br)) / 100.0;
+            notifyStart = DateTime.UtcNow; notifyUntil = notifyStart.AddSeconds(Math.Max(0.5, Math.Min(600, sec)));
+            notifyStyle = p[2]; dirty = true;
+            if (p.Length >= 9 && p[8] == "wake") lastBridgeActivity = DateTime.UtcNow;   // the user chose: light up a dark keyboard
+            return "NOTIFY ok";
+        }
+        if (p.Length >= 7 && p[1] == "REMIND" && Array.IndexOf(LOGO_STYLES, p[2]) >= 0 && double.TryParse(p[5], fl, inv, out sp) && double.TryParse(p[6], fl, inv, out br))
+        {
+            remindC1 = Hex(p[3], new byte[] { 255, 255, 255 }); remindC2 = Hex(p[4], remindC1);
+            remindSpeed = Math.Max(0.1, Math.Min(5, sp)); remindBright = Math.Max(0, Math.Min(100, br)) / 100.0;
+            if (remindStyle != p[2]) dirty = true;
+            remindStyle = p[2]; remindUntil = DateTime.UtcNow.AddSeconds(15);
+            return "NOTIFY ok";
+        }
+        return "NOTIFY error=usage";
     }
 
     static string FocusCommand(string req)

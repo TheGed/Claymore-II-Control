@@ -19,12 +19,17 @@ namespace ClaymoreIIControl.Services;
 /// this user on this PC) in drive-token.bin next to the settings; it is never part of a backup zip.</para>
 /// <para>Nothing goes online unless the user connects; the only hosts are accounts.google.com, oauth2.googleapis.com
 /// and www.googleapis.com.</para></summary>
-sealed class DriveBackup
+sealed partial class DriveBackup
 {
     // The owner's Google Cloud project (docs/google-drive-setup.md). Google calls a desktop app's secret "not treated as
-    // a secret" (it ships in every copy); PKCE is what protects the sign-in. Empty = "not set up yet" in the app.
-    const string BuiltInClientId = "";
-    const string BuiltInClientSecret = "";
+    // a secret" (it ships in every copy); PKCE is what protects the sign-in. v1.9.13 (user): the values are NOT in git -
+    // they live in the git-ignored DriveClient.local.cs (partial method below) and get built into the release.
+    // Without that file the app says "not set up yet".
+    static partial void BuiltInClient(ref string id, ref string secret);
+    static readonly (string Id, string Secret) BuiltIn = Load();
+    static (string, string) Load() { string id = "", secret = ""; BuiltInClient(ref id, ref secret); return (id, secret); }
+    static string BuiltInClientId => BuiltIn.Id;
+    static string BuiltInClientSecret => BuiltIn.Secret;
     public const string FolderName = "Claymore II Control backups";
     public const int Keep = 10;
 

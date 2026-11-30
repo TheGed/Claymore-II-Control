@@ -3,6 +3,17 @@ using System.Text.Json;
 
 namespace ClaymoreIIControl.Services;
 
+/// <summary>v1.9.13: one app's notification light. Mode: own (its own effect and colours) | off (no light).</summary>
+public sealed class NotifyAppRule
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Mode { get; set; } = "own";
+    public string Style { get; set; } = "double";
+    public string Color { get; set; } = "FFFFFF";
+    public string Color2 { get; set; } = "0078FF";
+}
+
 /// <summary>App-only preferences (not used by the bridge), stored in %LOCALAPPDATA%\ClaymoreIIControl\app.json.</summary>
 public sealed class AppSettings
 {
@@ -77,8 +88,25 @@ public sealed class AppSettings
     public bool FocusLog { get; set; } = true;
     /// <summary>Which light flashes when a focus session or break ends: esc | logo | bars | frow | all | off (user: default Esc).</summary>
     public string FocusFlash { get; set; } = "esc";
-    /// <summary>For the Windows-notification flash (waits for code signing, v2.0); user default: the ROG logo.</summary>
+    /// <summary>Old (v1.9.4) placeholder, unused since v1.9.13 (Lighting › Notification Light).</summary>
     public string NotifyFlash { get; set; } = "logo";
+
+    // v1.9.13 notification light (user, 2026-11-30): the ROG logo's two LEDs when a Windows notification arrives
+    public bool NotifyOn { get; set; }
+    /// <summary>static | split | flash | double | breathe | heartbeat | alternate | wave | rainbow (bridge LOGO_STYLES)</summary>
+    public string NotifyStyle { get; set; } = "double";
+    public string NotifyColor { get; set; } = "FFFFFF";
+    public string NotifyColor2 { get; set; } = "0078FF";
+    public double NotifySpeed { get; set; } = 1;
+    public int NotifyBright { get; set; } = 100;
+    public int NotifySeconds { get; set; } = 5;
+    /// <summary>off | input (until the PC is used again) | cleared (until the notification is gone from Windows)</summary>
+    public string NotifyRemind { get; set; } = "input";
+    public string NotifyRemindStyle { get; set; } = "breathe";
+    public bool NotifyQuiet { get; set; } = true;
+    public bool NotifyWake { get; set; }
+    /// <summary>Per-app looks: only apps the user changed from "the normal look".</summary>
+    public List<NotifyAppRule> NotifyApps { get; set; } = new();
     /// <summary>F-row colours per phase (RRGGBB; null = the classic red / green / blue).</summary>
     public string? FocusColor { get; set; }
     public string? BreakColor { get; set; }

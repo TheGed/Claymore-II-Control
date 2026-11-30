@@ -867,3 +867,28 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **Heat privacy:** `Bridge.Effects.cs` `heatAny` + `ClearHeat()`; the loop clears it as soon as `cfg.Effect != "heatmap"`.
 - **Link texts:** `BatteryMath.LinkAsleep` ("keyboard off or out of range" for `link=off`), `LinkQuality` limits 15/40 %, `LinkDetail` "Answers: …" (not a signal reading). Device › Battery label "Answers".
 - **Light column:** `Bridge.Loop.cs` `SampleLight()` every 1 s / `TakeLight()` per history row → `battery-history.csv` column 6 `light` (0-100 average of the sent R,G,B; -1 when onboard drew the lights). Older rows have 5 columns.
+
+### v1.9.13 (2026-11-30): notification light
+- **Detection (app):** `Services/NotificationWatcher.cs`. `UserNotificationListener` works for the unpackaged app (tested
+  on the user's PC: access Allowed without a prompt, list readable), but `NotificationChanged` throws (needs a package).
+  One `GetNotificationsAsync` costs ~45 ms CPU, so a 250 ms timer only compares the file times / size of
+  `%LOCALAPPDATA%\Microsoft\Windows\Notifications\wpndatabase.db(-wal)` (never opened) and reads the list when they
+  change (new toasts seen 0.1–0.3 s after they arrived; FileSystemWatcher did NOT fire for these writes). No store file
+  → list every 3 s. Uses only the toast id + sending app (AUMID / display name), never the text; our own focus toasts
+  (`FocusNotification.Aumid`) are skipped. `Quiet()` = `SHQueryUserNotificationState` 2/3/4/6/7 (Win 11 Do not disturb unverified).
+- **App:** `MainWindow.Notify.cs` + Lighting › **Notification Light** tab (`Tag="NotifyLight"`, LightingPage.xaml).
+  Settings in app.json (`NotifyOn`, style / colours / speed / brightness / seconds, `NotifyRemind` off|input|cleared,
+  `NotifyRemindStyle`, `NotifyQuiet`, `NotifyWake`, `NotifyApps` = per-app rules own|off; "normal" = no rule).
+  Reminder "input": stops 8 s after the first input that comes after the notification's own light. Not started in `--uitest`.
+  The Focus page's old disabled "Windows notifications" flash row is gone (a hint points to the new tab).
+- **Bridge:** `Bridge.Effects.cs` `DrawLogo` / `LogoLook` / `NotifyCommand` (after `DrawFocus`, before `DrawFlash`):
+  `NOTIFY SHOW <style> <c1> <c2> <speed> <s> <bright> [wake]`, `NOTIFY REMIND <style> <c1> <c2> <speed> <bright>`
+  (15 s, the app renews every 5 s), `NOTIFY REMIND OFF`, `NOTIFY OFF`. Styles `LOGO_STYLES`: static split flash double
+  breathe heartbeat alternate wave rainbow off. Order on the logo: notification > reminder > `[logo] own` look > lighting
+  (painted logo keys too). `[logo]` (main settings only): own, style, color, color2, speed (0.1–5), brightness.
+  NOTIFY never counts as PC use for the sleep timer (`Bridge.Loop.cs` activity line), except SHOW with `wake`.
+  Works in app control and OpenRGB mode (both go through `Render`), not in onboard mode. Desk tests N1–N8.
+- Colour rows (user, same day): `ShowColourRow` shows one colour button for one-colour styles, two (Left / Right, or 1 / 2
+  for the wave) plus the two-colour palettes of `ColourLibrary.Palettes` (`BuildPairPresets`) for split / alternate / wave,
+  none for rainbow / off; per-app rows hide their second (or both) buttons the same way. Reminder has its own Try it
+  (`NotifyTryRemind`: REMIND for 8 s, then OFF unless real reminders wait).

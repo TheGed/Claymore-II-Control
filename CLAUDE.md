@@ -30,7 +30,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   battery history (v1.9.3: `battery-history.csv`, one reading a minute, `[battery] history`, shown on Device › Battery).
   Ports (127.0.0.1 only): 5568 E1.31 in (OpenRGB sync), 5570 control for the app (v1.9: every request starts with the key from `control.key`; `STATUS`, `FRAME`,
   `ONBOARD SYNC | SWITCH n | SHOW 1|0`, `IND ROUND n | SHOW ids | OFF` = indicator-light finder,
-  `LEARN ON|GET|OFF` = numpad-key learner, `PAUSE 1|0` = macros off while recording, v1.9.4: `FOCUS …` / `FLASH …` (focus timer F-row + flash), `RELEASE 1|0` (let go for ASUS firmware updates), `KEYS` = counts for the
+  `LEARN ON|GET|OFF` = numpad-key learner, `PAUSE 1|0` = macros off while recording, v1.9.4: `FOCUS …` / `FLASH …` (focus timer F-row + flash), `RELEASE 1|0` (let go for ASUS firmware updates), v1.9.13: `NOTIFY SHOW|REMIND|OFF` (notification light on the logo), `KEYS` = counts for the
   Keyboard check window). `[keyboard] control = app|onboard`: onboard = the bridge hands the lighting to the keyboard's
   stored profiles and draws nothing (Fn + number is then the keyboard's own; in app mode the bridge switches on Fn + n). Onboard slots: `Onboard.ini`
   (written by the app, read by the bridge on Sync). **Profiles (v1.4):** the 6 onboard slots; `Slots\<n>.ini` = name +
@@ -60,6 +60,8 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   v1.9.8: one battery number (`BatteryMath.Shown`, voltage estimate + `Services/BatteryLearn.cs`), tray battery ring,
   Lock me in (`MainWindow.Lock.cs`, `Services/ForegroundWatch.cs`), focus auto-start choices + wait, tray icon starts
   with Windows by default (`StartupManager.TrayDefault`), focus mode = keyboard never sleeps (bridge `FOCUS AWAKE`).
+  v1.9.13: Lighting › Notification Light (`MainWindow.Notify.cs`, `Services/NotificationWatcher.cs`: reads only which app sent a
+  Windows notification; bridge `[logo]` own look + `NOTIFY`).
   The app targets `net10.0-windows10.0.19041.0` (Windows SDK pack from nuget.org at build time — user decision).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).

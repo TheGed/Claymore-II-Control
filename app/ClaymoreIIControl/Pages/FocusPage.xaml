@@ -191,11 +191,7 @@
                     <ComboBox x:Name="FocusFlashBox" DockPanel.Dock="Right" Width="170" Tag="focus" SelectionChanged="FlashLight_Changed"/>
                     <TextBlock Text="When a session or break ends" VerticalAlignment="Center"/>
                 </DockPanel>
-                <DockPanel Margin="0,8,0,0">
-                    <ComboBox x:Name="NotifyFlashBox" DockPanel.Dock="Right" Width="170" Tag="notify" SelectionChanged="FlashLight_Changed" IsEnabled="False"/>
-                    <StackPanel><TextBlock Text="Windows notifications"/>
-                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Comes with v2.0 (needs a signed app)"/></StackPanel>
-                </DockPanel>
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" FontSize="12" Text="Windows notifications: Lighting › Notification Light"/>
                 <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                     <Button Content="Try the flash" Click="FocusTryFlash_Click"/>
                     <Button Content="Reset to Pomodoro defaults" Margin="8,0,0,0" Click="FocusDefaults_Click"/>

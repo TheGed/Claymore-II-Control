@@ -198,6 +198,21 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | M11 | Battery %: everywhere (Home, sidebar, tray) the keyboard's own % shows; Device › Battery also shows "App estimate from usage" on the dongle | At about 3.74 V the estimate says about 40% (it used to say 0–5%). Compare both over a run-down; a real run-down (keyboard dark, no "link down" just before) teaches the true bottom |
 | M12 | Switched off vs asleep (dongle, app control): switch the keyboard off with its lights on; later let it sleep (lock the PC or wait for the sleep timer) | Off → Home and the sidebar say "Keyboard switched off"; asleep → "Keyboard asleep" (onboard control: "asleep or off"). The bridge log says which. **Switched off: passed 2026-11-26** (Home said "Keyboard switched off"); asleep still to check |
 
+## N. v1.9.13 checks (added 2026-11-30)
+
+| # | Check | Expect / write down |
+|---|---|---|
+| N1 | **Notification light:** Lighting › Notification Light, tick "Light the ROG logo…", press Try it; then send yourself a notification (e.g. a chat message, or Focus ends) | Both logo LEDs play the effect for the chosen seconds (left = colour 1, right = colour 2 for the two-colour effects), then the lighting comes back. Write down: do both logo LEDs light at all (ids 6 / 14 come from SignalRGB, unverified here)? Is the left / right order right? |
+| N2 | Every effect once (Double blink, Flash, Breathe, Heartbeat, Left and right in turn, Colour wave, Rainbow, Solid, Left / right colour) and the Speed slider; click a two-colour preset; Reminder › Try it with each reminder effect | Each looks as its name says; nothing on the keyboard except the logo changes; a preset plays at once; the reminder plays 8 s then the logo goes back |
+| N3 | Reminder "Glow until I use the PC again": walk away before a notification arrives, come back, press a key | The logo breathes after the notification; it keeps going ~8 s after you start typing, then stops. With "until I clear it in Windows": stops when you clear it in the notification centre |
+| N4 | Per App: give one app "No light", another "Own look" with other colours | That app's notifications don't light the logo / light it in its own colours |
+| N5 | ROG Logo › "own look" with Solid / Rainbow / Off | The logo never shows the lighting effect, only this look; a notification still plays on top |
+| N6 | Stay dark in full-screen games: a notification while a full-screen game runs; then with Windows 11 Do not disturb on | Game: no light. Do not disturb: write down whether it stays dark (unverified) |
+| N7 | Sleep timer: on the cable with a sleep time set, let the keys go dark, then a notification with "Turn the lighting back on…" ticked / not ticked | Ticked: the lighting comes back and the logo plays. Not ticked: stays dark. On the dongle a sleeping keyboard can't be woken by us (expected) |
+| N8 | CPU: Task Manager with the notification light on | The app stays near 0 % (it only reads the notification list when Windows' notification store changes) |
+| N9 | After the next sign-in: the app starts in the tray (no window); tray › Exit → the keyboard shows its own onboard lighting and the background service is gone | (from v1.9.11, still to check) |
+| N10 | Wheel acceleration (v1.9.12): turn the wheel slowly and fast in scroll / brightness mode, compare with the keyboard's own volume wheel | Fast turns move 2–3 steps a notch; does it feel like the volume wheel? (thresholds 45 / 100 ms are a guess) |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

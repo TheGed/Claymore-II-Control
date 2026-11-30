@@ -4,7 +4,12 @@ Users only click **Settings › General › Backup › Connect Google Drive…**
 **one** Google Cloud "Desktop app" client, made once by the owner (not by every user). Until it is set, the app says
 "Not available in this copy of the app yet" and never contacts Google.
 
-**Status (2026-11-18): written, built, not yet tested end to end.** Testing needs the client below.
+**Status (2026-11-30): the owner's client exists** (project "Claymore II Control" on the owner's second Google account;
+Google Cloud now requires 2-step verification on the account). Its values are in the git-ignored `Services/DriveClient.local.cs` and built into releases (v1.9.13).
+Test 2026-11-30 (owner): Connect + Back up now worked (folder and zip in Drive); tests 3-7 still to run. Before v2.0 (public repo) decide whether the values stay in the source.
+The app is in **Testing** with the owner's sign-in account as the only test user (sign-ins expire after 7 days).
+**Publish app** stays greyed out until Branding has a public home page + privacy policy link (+ their authorized
+domain); the repo is private, so there is nothing public to link yet - do it for v2.0 (repo page + PRIVACY.md).
 
 ## 1. Make the client (about 10 minutes, free)
 1. Open <https://console.cloud.google.com/> with the Google account that should own the project.
@@ -23,10 +28,12 @@ Users only click **Settings › General › Backup › Connect Google Drive…**
 ## 2. Put it into the app
 - Quick test without building: Settings › Backup › **Use your own Google client (advanced)** → paste both → **Use this
   client** → **Connect Google Drive…**.
-- For releases: put both values into `BuiltInClientId` / `BuiltInClientSecret` at the top of
-  `app/ClaymoreIIControl/Services/DriveBackup.cs` and build. Google says a desktop app's client secret "is not treated
-  as a secret" (it ships in every copy); the sign-in is protected by PKCE and the 127.0.0.1 redirect.
-  The repository is private until v2.0; decide before going public whether the values stay in the source.
+- For releases (v1.9.13, user: the values never go into git): create the git-ignored
+  `app/ClaymoreIIControl/Services/DriveClient.local.cs` (`*.local.cs` is in .gitignore):
+  `sealed partial class DriveBackup { static partial void BuiltInClient(ref string id, ref string secret) { id = "…"; secret = "…"; } }`
+  in namespace `ClaymoreIIControl.Services`. The owner's PC has it; on another PC copy it over before `build.ps1 -Release`
+  (without it the app says "Not available in this copy of the app yet"). Google says a desktop app's client secret "is not
+  treated as a secret" (it is inside every released exe); the sign-in is protected by PKCE and the 127.0.0.1 redirect.
 
 ## 3. What the app does (for the privacy notes)
 - Sign-in opens Google's page in the user's browser; the answer comes back to a one-off listener on 127.0.0.1 (random

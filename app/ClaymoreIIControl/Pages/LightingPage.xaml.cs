@@ -44,6 +44,15 @@ public partial class LightingPage : UserControl
     void Tabs_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Tabs_Changed(sender, e); }
     void UseAppControl_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.UseAppControl_Click(sender, e); }
 
+    // v1.9.13 notification light (MainWindow.Notify.cs)
+    void Notify_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Notify_Changed(); }
+    void NotifyCombo_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Notify_Changed(); }
+    void NotifySlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) { if (MainWindow.Ready) MainWindow.Instance.Notify_Changed(); }
+    void NotifyColor_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NotifyColor_Click((Button)sender); }
+    void NotifyTry_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NotifyTry(); }
+    void NotifyTryRemind_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NotifyTryRemind(); }
+    void NotifyAccess_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NotifyAccess_Click(); }
+
     // v1.9.4: the ⋯ button opens its menu on a normal click
     void LookMore_Click(object sender, RoutedEventArgs e) { if (sender is Button { ContextMenu: { } m } b) { m.PlacementTarget = b; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true; } }
 }

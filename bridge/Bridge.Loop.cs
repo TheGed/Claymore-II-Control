@@ -278,7 +278,7 @@ static partial class ClaymoreIIBridge
                     if (controlKey == null || !req.StartsWith(controlKey + " ", StringComparison.Ordinal)) continue;
                     req = req.Substring(controlKey.Length + 1).Trim();
                     // an order from the app (not a question) counts as "someone is using it" for the idle pause
-                    if (req != "STATUS" && req != "FRAME" && req != "KEYS" && req != "LEARN GET" && req != "FOCUS POLL") lastBridgeActivity = DateTime.UtcNow;
+                    if (req != "STATUS" && req != "FRAME" && req != "KEYS" && req != "LEARN GET" && req != "FOCUS POLL" && !req.StartsWith("NOTIFY")) lastBridgeActivity = DateTime.UtcNow;
                     string reply = null;
                     if (req == "STATUS")
                         reply = "STATUS connected=" + (ctrl != null ? 1 : 0) + " side=" + side + " sideraw=" + sideRaw + " battery=" + battery +
@@ -338,6 +338,7 @@ static partial class ClaymoreIIBridge
                     }
                     else if (req.StartsWith("FOCUS")) reply = FocusCommand(req);
                     else if (req.StartsWith("FLASH")) reply = FlashCommand(req);
+                    else if (req.StartsWith("NOTIFY")) reply = NotifyCommand(req);          // v1.9.13 notification light (logo)
                     else if (req.StartsWith("ONBOARD")) reply = OnboardCommand(req);
                     else if (req.StartsWith("HW ")) reply = HwCommand(req);                  // v1.9.11 hardware remap / macro
                     else if (req.StartsWith("PAIR")) reply = PairCommand(req);               // v1.9.11 re-pair the dongle

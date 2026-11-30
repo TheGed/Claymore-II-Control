@@ -62,6 +62,7 @@ public partial class MainWindow : Window
         LoadValues();
         BuildHome();
         InitFocus();                // MainWindow.Focus.cs
+        InitNotify();               // MainWindow.Notify.cs (v1.9.13 notification light)
         InitDrive();                // MainWindow.Drive.cs
         InitUpdates();              // MainWindow.Updates.cs (v1.9.5)
         _frameTimer.Tick += async (_, _) => await RefreshFrame();
@@ -267,6 +268,7 @@ public partial class MainWindow : Window
         if (OnDeviceOverview) UpdateBatteryShows();
         UpdateBatteryHealth(_last, force: true);
         if (OnTab("Looks") && SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
+        if (OnTab("NotifyLight")) { BuildNotifyApps(); ShowNotifyAccess(); }   // v1.9.13
         EndPreviewIfAway();                                       // v1.9.6: leaving Lighting › Presets ends a preset preview
         UpdateTimers();
     }

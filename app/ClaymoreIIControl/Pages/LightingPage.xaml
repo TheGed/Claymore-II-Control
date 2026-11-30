@@ -337,5 +337,101 @@
             </Grid>
           </StackPanel>
         </TabItem>
+        <!-- v1.9.13 (user): the ROG logo's two LEDs light up when a Windows notification arrives (MainWindow.Notify.cs) -->
+        <TabItem Header="Notification Light" Tag="NotifyLight">
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Margin="0" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Windows Notifications"/>
+                    <CheckBox x:Name="NotifyOnBox" Content="Light the ROG logo when a notification arrives" Click="Notify_Changed"
+                              AutomationProperties.Name="Notification light on"/>
+                    <TextBlock x:Name="NotifyAccess" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap" Tag="wrap"/>
+                    <Button x:Name="NotifyAccessBtn" Content="Open Windows notification access" Click="NotifyAccess_Click" HorizontalAlignment="Left" Margin="0,6,0,0" Visibility="Collapsed"/>
+                    <Grid x:Name="NotifyLookGrid" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                        <TextBlock Text="Effect" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="NotifyStyleBox" Grid.Column="1" Width="230" HorizontalAlignment="Left" SelectionChanged="NotifyCombo_Changed" AutomationProperties.Name="Notification effect"/>
+                        <TextBlock x:Name="NotifyColorsLabel" Grid.Row="1" Text="Colours" VerticalAlignment="Top" Margin="0,13,0,0"/>
+                        <StackPanel x:Name="NotifyColorsPanel" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,8,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="NotifyColor1Label" Text="Left" VerticalAlignment="Center" Margin="0,0,6,0" Opacity="0.8"/>
+                                <Button x:Name="NotifyColor1Btn" Tag="n1" Width="56" Height="28" Click="NotifyColor_Click" ToolTip="Pick a colour" AutomationProperties.Name="Notification colour 1" Margin="0,0,14,0"/>
+                                <TextBlock x:Name="NotifyColor2Label" Text="Right" VerticalAlignment="Center" Margin="0,0,6,0" Opacity="0.8"/>
+                                <Button x:Name="NotifyColor2Btn" Tag="n2" Width="56" Height="28" Click="NotifyColor_Click" ToolTip="Pick a colour" AutomationProperties.Name="Notification colour 2"/>
+                            </StackPanel>
+                            <WrapPanel x:Name="NotifyPresets" Margin="0,6,0,0"/>
+                        </StackPanel>
+                        <TextBlock Grid.Row="2" Text="Speed" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                        <Slider x:Name="NotifySpeed" Grid.Row="2" Grid.Column="1" Width="230" HorizontalAlignment="Left" Margin="0,8,0,0" Minimum="0.3" Maximum="3" TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="NotifySlider_Changed" AutomationProperties.Name="Notification speed"/>
+                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource RowValue}" Margin="0,8,0,0" Text="{Binding Value, ElementName=NotifySpeed, StringFormat={}{0:0.0}×}"/>
+                        <TextBlock Grid.Row="3" Text="Brightness" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                        <Slider x:Name="NotifyBright" Grid.Row="3" Grid.Column="1" Width="230" HorizontalAlignment="Left" Margin="0,8,0,0" Minimum="10" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="NotifySlider_Changed" AutomationProperties.Name="Notification brightness"/>
+                        <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource RowValue}" Margin="0,8,0,0" Text="{Binding Value, ElementName=NotifyBright, StringFormat={}{0:F0}%}"/>
+                        <TextBlock Grid.Row="4" Text="How long" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                        <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,8,0,0">
+                            <ComboBox x:Name="NotifySecondsBox" Width="150" SelectionChanged="NotifyCombo_Changed" AutomationProperties.Name="Notification light duration"/>
+                            <Button Content="Try it" Click="NotifyTry_Click" Margin="8,0,0,0" AutomationProperties.Name="Try the notification light" ToolTip="Plays the notification light on the keyboard now"/>
+                        </StackPanel>
+                        <TextBlock Grid.Row="5" Text="Reminder" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                        <ComboBox x:Name="NotifyRemindBox" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Width="270" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="NotifyCombo_Changed" AutomationProperties.Name="Reminder"
+                                  ToolTip="After the notification's light, the logo keeps glowing softly">
+                            <ComboBoxItem Tag="off">No reminder</ComboBoxItem>
+                            <ComboBoxItem Tag="input">Glow until I use the PC again</ComboBoxItem>
+                            <ComboBoxItem Tag="cleared">Glow until I clear it in Windows</ComboBoxItem>
+                        </ComboBox>
+                        <TextBlock Grid.Row="6" Text="Reminder effect" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                        <StackPanel Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,8,0,0">
+                            <ComboBox x:Name="NotifyRemindStyleBox" Width="200" SelectionChanged="NotifyCombo_Changed" AutomationProperties.Name="Reminder effect"/>
+                            <Button x:Name="NotifyRemindTryBtn" Content="Try it" Click="NotifyTryRemind_Click" Margin="8,0,0,0" ToolTip="Plays the reminder on the keyboard for 8 seconds" AutomationProperties.Name="Try the reminder"/>
+                        </StackPanel>
+                    </Grid>
+                    <CheckBox x:Name="NotifyQuietBox" Margin="0,12,0,0" Content="Stay dark during full-screen games and presentations" Click="Notify_Changed"
+                              ToolTip="Also while Windows holds notifications back (quiet hours). Whether Windows 11's Do not disturb counts too is not checked yet."/>
+                    <CheckBox x:Name="NotifyWakeBox" Margin="0,6,0,0" Content="Turn the lighting back on when it went dark from the sleep timer" Click="Notify_Changed"
+                              ToolTip="Off: a notification that arrives while the keys are dark only shows as the reminder once you are back"/>
+                </StackPanel>
+            </Border>
+            <StackPanel Grid.Column="2">
+            <Border Style="{StaticResource Card}" Margin="0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="ROG Logo"/>
+                    <CheckBox x:Name="LogoOwnBox" Content="The logo has its own look (the lighting never shows on it)" Click="Notify_Changed"
+                              AutomationProperties.Name="Logo has its own look" ToolTip="Off: the logo follows the lighting, except while a notification plays."/>
+                    <Grid x:Name="LogoLookGrid" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                        <TextBlock Text="Effect" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="LogoStyleBox" Grid.Column="1" Width="230" HorizontalAlignment="Left" SelectionChanged="NotifyCombo_Changed" AutomationProperties.Name="Logo effect"/>
+                        <TextBlock x:Name="LogoColorsLabel" Grid.Row="1" Text="Colours" VerticalAlignment="Top" Margin="0,13,0,0"/>
+                        <StackPanel x:Name="LogoColorsPanel" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,8,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="LogoColor1Label" Text="Left" VerticalAlignment="Center" Margin="0,0,6,0" Opacity="0.8"/>
+                                <Button x:Name="LogoColor1Btn" Tag="l1" Width="56" Height="28" Click="NotifyColor_Click" ToolTip="Pick a colour" AutomationProperties.Name="Logo colour 1" Margin="0,0,14,0"/>
+                                <TextBlock x:Name="LogoColor2Label" Text="Right" VerticalAlignment="Center" Margin="0,0,6,0" Opacity="0.8"/>
+                                <Button x:Name="LogoColor2Btn" Tag="l2" Width="56" Height="28" Click="NotifyColor_Click" ToolTip="Pick a colour" AutomationProperties.Name="Logo colour 2"/>
+                            </StackPanel>
+                            <WrapPanel x:Name="LogoPresets" Margin="0,6,0,0"/>
+                        </StackPanel>
+                        <TextBlock Grid.Row="2" Text="Speed" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                        <Slider x:Name="LogoSpeed" Grid.Row="2" Grid.Column="1" Width="230" HorizontalAlignment="Left" Margin="0,8,0,0" Minimum="0.3" Maximum="3" TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="NotifySlider_Changed" AutomationProperties.Name="Logo speed"/>
+                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource RowValue}" Margin="0,8,0,0" Text="{Binding Value, ElementName=LogoSpeed, StringFormat={}{0:0.0}×}"/>
+                        <TextBlock Grid.Row="3" Text="Brightness" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                        <Slider x:Name="LogoBright" Grid.Row="3" Grid.Column="1" Width="230" HorizontalAlignment="Left" Margin="0,8,0,0" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="NotifySlider_Changed" AutomationProperties.Name="Logo brightness"/>
+                        <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource RowValue}" Margin="0,8,0,0" Text="{Binding Value, ElementName=LogoBright, StringFormat={}{0:F0}%}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Per App"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Apps with notifications in Windows now (only their names are used)."/>
+                    <StackPanel x:Name="NotifyAppsHost" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+            </StackPanel>
+          </Grid>
+        </TabItem>
       </TabControl>
 </UserControl>

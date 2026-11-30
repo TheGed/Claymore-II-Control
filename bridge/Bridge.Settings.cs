@@ -60,6 +60,12 @@ static partial class ClaymoreIIBridge
         public string Look = "";                    // [profile] look in the profile file (v1.6): Profiles\<look>.ini holds the lighting
         public bool LocksOn;                        // [locks] on (in the look): Caps / Num / Scroll Lock lit while on, beats every layer
         public byte[] LockColor = { 0xFF, 0xFF, 0xFF };
+        // v1.9.13 (user): [logo] = the ROG logo's own look (main settings only). own = the logo never shows the lighting,
+        // only this look (and notifications on top); off = the lighting shows on it except while a notification plays.
+        public bool LogoOwn;
+        public string LogoStyle = "static";
+        public byte[] LogoColor = { 0xFF, 0xFF, 0xFF }, LogoColor2 = { 0x00, 0x78, 0xFF };
+        public double LogoSpeed = 1, LogoBright = 1;
         public int[] IndicatorLeds;                 // LED ids of the indicator bars, left to right (null = IND_FOUND)
         public Dictionary<int, byte[]> Fixed = new Dictionary<int, byte[]>();   // key index -> permanent colour ([fixed])
         public string MacroSet = "Default";         // [macros] set: Default = [keys] here, else Macros\<name>.ini
@@ -483,6 +489,18 @@ static partial class ClaymoreIIBridge
                 }
                 if (mode == 1 && !lighting) continue;
                 if (mode == 3 && !lighting && !(section == "macros" && k == "set") && section != "wheel" && section != "gaming" && !(section == "battery" && (k == "indicator" || k == "gauge" || k == "low" || k == "bar_colors" || k == "bar_steps"))) continue;   // v1.9.6: all battery lights per profile   // v1.9.3: indicator per profile
+                if (section == "logo")
+                {
+                    if (mode != 0) continue;
+                    double ld; bool lnum = double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out ld);
+                    if (k == "own") s.LogoOwn = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1";
+                    else if (k == "style" && Array.IndexOf(LOGO_STYLES, v.ToLowerInvariant()) >= 0) s.LogoStyle = v.ToLowerInvariant();
+                    else if (k == "color") s.LogoColor = Hex(v, s.LogoColor);
+                    else if (k == "color2") s.LogoColor2 = Hex(v, s.LogoColor2);
+                    else if (k == "speed" && lnum) s.LogoSpeed = Math.Max(0.1, Math.Min(5, ld));
+                    else if (k == "brightness" && lnum) s.LogoBright = Math.Max(0, Math.Min(100, ld)) / 100.0;
+                    continue;
+                }
                 if (section == "wheel")
                 {
                     v = v.ToLowerInvariant();
