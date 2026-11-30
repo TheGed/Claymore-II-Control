@@ -51,9 +51,10 @@ static partial class ClaymoreIIBridge
         appCheckAt = now.AddSeconds(30);
         try
         {
-            int sid = System.Diagnostics.Process.GetCurrentProcess().SessionId;
+            // v1.9.16 (review O4): the app holds this mutex while it runs (session-local), no process list
             bool running = false;
-            foreach (var p in System.Diagnostics.Process.GetProcessesByName("ClaymoreIIControl")) { if (p.SessionId == sid) running = true; p.Dispose(); }
+            Mutex m;
+            if (Mutex.TryOpenExisting(@"Local\ClaymoreIIControlApp", out m)) { running = true; m.Dispose(); }
             if (running) { appExitedByUser = false; return; }
             if (appExitedByUser) return;
             string cmd;
@@ -191,11 +192,14 @@ static partial class ClaymoreIIBridge
                 lastQuery = now;
                 // v1.9.2: on the dongle and the USB cable got plugged in -> move over to the cable; on the cable, note
                 // whether the dongle is plugged in too (STATUS dongle=1: the app shows "dongle on standby")
-                var hp = new List<string>(HidPaths());
-                bool dp = usbKind == "dongle" || hp.Exists(x => x.ToLowerInvariant().Contains("vid_0b05") && x.ToLowerInvariant().Contains("pid_196b"));
+                // v1.9.16 (review O3, [performance] device_watch): only after Windows reported a device change, or 60 s
+                var hp = new List<string>();
+                bool listNow = !cfg.DeviceWatch || devicesChanged || (now - lastDeviceList).TotalSeconds > 60;
+                if (listNow) { devicesChanged = false; lastDeviceList = now; hp.AddRange(HidPaths()); }
+                bool dp = !listNow ? donglePresent : usbKind == "dongle" || hp.Exists(x => x.ToLowerInvariant().Contains("vid_0b05") && x.ToLowerInvariant().Contains("pid_196b"));
                 if (dp != donglePresent && usbKind == "wired") Log(dp ? "Dongle plugged in (on standby while the cable is used)" : "Dongle removed");   // v1.9.10 diagnostics
                 donglePresent = dp;
-                if (usbKind == "dongle" && WiredPresent(hp))
+                if (listNow && usbKind == "dongle" && WiredPresent(hp))
                 { Log("USB cable plugged in: switching from the dongle to the cable"); CloseKeyboard(); retryAt = now.AddSeconds(1); continue; }
             }
             // v1.9.8: on the cable the keyboard never sleeps, so the battery is still read during our idle pause (the
@@ -385,7 +389,7 @@ static partial class ClaymoreIIBridge
             // v1.9.7 sleep timer: after the one black frame nothing more is sent (so the keyboard's own 1-min sleep runs)
             bool idleBlack = kbIdlePaused && !(blackout && !blackShown);
             if (idleBlack && idleBlackSent) { animating = false; loopAnimating = false; dirty = false; continue; }
-            if (!idleBlack && !dirty && !animating && (now - lastSend).TotalSeconds < 1) continue;
+            if (!idleBlack && !dirty && !animating && (now - lastSend).TotalSeconds < cfg.StillResend) continue;   // v1.9.16 O2: 1 s unless [performance] still_resend
             // v1.9.11 P1: over the dongle at most 15 frames a second (2 on a weak link); a key press in between keeps
             // "dirty" and is drawn with the next frame. The black frame (sleep / idle) is never held back.
             double frameGap = DongleGap(now, lastSend);
@@ -404,7 +408,7 @@ static partial class ClaymoreIIBridge
             // Nothing new to show (a still OpenRGB picture, a cooled-down heatmap, ...): skip the 8 packets. A frame
             // still goes out once a second, as before, so the keyboard never waits longer than that for our lighting.
             byte[] test = indTest; int[] ids = cfg.IndicatorLeds; string sideNow = side;
-            if (sentFrame != null && !resendFrame && (now - lastSend).TotalSeconds < 1 && ReferenceEquals(sentSide, sideNow) && ReferenceEquals(sentTest, test) &&
+            if (sentFrame != null && !resendFrame && (now - lastSend).TotalSeconds < cfg.StillResend && ReferenceEquals(sentSide, sideNow) && ReferenceEquals(sentTest, test) &&
                 ReferenceEquals(sentIds, ids) && SameBytes(sentFrame, rgb))
             { if (blackout) { blackShown = true; blackSent.Set(); } continue; }
             try
@@ -478,6 +482,9 @@ static partial class ClaymoreIIBridge
         Log("Keyboard black (" + why + ")" + (done ? "" : ctrl == null ? " - not connected" : asleep ? " - keyboard asleep / link settling, nothing sent" : " - the keyboard didn't take the frame in time"));
     }
 
+    static volatile bool devicesChanged = true;          // v1.9.16 O3
+    static DateTime lastDeviceList = DateTime.MinValue;
+
     // hidden window: receives sleep / resume / shutdown notifications
     class PowerWindow : Form
     {
@@ -502,7 +509,8 @@ static partial class ClaymoreIIBridge
         }
         protected override void WndProc(ref Message m)
         {
-            const int WM_QUERYENDSESSION = 0x11, WM_ENDSESSION = 0x16, WM_POWERBROADCAST = 0x218, WM_WTSSESSION_CHANGE = 0x2B1;
+            const int WM_QUERYENDSESSION = 0x11, WM_ENDSESSION = 0x16, WM_POWERBROADCAST = 0x218, WM_WTSSESSION_CHANGE = 0x2B1, WM_DEVICECHANGE = 0x219;
+            if (m.Msg == WM_DEVICECHANGE) { devicesChanged = true; Wake(); }          // v1.9.16 O3: DBT_DEVNODES_CHANGED etc. (top-level window, no registration)
             if (sandbox) { base.WndProc(ref m); return; }                               // v1.9.10: a test run ignores lock / sleep
             if (m.Msg == WM_WTSSESSION_CHANGE)
             {

@@ -222,6 +222,16 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | O3 | A macro set to Open `\somepc\share\x.exe` (any network path) | Nothing opens; the bridge log says "refused to open a network path…". Normal programs, files on C:\ and https links still open |
 | O4 | Lighting from OpenRGB (sync) still works after the update | Keyboard follows OpenRGB as before (E1.31 id check is stricter now) |
 
+## P. v1.9.16 checks (added 2026-11-30)
+| # | Check | Expect / write down |
+|---|---|---|
+| P1 | App only in the tray (window closed), focus keys set (M1 / M2): tap **M1**, then **M2**, then **M1 + M2** | Each acts within about a second, as before (the app no longer asks every second; the bridge wakes it) |
+| P2 | Ini `[performance] still_resend = 10`, a **static** colour: leave the keyboard 5 min on the **cable**, then 5 min on the **dongle**, then sleep + wake the PC | Lighting stays (doesn't fall back to the keyboard's own effect or go dark). If it holds everywhere the default becomes 5-10 s |
+| P3 | Ini `[performance] device_watch = true`: plug / unplug the **cable** while on the dongle, and plug / unplug the **dongle** while on the cable | Moves to the cable at once; Device shows "dongle on standby" / removed as before (bridge log: "USB cable plugged in…", "Dongle plugged in / removed") |
+| P4 | **Profile pop-up:** Fn + 1…6 on the keyboard (app in the tray), then the tray profile menu | A see-through card at the top of the screen with the profile, lighting and macro set; it doesn't steal the focus (typing goes on) and clicks go through it |
+| P5 | Same in a game in **exclusive fullscreen** and in **borderless window** mode | Unverified whether Windows lets the card show over exclusive fullscreen; borderless should show it |
+| P6 | Settings › Extras: turn **Focus Timer** off, then press a focus key / open the Focus page | Nothing happens on the key; the page shows "Focus Timer is off" + Turn on; Turn on brings the page back |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

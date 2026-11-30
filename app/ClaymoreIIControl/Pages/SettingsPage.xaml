@@ -97,6 +97,57 @@
             </StackPanel>
           </Grid>
         </TabItem>
+        <!-- v1.9.16 (review D5 + user): extras on / off (MainWindow.Extras.cs) and the profile pop-up (ProfileToast.cs) -->
+        <TabItem Header="Extras" Tag="Extras">
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Extras"/>
+                        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,10"
+                                   Text="Tools beyond the keyboard. An extra that is off runs nothing in the background; its page stays, with a Turn on button."/>
+                        <DockPanel Margin="0,0,0,10">
+                            <CheckBox x:Name="ExtraFocus" Tag="focus" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Extra_Click" AutomationProperties.Name="Focus Timer"/>
+                            <StackPanel><TextBlock Text="Focus Timer"/>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Pomodoro timer on the F-row, focus keys, sounds"/></StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <CheckBox x:Name="ExtraLock" Tag="lock" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Extra_Click" AutomationProperties.Name="Lock Me In"/>
+                            <StackPanel><TextBlock Text="Lock Me In"/>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Only your work programs in a focus session"/></StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <CheckBox x:Name="ExtraDrive" Tag="drive" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Extra_Click" AutomationProperties.Name="Google Drive Backup"/>
+                            <StackPanel><TextBlock Text="Google Drive Backup"/>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="A daily copy of your settings in your Drive"/></StackPanel>
+                        </DockPanel>
+                        <DockPanel>
+                            <CheckBox x:Name="ExtraNotify" Tag="notify" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Extra_Click" AutomationProperties.Name="Notification Light"/>
+                            <StackPanel><TextBlock Text="Notification Light"/>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="The ROG logo lights up for notifications"/></StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Profile Pop-up"/>
+                        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,10"
+                                   Text="A see-through card at the top of the screen for 2.5 s: the profile, its lighting and macro set. It never takes the focus or your clicks."/>
+                        <DockPanel Margin="0,0,0,10">
+                            <CheckBox x:Name="PopupOn" Tag="on" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Popup_Click" AutomationProperties.Name="Show when the profile changes"/>
+                            <StackPanel><TextBlock Text="Show when the profile changes"/>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Fn + number or the tray"/></StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <CheckBox x:Name="PopupRules" Tag="rules" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Popup_Click" AutomationProperties.Name="Also for app rules"/>
+                            <StackPanel><TextBlock Text="Also for app rules"/>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="When a program in front switches the profile"/></StackPanel>
+                        </DockPanel>
+                        <Button Content="Show it now" Click="PopupTry_Click" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+          </Grid>
+        </TabItem>
         <TabItem Header="Backup" Tag="Backup">
           <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -111,6 +162,9 @@
                         <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="One zip with everything: presets, profiles, macro sets, app rules and settings. Restoring first saves the current settings to the Backups folder." Tag="wrap"/>
                         <!-- v1.9.4 Google Drive backup (MainWindow.Drive.cs, Services/DriveBackup.cs) -->
                         <TextBlock Style="{StaticResource SectionTitle}" FontSize="14" Margin="0,16,0,6" Text="Google Drive"/>
+                        <!-- v1.9.16 D5: "Turn on" while the Google Drive Backup extra is off (MainWindow.Extras.cs) -->
+                        <ContentControl x:Name="DriveOff" Visibility="Collapsed" Focusable="False"/>
+                        <StackPanel x:Name="DriveBox">
                         <TextBlock x:Name="DriveStatus" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
                         <WrapPanel>
                             <Button x:Name="DriveConnectBtn" Content="Connect Google Drive…" Click="DriveConnect_Click" Margin="0,0,8,8"
@@ -134,6 +188,7 @@
                                 <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" Text="A Google Cloud “Desktop app” client with the Drive API on; empty = the app's own"/>
                             </StackPanel>
                         </Expander>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
           </Grid>

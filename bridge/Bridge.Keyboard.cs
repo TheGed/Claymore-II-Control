@@ -177,7 +177,16 @@ static partial class ClaymoreIIBridge
         if (job == "off") job = "stop";
         int j = Array.IndexOf(FOCUS_JOBS, job);
         Interlocked.Increment(ref focusPresses[j < 0 ? 0 : j]);
+        // v1.9.16 (review O1): wake the app, which then reads the counts once (it no longer asks every second)
+        try
+        {
+            if (focusKeyEvent == null)
+                focusKeyEvent = new EventWaitHandle(false, EventResetMode.AutoReset, sandbox ? @"Local\ClaymoreIIControlAppUiTestFocusKey" : @"Local\ClaymoreIIControlFocusKey");
+            focusKeyEvent.Set();
+        }
+        catch { }
     }
+    static EventWaitHandle focusKeyEvent;
 
     static void FocusKeyEdge(int i, string job, bool down)
     {
@@ -513,7 +522,7 @@ static partial class ClaymoreIIBridge
             }
             if (caps.UsagePage == 0xFF00 && caps.Usage == 1 && caps.OutputReportByteLength >= 65 && ctrl == null)
             {
-                ctrl = h; reportLen = caps.OutputReportByteLength;
+                ctrl = h; reportLen = caps.OutputReportByteLength; kbOpenedAt = DateTime.UtcNow;
                 usbKind = path.IndexOf("pid_196b", StringComparison.OrdinalIgnoreCase) >= 0 ? "dongle" : "wired";   // v1.9.1: for the bug-report summary
                 Log("Opened Claymore II: " + path);
                 HIDP_CAPS c2; var rh = OpenHid(path, out c2);
@@ -544,7 +553,7 @@ static partial class ClaymoreIIBridge
         static volatile int profile = 1, sleepCode = 2, saving = 0, lowLevel = 20, indicator = 0;
         public static bool Open()
         {
-            ctrl = new SafeFileHandle(new IntPtr(1), false);      // a stand-in: nothing is ever read from or written to it
+            ctrl = new SafeFileHandle(new IntPtr(1), false); kbOpenedAt = DateTime.UtcNow;      // a stand-in: nothing is ever read from or written to it
             reportLen = 65; usbKind = "wired";
             Log("Sandbox: simulated Claymore II (no device opened)");
             QuerySide();

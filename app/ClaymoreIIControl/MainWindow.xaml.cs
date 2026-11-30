@@ -64,6 +64,7 @@ public partial class MainWindow : Window
         InitFocus();                // MainWindow.Focus.cs
         InitNotify();               // MainWindow.Notify.cs (v1.9.13 notification light)
         InitDrive();                // MainWindow.Drive.cs
+        InitExtras();               // MainWindow.Extras.cs (v1.9.16 Settings › Extras + profile pop-up)
         InitUpdates();              // MainWindow.Updates.cs (v1.9.5)
         _frameTimer.Tick += async (_, _) => await RefreshFrame();
         _statusTimer.Tick += async (_, _) => await RefreshStatus();
@@ -232,7 +233,8 @@ public partial class MainWindow : Window
         if (page == "Macros") RefreshMacroList();
         if (page == "Apps") LoadApps();
         if (page == "Home") _ = RefreshStatus();
-        if (page == "Focus") ShowFocusLog();
+        if (page == "Focus") { ShowFocusLog(); ShowFocus(); ShowLockState(); }
+        if (page == "Home") ShowFocus();
         PageSubtitle.Text = SubtitleOf(page);
         PageShown();
     }
@@ -1337,7 +1339,7 @@ public partial class MainWindow : Window
             TrayWrite(("ripple", "mode", rip == "off" ? (_app.LastRippleMode is "color" ? "color" : "auto") : "off"));
         }) { Checked = rip != "off" });
 
-        menu.Items.Add(FocusTrayMenu());       // MainWindow.Focus.cs
+        if (ExtraOn("focus")) menu.Items.Add(FocusTrayMenu());       // MainWindow.Focus.cs (v1.9.16: only with the extra on)
         menu.Items.Add(UpdateTrayItem());      // MainWindow.Updates.cs (v1.9.5)
 
         menu.Items.Add(new WinForms.ToolStripSeparator());

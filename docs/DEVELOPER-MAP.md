@@ -898,6 +898,40 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **D7:** `tools/fuzz-bridge.ps1` (called by `build.ps1`): a sandbox bridge (own temp data folder, port 5581) gets
   every control command with empty / huge / NaN / path / long arguments (~870 requests); the build fails if it stops.
 
+
+### v1.9.16 (2026-11-30): lightweight (review O1-O7, D5) + profile pop-up
+- **O1 focus keys:** the bridge sets the named event `Local\ClaymoreIIControlFocusKey` (sandbox: `...AppUiTestFocusKey`)
+  in `CountFocus`; the app waits on it (`StartFocusKeyWatch`, thread "focus keys") and sends one `FOCUS POLL`. The 1 s
+  `_focusTimer` runs only while focus mode is on (`FocusTimerSync`, called from `FocusNow`). A key read finds counts
+  lower than the last ones = the bridge restarted: counted from 0. `_focusKeyPending` reads again if a key came in
+  while a read was on its way. First poll at start = the baseline.
+- **O4:** `StartupManager.BridgeRunning` and the bridge's `KeepAppRunning` use `Mutex.TryOpenExisting` on
+  `Local\ClaymoreIIBridge` (uitest: `...Sandbox`) / `Local\ClaymoreIIControlApp` instead of process lists.
+- **O5:** `MainWindow.Lock.cs` `LockSync()`: the foreground hook (`ForegroundWatch`) and the 2 s `_lockPoll` exist only
+  while the lock and focus extras are on, the switch is on, the list isn't empty and focus mode is on.
+- **O6:** `NotificationWatcher` checks the store file every 500 ms (was 250). Tested 2026-11-30: a FileSystemWatcher on
+  `wpndatabase.db*` fires only when the file is closed (12 s+ late), so it is not used.
+- **O7:** `_remindTimer` starts with the first waiting reminder and stops itself when none is left (`RemindTick`).
+- **D5 Settings › Extras** (`MainWindow.Extras.cs`, SettingsPage tab "Extras"): `AppSettings.Extras` (list of
+  focus / lock / drive / notify; null = install from before v1.9.16 = all on; `Load()` without app.json = new install =
+  `[]`, the uitest copy keeps null). `ExtraOn(id)`, `SetExtra` (lock on also turns focus on), `ApplyExtras` stops /
+  starts timers, hooks, watchers; `ShowExtras` swaps each part for its "Turn on" card (`OffCard`): Focus page
+  (`FocusOff` vs `FocusTabs`), Lock card (`LockOff` vs `LockBox`), Backup tab Drive part (`DriveOff` vs `DriveBox`),
+  Lighting › Notification Light (`NotifyOff` vs `NotifyBox`). Focus off: tray Focus menu hidden, Home focus card
+  disabled, key / toast jobs ignored. Drive: `DriveSync()` runs the 30 min check only with the extra on, daily backup
+  on and Drive connected.
+- **Profile pop-up** (user, 2026-11-30): `ProfileToast.cs` (code-only window: topmost, `WS_EX_NOACTIVATE |
+  WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW`, theme `SurfBrush` at ~85 % + accent border / badge, fades after 2.5 s, top
+  centre of the screen with the mouse pointer, placed in pixels). Bridge `ProfileSignal` (`Bridge.Settings.cs`, after
+  each settings load) sets `Local\ClaymoreIIControlProfile` when the slot or the app rule changed, only with the
+  keyboard open for 8 s+ (`kbOpenedAt`), so start-up / wake don't show it. App `StartProfileWatch` → `STATUS` →
+  `ShowProfileToast` (number, name, look, macro set, app rule; "Stored on the keyboard" in onboard mode). Not shown
+  while the app's own window is in front; rule switches only with "Also for app rules". Settings: `ProfilePopup`
+  (default on), `ProfilePopupRules` (off). Not shown in `--uitest`.
+- **O2 / O3 (off until the desk tests P2 / P3):** `[performance] still_resend = 1..10` (s between two sends of an
+  unchanged picture; 1 = as before) and `[performance] device_watch = true` (HID list only after `WM_DEVICECHANGE` in
+  `PowerWindow`, or every 60 s) in `Bridge.Loop.cs`. Ini only for now; when the desk tests pass the defaults change.
+- Measured (`tools/measure.ps1`, user's tray app with every extra on): CPU 0.21 % → 0.08 %.
 ### v1.9.14 (2026-11-30): security hardening from Kaan's PR #3 (applied by hand)
 - `App.xaml.cs`: a launch through the `claymoreii-control:` link drops every other argument (`args`), so a crafted link can't reach `--uninstall` / `--startup` / `--updates` / `--shots` / `--fitcheck` / `--uitest`.
 - `MainWindow.Backup.cs` `IsBackupEntry`: backup zip names must be plain file names (no `\`, `:`, `..`), entries over 4 MB are skipped, and the target path must stay inside the settings folder (also covers Restore from Drive).

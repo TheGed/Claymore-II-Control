@@ -35,5 +35,8 @@ public partial class SettingsPage : UserControl
     void DriveRestore_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.DriveRestore(); }
     void DriveDisconnect_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.DriveDisconnect(); }
     void DriveAuto_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.DriveAuto_Click(); }
+    void Extra_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Extra_Click((CheckBox)sender); }
+    void Popup_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Popup_Click((CheckBox)sender); }
+    void PopupTry_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.PopupTry_Click(); }
     void DriveClientSave_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.DriveClientSave(); }
 }

@@ -124,6 +124,14 @@ public sealed class AppSettings
     public string FocusSoundWarn { get; set; } = "off";
     public int FocusVolume { get; set; } = 60;
 
+    /// <summary>v1.9.16 (review D5): the extras switched on (Settings › Extras): focus, lock, drive, notify. null = an
+    /// install from before v1.9.16, where all of them stay on; a new install starts with none (Load).</summary>
+    public List<string>? Extras { get; set; }
+    /// <summary>v1.9.16 (user): the see-through card at the top of the screen when the profile changes, and whether an
+    /// app rule switching the profile shows it too.</summary>
+    public bool ProfilePopup { get; set; } = true;
+    public bool ProfilePopupRules { get; set; }
+
     /// <summary>v1.9.5 (user): check GitHub for a new app version at start and once a day (off unless turned on).</summary>
     public bool UpdateCheck { get; set; }
     public DateTime? LastUpdateCheck { get; set; }
@@ -163,7 +171,8 @@ public sealed class AppSettings
 
     public static AppSettings Load()
     {
-        if (!File.Exists(FilePath)) return new();
+        // v1.9.16 D5: no app.json yet = a new install: the extras start off (the UI test's copy keeps them on)
+        if (!File.Exists(FilePath)) return UiTestMode.On ? new() : new() { Extras = new() };
         try
         {
             var a = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new();

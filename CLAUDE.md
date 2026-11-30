@@ -66,6 +66,9 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   with Windows by default (`StartupManager.TrayDefault`), focus mode = keyboard never sleeps (bridge `FOCUS AWAKE`).
   v1.9.13: Lighting › Notification Light (`MainWindow.Notify.cs`, `Services/NotificationWatcher.cs`: reads only which app sent a
   Windows notification; bridge `[logo]` own look + `NOTIFY`).
+  v1.9.16: Settings › Extras (`MainWindow.Extras.cs`: Focus / Lock / Drive / Notify on-off, off = nothing runs, "Turn on"
+  cards) + profile pop-up (`ProfileToast.cs`, bridge named event `Local\ClaymoreIIControlProfile`); focus keys wake the
+  app through `Local\ClaymoreIIControlFocusKey`; `[performance] still_resend` / `device_watch` (ini, off until desk tests P2/P3).
   The app targets `net10.0-windows10.0.19041.0` (Windows SDK pack from nuget.org at build time — user decision).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).

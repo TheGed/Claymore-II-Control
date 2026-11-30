@@ -53,7 +53,9 @@ public partial class MainWindow
         LoadFocusExtras();
         _focusLoading = false;
         _focusTimer.Tick += async (_, _) => await FocusTick();
-        _focusTimer.Start();
+        StartFocusKeyWatch();
+        FocusTimerSync();
+        _ = FocusNow();                   // first FOCUS POLL = the baseline of the key-job counts
         InitLock();                       // v1.9.8 Lock me in
         ShowFocus();
 
@@ -73,7 +75,39 @@ public partial class MainWindow
         _focusLoading = was;
     }
 
-    // ---- once a second -------------------------------------------------------------------------------
+    /// <summary>v1.9.16 (review O1): the 1 s tick runs only while focus mode is on. Off, nothing runs: a focus key job
+    /// wakes the app through the bridge's named event (StartFocusKeyWatch) and the counts are read once.</summary>
+    void FocusTimerSync()
+    {
+        bool want = _focus is { Active: true } && ExtraOn("focus");
+        if (want && !_focusTimer.IsEnabled) _focusTimer.Start();
+        else if (!want && _focusTimer.IsEnabled) _focusTimer.Stop();
+        if (_lockReady) LockSync();
+    }
+
+    Thread? _focusKeyThread;
+    volatile bool _focusKeyPending;
+    void StartFocusKeyWatch()
+    {
+        if (_focusKeyThread is not null) return;
+        EventWaitHandle ev;
+        try { ev = new EventWaitHandle(false, EventResetMode.AutoReset, UiTestMode.On ? @"Local\ClaymoreIIControlAppUiTestFocusKey" : @"Local\ClaymoreIIControlFocusKey"); }
+        catch (Exception x) { AppLog.Write("Focus keys: no event (" + x.Message + ")"); return; }
+        _focusKeyThread = new Thread(() =>
+        {
+            while (ev.WaitOne())
+                Dispatcher.BeginInvoke(async () =>
+                {
+                    if (!ExtraOn("focus")) return;          // D5: Focus switched off in Settings › Extras
+                    _focusKeyPending = true;
+                    if (_focusBusy) return;                 // the running FocusNow reads again when it ends
+                    await FocusNow();
+                });
+        }) { IsBackground = true, Name = "focus keys" };
+        _focusKeyThread.Start();
+    }
+
+    // ---- once a second (only while focus mode is on) ---------------------------------------------------
     async Task FocusTick()
     {
         if (_focus is null || _focusBusy) return;
@@ -107,11 +141,14 @@ public partial class MainWindow
         // (the hidden window doesn't follow profile switches), so "does a key have a focus job" can't be judged here.
         // AWAKE = focus mode is on with the F-row off: the bridge still keeps the keyboard from sleeping.
         else cmd = _focus.Active ? "FOCUS AWAKE" : "FOCUS POLL";
+        bool fromKey = _focusKeyPending; _focusKeyPending = false;
         string? reply = await _bridge.CommandAsync(cmd);
         if (reply is null || !reply.StartsWith("FOCUS ")) return;
         int Num(string k) { int i = reply.IndexOf(k + "="); return i < 0 ? 0 : int.TryParse(new string(reply[(i + k.Length + 1)..].TakeWhile(char.IsDigit).ToArray()), out int n) ? n : 0; }
         // same order as the bridge's FOCUS_JOBS: toggle, skip, stop (= focus mode off), break, long, focus, mode
         int[] now = { Num("toggles"), Num("skips"), Num("stops"), Num("breaks"), Num("longs"), Num("focuses"), Num("modes") };
+        // v1.9.16: woken by a key but the counts went down = the bridge restarted since the last read: count from 0
+        if (fromKey && _focusCounts is { } old && !now.Zip(old).All(p => p.First >= p.Second)) _focusCounts = new int[now.Length];
         if (_focusCounts is { } was && now.Zip(was).All(p => p.First >= p.Second))
         {
             // several presses between two polls count once, the strongest job wins (off > on/off > start a phase > skip > toggle)
@@ -187,7 +224,7 @@ public partial class MainWindow
     static string Hex6(string? v, string def) => v is { Length: 6 } && v.All(Uri.IsHexDigit) ? v.ToUpperInvariant() : def;
 
     // ---- start / pause / skip / stop (page, Home card, tray, key job) ------------------------------------
-    internal void FocusToggle() { if (_focus is null) return; _focus.Toggle(); _ = FocusNow(); FocusToast(false); }
+    internal void FocusToggle() { if (_focus is null || !ExtraOn("focus")) return; _focus.Toggle(); _ = FocusNow(); FocusToast(false); }
     internal void FocusSkip() { if (_focus is null || !_focus.Active) return; _focus.Skip(); _ = FocusNow(); FocusToast(false); if (_page == "Focus") ShowFocusLog(); }
     internal void FocusStop() => FocusMode(false);
     internal void FocusMode_Changed(bool on) { if (!_focusLoading) FocusMode(on); }
@@ -195,7 +232,7 @@ public partial class MainWindow
     /// <summary>Focus mode on (the F-row shows the timer, ready for Start) or off (normal lighting, timer stopped).</summary>
     internal void FocusMode(bool on)
     {
-        if (_focus is null || on == _focus.Active) { ShowFocus(); return; }
+        if (_focus is null || on == _focus.Active || (on && !ExtraOn("focus"))) { ShowFocus(); return; }
         if (on) _focus.TurnOn(); else _focus.TurnOff();
         _ = FocusNow();
         FocusToast(false);
@@ -204,10 +241,18 @@ public partial class MainWindow
 
     async Task FocusNow()
     {
+        FocusTimerSync();
         ShowFocus();
         if (_focusBusy) return;
         _focusBusy = true;
-        try { await FocusBridge(); } finally { _focusBusy = false; }
+        try
+        {
+            await FocusBridge();
+            if (_focusKeyPending) await FocusBridge();     // a key came in while the first read was on its way
+        }
+        finally { _focusBusy = false; }
+        FocusTimerSync();
+        ShowFocus();
     }
 
     string FocusPhaseLabel => _focus is null || !_focus.Active ? "Off" : _focus.Phase switch
@@ -241,8 +286,10 @@ public partial class MainWindow
             }
             if (IsVisible && _page == "Home" && _homeCards.Any(c => c.Id == "focus"))
             {
-                HP.HomeFocusTime.Text = time; HP.HomeFocusSession.Text = _focus.Active ? session : ""; HP.HomeFocusPhase.Text = phase;
-                HP.HomeFocusStart.Content = start;
+                bool extra = ExtraOn("focus");
+                HP.HomeFocusTime.Text = time; HP.HomeFocusSession.Text = _focus.Active ? session : "";
+                HP.HomeFocusPhase.Text = extra ? phase : "Focus Timer is off · Settings › Extras";
+                HP.HomeFocusStart.Content = start; HP.HomeFocusStart.IsEnabled = HP.HomeFocusMode.IsEnabled = extra;
                 HP.HomeFocusSkip.IsEnabled = _focus.Active;
                 HP.HomeFocusMode.IsChecked = _focus.Active;
                 HP.HomeFocusTime.Opacity = _focus.Active ? 1 : 0.45;
@@ -441,7 +488,7 @@ public partial class MainWindow
         ShowFocusLog();
     }
 
-    internal void FocusStartNow(string phase) { if (_focus is null) return; _focus.StartNow(phase); _ = FocusNow(); if (_page == "Focus") ShowFocusLog(); }
+    internal void FocusStartNow(string phase) { if (_focus is null || !ExtraOn("focus")) return; _focus.StartNow(phase); _ = FocusNow(); if (_page == "Focus") ShowFocusLog(); }
 
     // ---- Timer keys (Focus page): which key does which focus job, in the active profile's macro set ----------------
     bool _focusKeysLoading;

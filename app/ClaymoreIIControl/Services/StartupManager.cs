@@ -28,10 +28,14 @@ public static class StartupManager
 
     public static bool BridgeRunning()
     {
-        int session = System.Diagnostics.Process.GetCurrentProcess().SessionId;
-        foreach (var p in System.Diagnostics.Process.GetProcessesByName("ClaymoreIIBridge"))
-            using (p) if (p.SessionId == session) return true;
-        return false;
+        // v1.9.16 (review O4): the bridge holds this mutex while it runs; "Local\" = this sign-in session only, no process list
+        string name = UiTestMode.On ? @"Local\ClaymoreIIBridgeSandbox" : @"Local\ClaymoreIIBridge";
+        try
+        {
+            if (!System.Threading.Mutex.TryOpenExisting(name, out var m)) return false;
+            m.Dispose(); return true;
+        }
+        catch (UnauthorizedAccessException) { return true; }        // it exists, only not ours to open
     }
 
     /// <summary>v1.9.9: start the bridge when it isn't running (app start, "Start again" button, auto-restart).

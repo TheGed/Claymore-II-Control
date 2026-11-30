@@ -24,7 +24,7 @@ public partial class MainWindow
         SP.DriveClientId.Text = _app.DriveClientId ?? ""; SP.DriveClientSecret.Text = _app.DriveClientSecret ?? "";
         // first look 2 minutes after the start, then every 30 minutes (a backup goes up at most once a day)
         _driveTimer.Tick += async (_, _) => { _driveTimer.Interval = TimeSpan.FromMinutes(30); await DriveAutoCheck(); };
-        _driveTimer.Start();
+        DriveSync();                // v1.9.16: only with the extra on, daily backup on and Drive connected
         ShowDrive();
     }
 
@@ -67,7 +67,8 @@ public partial class MainWindow
     internal void DriveAuto_Click()
     {
         _app.DriveAuto = SP.DriveAuto.IsChecked == true; _app.Save();
-        if (_app.DriveAuto && _drive?.Connected == true) { _driveTimer.Stop(); _driveTimer.Interval = TimeSpan.FromSeconds(5); _driveTimer.Start(); }
+        if (_app.DriveAuto && _drive?.Connected == true) { _driveTimer.Stop(); _driveTimer.Interval = TimeSpan.FromSeconds(5); }
+        DriveSync();
     }
 
     internal void DriveClientSave()

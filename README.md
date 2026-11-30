@@ -373,6 +373,12 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
     switches profile, effect and onboard profile, turns OpenRGB sync and ripples on or off, and opens the window.
   - **Battery care:** a link to Device › Battery.
   - **OpenRGB:** which OpenRGB.exe to use and which profile it starts with (see below).
+- **Extras** (v1.9.16): switch the tools beyond the keyboard on or off — **Focus Timer**, **Lock Me In**, **Google
+  Drive Backup**, **Notification Light**. An extra that is off runs nothing in the background (no timer, hook or
+  watcher); its page stays and shows a **Turn on** button. New installs start with them off; an update keeps what you
+  had. **Profile Pop-up:** a see-through card at the top of the screen for 2.5 s when the profile changes (Fn + number
+  or the tray): the profile, its lighting and macro set, in your theme's colours. It never takes the focus or your
+  clicks. Optional: also when an app rule switches the profile. Over games in exclusive fullscreen it may not show.
 - **Backup** (its own tab since v1.9.9):
   - **Backup:** one zip with everything (presets, profiles, macro sets, app rules, settings). **Restore…** asks which
     parts to take and saves a backup of your current settings first. **Google Drive** (optional, new in v1.9.4, off

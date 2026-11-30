@@ -339,7 +339,10 @@
         </TabItem>
         <!-- v1.9.13 (user): the ROG logo's two LEDs light up when a Windows notification arrives (MainWindow.Notify.cs) -->
         <TabItem Header="Notification Light" Tag="NotifyLight">
-          <Grid Margin="0,12,0,0">
+          <Grid>
+          <!-- v1.9.16 D5: the "Turn on" card while the Notification Light extra is off (MainWindow.Extras.cs) -->
+          <ContentControl x:Name="NotifyOff" Visibility="Collapsed" Focusable="False"/>
+          <Grid x:Name="NotifyBox" Margin="0,12,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <Border Style="{StaticResource Card}" Margin="0" VerticalAlignment="Top">
                 <StackPanel>
@@ -434,6 +437,7 @@
                 </StackPanel>
             </Border>
             </StackPanel>
+          </Grid>
           </Grid>
         </TabItem>
       </TabControl>

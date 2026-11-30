@@ -52,8 +52,6 @@ public partial class MainWindow
 
     void InitLock()
     {
-        try { _fgWatch = new ForegroundWatch(); _fgWatch.Changed += LockForeground; }
-        catch (Exception ex) { AppLog.Write("Lock me in: no foreground watch: " + ex.Message); }
         _lockCheck.Tick += (_, _) => { _lockCheck.Stop(); LockCheckNow(); };
         _lockBannerHide.Tick += (_, _) => HideLockBanner();
         // v1.9.9 (user: "does nothing"): also check every 2 s, so a program already in front when the session starts
@@ -63,9 +61,32 @@ public partial class MainWindow
             ShowLockState();
             if (LockActive && _lockBanner?.IsVisible != true && !_lockCheck.IsEnabled) LockCheckNow();
         };
-        _lockPoll.Start();
         Closed += (_, _) => _fgWatch?.Dispose();
+        _lockReady = true;
+        LockSync();
         ShowLockSettings();
+    }
+
+    /// <summary>v1.9.16 (review O5 + D5): the foreground hook and the 2 s check run only while Lock me in can act:
+    /// the extra and the switch on, programs on the list and focus mode on. Otherwise nothing of it runs.</summary>
+    bool _lockReady;
+    void LockSync()
+    {
+        bool want = ExtraOn("lock") && ExtraOn("focus") && _app.LockOn && _app.LockApps.Count > 0 && _focus is { Active: true };
+        if (want)
+        {
+            if (_fgWatch is null)
+                try { _fgWatch = new ForegroundWatch(); _fgWatch.Changed += LockForeground; }
+                catch (Exception ex) { AppLog.Write("Lock me in: no foreground watch: " + ex.Message); }
+            if (!_lockPoll.IsEnabled) _lockPoll.Start();
+        }
+        else
+        {
+            _fgWatch?.Dispose(); _fgWatch = null;
+            _lockPoll.Stop(); _lockCheck.Stop();
+            HideLockBanner();
+            ShowLockState();
+        }
     }
 
     void LockForeground(IntPtr hwnd, string exe)
@@ -167,6 +188,7 @@ public partial class MainWindow
     // ---- Focus page › Lock Me In ------------------------------------------------------------------------------
     void ShowLockSettings()
     {
+        LockSync();
         bool was = _focusLoading; _focusLoading = true;
         FP.LockOnSwitch.IsChecked = _app.LockOn;
         _focusLoading = was;
@@ -192,7 +214,7 @@ public partial class MainWindow
         if (_focusLoading) return;
         _app.LockOn = FP.LockOnSwitch.IsChecked == true;
         _app.Save();
-        if (!_app.LockOn) HideLockBanner();
+        LockSync();
     }
 
     internal void LockAdd_Click(Button anchor)

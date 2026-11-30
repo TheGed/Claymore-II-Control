@@ -48,7 +48,7 @@ public partial class MainWindow
         _notes.Arrived += OnNotification;
         _notes.Removed += ids => { if (_app.NotifyRemind == "cleared") foreach (var id in ids) _remind.Remove(id); };
         _remindTimer.Tick += (_, _) => RemindTick();
-        if (_app.NotifyOn && !UiTestMode.On) _ = StartNotes();
+        if (_app.NotifyOn && !UiTestMode.On && ExtraOn("notify")) _ = StartNotes();
         ShowNotifyAccess();
     }
 
@@ -214,8 +214,8 @@ public partial class MainWindow
 
     async Task StartNotes()
     {
-        bool ok = await _notes.StartAsync();
-        if (ok) _remindTimer.Start();
+        if (!ExtraOn("notify")) { ShowNotifyAccess(); return; }       // v1.9.16 D5: the extra is off
+        await _notes.StartAsync();
         ShowNotifyAccess();
     }
 
@@ -258,7 +258,11 @@ public partial class MainWindow
             ? $"{rule.Style} {rule.Color} {rule.Color2} {_app.NotifySpeed.ToString("0.0", CultureInfo.InvariantCulture)}"
             : DefaultLook();
         _ = _bridge.CommandAsync(ShowCommand(look, _app.NotifyWake));
-        if (_app.NotifyRemind != "off") { _remind[n.Id] = (n.At, DateTime.MinValue, look); _remindSent = DateTime.MinValue; }
+        if (_app.NotifyRemind != "off")
+        {
+            _remind[n.Id] = (n.At, DateTime.MinValue, look); _remindSent = DateTime.MinValue;
+            _remindTimer.Start();               // v1.9.16 (review O7): the 1 s tick runs only while a reminder waits
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)] struct LastInput { public uint Size; public uint Time; }
@@ -291,6 +295,7 @@ public partial class MainWindow
         if (_remind.Count == 0)
         {
             if (_remindOn) { _remindOn = false; _ = _bridge.CommandAsync("NOTIFY REMIND OFF"); }
+            _remindTimer.Stop();
             return;
         }
         // only after the notification's own light has played

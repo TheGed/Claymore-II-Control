@@ -68,6 +68,11 @@ static partial class ClaymoreIIBridge
         public double LogoSpeed = 1, LogoBright = 1;
         public int[] IndicatorLeds;                 // LED ids of the indicator bars, left to right (null = IND_FOUND)
         public Dictionary<int, byte[]> Fixed = new Dictionary<int, byte[]>();   // key index -> permanent colour ([fixed])
+        // v1.9.16 (review O2 / O3, off until the user's desk test): [performance] still_resend = seconds between two
+        // sends of an unchanged picture (1 = as before, up to 10); device_watch = true: list the HID devices only when
+        // Windows reports a device change (WM_DEVICECHANGE), with a 60 s safety net, instead of at every status query
+        public double StillResend = 1;
+        public bool DeviceWatch;
         public bool DeskTests;                       // v1.9.15 (review S6): [debug] desk_tests = true lets the desk-test commands run
         public string MacroSet = "Default";         // [macros] set: Default = [keys] here, else Macros\<name>.ini
         public string Control = "app";              // app (Claymore II Control draws the lighting) | onboard (onboard memory only)
@@ -299,6 +304,27 @@ static partial class ClaymoreIIBridge
     }
     static string appliedSig = "", lastSetPath = null, loggedRule = "";
     static int lastIniSlot = 1;
+
+    // v1.9.16 (user): the app's profile pop-up. A named event wakes the app when the profile in use (or the app rule)
+    // changed; the app then asks STATUS once. Only while the keyboard is connected and not in its first 8 s, so the
+    // switch from [profiles] active to the keyboard's own profile at start-up or after wake shows nothing.
+    static int signalledSlot = -1; static string signalledRule = "";
+    static DateTime kbOpenedAt = DateTime.MinValue;
+    static EventWaitHandle profileEvent;
+    static void ProfileSignal(int slot, string rule)
+    {
+        bool changed = signalledSlot >= 0 && (slot != signalledSlot || rule != signalledRule);
+        bool tell = changed && ctrl != null && (DateTime.UtcNow - kbOpenedAt).TotalSeconds > 8;
+        signalledSlot = slot; signalledRule = rule;
+        if (!tell) return;
+        try
+        {
+            if (profileEvent == null)
+                profileEvent = new EventWaitHandle(false, EventResetMode.AutoReset, sandbox ? @"Local\ClaymoreIIControlAppUiTestProfile" : @"Local\ClaymoreIIControlProfile");
+            profileEvent.Set();
+        }
+        catch { }
+    }
     static volatile int loadedKbSlot = -1;                      // keyboard profile the settings were last built for
     static bool rulesLoaded;
     static int frontMiss;
@@ -458,6 +484,7 @@ static partial class ClaymoreIIBridge
                 s.BuildSpecial();
                 appliedSig = sig;
                 cfg = s;
+                ProfileSignal(s.Slot, s.RuleExe);
                 dirty = true; resendFrame = true;
                 lastBridgeActivity = DateTime.UtcNow;            // a settings change counts as activity (idle pause)
                 Log("Settings loaded: profile=" + s.Slot + " base=" + s.Base + " effect=" + s.Effect + " macros=" + s.MacroSet);
@@ -577,6 +604,8 @@ static partial class ClaymoreIIBridge
                     if (fi >= 0 && fc != null) s.Fixed[fi] = fc;
                     continue;
                 }
+                if (section == "performance" && k == "still_resend") { double sr; if (double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out sr)) s.StillResend = Math.Max(1, Math.Min(10, sr)); continue; }
+                if (section == "performance" && k == "device_watch") { s.DeviceWatch = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1"; continue; }
                 if (section == "debug" && k == "desk_tests") { s.DeskTests = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1"; continue; }
                 if (section == "macros" && k == "set") { s.MacroSet = SafeName(v, "macro set"); continue; }
                 if (section == "keys") { if (v.Length > 0) s.Keys[line.Substring(0, eq).Trim()] = v; continue; }

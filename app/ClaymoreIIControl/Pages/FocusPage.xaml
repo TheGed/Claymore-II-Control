@@ -4,6 +4,9 @@
     <!-- v1.9.4 focus timer (Pomodoro; user picked mockup P5 A = its own page). Logic: MainWindow.Focus.cs + Services/FocusTimer.cs -->
     <!-- v1.9.9 (user: no scrolling at the default window size, Lock me in was hidden below): two tabs. Timer = the timer
          and its keys | Lock me in and the history; Settings = timer + look | sounds + flash. -->
+    <Grid>
+    <!-- v1.9.16 D5: the "Turn on" card while the Focus Timer extra is off (MainWindow.Extras.cs) -->
+    <ContentControl x:Name="FocusOff" Visibility="Collapsed" Focusable="False"/>
     <TabControl x:Name="FocusTabs" SelectionChanged="Tabs_Changed" Background="Transparent" BorderThickness="0">
       <TabItem Header="Timer" Tag="Timer">
         <Grid Margin="0,12,0,0">
@@ -77,6 +80,8 @@
                         <CheckBox x:Name="LockOnSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="LockOn_Click" AutomationProperties.Name="Lock me in"/>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Lock Me In"/>
                     </DockPanel>
+                    <ContentControl x:Name="LockOff" Visibility="Collapsed" Focusable="False" Margin="0,4,0,0"/>
+                    <StackPanel x:Name="LockBox">
                     <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,8" TextTrimming="CharacterEllipsis"
                                Text="In a focus session only these may be in front"
                                ToolTip="During a running focus session only these programs may be in front. Another one in front, your program minimised (empty desktop) or closed brings a “back to work” banner and your program back - opened again if it was closed (Allow 5 min to let it be). Not during breaks or a pause; the taskbar, Start, search, File Explorer and Task Manager always work."/>
@@ -85,6 +90,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <Button x:Name="LockAdd" Content="Add a program…" Click="LockAdd_Click"/>
                         <Button x:Name="LockRemove" Content="Remove" Margin="8,0,0,0" Click="LockRemove_Click" IsEnabled="False"/>
+                    </StackPanel>
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -215,4 +221,5 @@
         </Grid>
       </TabItem>
     </TabControl>
+    </Grid>
 </UserControl>

@@ -9,10 +9,11 @@ namespace ClaymoreIIControl.Services;
 /// <summary>v1.9.13 notification light: notices new Windows notifications (toasts).
 /// <para>Windows' UserNotificationListener works for this unpackaged app (tested 2026-11-30 on the user's PC: access
 /// "Allowed", the list readable), but its NotificationChanged event needs a packaged app. Reading the list costs about
-/// 45 ms CPU, so instead of asking every second we look (every 250 ms, a file-time check, almost free) at Windows'
+/// 45 ms CPU, so instead of asking every second we look (every 500 ms since v1.9.16, a file-time check, almost free) at Windows'
 /// notification store file in %LOCALAPPDATA%\Microsoft\Windows\Notifications and read the list only when it changed
 /// (test: new notifications noticed 0.1-0.3 s after they arrived). The store file is only watched, never opened or read.
-/// If it isn't there the list is read every 3 s.</para>
+/// If it isn't there the list is read every 3 s. v1.9.16 (review O6, tested): a FileSystemWatcher on these files is no
+/// use - Windows writes them through a mapped view and the events arrive only when the file is closed (12 s+ later).</para>
 /// <para>Privacy: only the notification's number and the sending app's id / name are used, never the title or text.
 /// The watcher itself writes nothing to disk or the log; the app remembers the senders' ids / names (app.json
 /// NotifySeen, for the Per App list), which a bug report replaces with notify1, notify2… (v1.9.15).</para></summary>
@@ -25,7 +26,7 @@ public sealed class NotificationWatcher : IDisposable
     /// <summary>Notifications that are no longer in the notification centre (cleared or clicked).</summary>
     public event Action<IReadOnlyCollection<uint>>? Removed;
 
-    readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     UserNotificationListener? _listener;
     HashSet<uint>? _known;
     string _sig = "";

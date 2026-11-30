@@ -478,7 +478,8 @@ $tests['drive'] = {
     # v1.9.4: without a Google client in this build it says so and Connect stays off (nothing goes online)
     Page 'Settings'; Tab 'Backup'
     $dc = ByName $win 'Connect Google Drive…'; $ds = ById $win 'DriveStatus'
-    Check 'drive: not set up, connect off' ($dc -ne $null -and -not $dc.Current.IsEnabled -and $ds.Current.Name -like 'Not available*') "status=$($ds.Current.Name)"
+    # v1.9.16: builds with the owner's Google client (v1.9.13+) say "Not connected." with Connect on; nothing goes online before a click
+    Check 'drive: not connected, nothing online' ($dc -ne $null -and (($ds.Current.Name -like 'Not available*' -and -not $dc.Current.IsEnabled) -or ($ds.Current.Name -eq 'Not connected.' -and $dc.Current.IsEnabled))) "status=$($ds.Current.Name)"
 }
 $tests['tour'] = {
     # v1.9.4: Settings opens the tour, Next walks the pages, Close ends it
