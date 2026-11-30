@@ -573,6 +573,26 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
     OpenSSF Scorecard on the repo;
   - an independent review of the key hook and everything that reads key presses (the community, or a paid
     security review), plus a plain "Privacy" page: what the key hook does, that nothing is logged or sent.
+- **Google Drive sign-in: leave "Testing" and get the app approved (user, 2026-11-30: must be done for v2.0).**
+  Today (v1.9.13) the Google app "Claymore II Control" is in Testing: only test users the owner adds can sign in and
+  their sign-in expires after 7 days. For everyone to just click "Connect Google Drive…" and sign in:
+  1. A public home page and privacy policy (e.g. GitHub Pages of the public repo, `<owner>.github.io/...`, or an own
+     domain) with the Drive part of the Privacy page: only the app's own backup folder (`drive.file`), the token
+     encrypted on the PC, nothing else read or sent.
+  2. Prove ownership of that domain in Google Search Console; add it under Branding › Authorized domains, fill home
+     page + privacy policy (+ terms if wanted), optionally the 120x120 logo.
+  3. Audience › **Publish app** (In production), then Verification Center: submit brand verification (needed for the
+     app name / logo on the consent screen; `drive.file` is a non-sensitive scope, so no security review is expected -
+     check what the Verification Center asks for, rules change).
+  4. Test with a fresh Google account that is not a test user: no "unverified app" / access_denied screen, the sign-in
+     survives more than 7 days.
+- **Google client secret when the repo is public (decided 2026-11-30):** it never goes into git (git-ignored
+  `Services/DriveClient.local.cs`; GitHub's secret scanning would also flag it). It is inside every released exe,
+  which Google accepts for desktop apps (the secret is "not treated as a secret"; PKCE + the 127.0.0.1 redirect
+  protect each sign-in). Remaining risk: someone could reuse our client id in their own program, show our app name
+  and, if a user signs in there, reach the backups our app made (`drive.file` is per Google project) or burn our API
+  quota. Watch the project's quota / abuse mails; if it is ever abused, make a new client (old one deleted) and ship a
+  release. A token server holding the secret was rejected: a server, cost, and against "local / private".
 
 ### v1.9.3 (started 2026-11-18, user) — battery health + charge care
 - **Battery health (user picked suggestion 1 + the mockup, 2026-11-18) — built:** Device › **Battery** tab: "Now"
