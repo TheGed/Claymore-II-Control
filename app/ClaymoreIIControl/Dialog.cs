@@ -56,7 +56,7 @@ public sealed class Dialog : Window
 
     /// <summary>v1.9: a list of check boxes (all ticked) plus <paramref name="action"/> / Cancel. Returns which are
     /// ticked, or null on Cancel / Esc / close. The action button is off while nothing is ticked.</summary>
-    public static bool[]? Pick(Window? owner, string title, string text, string[] items, string action, bool[]? ticked = null)
+    public static bool[]? Pick(Window? owner, string title, string text, string[] items, string action, bool[]? ticked = null, bool allowNone = false)
     {
         var list = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
         var boxes = items.Select((t, i) => new CheckBox { Content = t, IsChecked = ticked is null || (i < ticked.Length && ticked[i]), Margin = new Thickness(0, 2, 0, 2) }).ToArray();
@@ -65,7 +65,7 @@ public sealed class Dialog : Window
         void Update(object? s, RoutedEventArgs e)
         {
             bool any = boxes.Any(b => b.IsChecked == true);
-            if (d._primaryBtn is not null) d._primaryBtn.IsEnabled = any;
+            if (d._primaryBtn is not null) d._primaryBtn.IsEnabled = any || allowNone;
         }
         foreach (var b in boxes) { b.Checked += Update; b.Unchecked += Update; }
         d.Loaded += (_, _) => Update(null, new RoutedEventArgs());

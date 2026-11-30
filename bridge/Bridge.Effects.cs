@@ -610,12 +610,11 @@ static partial class ClaymoreIIBridge
     static string NotifyCommand(string req)
     {
         var p = req.Split(' ');
-        var inv = System.Globalization.CultureInfo.InvariantCulture; var fl = System.Globalization.NumberStyles.Float;
         if (p.Length >= 2 && p[1] == "OFF") { notifyStyle = remindStyle = ""; dirty = true; return "NOTIFY ok"; }
         if (p.Length >= 3 && p[1] == "REMIND" && p[2] == "OFF") { if (remindStyle.Length > 0) dirty = true; remindStyle = ""; return "NOTIFY ok"; }
         double sp, sec, br;
-        if (p.Length >= 8 && p[1] == "SHOW" && Array.IndexOf(LOGO_STYLES, p[2]) >= 0 && double.TryParse(p[5], fl, inv, out sp) &&
-            double.TryParse(p[6], fl, inv, out sec) && double.TryParse(p[7], fl, inv, out br))
+        if (p.Length >= 8 && p[1] == "SHOW" && Array.IndexOf(LOGO_STYLES, p[2]) >= 0 && Fin(p[5], out sp) &&
+            Fin(p[6], out sec) && Fin(p[7], out br))
         {
             notifyC1 = Hex(p[3], new byte[] { 255, 255, 255 }); notifyC2 = Hex(p[4], notifyC1);
             notifySpeed = Math.Max(0.1, Math.Min(5, sp)); notifyBright = Math.Max(0, Math.Min(100, br)) / 100.0;
@@ -624,7 +623,7 @@ static partial class ClaymoreIIBridge
             if (p.Length >= 9 && p[8] == "wake") lastBridgeActivity = DateTime.UtcNow;   // the user chose: light up a dark keyboard
             return "NOTIFY ok";
         }
-        if (p.Length >= 7 && p[1] == "REMIND" && Array.IndexOf(LOGO_STYLES, p[2]) >= 0 && double.TryParse(p[5], fl, inv, out sp) && double.TryParse(p[6], fl, inv, out br))
+        if (p.Length >= 7 && p[1] == "REMIND" && Array.IndexOf(LOGO_STYLES, p[2]) >= 0 && Fin(p[5], out sp) && Fin(p[6], out br))
         {
             remindC1 = Hex(p[3], new byte[] { 255, 255, 255 }); remindC2 = Hex(p[4], remindC1);
             remindSpeed = Math.Max(0.1, Math.Min(5, sp)); remindBright = Math.Max(0, Math.Min(100, br)) / 100.0;
@@ -646,8 +645,8 @@ static partial class ClaymoreIIBridge
         else if (p.Length >= 5)
         {
             double l, t;
-            if (double.TryParse(p[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out l) &&
-                double.TryParse(p[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t))
+            if (Fin(p[2], out l) &&
+                Fin(p[3], out t))
             {
                 focusPhase = p[1] == "focus" || p[1] == "long" ? p[1] : "break"; focusLeft = l; focusTotal = t;
                 focusState = p[4] == "1" ? 1 : p[4] == "2" ? 2 : 0;

@@ -12,7 +12,10 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   icons) go to cheap subagents (haiku) — always check their work. Be token-efficient.
 - Principles (non-negotiable, see ROADMAP): keyboard only (never control other RGB devices), **no admin rights**
   anywhere, vanilla OpenRGB for sync, light on resources, local/private.
-- Commit only when the user asks. GitHub repo stays **private** until **v2.0**, which goes public after every
+- **Every finished version ends with commit + push + GitHub release** (user rule 2026-11-30, no need to ask):
+  `.\build.ps1 -Release` → `gh release create v<ver>` with the Setup, the portable zip and `SHA256SUMS.txt` (the
+  app's updater needs it), short English notes. Then the next version starts in a new chat. Other commits only when
+  the user asks. GitHub repo stays **private** until **v2.0**, which goes public after every
   roadmap goal, the legal research and the "safe to install" checks are done (ROADMAP "v2.0 = going public").
 - Every important setting must be reachable in the app's UI (not only the .ini).
 - Never write a hardware behaviour down as fact unless it was confirmed on the keyboard; mark guesses "unverified"

@@ -41,7 +41,7 @@ static partial class ClaymoreIIBridge
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568;
     static int CONTROL_PORT = 5570;                      // v1.9.10: the sandbox uses CLAYMORE_PORT (5580)
-    const string VERSION = "1.9.14";
+    const string VERSION = "1.9.15";
     static volatile byte[] lastFrame;
 
     // ---- key tables (same order everywhere) -------------------------------------------------
@@ -182,7 +182,8 @@ static partial class ClaymoreIIBridge
     // The control port listens on 127.0.0.1, which every Windows user on this PC can reach. A fresh random key is
     // written at every start to control.key in the data folder (readable by this user only); the app and the test
     // scripts put it in front of every request, and requests without it are ignored.
-    static string keyPath, controlKey;
+    static bool safeStart;                               // v1.9.15 --safe
+    static string keyPath, controlKey, controlPrefix;   // v1.9.15 (review O8): prefix = key + " ", built once
 
     // ---- v1.9.3 battery history -------------------------------------------------------------------
     // One line a minute while the keyboard is connected: local time, keyboard %, charging state, mV (unverified meaning),
@@ -238,7 +239,7 @@ static partial class ClaymoreIIBridge
                 var b = System.Text.Encoding.ASCII.GetBytes(key);
                 f.Write(b, 0, b.Length);
             }
-            controlKey = key;
+            controlKey = key; controlPrefix = key + " ";
         }
         catch (Exception e) { Log("Could not write control.key (" + e.Message + "); the app can't control the bridge"); }
     }
@@ -367,6 +368,7 @@ static partial class ClaymoreIIBridge
         {
             if (args[i] == "--test") test = true;
             else if (args[i] == "--sandbox") sandbox = true;
+            else if (args[i] == "--safe") safeStart = true;         // v1.9.15 (review F9): macros, key changes and gaming mode off for this run
             else if (args[i] == "--selfcheck") return SelfCheck(i + 1 < args.Length ? args[i + 1] : null);
             else if (args[i] == "--numpad" && i + 1 < args.Length) { forcedSide = args[++i]; side = forcedSide; cmdLineSide = true; }
             else if (args[i] == "--universe" && i + 1 < args.Length) universe = int.Parse(args[++i]);

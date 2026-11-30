@@ -95,6 +95,19 @@ public partial class MainWindow
             if (pick is null) return;
             var chosen = parts.Where((_, i) => pick[i]).ToArray();
             entries = entries.Where(en => chosen.Any(pt => pt.Has(en.FullName))).ToList();
+            // v1.9.15 (review S2 / U17): macros in the backup that open programs or type text are listed, unticked;
+            // only the ticked ones are restored (a backup from someone else could put "open a program" on Enter)
+            var risky = new List<(string Entry, int Line, string Text)>();
+            foreach (var en in entries) risky.AddRange(RiskyMacros(en));
+            var keepRisky = new HashSet<(string, int)>();
+            if (risky.Count > 0)
+            {
+                var rp = Dialog.Pick(this, "Macros That Open Programs or Type Text",
+                    "The backup has keys that open a program or link, or type text. Tick only the ones you made yourself; the others are left out.",
+                    risky.Select(r => r.Text).ToArray(), "Restore", risky.Select(_ => false).ToArray(), allowNone: true);
+                if (rp is null) return;
+                for (int i = 0; i < risky.Count; i++) if (rp[i]) keepRisky.Add((risky[i].Entry, risky[i].Line));
+            }
             string auto = Path.Combine(DataDir, "Backups"); Directory.CreateDirectory(auto);
             WriteBackup(Path.Combine(auto, $"auto-{DateTime.Now:yyyy-MM-dd-HHmmss}.zip"));
             foreach (var dir in BackupDirs) if (entries.Any(en => en.FullName.StartsWith(dir + "/")))
@@ -105,7 +118,13 @@ public partial class MainWindow
                 var target = Path.GetFullPath(Path.Combine(DataDir, name.Replace('/', Path.DirectorySeparatorChar)));
                 if (!target.StartsWith(Path.GetFullPath(DataDir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                en.ExtractToFile(target, true);
+                if (risky.Any(r => r.Entry == name))
+                {
+                    // write the file without the risky lines that weren't ticked
+                    var lines = ReadEntryLines(en);
+                    File.WriteAllLines(target, lines.Where((_, i) => !risky.Any(r => r.Entry == name && r.Line == i) || keepRisky.Contains((name, i))));
+                }
+                else en.ExtractToFile(target, true);
                 File.SetLastWriteTime(target, DateTime.Now);
             }
             _slotIni = new IniFile(SlotStore.FileOf(_slot));
@@ -115,6 +134,35 @@ public partial class MainWindow
                               (chosen.Any(pt => pt.Short == "app options") ? ". Some app options (theme, window) apply after a restart." : ".");
         }
         catch (Exception ex) { BackupInfo.Text = "Couldn't restore: " + ex.Message; }
+    }
+
+    static string[] ReadEntryLines(ZipArchiveEntry en)
+    {
+        using var r = new StreamReader(en.Open());
+        var list = new List<string>();
+        for (string? l; (l = r.ReadLine()) is not null;) list.Add(l);
+        return list.ToArray();
+    }
+
+    /// <summary>v1.9.15 (review S2): run: / text: actions in the [keys] / [special] sections of a backup entry.</summary>
+    static IEnumerable<(string Entry, int Line, string Text)> RiskyMacros(ZipArchiveEntry en)
+    {
+        var lines = ReadEntryLines(en);
+        string section = "";
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string t = lines[i].Trim();
+            if (t.StartsWith('[')) { section = t.Trim('[', ']').Trim().ToLowerInvariant(); continue; }
+            int eq = t.IndexOf('=');
+            if (eq <= 0 || section is not ("keys" or "special")) continue;
+            string key = t[..eq].Trim(), v = t[(eq + 1)..].Trim();
+            bool run = v.StartsWith("run:", StringComparison.OrdinalIgnoreCase), text = v.StartsWith("text:", StringComparison.OrdinalIgnoreCase);
+            if (!run && !text) continue;
+            string what = v[(v.IndexOf(':') + 1)..].Trim();
+            if (what.Length > 60) what = what[..57] + "…";
+            string where = en.FullName == "ClaymoreIIBridge.ini" ? "Default macros" : Path.GetFileNameWithoutExtension(en.FullName);
+            yield return (en.FullName, i, $"{key} → {(run ? "opens" : "types")} {what}   ({where})");
+        }
     }
 
     // ---- Profiles page: which look the active profile uses

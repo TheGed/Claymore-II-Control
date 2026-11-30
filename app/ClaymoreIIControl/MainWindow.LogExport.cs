@@ -138,7 +138,7 @@ public partial class MainWindow
         head.Append($"Numpad:    {(st.Reachable ? st.Side : "unknown")}\r\n");
         head.Append($"Control:   {(st.Reachable ? st.Control : "unknown")}{(st.Reachable && st.Control == "app" ? ", lighting " + st.Base : "")}\r\n");
         head.Append("\r\nNot included: pressed keys, macros, typed text, the keyboard check, macro sets.\r\n");
-        head.Append("Program names are shown as app1.exe, app2.exe…; your user folder as %USERPROFILE%.\r\n");
+        head.Append("Program names are shown as app1.exe, app2.exe…, apps that sent notifications as notify1, notify2…; your user folder as %USERPROFILE%.\r\n");
 
         string tmp = zipPath + ".tmp";
         File.Delete(tmp);
@@ -161,7 +161,8 @@ public partial class MainWindow
                 {
                     string t = ReadShared(p);
                     // v1.9.4: a user's own Google client (Drive backup) stays out of bug reports
-                    if (!ini) t = System.Text.RegularExpressions.Regex.Replace(t, "\"(DriveClientId|DriveClientSecret)\":\"[^\"]*\"", "\"$1\":\"(hidden)\"");
+                    if (!ini) t = System.Text.RegularExpressions.Regex.Replace(t, "\"(DriveClientId|DriveClientSecret|DriveClientSecretEnc)\":\"[^\"]*\"", "\"$1\":\"(hidden)\"");
+                    if (!ini) t = HideAppNames(t);   // v1.9.15 (review S3)
                     Add("settings/" + f, ini ? CleanIni(t, s) : s.Clean(t)); files.Append("  settings/" + f + "\r\n");
                 }
                 catch (Exception e) { files.Append($"  settings/{f}: couldn't read ({e.GetType().Name})\r\n"); }
@@ -169,6 +170,30 @@ public partial class MainWindow
             Add("README.txt", head + "\r\nFiles:\r\n" + files);
         }
         File.Move(tmp, zipPath, true);
+    }
+
+    /// <summary>v1.9.15 (review S3): app.json holds the names of apps that sent notifications (NotifySeen / NotifyApps)
+    /// and the Lock me in programs; in a bug report they become notify1, notify2… and a count.</summary>
+    static string HideAppNames(string json)
+    {
+        try
+        {
+            if (System.Text.Json.Nodes.JsonNode.Parse(json) is not System.Text.Json.Nodes.JsonObject o) return json;
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string Alias(string? v) { v ??= ""; if (!map.TryGetValue(v, out var a)) map[v] = a = "notify" + (map.Count + 1); return a; }
+            if (o["NotifySeen"] is System.Text.Json.Nodes.JsonObject seen)
+            {
+                var n = new System.Text.Json.Nodes.JsonObject();
+                foreach (var kv in seen) { string a = Alias(kv.Key); n[a] = a; }
+                o["NotifySeen"] = n;
+            }
+            if (o["NotifyApps"] is System.Text.Json.Nodes.JsonArray apps)
+                foreach (var a in apps.OfType<System.Text.Json.Nodes.JsonObject>())
+                { string al = Alias(a["Id"]?.ToString()); a["Id"] = al; a["Name"] = al; }
+            if (o["LockApps"] is System.Text.Json.Nodes.JsonArray lk) o["LockApps"] = $"({lk.Count} programs)";
+            return o.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+        }
+        catch { return "(app.json could not be read and was left out)"; }
     }
 
     internal async void SaveLogs_Click(object sender, RoutedEventArgs e)

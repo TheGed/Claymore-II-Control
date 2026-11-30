@@ -68,6 +68,7 @@ static partial class ClaymoreIIBridge
         public double LogoSpeed = 1, LogoBright = 1;
         public int[] IndicatorLeds;                 // LED ids of the indicator bars, left to right (null = IND_FOUND)
         public Dictionary<int, byte[]> Fixed = new Dictionary<int, byte[]>();   // key index -> permanent colour ([fixed])
+        public bool DeskTests;                       // v1.9.15 (review S6): [debug] desk_tests = true lets the desk-test commands run
         public string MacroSet = "Default";         // [macros] set: Default = [keys] here, else Macros\<name>.ini
         public string Control = "app";              // app (Claymore II Control draws the lighting) | onboard (onboard memory only)
         public string FollowIdle = "hold";          // OpenRGB mode while OpenRGB sends nothing: hold | effect
@@ -322,10 +323,10 @@ static partial class ClaymoreIIBridge
             {
                 string line = raw.Trim();
                 if (line.Length == 0 || line[0] == ';') continue;
-                if (line[0] == '[') { string exe = line.Trim('[', ']').Trim().ToLowerInvariant(); cur = null; if (exe.Length > 0) d[exe] = cur = new AppRule(); continue; }
+                if (line[0] == '[') { string exe = SafeName(line.Trim('[', ']').Trim().ToLowerInvariant(), "Apps.ini program"); cur = null; if (exe.Length > 0) d[exe] = cur = new AppRule(); continue; }
                 int eq = line.IndexOf('='); if (eq < 0 || cur == null) continue;
                 string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
-                if (k == "profile") cur.Profile = v; else if (k == "macros") cur.Macros = v;
+                if (k == "profile") cur.Profile = SafeName(v, "Apps.ini profile"); else if (k == "macros") cur.Macros = SafeName(v, "Apps.ini macros");
                 else if (k == "slot") { int sl = ParseInt(v, 0); cur.Slot = sl >= 1 && sl <= 6 ? sl : 0; }
                 else if (k == "own") cur.Own = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1";
             }
@@ -335,6 +336,32 @@ static partial class ClaymoreIIBridge
         string front = d.Count > 0 ? FrontExe(GetForegroundWindow()) : "";
         pendingExe = d.ContainsKey(front) ? front : ""; pendingAt = DateTime.MinValue;
         Log("App rules: " + d.Count);
+    }
+
+    /// <summary>v1.9.15 (review S1): a name read from a settings file becomes part of a file path. Only a plain file name
+    /// is allowed: no invalid characters, no "..", not rooted (no UNC / drive), at most 100 characters. Anything else
+    /// counts as empty (one log line), so a restored backup can't point the bridge at \host\share or ..\..</summary>
+    static string SafeName(string v, string what)
+    {
+        if (v == null) return "";
+        if (v.Length == 0) return v;
+        if (v.Length <= 100 && v.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && v.IndexOf("..", StringComparison.Ordinal) < 0 && v.Trim() == v) return v;
+        Log("Ignored an unsafe name in the settings (" + what + ")");
+        return "";
+    }
+
+    /// <summary>v1.9.15 (review S14): the whole E1.31 packet id "ASC-E1.17" + 3 zero bytes at offset 4 (was 3 bytes).</summary>
+    static readonly byte[] ACN_ID = { 0x41, 0x53, 0x43, 0x2D, 0x45, 0x31, 0x2E, 0x31, 0x37, 0, 0, 0 };
+    static bool IsAcnId(byte[] b)
+    {
+        for (int i = 0; i < ACN_ID.Length; i++) if (b[4 + i] != ACN_ID[i]) return false;
+        return true;
+    }
+
+    /// <summary>v1.9.15 (review S5): a number that is finite ("NaN" / "Infinity" parse but break AddSeconds and clamps).</summary>
+    static bool Fin(string v, out double d)
+    {
+        return double.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d) && !double.IsNaN(d) && !double.IsInfinity(d);
     }
 
     static bool IsDefaultSet(string name) { return name.Length == 0 || name.Equals("Default", StringComparison.OrdinalIgnoreCase); }
@@ -427,6 +454,7 @@ static partial class ClaymoreIIBridge
                 if (setPath != null) { s.Keys.Clear(); ParseIni(setPath, s, 2); }
                 s.RuleExe = rule != null ? exe : "";
                 s.Slot = slotPath != null || gamePath != null ? slot : 0;
+                if (safeStart) { s.MacrosEnabled = false; s.BlockAltTab = false; s.BlockAltF4 = false; }   // v1.9.15 --safe
                 s.BuildSpecial();
                 appliedSig = sig;
                 cfg = s;
@@ -460,7 +488,7 @@ static partial class ClaymoreIIBridge
                 int eq = line.IndexOf('='); if (eq < 0) continue;
                 string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
                 if (mode == 2 && section != "keys") continue;
-                if (section == "profile") { if (k == "look" && mode == 3) s.Look = v; continue; }
+                if (section == "profile") { if (k == "look" && mode == 3) s.Look = SafeName(v, "look"); continue; }
                 bool lighting = (section == "effect" && k != "fps") || section == "ripple" || (section == "keyboard" && (k == "base" || k == "base_color" || k == "fixed_brightness"));
                 if (mode >= 4)
                 {
@@ -492,7 +520,7 @@ static partial class ClaymoreIIBridge
                 if (section == "logo")
                 {
                     if (mode != 0) continue;
-                    double ld; bool lnum = double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out ld);
+                    double ld; bool lnum = Fin(v, out ld);
                     if (k == "own") s.LogoOwn = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1";
                     else if (k == "style" && Array.IndexOf(LOGO_STYLES, v.ToLowerInvariant()) >= 0) s.LogoStyle = v.ToLowerInvariant();
                     else if (k == "color") s.LogoColor = Hex(v, s.LogoColor);
@@ -549,13 +577,14 @@ static partial class ClaymoreIIBridge
                     if (fi >= 0 && fc != null) s.Fixed[fi] = fc;
                     continue;
                 }
-                if (section == "macros" && k == "set") { s.MacroSet = v; continue; }
+                if (section == "debug" && k == "desk_tests") { s.DeskTests = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1"; continue; }
+                if (section == "macros" && k == "set") { s.MacroSet = SafeName(v, "macro set"); continue; }
                 if (section == "keys") { if (v.Length > 0) s.Keys[line.Substring(0, eq).Trim()] = v; continue; }
                 if (section == "battery" && k == "low") { int lo; if (int.TryParse(v, out lo)) s.GaugeLow = Math.Max(1, Math.Min(99, lo)); continue; }
                 if (section == "macros" && k == "enabled") { s.MacrosEnabled = !v.Equals("false", StringComparison.OrdinalIgnoreCase) && v != "0"; continue; }
                 if (section == "effect")
                 {
-                    double ev; bool en = double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out ev);
+                    double ev; bool en = Fin(v, out ev);
                     switch (k)
                     {
                         case "name": s.Effect = v.ToLowerInvariant(); break;
@@ -577,7 +606,7 @@ static partial class ClaymoreIIBridge
                     }
                     continue;
                 }
-                double d; bool isNum = double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out d);
+                double d; bool isNum = Fin(v, out d);
                 bool on = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1" || v.Equals("yes", StringComparison.OrdinalIgnoreCase);
                 switch (k)
                 {

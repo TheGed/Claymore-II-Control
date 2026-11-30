@@ -257,7 +257,7 @@ static partial class ClaymoreIIBridge
                     for (int taken = 0; taken < 64; taken++)
                     {
                         try { len = sock.ReceiveFrom(buf, ref ep); } catch (SocketException) { break; }
-                        if (len >= 126 && buf[4] == (byte)'A' && buf[5] == (byte)'S' && buf[6] == (byte)'C' && buf[125] == 0 &&
+                        if (len >= 126 && IsAcnId(buf) && buf[125] == 0 &&
                             ((buf[113] << 8) | buf[114]) == universe)
                         {
                             int count = Math.Max(0, Math.Min(Math.Min(((buf[123] << 8) | buf[124]) - 1, len - 126), GRID_LEDS * 3));
@@ -279,12 +279,18 @@ static partial class ClaymoreIIBridge
                     // app requests: STATUS, FRAME, ONBOARD ... Replies go back to the sender (localhost only).
                     string req = System.Text.Encoding.ASCII.GetString(buf, 0, len).Trim();
                     // only this Windows user may give orders: every request starts with the key from control.key
-                    if (controlKey == null || !req.StartsWith(controlKey + " ", StringComparison.Ordinal)) continue;
-                    req = req.Substring(controlKey.Length + 1).Trim();
+                    if (controlKey == null || !req.StartsWith(controlPrefix, StringComparison.Ordinal)) continue;
+                    req = req.Substring(controlPrefix.Length).Trim();
                     // an order from the app (not a question) counts as "someone is using it" for the idle pause
                     if (req != "STATUS" && req != "FRAME" && req != "KEYS" && req != "LEARN GET" && req != "FOCUS POLL" && !req.StartsWith("NOTIFY")) lastBridgeActivity = DateTime.UtcNow;
                     string reply = null;
-                    if (req == "STATUS")
+                    // v1.9.15 (review S6): desk-test commands only with [debug] desk_tests = true (or in the sandbox)
+                    bool deskCmd = req == "POWERRAW" || req.StartsWith("KBSLEEP ") || req.StartsWith("FRONT ") || req == "PAIR CLEAR" || req == "PAIR UNPAIR";
+                    if (deskCmd && !cfg.DeskTests && !sandbox) { reply = req.Split(' ')[0] + " error=off"; req = ""; }
+                    // v1.9.15 (review S5): a failing command must never end the bridge (lighting and macros would stop)
+                    try {
+                    if (req.Length == 0) { }
+                    else if (req == "STATUS")
                         reply = "STATUS connected=" + (ctrl != null ? 1 : 0) + " side=" + side + " sideraw=" + sideRaw + " battery=" + battery +
                                 " state=" + batteryState + " mv=" + batteryMv + " nobat=" + (noBattery ? 1 : 0) + " blackout=" + (blackout ? 1 : 0) + " version=" + VERSION +
                                 " sync=" + ((DateTime.UtcNow - lastGridTime).TotalSeconds < 3 ? 1 : 0) + " base=" + cfg.Base +
@@ -313,7 +319,7 @@ static partial class ClaymoreIIBridge
                     {
                         string pl = req.Substring(8).Trim();
                         bool changed = (pl == "-" ? null : pl) != PreviewLook();
-                        previewLook = pl == "-" || pl.Length == 0 || pl.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ? null : pl;
+                        previewLook = pl == "-" || pl.Length == 0 || SafeName(pl, "preview").Length == 0 ? null : pl;
                         previewUntil = DateTime.UtcNow.AddSeconds(15);
                         if (changed) { Log(previewLook != null ? "Preview of preset \"" + previewLook + "\"" : "Preview ended"); settingsTouched = true; Wake(); }   // v1.9.6: reload now (Wake alone waited up to 10 s)
                         reply = "PREVIEW " + (previewLook ?? "-");
@@ -356,6 +362,7 @@ static partial class ClaymoreIIBridge
                         if (f != null) foreach (byte x in f) sb.Append(x.ToString("X2"));
                         reply = sb.ToString();
                     }
+                    } catch (Exception cex) { reply = "ERROR " + cex.GetType().Name; Log("Control command failed (" + req.Split(' ')[0] + "): " + cex.GetType().Name + " " + cex.Message); }
                     if (reply != null) { var rb = System.Text.Encoding.ASCII.GetBytes(reply); try { control.SendTo(rb, ep); } catch (SocketException) { /* the asker is gone */ } }
                 }
             }

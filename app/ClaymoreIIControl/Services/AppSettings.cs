@@ -133,15 +133,50 @@ public sealed class AppSettings
     public bool DriveAuto { get; set; }
     /// <summary>Advanced: the user's own Google Cloud desktop client instead of the one built into the app.</summary>
     public string? DriveClientId { get; set; }
-    public string? DriveClientSecret { get; set; }
+    /// <summary>v1.9.15 (review S10): the user's own client secret, encrypted for this Windows user (DPAPI, like the
+    /// Drive token), so app.json and every backup hold only a blob that no other user or PC can read.</summary>
+    public string? DriveClientSecretEnc { get; set; }
+    /// <summary>Before v1.9.15 the secret was stored as plain text under this name; read once and moved to the encrypted one.</summary>
+    [System.Text.Json.Serialization.JsonPropertyName("DriveClientSecret")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegacyClientSecret { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? DriveClientSecret
+    {
+        get
+        {
+            if (LegacyClientSecret is { Length: > 0 } l) return l;
+            if (string.IsNullOrEmpty(DriveClientSecretEnc)) return null;
+            try { return System.Text.Encoding.UTF8.GetString(DriveBackup.Dpapi(Convert.FromBase64String(DriveClientSecretEnc), protect: false)); }
+            catch { return null; }   // from another PC / user (a restored backup): enter it again
+        }
+        set
+        {
+            LegacyClientSecret = null;
+            try { DriveClientSecretEnc = string.IsNullOrEmpty(value) ? null : Convert.ToBase64String(DriveBackup.Dpapi(System.Text.Encoding.UTF8.GetBytes(value), protect: true)); }
+            catch { DriveClientSecretEnc = null; }
+        }
+    }
 
     // next to the bridge settings, so CLAYMORE_DATA moves both
     static string FilePath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(BridgeIniPath())!, "app.json");
 
     public static AppSettings Load()
     {
-        try { return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new(); }
-        catch { return new(); }
+        if (!File.Exists(FilePath)) return new();
+        try
+        {
+            var a = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new();
+            if (a.LegacyClientSecret is { Length: > 0 } l) { a.DriveClientSecret = l; a.Save(); }   // v1.9.15: encrypt the old plain secret
+            return a;
+        }
+        catch (Exception e)
+        {
+            // v1.9.15 (review S9): keep a broken file instead of overwriting it with defaults on the next save
+            try { File.Copy(FilePath, FilePath + ".bad", true); } catch { }
+            AppLog.Write("app.json couldn't be read (" + e.GetType().Name + "); kept as app.json.bad, using defaults");
+            return new();
+        }
     }
 
     public void Save()
@@ -149,7 +184,10 @@ public sealed class AppSettings
         try
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this));
+            // v1.9.15 (review S9): write a temporary file and swap it in, so a crash or power cut never leaves half a file
+            string tmp = FilePath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(this));
+            File.Move(tmp, FilePath, true);
         }
         catch { }
     }

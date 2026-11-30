@@ -81,7 +81,16 @@ sealed partial class DriveBackup
                 using var client = await listener.AcceptTcpClientAsync(timeout.Token);
                 using var stream = client.GetStream();
                 var buf = new byte[8192];
-                int n = await stream.ReadAsync(buf, timeout.Token);
+                // v1.9.15 (review S8): a connection that says nothing (a browser's pre-connect, another local program)
+                // gets 5 s, then the next one is taken; before, it could hold the sign-in for the whole 5 minutes
+                int n;
+                using (var one = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token))
+                {
+                    one.CancelAfter(TimeSpan.FromSeconds(5));
+                    try { n = await stream.ReadAsync(buf, one.Token); }
+                    catch (OperationCanceledException) when (!timeout.IsCancellationRequested) { continue; }
+                }
+                if (n == 0) continue;
                 string first = Encoding.ASCII.GetString(buf, 0, n).Split('\n')[0];          // GET /?code=...&state=... HTTP/1.1
                 var parts = first.Split(' ');
                 if (parts.Length < 2 || !parts[1].StartsWith("/?")) { await Reply(stream, 404, "Not found"); continue; }   // e.g. /favicon.ico
@@ -156,9 +165,20 @@ sealed partial class DriveBackup
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, $"https://www.googleapis.com/drive/v3/files/{id}?alt=media");
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await AccessAsync());
-        using var res = await Http.SendAsync(req);
+        using var res = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
         res.EnsureSuccessStatusCode();
-        await File.WriteAllBytesAsync(toPath, await res.Content.ReadAsByteArrayAsync());
+        // v1.9.15 (review S8): a backup is a few KB; never read more than 20 MB into memory
+        const long Max = 20L * 1024 * 1024;
+        if (res.Content.Headers.ContentLength > Max) throw new IOException("That file is too big to be a Claymore II Control backup.");
+        await using var src = await res.Content.ReadAsStreamAsync();
+        using var mem = new MemoryStream();
+        var b = new byte[81920];
+        for (int r; (r = await src.ReadAsync(b)) > 0;)
+        {
+            mem.Write(b, 0, r);
+            if (mem.Length > Max) throw new IOException("That file is too big to be a Claymore II Control backup.");
+        }
+        await File.WriteAllBytesAsync(toPath, mem.ToArray());
     }
 
     async Task<string> FolderAsync()
@@ -256,7 +276,7 @@ sealed partial class DriveBackup
     [DllImport("crypt32.dll", SetLastError = true)] static extern bool CryptUnprotectData(ref Blob input, IntPtr desc, IntPtr entropy, IntPtr reserved, IntPtr prompt, int flags, out Blob output);
     [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr p);
 
-    static byte[] Dpapi(byte[] data, bool protect)
+    internal static byte[] Dpapi(byte[] data, bool protect)
     {
         var h = GCHandle.Alloc(data, GCHandleType.Pinned);
         try

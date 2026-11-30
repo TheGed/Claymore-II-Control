@@ -82,7 +82,7 @@ function Put($path, $text) {
 }
 function SetIni($text) {
     $m = LogMark
-    for ($i = 0; $i -lt 20; $i++) { try { [IO.File]::WriteAllText($ini, $text + "`r`n"); break } catch { Start-Sleep -Milliseconds 100 } }
+    for ($i = 0; $i -lt 20; $i++) { try { [IO.File]::WriteAllText($ini, $text + "`r`n[debug]`r`ndesk_tests = true`r`n"); break }   # v1.9.15: FRONT needs [debug] desk_tests catch { Start-Sleep -Milliseconds 100 } }
     [void](WaitLoaded $m)
 }
 function Bars($f) { 108..111 | ForEach-Object { Key $f $_ } }

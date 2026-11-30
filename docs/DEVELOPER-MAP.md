@@ -868,6 +868,36 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **Link texts:** `BatteryMath.LinkAsleep` ("keyboard off or out of range" for `link=off`), `LinkQuality` limits 15/40 %, `LinkDetail` "Answers: …" (not a signal reading). Device › Battery label "Answers".
 - **Light column:** `Bridge.Loop.cs` `SampleLight()` every 1 s / `TakeLight()` per history row → `battery-history.csv` column 6 `light` (0-100 average of the sent R,G,B; -1 when onboard drew the lights). Older rows have 5 columns.
 
+### v1.9.15 (2026-11-30): fixes from the Fable review (`docs/review-2026-12-fable.md`, security part)
+- **S1 safe names:** bridge `SafeName` (`Bridge.Settings.cs`: `[profile] look`, `[macros] set`, Apps.ini program /
+  `profile` / `macros`, `PREVIEW`) and app `Services/SafeNames.cs` (`FileIn`, used by every `FileOf` in LookStore /
+  ProfileStore / MacroSetStore / GameStore). Rule: no invalid file-name chars (so no `\ / :`), no `..`, no outer
+  spaces, ≤ 100 chars; anything else = empty in the bridge (one log line), `_unsafe-name_.ini` in the app.
+- **S2 run: macros:** bridge `RunAllowed` (`Bridge.Hook.cs`): http(s) links, a bare program name, or a path on a local
+  (non-network) drive; UNC, `\?\`, mapped network drives, other link schemes refused + logged. Restore
+  (`MainWindow.Backup.cs` `RiskyMacros`): every `run:` / `text:` in `[keys]` / `[special]` of the chosen entries is
+  listed unticked (`Dialog.Pick(..., allowNone: true)`); unticked lines are left out of the written file.
+- **S3:** `MainWindow.LogExport.cs` `HideAppNames`: app.json in the bug-report zip gets `NotifySeen` / `NotifyApps`
+  ids + names as notify1…, `LockApps` as a count; README.txt of the zip says so.
+- **S5 / S6:** the control dispatch in `Bridge.Loop.cs` is inside one try/catch (reply `ERROR <type>`, log line
+  "Control command failed"); `Fin()` rejects NaN / Infinity (NOTIFY, FOCUS, FLASH, ini numbers). `POWERRAW`, `KBSLEEP`,
+  `FRONT`, `PAIR CLEAR`, `PAIR UNPAIR` answer `<cmd> error=off` unless `[debug] desk_tests = true` (or `--sandbox`);
+  `tools/selftest.ps1` writes that line into its test ini.
+- **S7:** Lock me in reopens only a path seen this session or a bare `name.exe`. **S8:** Drive sign-in listener gives
+  each connection 5 s, skips empty ones; downloads > 20 MB refused. **S9:** app.json written via `app.json.tmp` + move;
+  unreadable file kept as `app.json.bad` (AppLog). **S10:** own Google client secret stored as `DriveClientSecretEnc`
+  (DPAPI, `DriveBackup.Dpapi`); an old plain `DriveClientSecret` is moved on load. **S12:** `StartupManager.BridgePath`
+  only next to the app (one folder up only in DEBUG); `build.ps1` copies the bridge into `build\app`. **S13:**
+  OpenRGB `--profile` via `ArgumentList`. **S14:** E1.31 needs the whole `ASC-E1.17\0\0\0` id (`IsAcnId`). **O8:**
+  `controlPrefix` built once.
+- **S11 (not as asked, see ROADMAP):** the bridge can't clean up after an uninstall because the uninstaller deletes it
+  too; README "Known limits" says what stays after an "all users" uninstall.
+- **F9 panic keys:** `PanicCheck` in the key hook (physical keys only, before macros): both Ctrl (scan 0x1D + 0x11D)
+  + Esc (0x01) held 2 s → `SetIniValue([macros] enabled = false)`, reload, log, a MessageBox. `--safe` (bridge):
+  macros, key changes and Alt+Tab / Alt+F4 blocking off for that run (not saved).
+- **D7:** `tools/fuzz-bridge.ps1` (called by `build.ps1`): a sandbox bridge (own temp data folder, port 5581) gets
+  every control command with empty / huge / NaN / path / long arguments (~870 requests); the build fails if it stops.
+
 ### v1.9.14 (2026-11-30): security hardening from Kaan's PR #3 (applied by hand)
 - `App.xaml.cs`: a launch through the `claymoreii-control:` link drops every other argument (`args`), so a crafted link can't reach `--uninstall` / `--startup` / `--updates` / `--shots` / `--fitcheck` / `--uitest`.
 - `MainWindow.Backup.cs` `IsBackupEntry`: backup zip names must be plain file names (no `\`, `:`, `..`), entries over 4 MB are skipped, and the target path must stay inside the settings folder (also covers Restore from Drive).

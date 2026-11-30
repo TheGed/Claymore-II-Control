@@ -17,9 +17,13 @@ public static class StartupManager
     public static string? BridgePath()
     {
         string dir = AppContext.BaseDirectory;
-        foreach (var p in new[] { Path.Combine(dir, "ClaymoreIIBridge.exe"), Path.Combine(dir, "..", "ClaymoreIIBridge.exe") })
-            if (File.Exists(p)) return Path.GetFullPath(p);
-        return null;
+        // v1.9.15 (review S12): only next to the app. One folder up was the old build\ layout; a portable copy in
+        // Downloads with its own bridge missing would otherwise start any ClaymoreIIBridge.exe lying there.
+        string p = Path.Combine(dir, "ClaymoreIIBridge.exe");
+#if DEBUG
+        if (!File.Exists(p)) p = Path.Combine(dir, "..", "ClaymoreIIBridge.exe");
+#endif
+        return File.Exists(p) ? Path.GetFullPath(p) : null;
     }
 
     public static bool BridgeRunning()

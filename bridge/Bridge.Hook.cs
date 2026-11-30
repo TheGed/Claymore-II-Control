@@ -122,12 +122,30 @@ static partial class ClaymoreIIBridge
             else if (kind == "mouse") { SendMouse(arg, false); SendMouse(arg, true); return; }      // v1.9.11: a click
             else if (kind == "run" && arg.Length > 0)
             {
+                if (!RunAllowed(arg)) { Log("Macro: refused to open a network path or an unknown link type (only local programs / files and http(s) links)"); return; }
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(arg) { UseShellExecute = true });
                 return;
             }
             if (list.Count > 0) SendInput((uint)list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT)));
         }
         catch (Exception e) { Log("Macro failed: " + e.Message); }
+    }
+
+    /// <summary>v1.9.15 (review S2): what a run: macro may open. Allowed: http(s) links, a bare program name
+    /// ("notepad.exe", found by Windows), or a path on a local drive ("C:\Games\game.exe"). Refused: network paths
+    /// (\\host\share, also as \\?\UNC), relative paths with folders, and every other link type (ms-..., file:, ...).</summary>
+    static bool RunAllowed(string arg)
+    {
+        string a = arg.Trim();
+        if (a.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || a.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) return true;
+        if (a.StartsWith("\\\\") || a.StartsWith("//")) return false;                      // UNC, \\?\ and \\.\ device paths
+        bool drive = a.Length >= 3 && char.IsLetter(a[0]) && a[1] == ':' && (a[2] == '\\' || a[2] == '/');
+        if (drive)
+        {
+            try { return new DriveInfo(a.Substring(0, 1)).DriveType != DriveType.Network; }   // a mapped network drive counts as network
+            catch { return false; }
+        }
+        return a.IndexOfAny(new[] { '\\', '/', ':' }) < 0;                                   // bare name only
     }
 
     // ---- v1.9.11 P1 safeguards (user, 2026-11-26: on the dongle, while typing with Type heat, keys stayed pressed and
@@ -144,6 +162,54 @@ static partial class ClaymoreIIBridge
             list.Add(new INPUT { type = 1, wScan = (ushort)(sc & 0xFF), dwFlags = (uint)(0x8 | 0x2 | ((sc & 0x100) != 0 ? 0x1 : 0)), extra = (IntPtr)INJECT_MARK });
         try { SendInput((uint)list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT))); } catch { }
         Log("Released " + keys.Length + " held key(s) so none stays pressed (" + why + ")");
+    }
+
+    // ---- v1.9.15 (review F9) panic keys: holding BOTH Ctrl keys + Esc for 2 s turns macros and key changes off (saved
+    // in the settings, so they stay off until the user turns them on again in the app) and shows a note. A remap of
+    // Enter or Ctrl can then never lock anyone out. Only physical keys count (injected ones are skipped above), and the
+    // check runs before the macros, so it works even when these keys themselves are remapped. Stored hardware remaps
+    // (hw:) live in the keyboard and are not touched.
+    static long panicSince;
+    static void PanicCheck()
+    {
+        bool all; lock (held) all = held.Contains(0x01) && held.Contains(0x1D) && held.Contains(0x11D);
+        if (!all) { panicSince = 0; return; }
+        long now = DateTime.UtcNow.Ticks;
+        if (panicSince == 0) { panicSince = now; return; }
+        if (panicSince < 0 || now - panicSince < TimeSpan.TicksPerSecond * 2) return;
+        panicSince = -1;                                  // once per hold
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try { SetIniValue(iniPath, "macros", "enabled", "false"); } catch (Exception e) { Log("Panic keys: could not save (" + e.Message + ")"); }
+            settingsTouched = true; Wake();
+            Log("Panic keys (both Ctrl + Esc): macros and key changes turned off");
+            var t = new Thread(() => MessageBox.Show("Macros and key changes are off now (you held both Ctrl keys + Esc).\n\n" +
+                "Turn them on again in Claymore II Control › Macros & Wheel.", "Claymore II Control", MessageBoxButtons.OK,
+                MessageBoxIcon.Information, MessageBoxDefaultButton.Button1, MessageBoxOptions.DefaultDesktopOnly));
+            t.IsBackground = true; t.SetApartmentState(ApartmentState.STA); t.Start();
+        });
+    }
+
+    /// <summary>Sets one value in an .ini (adds the section / key when missing); used by the panic keys.</summary>
+    static void SetIniValue(string path, string section, string key, string value)
+    {
+        var lines = new List<string>(File.Exists(path) ? File.ReadAllLines(path) : new string[0]);
+        int sec = -1, end = lines.Count;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            string t = lines[i].Trim();
+            if (t.StartsWith("["))
+            {
+                if (sec >= 0) { end = i; break; }
+                if (t.Trim('[', ']').Trim().Equals(section, StringComparison.OrdinalIgnoreCase)) sec = i;
+                continue;
+            }
+            int eq = t.IndexOf('=');
+            if (sec >= 0 && eq > 0 && t.Substring(0, eq).Trim().Equals(key, StringComparison.OrdinalIgnoreCase)) { lines[i] = key + " = " + value; File.WriteAllLines(path, lines.ToArray()); return; }
+        }
+        if (sec < 0) { lines.Add(""); lines.Add("[" + section + "]"); lines.Add(key + " = " + value); }
+        else lines.Insert(end, key + " = " + value);
+        File.WriteAllLines(path, lines.ToArray());
     }
 
     // the hook must stay fast (Windows drops a slow hook and keys feel stuck): the slowest call is logged once a minute
@@ -214,6 +280,8 @@ static partial class ClaymoreIIBridge
                 if (ripple || heat) { dirty = true; if (!loopAnimating) Wake(); }
             }
             else if (up) lock (held) held.Remove(scan);
+            if (down && (scan == 0x01 || scan == 0x1D || scan == 0x11D)) PanicCheck();   // v1.9.15 panic keys (key repeat keeps calling it)
+            else if (up && panicSince != 0 && (scan == 0x01 || scan == 0x1D || scan == 0x11D)) panicSince = 0;
 
             // macros / remap
             var s = cfg;

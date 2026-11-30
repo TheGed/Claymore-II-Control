@@ -214,6 +214,14 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | N10 | Wheel acceleration (v1.9.12): turn the wheel slowly and fast in scroll / brightness mode, compare with the keyboard's own volume wheel | Fast turns move 2–3 steps a notch; does it feel like the volume wheel? (thresholds 45 / 100 ms are a guess) |
 | N11 | Notification Light opt-in (v1.9.14): with the light on, send a notification from an app NOT turned on in Per App, then Add App… → pick it (e.g. Discord) → send again; set it to Own look and press its Try | Nothing for the first; the logo lights after adding; Try shows the app's own look |
 
+## O. v1.9.15 checks (added 2026-11-30)
+| # | Check | Expect / write down |
+|---|---|---|
+| O1 | **Panic keys:** with macros on, hold **both Ctrl keys + Esc** for 2 seconds | A note "Macros and key changes are off now…"; your macros stop; Macros & Wheel shows the macros switch off; turning it on again works. Holding only one Ctrl + Esc does nothing |
+| O2 | Restore a backup that has a key with **Open** (run:) or **Text** (e.g. make one, back up, restore) | A second window lists those keys, unticked; unticked ones are missing after the restore, ticked ones work |
+| O3 | A macro set to Open `\somepc\share\x.exe` (any network path) | Nothing opens; the bridge log says "refused to open a network path…". Normal programs, files on C:\ and https links still open |
+| O4 | Lighting from OpenRGB (sync) still works after the update | Keyboard follows OpenRGB as before (E1.31 id check is stricter now) |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

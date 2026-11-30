@@ -15,6 +15,9 @@ if ($LASTEXITCODE) { throw 'bridge build failed' }
 # renders every effect without a keyboard and compares basic expectations (no device, nothing is sent)
 $check = Start-Process "$root\build\ClaymoreIIBridge.exe" -ArgumentList '--selfcheck', "`"$root\build\selfcheck.txt`"" -Wait -PassThru
 if ($check.ExitCode) { throw "bridge self-check failed, see $root\build\selfcheck.txt" }
+# v1.9.15 (review D7): every control command with empty / huge / wrong arguments to a sandbox bridge; it must keep running
+& "$root\tools\fuzz-bridge.ps1" -Bridge "$root\build\ClaymoreIIBridge.exe"
+if ($LASTEXITCODE) { throw 'bridge command check failed' }
 
 $proj = "$root\app\ClaymoreIIControl\ClaymoreIIControl.csproj"
 Write-Host "App$(if ($Release) { ' (self-contained)' })..."
@@ -26,6 +29,8 @@ if ($Release) {
     dotnet publish $proj -c Release -o "$root\build\app" --nologo -v q
 }
 if ($LASTEXITCODE) { throw 'app build failed' }
+# v1.9.15 (review S12): the bridge next to the app, as in every install (the app no longer looks one folder up)
+Copy-Item "$root\build\ClaymoreIIBridge.exe" "$root\build\app" -Force
 Write-Host "Built into $root\build"
 if (-not $Release) { return }
 

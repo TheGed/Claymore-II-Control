@@ -132,7 +132,7 @@ public static class OpenRgbLocator
         try
         {
             var psi = new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! };
-            if (!string.IsNullOrEmpty(profile)) psi.Arguments = $"--profile \"{profile}\"";
+            if (!string.IsNullOrEmpty(profile)) { psi.ArgumentList.Add("--profile"); psi.ArgumentList.Add(profile); }   // v1.9.15 (review S13)
             Process.Start(psi);
             return null;
         }

@@ -567,6 +567,9 @@ Some choices look odd until you know what the keyboard can and can't do. In shor
 - **Macros live in the app, not in the keyboard.** The app's macros run on the PC, so they can type text, open programs
   and follow the program in front. The keyboard can also keep macros in its own memory (made elsewhere); a key with
   both runs both. Fn + Esc resets the keyboard and clears its own macros (see Macros › "A key presses twice?").
+- **Panic keys.** If a key change ever gets in your way (say Enter was remapped), hold **both Ctrl keys + Esc** for
+  2 seconds: macros and key changes turn off at once and stay off until you turn them on again under Macros & Wheel.
+  Keys stored in the keyboard itself are not touched.
 - **Private.** Nothing leaves your PC: settings, logs, the battery history and the focus log are local files. The
   only optional exception is a backup you start yourself to your own Google Drive.
 
@@ -601,7 +604,8 @@ Open **Settings › General › More › Save logs for a bug report…**, save t
 
 The zip holds a short summary (app and service version, Windows version, cable or dongle, firmware, numpad side, app
 or onboard control), the logs of the service and the app, and your settings. It never holds pressed keys, macros,
-typed text or the keyboard check. Program names from your app rules are shown as `app1.exe`, `app2.exe`… and your user
+typed text or the keyboard check. Program names from your app rules are shown as `app1.exe`, `app2.exe`…, apps that sent notifications as
+`notify1`, `notify2`… and your user
 folder as `%USERPROFILE%`. You can open the zip and read every file before you send it.
 
 ## Known limits
@@ -617,6 +621,11 @@ folder as `%USERPROFILE%`. You can open the zip and read every file before you s
 - The keyboard reports no signal strength (RSSI); the connection quality is the answer time and lost answers of the
   app's status questions, with thresholds of our own.
 - Whether the keyboard's own sleep timer now runs out while the app is in control is not yet checked on the keyboard.
+- Installed "for all users": the uninstaller runs as the administrator, so it can't remove another Windows user's
+  tray startup entry or settings folder. Turn off Settings › Start with Windows in each account before uninstalling
+  (a leftover entry only points to a missing file and does nothing).
+- Any program on this PC can send colours to the OpenRGB port (5568, E1.31 has no sign-in); it can only paint the
+  keys, nothing else.
 
 ## Contributors
 

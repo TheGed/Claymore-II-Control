@@ -21,6 +21,36 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
 | **M4 — Per-key & per-app (v1.3)** | **Permanent key colours**: chosen keys keep a fixed colour that nothing overrides (effects, OpenRGB sync, ripples, battery gauge); **per-game / per-app profiles**: lighting + macro sets that switch automatically with the foreground app; paint per-key colours on the preview; new effects. | A game starts and the keyboard switches by itself; marked keys never change colour. |
 | **M5 — Release (v1.5)** | Release builds, README with screenshots, licence, installer polish (private GitHub repo already exists: `TheGed/Claymore-II-Control`, first named `TheGed/ClaymoreControl`). | Someone else can install it from GitHub. |
 
+## Next versions (plan, 2026-11-30 — from the user's answers on the Fable review, docs/review-2026-12-fable.md)
+Order rule: safety first, then "lightweight", then words (before new UI is added on top of them), then new features
+that share one part of the code, then the big changes that must be done before the repo goes public. Inside one
+version the items are built together in one batch (they touch the same files); the versions run one after another.
+While a version is being built, the user can do the desk tests of the version before it.
+
+| Version | Theme | Items | Desk tests |
+|---|---|---|---|
+| **v1.9.15** (built 2026-11-30, not committed) | Security + safety net — no new pages | S1 safe names, S2 + U17 restore shows `run:` / `text:` macros (unticked) + bridge `run:` only local files / http(s), S3 bug-report zip hides notification app names, S5 commands can't end the bridge, S6 desk-test commands only with `[debug] desk_tests`, S7 Lock me in reopens only seen paths, S8 Drive sign-in timeout + 20 MB limit, S9 `app.json` safe write, S10 own Google secret under DPAPI + not in backups, S11 bridge removes its own startup entries when the app is gone + README line, S12 no `..\` bridge outside DEBUG, S13 OpenRGB argument list, S14 full E1.31 id + README line, O8, **D7** sandbox bad-argument run in `build.ps1` (proves S5), **F9** panic keys (both Ctrl + Esc 2 s = macros off) + `--safe` start | F9 panic keys; restore dialog with a `run:` macro |
+| **v1.9.16** | Lightweight — nothing runs that isn't needed | O1 focus poll only on a bridge signal, O4 mutex check instead of process lists, O5 / O7 timers only while needed, O6 notification watcher, **D5** Settings › Extras (Focus, Lock me in, Drive, Notification Light; off for NEW installs only; an off extra runs no timer / hook / watcher; its page stays with "Turn on"), O2 still frame every 5-10 s + O3 device-change instead of HID lists (both behind an ini switch, default changes only after the desk test). D5 goes here because it uses the same timers as O1 / O5 / O6 / O7. Check with `tools/measure.ps1` before / after. | O1 M-key focus with the app in the tray; O2 10 s gap on cable / dongle / after wake; O3 plug / unplug cable and dongle |
+| **v1.9.17** | Words and small UI fixes | U1 no-keyboard hint, U2 OpenRGB missing / not running, U3 notification access re-check, U4 "Battery lights", U5 "stored on keyboard", U6 no "look" (default presets renamed once), U7 switches, U8 cut-off texts, U9 "Manage…", U10, U11 "Edit …" buttons, U12 (macros switch only on the Macros card, "OpenRGB sync", effect name in the status), U13 one battery number, U14, U15 Sleep and Power labels, U16, U18, U22 fixed colour only on Keys & Groups, U19 Home switch "Notification light", U21 tray profiles + Lights off, **F19** Undo for 10 s, then **U20** three Home tips last (they use the final words). Fitcheck 1300 + no-scroll 1360 x 1000. | none (wording); U21 tray profile switch on the keyboard |
+| **v1.9.18** | New lights — all are layers in the bridge's drawing | **F12** evening dimming, **F2** wheel level bar on the number row, **F4** mic-mute light + `mic:toggle`, then **D4** Layers card on Lighting (lists every layer in priority order incl. the new ones, hover a key = which layer colours it), then **F1** "Why is my keyboard dark?" (tray + Home; reads the same layer / state list). | F2, F4, F12, D4 hover names |
+| **v1.9.19** | Macros | **F8** `text:` fields {date} {time} {clipboard}, **F7** macro recorder + step editor (records only in the app's own window). | F7 playback in a few programs |
+| **v1.9.20** | Battery (after the user's full run-down) | Voltage decision A / B / C from `battery-history.csv`, then **F14** time left + evening reminder. | the run-down itself |
+| **v1.10** | Before going public: the base | **D1** named pipe + push instead of UDP + key file + polling (public protocol is hard to change later), suggested together with **D2** fixed-id file names (also a format change; ask the user). | full selftest + uitest |
+| **v1.11** | Languages | **D8** all texts in resource files, then the language option (most-spoken languages + Turkish, list decided with the user). Comes after v1.9.17 so the texts move once, already in their final words. | fitcheck per language |
+| **v1.12** | Desk-test release (D6) | No new features: every open desk test in `docs/desk-tests.md` (N1-N11 and the ones above), fix or remove what fails, drop "unverified" from texts that pass. | all |
+| **v2.0** | Going public | See "v2.0 = going public" below + **S4** signing (try the free open-source routes: SignPath Foundation or Certum open source; else a signed `SHA256SUMS.txt`), Google Drive out of "Testing", Google token server on Cloudflare Workers if still wanted (user decision 2026-11-30, needs the user's Cloudflare sign-in). | |
+
+**Later (no version yet, ask the user when the list above is done):** D3 fewer nouns (best before v1.11 so texts move
+once — ask), D9 simpler Home, F3 typing-language light, F5 tap / hold, F11 game layout preset, F13 preset as a short
+code, F16 travel mode (after the stored key-change desk test), combo-lag test (Ctrl + arrow with a static colour vs
+Type heat).
+**v1.9.15 note (S11):** "the bridge removes its own startup entries when the app is gone" can't work: the uninstaller
+deletes the bridge too, so nothing is left to clean up. Built instead: a README "Known limits" line (turn off Start
+with Windows in each account first; a leftover entry points to a missing file and does nothing). The "all users"
+uninstaller already removes the sign-in task by name (tasks are machine-wide; unverified with two accounts).
+**Not doing (user, 2026-11-30):** F6 second layer, F10 paint on the map, F15 dongle placement helper, F17 Ctrl+K
+jump, F18 cheat sheet.
+
 ## Status
 - **v1.0 = M1** done 2026-11-12.
 - **v1.1 = M2** built 2026-11-12: lighting profiles (Lighting page + tray; .ini files in `%LOCALAPPDATA%\ClaymoreIIControl\Profiles`,
@@ -1477,3 +1507,5 @@ review items go to v1.6 — see "v1.5 plan" above.
 - **Done 2026-11-30 (v1.9.14):** when an app in the Per App list has its own look, give that row its own Try it button (like the main Try it).
 - 2026-11-30 (user decision): the Google token server will run on Cloudflare Workers (free plan, `*.workers.dev` HTTPS address, no DuckDNS needed); the secret lives only in the Worker's secret variable. Not built yet; needs the user's Cloudflare sign-in.
 - 2026-11-30 (user): Fable review for more holes like PR #3 + general optimization, read-only, report in docs/review-2026-12-fable.md (prompt given in chat; the user opens the Fable chat).
+- **2026-11-30 (user decisions on the Fable review, asked one by one):** all answers are in "Next versions" at the top (versions v1.9.15 - v2.0, later, not doing).
+- 2026-11-30 (user, future; planned as v1.11, see "Next versions"): language option in the app (Settings) + translations: the most widely spoken languages and Turkish. Exact language list to decide with the user (candidates: English, Chinese, Hindi, Spanish, French, Arabic, Bengali, Portuguese, Russian, Japanese, German + Turkish). Needs all UI texts moved to resource files first; check that translated texts still fit at 1300 (fitcheck) and the tray / toast / installer texts too.

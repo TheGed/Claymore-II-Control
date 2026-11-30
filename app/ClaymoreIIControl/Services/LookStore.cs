@@ -11,7 +11,7 @@ namespace ClaymoreIIControl.Services;
 public static class LookStore
 {
     public static string Dir => ProfileStore.Dir;
-    public static string FileOf(string name) => Path.Combine(Dir, name + ".ini");
+    public static string FileOf(string name) => SafeNames.FileIn(Dir, name);   // v1.9.15 S1
     /// <summary>Battery-light settings: per profile since v1.9.6 (before: PC-wide, or a look's own with [battery] own = true).</summary>
     public static readonly string[] BatteryKeys = { "gauge", "low", "indicator", "bar_colors", "bar_steps" };
 

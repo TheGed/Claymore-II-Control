@@ -108,6 +108,9 @@ public partial class MainWindow
         string? exe = _app.LockApps.FirstOrDefault(x => _lockPaths.ContainsKey(x)) ?? _app.LockApps.FirstOrDefault();
         if (exe is null) return;
         string target = _lockPaths.TryGetValue(exe, out var p) && System.IO.File.Exists(p) ? p : exe;   // a name alone works via App Paths (Edge)
+        // v1.9.15 (review S7): app.json can come from a restored backup, so only a path seen running this session or a
+        // bare "name.exe" is started (never a path, link or network share written into the file)
+        if (target == exe && !System.Text.RegularExpressions.Regex.IsMatch(exe, @"^[A-Za-z0-9][A-Za-z0-9 ._\-]{0,80}\.exe$")) { AppLog.Write("Lock me in: the allowed program's name isn't a plain .exe name; not opened"); return; }
         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true })?.Dispose(); }
         catch (Exception ex) { AppLog.Write("Lock me in: couldn't open the allowed program again: " + ex.Message); }
     }

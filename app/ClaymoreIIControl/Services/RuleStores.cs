@@ -11,7 +11,7 @@ public static class MacroSetStore
 {
     public const string Default = "Default";
     public static string Dir => Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "Macros");
-    public static string FileOf(string name) => Path.Combine(Dir, name + ".ini");
+    public static string FileOf(string name) => SafeNames.FileIn(Dir, name);   // v1.9.15 S1
     public static bool IsDefault(string? name) => string.IsNullOrEmpty(name) || name.Equals(Default, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>"Default" followed by the named sets.</summary>
@@ -77,7 +77,7 @@ public sealed record AppRule(string Exe, int Slot, string Profile = "", string M
 public static class GameStore
 {
     public static string Dir => Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "Games");
-    public static string FileOf(string exe) => Path.Combine(Dir, exe + ".ini");
+    public static string FileOf(string exe) => SafeNames.FileIn(Dir, exe);   // v1.9.15 S1
     public static bool Exists(string exe) => File.Exists(FileOf(exe));
 
     /// <summary>Creates the game profile for <paramref name="exe"/> from profile <paramref name="slot"/>; returns its look's name.</summary>

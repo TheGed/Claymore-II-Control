@@ -14,7 +14,8 @@ namespace ClaymoreIIControl.Services;
 /// (test: new notifications noticed 0.1-0.3 s after they arrived). The store file is only watched, never opened or read.
 /// If it isn't there the list is read every 3 s.</para>
 /// <para>Privacy: only the notification's number and the sending app's id / name are used, never the title or text.
-/// Nothing is written to disk or the log.</para></summary>
+/// The watcher itself writes nothing to disk or the log; the app remembers the senders' ids / names (app.json
+/// NotifySeen, for the Per App list), which a bug report replaces with notify1, notify2… (v1.9.15).</para></summary>
 public sealed class NotificationWatcher : IDisposable
 {
     public sealed record Info(uint Id, string AppId, string AppName, DateTime At);
