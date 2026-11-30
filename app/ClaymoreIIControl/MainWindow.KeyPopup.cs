@@ -180,7 +180,11 @@ public partial class MainWindow
                 var anchor = _popupAnchor; var picked = keys;
                 CloseKeyPopup();
                 if (Dialog.Confirm(this, $"Delete the group “{cur}”?", "Only the group goes. The keys keep their colours.", "Delete", danger: true))
+                {
+                    var undo = UndoFiles();
                     KeyGroups.Delete(cur);
+                    OfferUndo($"Group “{cur}” deleted", undo);
+                }
                 if (anchor is not null) { _sel.AddRange(picked); OpenKeyPopup(anchor); }
             }));
         if (_page == "Lighting" && keys.Length == 1)

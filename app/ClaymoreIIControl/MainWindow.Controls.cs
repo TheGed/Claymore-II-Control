@@ -130,8 +130,6 @@ public partial class MainWindow
     internal TextBlock MacroValueHint => MacrosPage.MacroValueHint;
     internal TextBlock MacroColourLabel => MacrosPage.MacroColourLabel;
     internal StackPanel MacroColourRow => MacrosPage.MacroColourRow;
-    internal CheckBox MacroFixed => MacrosPage.MacroFixed;
-    internal Button MacroFixedBtn => MacrosPage.MacroFixedBtn;
     internal StackPanel MacroButtons => MacrosPage.MacroButtons;
     internal ListBox MacroList => MacrosPage.MacroList;
     internal ComboBox MacroSetBox => MacrosPage.MacroSetBox;

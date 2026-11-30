@@ -101,8 +101,12 @@ public partial class MainWindow
         if (_fixed.Count == 0) return;
         if (!Dialog.Confirm(this, "Clear all per-key colours?", $"All {_fixed.Count} per-key colour(s) in this preset go back to the lighting effect.",
                 "Clear all", danger: true)) return;
+        FlushPending();
+        var undo = UndoFiles();
+        int cleared = _fixed.Count;
         foreach (var k in _fixed.Keys.ToList()) SetFixed(k, null);
         FlushPending();
+        OfferUndo($"{cleared} per-key colour{(cleared == 1 ? "" : "s")} cleared", undo);
     }
 
     /// <summary>Opens the colour picker for a swatch button; returns the picked hex (and updates the swatch) or null.</summary>
@@ -122,37 +126,15 @@ public partial class MainWindow
     }
 
     // ---- fixed colour from the macro editor ------------------------------------------------------------
+    /// <summary>v1.9.17 (U22): the key editor only shows the key's per-key colour; it is set under Lighting › Keys &amp;
+    /// Groups (one place).</summary>
     void ShowMacroFixed(string key)
     {
-        bool lit = !KeyboardLayout.SpecialKeys.Any(k => k.Name == key);     // M1-M4 and the wheel have no light
-        MacroFixed.IsEnabled = MacroFixedBtn.IsEnabled = lit;
         bool on = _fixed.TryGetValue(key, out var hex);
-        _showingFixed = true; MacroFixed.IsChecked = on; _showingFixed = false;
-        SetSwatch(MacroFixedBtn, on ? hex! : _app.PaintColor);
-    }
-
-    bool _showingFixed;                                      // the box is being set to show a key's state, not changed by the user
-
-    // Checked / Unchecked (not Click), so it also works from the keyboard and from assistive tools
-    internal void MacroFixed_Click(object sender, RoutedEventArgs e)
-    {
-        if (_showingFixed) return;
-        if (MacroKey.SelectedItem is not string key)
-        {
-            _showingFixed = true; MacroFixed.IsChecked = false; _showingFixed = false;
-            StatusText.Text = "Pick a key first"; return;
-        }
-        SetFixed(key, MacroFixed.IsChecked == true ? Hex(MacroFixedBtn) : null);
-        FlushPending();
-    }
-
-    internal void MacroFixedColor_Click(object sender, RoutedEventArgs e)
-    {
-        if (MacroKey.SelectedItem is not string key) { StatusText.Text = "Pick a key first"; return; }
-        if (PickColour(MacroFixedBtn, "Per-key colour for " + key) is not { } hex) return;
-        _showingFixed = true; MacroFixed.IsChecked = true; _showingFixed = false;   // picking a colour switches it on
-        SetFixed(key, hex);
-        FlushPending();
+        try { MacrosPage.MacroFixedSwatch.Background = on ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#" + hex!.TrimStart('#'))) : Brushes.Transparent; }
+        catch { MacrosPage.MacroFixedSwatch.Background = Brushes.Transparent; }
+        MacrosPage.MacroFixedSwatch.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        MacrosPage.MacroFixedText.Text = on ? $"#{hex!.TrimStart('#').ToUpperInvariant()} · change it under " : "None · set it under ";
     }
 
     // ---- macro sets --------------------------------------------------------------------------------------
@@ -239,11 +221,13 @@ public partial class MainWindow
         var ini = KeysIni();
         int n = ini.Entries("keys").Count;
         if (n == 0) { MacroSetFor.Text = $"“{name}” has no changed keys — nothing to reset."; return; }
-        if (!Dialog.Confirm(this, $"Reset all keys in “{name}”?", $"{n} changed key{(n == 1 ? "" : "s")} (macros, remaps, focus jobs) go back to what they normally do. This can't be undone (a backup in Settings › Backup can bring them back).",
+        if (!Dialog.Confirm(this, $"Reset all keys in “{name}”?", $"{n} changed key{(n == 1 ? "" : "s")} (macros, remaps, focus jobs) go back to what they normally do.",
                 "Reset all keys", danger: true)) return;
+        var undo = UndoFiles();
         ini.RemoveSection("keys"); ini.Save();
         RefreshMacroList();
         MacroSetFor.Text = $"✓ All {n} keys in “{name}” are back to normal.";
+        OfferUndo($"Keys in “{name}” reset", undo);
     }
 
     internal void MacroSetDelete_Click(object sender, RoutedEventArgs e)
@@ -251,6 +235,8 @@ public partial class MainWindow
         if (MacroSetBox.SelectedItem is not string name || MacroSetStore.IsDefault(name)) return;
         if (!Dialog.Confirm(this, $"Delete the macro set “{name}”?", "Its key assignments are deleted too. Profiles that use it go back to the Default set.",
                 "Delete", danger: true)) return;
+        FlushPending();
+        var undo = UndoFiles();
         MacroSetStore.Delete(name);
         SlotStore.ForgetMacroSet(name);
         foreach (var r in AppRuleStore.List().Where(r => r.Macros.Equals(name, StringComparison.OrdinalIgnoreCase)))
@@ -258,6 +244,7 @@ public partial class MainWindow
         Set("macros", "set", MacroSetStore.Default);
         FlushPending();
         LoadMacroSets();
+        OfferUndo($"Macro set “{name}” deleted", undo);
     }
 
     // ---- Apps & games: program -> profile (its lighting and macro set) ---------------------------------------
@@ -434,10 +421,12 @@ public partial class MainWindow
     {
         if (AppRuleStore.Normalise(AppExe.Text) is not { } exe) return;
         bool own = GameStore.Exists(exe);
+        var undo = UndoFiles();
         try { AppRuleStore.Remove(exe); GameStore.Delete(exe); } catch (Exception ex) { AppMsg.Text = "Couldn't remove: " + ex.Message; return; }
         AppMsg.Text = $"Removed the rule for {exe}." + (own ? " Its preset stays in your presets." : "");
         LoadApps();
         FillRunning();
+        OfferUndo($"Rule for {exe} removed", undo);
     }
 
     // ---- v1.9 game profiles: the rule's own look / macro set / wheel, saved straight to Games\<exe>.ini -------

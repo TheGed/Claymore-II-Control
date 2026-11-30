@@ -84,7 +84,9 @@ public partial class MainWindow
             Btn("Delete", () =>
             {
                 if (!Dialog.Confirm(this, $"Delete the group “{match}”?", "Only the group goes. The keys keep their colours.", "Delete", danger: true)) return;
+                var undo = UndoFiles();
                 KeyGroups.Delete(match!); _groupName = null; _sel.Clear(); ResetKeyBorders(); RenderGroups();
+                OfferUndo($"Group “{match}” deleted", undo);
             });
         }
         host.Children.Add(row);

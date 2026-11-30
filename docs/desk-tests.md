@@ -232,6 +232,14 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | P5 | Same in a game in **exclusive fullscreen** and in **borderless window** mode | Unverified whether Windows lets the card show over exclusive fullscreen; borderless should show it |
 | P6 | Settings › Extras: turn **Focus Timer** off, then press a focus key / open the Focus page | Nothing happens on the key; the page shows "Focus Timer is off" + Turn on; Turn on brings the page back |
 
+## Q. v1.9.17 checks (added 2026-12-01)
+| # | Check | Expect / write down |
+|---|---|---|
+| Q1 | **Tray:** right-click the tray icon, pick profile 3, then 1 | The keyboard switches (lighting follows, Fn + number shows the same slot), the pop-up shows it |
+| Q2 | **Tray › Lights off**, then click it again | Keyboard dark (as Lighting mode › Off); the second click brings back the mode you had (effect / colour / OpenRGB) |
+| Q3 | Windows Settings › Privacy › Notifications: turn app access **off**, open the app (Lighting › Notification Light), turn it **on** again, switch back to the app | The "Windows doesn't let the app see notifications" note goes away by itself when you come back; a test notification lights the logo |
+| Q4 | Macros & Wheel: remove a macro, press **Undo** within 10 s | The macro is back and works on the keyboard again |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

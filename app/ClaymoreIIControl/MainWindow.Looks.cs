@@ -131,11 +131,14 @@ public partial class MainWindow
     internal void LookDelete_Click(object sender, RoutedEventArgs e)
     {
         if (_look is null || LookStore.UsedBy(_look).Count > 0) return;
-        if (!Dialog.Confirm(this, $"Delete the preset “{_look}”?", "No profile uses it. This can't be undone.", "Delete", danger: true)) return;
+        if (!Dialog.Confirm(this, $"Delete the preset “{_look}”?", "No profile uses it.", "Delete", danger: true)) return;
         FlushPending();
+        var undo = UndoFiles();
+        string gone = _look;
         ProfileStore.Delete(_look);
         EditLook(LookStore.LookOf(_slot));
         LoadValues();
+        OfferUndo($"Preset “{gone}” deleted", undo);
     }
 
     /// <summary>The active profile uses the look being edited.</summary>

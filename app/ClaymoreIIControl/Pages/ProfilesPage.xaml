@@ -10,55 +10,55 @@
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Active Profile"/>
                     <WrapPanel>
                         <ComboBox x:Name="ProfileBox" Width="240" Margin="0,0,8,8" SelectionChanged="Profile_Changed"
-                                  ToolTip="Profiles 1–6 are the keyboard's own profiles. Switching here also switches the keyboard; switching with the keyboard's profile key (Fn + 1…6) switches here."/>
+                                  ToolTip="Profiles 1–5 and Default are the keyboard's own profiles. Switching here also switches the keyboard; switching with the keyboard's profile key (Fn + 1…6) switches here."/>
                         <Button x:Name="ProfileRename" Content="Rename…" Click="ProfileRename_Click" Margin="0,0,8,8"/>
                         <!-- v1.9.11 (user decision): Armoury Crate profile files -->
-                        <Button Content="Import .rog…" Click="RogImport_Click" Margin="0,0,8,8" ToolTip="Take over an Armoury Crate profile file: onboard lighting, battery indicator, gaming mode and power settings (not its key functions or macros)"/>
-                        <Button Content="Export .rog…" Click="RogExport_Click" Margin="0,0,8,8" ToolTip="Save this profile as an Armoury Crate profile file (onboard lighting, indicator, gaming mode, power)"/>
+                        <Button Content="Import from Armoury Crate…" Click="RogImport_Click" Margin="0,0,8,8" ToolTip="Take over an Armoury Crate profile file (.rog): stored lighting, battery lights, gaming mode and power settings (not its key functions or macros)"/>
+                        <Button Content="Export for Armoury Crate…" Click="RogExport_Click" Margin="0,0,8,8" ToolTip="Save this profile as an Armoury Crate profile file (.rog): stored lighting, battery lights, gaming mode, power"/>
                     </WrapPanel>
                     <WrapPanel>
-                        <TextBlock Text="Preset" Width="90" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock Text="Preset" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <ComboBox x:Name="ProfileLookBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileLook_Changed" ToolTip="The lighting preset this profile uses"/>
                         <Button Content="Edit preset" Click="ProfileEditLook_Click" Margin="0,0,8,8"/>
                     </WrapPanel>
                     <!-- v1.9.2 (user): every setting that belongs to a profile, in one place -->
                     <WrapPanel>
-                        <TextBlock Text="Macro set" Width="90" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock Text="Macro set" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <ComboBox x:Name="ProfileMacroBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileMacro_Changed"
                                   ToolTip="The key assignments this profile uses. Several profiles can share a set."/>
-                        <Button Content="Edit keys" Click="ProfileEditKeys_Click" Margin="0,0,8,8" ToolTip="Change this set's keys on Macros &amp; wheel"/>
+                        <Button Content="Edit macros" Click="ProfileEditKeys_Click" Margin="0,0,8,8" ToolTip="Change this set's keys on Macros &amp; Wheel"/>
                     </WrapPanel>
                     <WrapPanel>
-                        <TextBlock Text="Wheel" Width="90" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock Text="Wheel" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <ComboBox x:Name="ProfileWheelBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileWheel_Changed"
                                   ToolTip="What the numpad wheel does in this profile"/>
-                        <Button Content="Wheel settings" Click="ProfileEditWheel_Click" Margin="0,0,8,8" ToolTip="Next-mode key, hold key and shortcuts"/>
+                        <Button Content="Edit wheel" Click="ProfileEditWheel_Click" Margin="0,0,8,8" ToolTip="Next-mode key, hold key and shortcuts"/>
                     </WrapPanel>
                     <WrapPanel>
-                        <TextBlock Text="Battery bars" Width="90" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock Text="Battery lights" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <ComboBox x:Name="ProfileIndicatorBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileIndicator_Changed"
-                                  ToolTip="What the 4 bars next to the ROG logo show in this profile"/>
-                        <Button Content="Battery lights" Click="ProfileEditBattery_Click" Margin="0,0,8,8" ToolTip="Gauge, bar colours and the indicator on Lighting"/>
+                                  ToolTip="What the 4 light bars next to the ROG logo show in this profile"/>
+                        <Button Content="Edit battery lights" Click="ProfileEditBattery_Click" Margin="0,0,8,8" ToolTip="Key gauge, light bars and their colours on Lighting"/>
                     </WrapPanel>
                     <WrapPanel>
-                        <TextBlock Text="Onboard" Width="90" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock Text="Stored on keyboard" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <TextBlock x:Name="ProfileOnbText" Width="240" VerticalAlignment="Center" Margin="0,0,8,8" TextTrimming="CharacterEllipsis"
-                                   ToolTip="The lighting stored in the keyboard for this profile (shown when the app isn't running)"/>
-                        <Button Content="Edit onboard" Click="ProfileEditOnboard_Click" Margin="0,0,8,8"/>
+                                   ToolTip="The lighting stored on the keyboard for this profile (shown when the app isn't running)"/>
+                        <Button Content="Edit stored lighting…" Click="ProfileEditOnboard_Click" Margin="0,0,8,8"/>
                     </WrapPanel>
                     <TextBlock x:Name="ProfileHint" Style="{StaticResource Hint}" TextWrapping="Wrap"
-                               Text="Everything here belongs to this profile only. Profile 6 = the keyboard's Default profile."/>
+                               Text="Everything here belongs to this profile only. Default is the keyboard's sixth profile."/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <DockPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Onboard Memory" VerticalAlignment="Center"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Keyboard Memory" VerticalAlignment="Center"/>
                         <TextBlock Style="{StaticResource Hint}" Margin="12,0,0,0" VerticalAlignment="Center" Text="Shown when the app isn't running"/>
                     </DockPanel>
                     <TextBlock x:Name="OnbOverview" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                        <Button x:Name="OnbEditBtn" Content="Edit onboard profiles" Click="OnbEditToggle_Click"/>
+                        <Button x:Name="OnbEditBtn" Content="Edit stored lighting…" Click="OnbEditToggle_Click"/>
                         <Button x:Name="OnbSyncBtn" Content="Sync to keyboard" Click="OnbSync_Click" Padding="16,6" Margin="8,0,0,0" Style="{DynamicResource AccentButtonStyle}"/>
                         <TextBlock x:Name="OnbSyncStatus" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="560"/>
                     </StackPanel>

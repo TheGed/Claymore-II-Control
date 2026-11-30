@@ -126,7 +126,7 @@ public sealed class KeyboardCheckWindow : Window
             int slot = int.TryParse(kv.GetValueOrDefault("slot"), out int sl) ? sl : 0;
             _profile.Text = prof is >= 1 and <= SlotStore.Count ? $"Keyboard reports: profile {prof}  ({SlotStore.Name(prof)})" : "Keyboard reports: —";
             bool onboard = kv.GetValueOrDefault("control") == "onboard";
-            _profileHint.Text = (onboard ? "Onboard memory: the keyboard switches its own profiles." : "App control: the app switches the profile when it sees Fn + number.")
+            _profileHint.Text = (onboard ? "Stored lighting: the keyboard switches its own profiles." : "This app controls the lights: it switches the profile when it sees Fn + number.")
                               + (slot > 0 && slot != prof && !onboard ? $" In use right now: profile {slot} (an app rule)." : "");
             var fn = (kv.GetValueOrDefault("fn") ?? "").Split(',');
             for (int i = 0; i < 6 && i < fn.Length; i++)

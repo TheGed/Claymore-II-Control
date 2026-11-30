@@ -8,8 +8,7 @@ public partial class KeysPage : UserControl
 {
     public KeysPage() { InitializeComponent(); }
 
-    void MacroFixedColor_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroFixedColor_Click(sender, e); }
-    void MacroFixed_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroFixed_Click(sender, e); }
+    void MacroColourLink_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Select("Lighting", "Fixed"); }
     void MacroKey_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroKey_Changed(sender, e); }
     void MacroList_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroList_Changed(sender, e); }
     void MacroPick_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroPick_Changed(sender, e); }

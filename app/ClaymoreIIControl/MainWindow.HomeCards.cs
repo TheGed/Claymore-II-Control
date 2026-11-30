@@ -101,7 +101,7 @@ public partial class MainWindow
         if (_homeHist.Count < 2)
         {
             HP.HomeHistNow.Text = "";
-            HP.HomeHistHint.Text = "No readings in the last 24 hours yet (Device › Battery › Record battery readings).";
+            HP.HomeHistHint.Text = "No readings yet (Device › Battery).";
             return;
         }
         var start = DateTime.Now.AddHours(-24);
@@ -121,9 +121,11 @@ public partial class MainWindow
             last = r.T;
         }
         var first = _homeHist[0]; var now = _homeHist[^1];
-        HP.HomeHistNow.Text = $"Now {now.Pct}%";
+        // v1.9.17 (U13): "Now" is the same number as the Battery card (the history may be a minute old)
+        int nowPct = _last is { } ls && Services.BatteryMath.Shown(ls) is >= 0 and var live ? live : now.Pct;
+        HP.HomeHistNow.Text = $"Now {nowPct}%";
         int drop = first.Pct - now.Pct;
-        HP.HomeHistHint.Text = $"{first.T:HH:mm} {first.Pct}% → {now.T:HH:mm} {now.Pct}%" + (drop > 0 ? $" · used {drop}%" : drop < 0 ? $" · charged {-drop}%" : "")
-            + " · gaps = keyboard asleep or off";
+        // v1.9.17 (fitcheck): short line, the gaps note is in the tooltip
+        HP.HomeHistHint.Text = $"From {first.T:HH:mm} at {first.Pct}%" + (drop > 0 ? $" · used {drop}%" : drop < 0 ? $" · charged {-drop}%" : "");
     }
 }

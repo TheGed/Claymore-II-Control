@@ -102,7 +102,7 @@ public partial class MainWindow
     void ShowOnbEditor(bool show)
     {
         OnbEditor.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        OnbEditBtn.Content = show ? "Close the editor" : "Edit onboard profiles";
+        OnbEditBtn.Content = show ? "Close the editor" : "Edit stored lighting…";
         if (show) OnbEditor.BringIntoView();
     }
 
@@ -272,8 +272,8 @@ public partial class MainWindow
             string idle = s.Idle switch { 0 => "1 minute", 1 => "2 minutes", 2 => "3 minutes", 3 => "5 minutes", 4 => "10 minutes", 255 => "never", _ => "code " + s.Idle };
             string saving = s.Saving switch { 0 => "off", 1 => "lights off", 2 => "dim the lights", _ => "code " + s.Saving };
             // v1.9.7: in app mode the keyboard is set to 1 minute on purpose (it sleeps 1 min after our lights go off)
-            KbPowerNow.Text = $"Keyboard's own timer: {(s.Idle == 255 ? "never sleeps" : "sleeps " + idle + " after the last light change")} · saving {saving}" +
-                              (s.LowLevel is > 0 and <= 100 ? $" · low at {s.LowLevel}%" : "");
+            KbPowerNow.Text = $"The keyboard reports: {(s.Idle == 255 ? "never sleeps" : "sleeps " + idle + " after the last light change")} · battery saving {saving}" +
+                              (s.LowLevel is > 0 and <= 100 ? $" · low-battery warning at {s.LowLevel}%" : "");
         }
         else KbPowerNow.Text = ok ? "Waiting for the keyboard to report its settings…" : "";
 
@@ -286,8 +286,9 @@ public partial class MainWindow
             return;
         }
         if (!_syncing) OnbSyncBtn.IsEnabled = true;
-        OnbInfo.Text = $"{s.Profiles} profiles stored on the keyboard · active: {SlotStore.Label(s.Profile)} (keyboard effect: {OnboardStore.FxName(s.OnboardFx)})" +
-                       (s.Firmware.Length > 0 ? $" · firmware {s.Firmware}" : "");
+        // v1.9.17 (no scrolling at 1300): one short line, the rest in the tooltip
+        OnbInfo.Text = $"Active: {SlotStore.Label(s.Profile)} · stored effect: {OnboardStore.FxName(s.OnboardFx)}";
+        OnbInfo.ToolTip = $"{s.Profiles} profiles stored on the keyboard" + (s.Firmware.Length > 0 ? $" · firmware {s.Firmware}" : "");
         int count = Math.Min(OnboardStore.Slots, s.Profiles);
         if (OnbSwitchPanel.Children.Count != count)
         {

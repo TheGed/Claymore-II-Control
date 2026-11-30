@@ -49,6 +49,7 @@ public partial class MainWindow : Window
         try { SlotStore.EnsureCreated(_ini); } catch { }
         try { LookStore.Migrate(_ini); } catch { }
         try { LookStore.MigrateBattery(_ini); } catch { }
+        if (!_app.PresetsRenamed) { try { LookStore.RenameOldLooks(); } catch { } _app.PresetsRenamed = true; _app.Save(); }   // v1.9.17 (U6), once
         _slot = SlotStore.ActiveFromIni(_ini);
         _slotIni = new IniFile(SlotStore.FileOf(_slot));
         EditLook(LookStore.LookOf(_slot));
@@ -63,6 +64,7 @@ public partial class MainWindow : Window
         BuildHome();
         InitFocus();                // MainWindow.Focus.cs
         InitNotify();               // MainWindow.Notify.cs (v1.9.13 notification light)
+        Activated += (_, _) => NotifyRecheck();     // v1.9.17 (U3)
         InitDrive();                // MainWindow.Drive.cs
         InitExtras();               // MainWindow.Extras.cs (v1.9.16 Settings › Extras + profile pop-up)
         InitUpdates();              // MainWindow.Updates.cs (v1.9.5)
@@ -161,12 +163,13 @@ public partial class MainWindow : Window
             return;
         }
         // v1.9.4 (mockup 8): plain words in the sidebar; the service version is under Settings › More
-        StatusText.Text = s.Connected ? (s.Usb == "wired" ? (s.DonglePresent ? "Wired · dongle on standby" : "Wired") : s.Usb == "dongle" ? "Wireless" : "Connected") : "";   // v1.9.5 (user): short, fits the card
+        StatusText.Text = s.Connected ? (s.Usb == "wired" ? (s.DonglePresent ? "Wired · dongle on standby" : "Wired") : s.Usb == "dongle" ? "Wireless" : "Connected") : NoKeyboardHint;   // v1.9.5 (user): short, fits the card; v1.9.17 (U1): what to do
         AboutText.Text = $"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  background service {s.Version}  ·  settings: {_ini.Path}";
         // v1.9.11 (user): the value is one word; under it, on the dongle, the signal pill + ms (or "dongle on standby")
         HomeConn.Text = !s.Connected ? "Not connected" : s.Usb == "wired" ? "Wired" : s.Usb == "dongle" ? "Wireless" : "Connected";
         HomeConn.ToolTip = ConnWords(s);
         if (HasSignal(s)) SetSignal(HP.HomeConnSub, s, false);
+        else if (!s.Connected) { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = "Plug in the cable or switch it on"; HP.HomeConnSub.ToolTip = NoKeyboardHint; }   // v1.9.17 (U1)
         else { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = Cap(s.Usb == "wired" && s.DonglePresent ? "dongle on standby" : s.Usb == "dongle" ? BatteryMath.LinkAsleep(s) : ""); HP.HomeConnSub.ToolTip = null; }
         HomeSide.Text = s.Side switch { "left" => "Left", "none" => "Not attached", _ => "Right" };
         // the keyboard's profile was switched (with its own key, or elsewhere): follow it
@@ -181,12 +184,12 @@ public partial class MainWindow : Window
         bool ruleOn = s.App.Length > 0;
         HomeProfile.Text = ruleOn ? s.App : "None";
         HP.HomeRuleSub.Text = ruleOn ? (s.Slot is >= 1 && s.Slot != _slot ? "Uses profile " + SlotStore.Label(s.Slot) : "Uses its own profile") : "No listed program in front";
-        HomeMode.Text = s.Control == "onboard" ? "Onboard memory" : (ActiveLookIni().Get("keyboard", "base") ?? "effect") switch
+        HomeMode.Text = s.Control == "onboard" ? "Stored on keyboard" : (ActiveLookIni().Get("keyboard", "base") ?? "effect") switch
         {
-            "follow" => s.Sync ? "OpenRGB (synced)" : "OpenRGB (waiting)",
+            "follow" => s.Sync ? "OpenRGB sync" : "OpenRGB sync (waiting)",
             "static" => "Solid colour",
             "off" => "Lights off",
-            _ => "Built-in effect"
+            _ => EffectName(ActiveLookIni().Get("effect", "name") ?? "wave")      // v1.9.17 (U12): which effect
         };
         if (OnTab("Looks") && SrcFollow.IsChecked == true && !_orgbBusy) _ = RefreshOpenRgbStatus();
         if (_page == "Apps") ShowAppNow(s);
@@ -257,8 +260,8 @@ public partial class MainWindow : Window
         MapBox.MaxHeight = _page switch
         {
             "Home" => HomeMapMax(),
-            "Lighting" => 205,      // v1.9.3 (user): the same size on every tab; v1.9.9: 260 -> 205 so no tab scrolls at 1360 x 1000
-            "Macros" => 205,
+            "Lighting" => 195,      // v1.9.3 (user): the same size on every tab; v1.9.9: 260 -> 205 so no tab scrolls at 1360 x 1000; v1.9.17: 195 (1300 x 1000)
+            "Macros" => 195,
             _ => 300
         };
         MapLookBtn.Visibility = _page == "Settings" ? Visibility.Collapsed : Visibility.Visible;
@@ -281,7 +284,7 @@ public partial class MainWindow : Window
         PageShown();
     }
 
-    void Select(string page, string? tab = null)
+    internal void Select(string page, string? tab = null)
     {
         foreach (ListBoxItem it in Nav.Items) if ((string)it.Tag == page) { Nav.SelectedItem = it; break; }
         var tabs = TabsOf(page);
@@ -518,12 +521,30 @@ public partial class MainWindow : Window
         });
         OrgbAdd.IsEnabled = reachable && !configured;
         OrgbRemove.IsEnabled = reachable && configured;
+        // v1.9.17 (U2): missing vs. not running, with a button for each
+        bool installed = !reachable && await Task.Run(() => OpenRgbLocator.FindExe(_app) is not null);
+        var lp = LightingPage;
+        lp.OrgbOpen.Visibility = reachable ? Visibility.Collapsed : Visibility.Visible;
+        lp.OrgbOpen.Content = installed ? "Open OpenRGB" : "Get OpenRGB";
+        lp.OrgbAdd.Visibility = lp.OrgbRemove.Visibility = reachable ? Visibility.Visible : Visibility.Collapsed;
         OrgbStatus.Text = !reachable
-            ? "OpenRGB isn't running (or its SDK server is off). Start OpenRGB, then come back here."
+            ? (installed ? "OpenRGB isn't running. Open it; in OpenRGB: SDK Server tab › Start Server." : "OpenRGB isn't installed. It's free: get it, install it, then come back here.")
             : !configured ? "OpenRGB is running. The keyboard isn't added yet."
             : !visible ? "Keyboard is added — OpenRGB is still detecting it…"
             : st.Sync ? "✔ Synced: OpenRGB is sending colours to the keyboard right now."
             : "Keyboard is in OpenRGB. Pick an effect or colour for “ASUS ROG Claymore II” in OpenRGB (nothing is being sent yet).";
+    }
+
+    internal async void OrgbOpen_Click(object sender, RoutedEventArgs e)
+    {
+        if (OpenRgbLocator.FindExe(_app) is null)
+        {
+            try { Process.Start(new ProcessStartInfo("https://openrgb.org/releases.html") { UseShellExecute = true }); } catch { }
+            return;
+        }
+        OpenOpenRGB_Click(sender, e);
+        await Task.Delay(4000);                  // give OpenRGB time to start its SDK server
+        await RefreshOpenRgbStatus();
     }
 
     internal async void OrgbAdd_Click(object sender, RoutedEventArgs e)
@@ -680,6 +701,8 @@ public partial class MainWindow : Window
     {
         if (LightingPage?.RippleSettings is not { } g) return;
         g.Visibility = RipOff.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+        // v1.9.17: the colour row only for "Custom colour" (contrast mode picks its own colour)
+        LightingPage.RipColorLabel.Visibility = LightingPage.RipColorRow.Visibility = RipColor.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     internal void Gauge_Changed(object sender, RoutedEventArgs e) =>
@@ -737,7 +760,7 @@ public partial class MainWindow : Window
         static string Cut(string x) => x.Length > 28 ? x[..27] + "…" : x;
         return t switch
         {
-            "key" => "remapped to " + (v.Length > 0 ? v : a.Trim()),
+            "key" => "acts as " + (v.Length > 0 ? v : a.Trim()),
             "other" => $"sends {v.ToUpperInvariant()} (for other programs)",
             "text" => $"types “{Cut(v)}”",
             "run" => "opens " + Cut(System.IO.Path.GetFileName(v.TrimEnd('/', '\\')) is { Length: > 0 } f ? f : v),
@@ -798,7 +821,6 @@ public partial class MainWindow : Window
         MacroLightNote.Visibility = lightOnly ? Visibility.Visible : Visibility.Collapsed;
         MacroLightNote.Text = LightNoteText;
         MacroColourLabel.Text = lightOnly ? "Colour" : "Key colour";
-        MacroFixed.Content = lightOnly ? "Per-key colour for this light" : "Per-key colour for this key";
         // M1–M4: without a macro they do nothing (or their wheel job); "Keyboard's own" gives back their media function
         string? media = MKeyMedia(key);
         MacroTypeOwn.Visibility = media is null ? Visibility.Collapsed : Visibility.Visible;
@@ -825,7 +847,7 @@ public partial class MainWindow : Window
         if (_specialTiles.TryGetValue(sel, out var st)) { st.BorderBrush = Brushes.White; st.BorderThickness = new Thickness(2); }
     }
 
-    const string LightNoteText = "This is a light without a key, so it has no macro. Give it a per-key colour below, or leave it off so it follows the lighting (the battery bars do that when the battery indicator is set to “follows the lighting”).";
+    const string LightNoteText = "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Keys & Groups, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).";
 
     /// <summary>The editor's action type of a [keys] entry: default (none), own, disabled, key, text, run, media, wheel.</summary>
     static string MacroTypeOf(string a)
@@ -935,7 +957,7 @@ public partial class MainWindow : Window
             "zoom" => "Turning the wheel zooms in and out (Ctrl + mouse wheel) in browsers and most apps; the keyboard's volume change is switched off.",
             "brightness" => "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.",
             _ => "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off."
-        } + " Needs \u201cMacros and remaps on\u201d.";
+        } + " Needs \u201cMacros and key changes\u201d.";
     }
 
     // ---- preview tooltips: what each key does -----------------------------------------------------------
@@ -1122,14 +1144,17 @@ public partial class MainWindow : Window
     {
         if (EditKey is not string key) return;
         var ini = KeysIni();
-        if ((ini.Get("keys", key) ?? "").TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase))
+        bool hw = (ini.Get("keys", key) ?? "").TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase);
+        if (hw)
         {
             // v1.9.11: give the key its normal job back in the keyboard too
             if (await _bridge.SlowCommandAsync("HW " + key + " default") != "HW ok") { StatusText.Text = "The keyboard didn't take it back (asleep or not connected); try again"; return; }
         }
+        var undo = UndoFiles();
         ini.Remove("keys", key); ini.Save();
         RefreshMacroList();
         ShowSaved("Back to default ✓");
+        if (!hw) OfferUndo($"{KeyWord(key)} is back to normal", undo);   // v1.9.17 (F19); a key stored on the keyboard isn't written back
     }
 
     // ---- settings page ---------------------------------------------------------------------------
@@ -1285,10 +1310,14 @@ public partial class MainWindow : Window
         _tray.ContextMenuStrip = menu;
     }
 
+    const string NoKeyboardHint = "Plug in the USB cable, or switch the keyboard on with the dongle plugged in. Asleep? Press a key.";
+
     static readonly (string tag, string name)[] TrayEffects =
         { ("breathing", "Breathing"), ("cycle", "Colour cycle"), ("rainbow", "Rainbow wave"), ("wave", "Colour wave"),
           ("visor", "Visor"), ("spot", "Spotlight"), ("gradient", "Gradient"), ("aurora", "Aurora"), ("fire", "Fire"), ("starry", "Starry night"), ("rain", "Rain"),
           ("heatmap", "Typing heatmap"), ("audio", "Music: sound meter"), ("eq", "Music: equalizer bars"), ("bass", "Music: bass pulse") };   // v1.9.5: same as the Lighting list
+
+    static string EffectName(string tag) => TrayEffects.FirstOrDefault(t => t.tag == tag).name ?? tag;
 
     /// <summary>Tray quick-switch: profiles, effects, who controls the keyboard, ripples on/off.</summary>
     void BuildTrayMenu(WinForms.ContextMenuStrip menu)
@@ -1309,13 +1338,18 @@ public partial class MainWindow : Window
         menu.Items.Add(open);
         menu.Items.Add(new WinForms.ToolStripSeparator());
 
-        var prof = new WinForms.ToolStripMenuItem("Profile");
+        // v1.9.17 (U21): the six profiles right in the menu (one click), then Lights off
         for (int i = 1; i <= SlotStore.Count; i++)
         {
             int n = i;
-            prof.DropDownItems.Add(new WinForms.ToolStripMenuItem(SlotStore.Label(n), null, async (_, _) => await SelectProfile(n)) { Checked = n == _slot });
+            menu.Items.Add(new WinForms.ToolStripMenuItem(SlotStore.Label(n), null, async (_, _) => await SelectProfile(n)) { Checked = n == _slot });
         }
-        menu.Items.Add(prof);
+        menu.Items.Add(new WinForms.ToolStripMenuItem("Lights off", null, (_, _) =>
+        {
+            if (bas != "off") { _app.LastLightBase = bas; _app.Save(); }
+            TrayWrite(("keyboard", "base", bas == "off" ? (_app.LastLightBase is "static" or "follow" ? _app.LastLightBase : "effect") : "off"));
+        }) { Checked = bas == "off" });
+        menu.Items.Add(new WinForms.ToolStripSeparator());
 
         var looks = new WinForms.ToolStripMenuItem("Lighting preset");
         foreach (var n in ProfileStore.List())
@@ -1330,7 +1364,7 @@ public partial class MainWindow : Window
         menu.Items.Add(effects);
 
         bool onb = Get("keyboard", "control", "app") == "onboard";
-        menu.Items.Add(new WinForms.ToolStripMenuItem("Onboard memory", null, (_, _) => SetControl(!onb)) { Checked = onb });
+        menu.Items.Add(new WinForms.ToolStripMenuItem("Keyboard's stored lights", null, (_, _) => SetControl(!onb)) { Checked = onb });
         menu.Items.Add(new WinForms.ToolStripMenuItem("OpenRGB sync", null, (_, _) =>
             TrayWrite(("keyboard", "base", bas == "follow" ? "effect" : "follow"))) { Checked = bas == "follow" });
         menu.Items.Add(new WinForms.ToolStripMenuItem("Ripples", null, (_, _) =>

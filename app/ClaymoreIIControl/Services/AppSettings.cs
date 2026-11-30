@@ -30,6 +30,8 @@ public sealed class AppSettings
     public List<string> RecentColors { get; set; } = new();
     /// <summary>Ripple mode to restore when ripples are switched back on from the tray.</summary>
     public string LastRippleMode { get; set; } = "auto";
+    /// <summary>v1.9.17 (U21): the lighting mode before the tray's "Lights off" (effect | static | follow).</summary>
+    public string LastLightBase { get; set; } = "effect";
     /// <summary>Colour last used for painting fixed key colours (hex RRGGBB).</summary>
     public string PaintColor { get; set; } = "FF0000";
     /// <summary>OpenRGB.exe chosen by the user (null = detect automatically).</summary>
@@ -54,6 +56,10 @@ public sealed class AppSettings
     public string? HomeCards { get; set; }
     /// <summary>v1.9.3: the map was added to a saved Home layout once (the user may hide it after that)</summary>
     public bool HomeMapCard { get; set; }
+    /// <summary>v1.9.17 (U6): presets named "… look" were renamed to "… preset" once.</summary>
+    public bool PresetsRenamed { get; set; }
+    /// <summary>v1.9.17 (U20): Home tips the user closed (colour | keys | battery).</summary>
+    public List<string> HomeTipsHidden { get; set; } = new();
     /// <summary>v1.9 switches on the Home "Quick Switches" card (ripples, locks, macros, openrgb, battery); null = standard</summary>
     public string? QuickSwitches { get; set; }
     /// <summary>v1.9.2 battery care (MainWindow.Battery.cs): notifications "charged, unplug" / "low, plug in"</summary>

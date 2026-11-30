@@ -12,11 +12,12 @@ namespace ClaymoreIIControl;
 public partial class MainWindow
 {
     const string HomeStandard = "map:L,status:L,battery:S,look:S,quick:S,control:M,profiles:S";   // v1.9.2 (mockup 1); map v1.9.3
-    const string QuickStandard = "ripples,locks,macros,openrgb";
+    // v1.9.17 (U12): the macros switch is only on the Macros card; U19: notification light added
+    const string QuickStandard = "ripples,locks,openrgb,notify";
     static readonly (string Id, string Label)[] QuickAll =
     {
-        ("ripples", "Key ripples"), ("locks", "Lock-key lights"), ("macros", "Macros and remaps"),
-        ("openrgb", "Lighting from OpenRGB"), ("battery", "Battery level on the indicator bars"),
+        ("ripples", "Key ripples"), ("locks", "Lock-key lights"),
+        ("openrgb", "OpenRGB sync"), ("battery", "Battery lights show the level"), ("notify", "Notification light"),
     };
     bool _homeEdit;
     List<(string Id, string Size)> _homeCards = new();
@@ -32,7 +33,7 @@ public partial class MainWindow
     bool HomeHasMap => _homeCards.Any(c => c.Id == "map");
 
     /// <summary>The map's height limit on Home, by its card size (the width limits it too).</summary>
-    double HomeMapMax() => _homeCards.FirstOrDefault(c => c.Id == "map").Size switch { "S" => 180, "M" => 220, _ => 260 };   // v1.9.3 (user): L = Lighting / Keys size
+    double HomeMapMax() => _homeCards.FirstOrDefault(c => c.Id == "map").Size switch { "S" => 180, "M" => 190, _ => 240 };   // v1.9.3 (user): L = Lighting / Keys size; v1.9.17: M 220 -> 190, L 260 -> 240 (no scrolling at 1300)
 
     static List<(string, string)> ParseCards(string? s, IEnumerable<string> known)
     {
@@ -90,6 +91,7 @@ public partial class MainWindow
         HP.HomeIntroHint.Visibility = v == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;   // v1.9.10: one note at a time
         HP.HomeQuickPick.Visibility = Visibility.Collapsed;      // v1.9.5: in the card's edit toolbar (the edit layer covers the card)
         HP.HomeAddBtn.IsEnabled = map.Keys.Any(k => !_homeCards.Any(c => c.Id == k));
+        BuildHomeTips();                                          // v1.9.17 (U20)
         UpdateHomeCards();
         if (_page == "Home") { PlaceMap(); PreviewCard.Visibility = HomeHasMap ? Visibility.Visible : Visibility.Collapsed; MapBox.MaxHeight = HomeMapMax(); }
     }
@@ -205,7 +207,7 @@ public partial class MainWindow
                 break;
             case "look": SideBySide(HP.HomeLookBtn, span > 1); break;
             case "battery": SideBySide(HP.HomeBatBtn, span > 1); break;
-            case "focus": HP.HomeFocusBtns.HorizontalAlignment = span > 1 ? HorizontalAlignment.Right : HorizontalAlignment.Left; break;
+            case "focus": SideBySide(HP.HomeFocusBtns, span > 1); HP.HomeFocusBtns.VerticalAlignment = span > 1 ? VerticalAlignment.Bottom : VerticalAlignment.Top; break;
         }
     }
 
@@ -295,9 +297,11 @@ public partial class MainWindow
 
     internal void HomeReset_Click(object sender, RoutedEventArgs e)
     {
+        var oldCards = _homeCards.ToList(); string? oldQuick = _app.QuickSwitches;
         _homeCards = ParseCards(HomeStandard, HomeCardMap().Keys);
         _app.QuickSwitches = null;
         SaveHomeCards(); BuildHome();
+        OfferUndo("Home is back to the standard cards", () => { _homeCards = oldCards; _app.QuickSwitches = oldQuick; SaveHomeCards(); });   // v1.9.17 (F19)
     }
 
     internal void HomeAdd_Click(object sender, RoutedEventArgs e)
@@ -371,12 +375,14 @@ public partial class MainWindow
         {
             var (_, label) = QuickAll.FirstOrDefault(q => q.Id == id);
             if (label is null) continue;
+            if (id == "notify" && !ExtraOn("notify")) continue;     // an extra that is off has no switch
             bool on = id switch
             {
                 "ripples" => (look.Get("ripple", "mode") ?? "auto") != "off",
                 "locks" => look.Get("locks", "on") is "true" or "1",
                 "macros" => (_ini.Get("macros", "enabled") ?? "true") is "true" or "1",
                 "openrgb" => bas == "follow",
+                "notify" => _app.NotifyOn,
                 _ => Get("battery", "indicator", "default") is "battery" or "levels" or "lighting_levels",
             };
             // v1.9.4 (user picked mockup 3): a switch with a line saying what it does right now
@@ -384,9 +390,9 @@ public partial class MainWindow
             {
                 "ripples" => !on ? "Off" : (look.Get("ripple", "mode") ?? "auto") == "color" ? "Ring from every key, your colour" : "Ring from every key, contrast colour",
                 "locks" => on ? "Lit while Caps, Num or Scroll Lock is on" : "Off",
-                "macros" => on ? "On · macro set " + (Get("macros", "set", "Default") is { Length: > 0 } ms ? ms : "Default") : "Off · keys work as normal",
                 "openrgb" => on ? (_last is { Sync: true } ? "On · OpenRGB is sending" : "On · waiting for OpenRGB") : "Off · showing your " + (bas == "static" ? "static colour" : "effect"),
-                _ => on ? "Bars show the battery level" : "Bars follow the lighting",
+                "notify" => on ? "The logo lights up for apps you picked" : "Off",
+                _ => on ? "Light bars show the battery level" : "Light bars follow the lighting",
             };
             var t = new CheckBox { IsChecked = on, VerticalAlignment = VerticalAlignment.Center, Style = (Style)FindResource("Switch") };
             System.Windows.Automation.AutomationProperties.SetName(t, label);
@@ -424,7 +430,7 @@ public partial class MainWindow
                 TrayWrite(("ripple", "mode", on ? (_app.LastRippleMode is "color" ? "color" : "auto") : "off"));
                 break;
             case "locks": TrayWrite(("locks", "on", on ? "true" : "false")); break;
-            case "macros": TrayWrite(("macros", "enabled", on ? "true" : "false")); break;
+            case "notify": SetNotifyOn(on); break;
             case "openrgb": TrayWrite(("keyboard", "base", on ? "follow" : "effect")); break;
             // v1.9.3 (user): switching on brings back what this profile uses ("battery" = the keyboard's own level,
             // "levels" = my colours), not always the keyboard's own; kept in the profile as [battery] indicator_on

@@ -76,6 +76,36 @@ public static class LookStore
         main.Save();
     }
 
+    /// <summary>v1.9.17 (review U6, once): presets still named after the old word "look" ("Profile 4 look", "Default
+    /// look 2") become "… preset". Profiles, app rules (Apps.ini) and their own profiles (Games\*.ini) follow.</summary>
+    public static void RenameOldLooks()
+    {
+        if (!Directory.Exists(Dir)) return;
+        var rx = new System.Text.RegularExpressions.Regex(@"^(.*\S) look( \d+)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in Directory.GetFiles(Dir, "*.ini"))
+        {
+            string n = Path.GetFileNameWithoutExtension(f);
+            var m = rx.Match(n);
+            if (!m.Success) continue;
+            string stem = m.Groups[1].Value, to = stem + " preset" + m.Groups[2].Value;
+            for (int i = 2; ProfileStore.Exists(to); i++) to = $"{stem} preset {i}";
+            try { Rename(n, to); map[n] = to; } catch { }
+        }
+        if (map.Count == 0) return;
+        if (Directory.Exists(GameStore.Dir))
+            foreach (var f in Directory.GetFiles(GameStore.Dir, "*.ini"))
+            {
+                var g = new IniFile(f);
+                if (g.Get("profile", "look") is { } l && map.TryGetValue(l, out var to)) { g.Set("profile", "look", to); g.Save(); }
+            }
+        var apps = new IniFile(AppRuleStore.FilePath);
+        bool changed = false;
+        foreach (var s in apps.Sections())
+            if (apps.Get(s, "profile") is { } l && map.TryGetValue(l, out var to)) { apps.Set(s, "profile", to); changed = true; }
+        if (changed) apps.Save();
+    }
+
     public static void Migrate(IniFile main)
     {
         if (!Directory.Exists(SlotStore.Dir)) return;

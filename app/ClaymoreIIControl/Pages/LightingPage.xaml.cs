@@ -27,6 +27,7 @@ public partial class LightingPage : UserControl
     void Look_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Look_Changed(sender, e); }
     void OrgbAdd_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.OrgbAdd_Click(sender, e); }
     void OrgbRemove_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.OrgbRemove_Click(sender, e); }
+    void OrgbOpen_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.OrgbOpen_Click(sender, e); }
     void PaintClear_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.PaintClear_Click(sender, e); }
     void PaintColor_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.PaintColor_Click(sender, e); }
     void Paint_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Paint_Click(sender, e); }

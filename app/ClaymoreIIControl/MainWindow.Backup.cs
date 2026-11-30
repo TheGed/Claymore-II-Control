@@ -108,6 +108,7 @@ public partial class MainWindow
                 if (rp is null) return;
                 for (int i = 0; i < risky.Count; i++) if (rp[i]) keepRisky.Add((risky[i].Entry, risky[i].Line));
             }
+            var undo = UndoFiles();         // v1.9.17 (F19)
             string auto = Path.Combine(DataDir, "Backups"); Directory.CreateDirectory(auto);
             WriteBackup(Path.Combine(auto, $"auto-{DateTime.Now:yyyy-MM-dd-HHmmss}.zip"));
             foreach (var dir in BackupDirs) if (entries.Any(en => en.FullName.StartsWith(dir + "/")))
@@ -132,6 +133,7 @@ public partial class MainWindow
             LoadValues();
             BackupInfo.Text = "Restored: " + string.Join(", ", chosen.Select(pt => pt.Short)) +
                               (chosen.Any(pt => pt.Short == "app options") ? ". Some app options (theme, window) apply after a restart." : ".");
+            OfferUndo("Settings restored", undo);
         }
         catch (Exception ex) { BackupInfo.Text = "Couldn't restore: " + ex.Message; }
     }

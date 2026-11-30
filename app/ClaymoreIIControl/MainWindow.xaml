@@ -83,7 +83,7 @@
                     </Grid>
                     <TextBlock x:Name="StatusBattery" Text="—" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="180"/>
                 </StackPanel>
-                <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="16,6,0,0" MaxWidth="180" HorizontalAlignment="Left"/>
+                <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="16,6,0,0" MaxWidth="180" HorizontalAlignment="Left" Tag="wrap"/>
             </StackPanel>
         </Border>
 
@@ -132,5 +132,14 @@
                 </Grid>
             </StackPanel>
         </ScrollViewer>
+        <!-- v1.9.17 (F19): "… · Undo" for 10 s after a delete, reset or restore (MainWindow.Undo.cs) -->
+        <Border x:Name="UndoBar" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                Margin="0,0,0,24" Padding="16,8" CornerRadius="10" Background="{DynamicResource Surf2Brush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1">
+            <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.3" Direction="270"/></Border.Effect>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="UndoText" VerticalAlignment="Center"/>
+                <Button x:Name="UndoBtn" Content="Undo" Margin="14,0,0,0" Padding="14,3" AutomationProperties.Name="Undo"/>
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

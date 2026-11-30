@@ -11,7 +11,7 @@
                         <TextBlock Text="Macro set" Width="110" VerticalAlignment="Center"/>
                         <ComboBox x:Name="MacroSetBox" Width="200" SelectionChanged="MacroSet_Changed" AutomationProperties.Name="Macro set"
                                   ToolTip="A macro set is a group of key assignments. Each profile uses one set; several profiles can share a set."/>
-                        <Button x:Name="MacroSetMore" Content="⋯" Margin="8,0,0,0" Padding="12,4" Click="MacroSetMore_Click" AutomationProperties.Name="Macro set actions"
+                        <Button x:Name="MacroSetMore" Content="Manage…" Margin="8,0,0,0" Click="MacroSetMore_Click" AutomationProperties.Name="Macro set actions"
                                 ToolTip="New, duplicate, rename, reset or delete a macro set">
                             <Button.ContextMenu>
                                 <ContextMenu>
@@ -24,11 +24,11 @@
                                 </ContextMenu>
                             </Button.ContextMenu>
                         </Button>
-                        <CheckBox x:Name="MacrosEnabled" Style="{StaticResource SwitchRow}" Content="Macros and remaps on" Click="MacrosEnabled_Click" VerticalAlignment="Center" Margin="32,0,0,0"/>
+                        <CheckBox x:Name="MacrosEnabled" Style="{StaticResource SwitchRow}" Content="Macros and key changes" Click="MacrosEnabled_Click" VerticalAlignment="Center" Margin="32,0,0,0"/>
                     </WrapPanel>
-                    <TextBlock x:Name="MacroSetFor" Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="MacroSetFor" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
                     <!-- v1.9.11 gaming mode (Armoury's "Gaming mode preference"), per profile: our key hook swallows them -->
-                    <WrapPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <WrapPanel Orientation="Horizontal" Margin="0,2,0,0">
                         <CheckBox x:Name="BlockAltTab" Style="{StaticResource SwitchRow}" Content="Block Alt + Tab in this profile" Click="Check_Click" Tag="gaming:block_alt_tab"
                                   ToolTip="Gaming mode: Alt + Tab does nothing while this profile (or a game profile with it) is in use."/>
                         <CheckBox x:Name="BlockAltF4" Style="{StaticResource SwitchRow}" Content="Block Alt + F4 in this profile" Click="Check_Click" Tag="gaming:block_alt_f4" Margin="32,0,0,0"
@@ -46,11 +46,9 @@
                     <TextBlock Text="Key" VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <ComboBox x:Name="MacroKey" Width="200" SelectionChanged="MacroKey_Changed"/>
-                        <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0" Text="or click a key on the map"
-                                   ToolTip="Works in every app except ones running as administrator."/>
                     </StackPanel>
                     <TextBlock x:Name="MacroEmpty" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,14,0,4" FontSize="15"
-                               Text="Click a key on the map to change what it does."/>
+                               Text="Click a key on the map to change what it does." ToolTip="Works in every app except ones running as administrator."/>
                     <Grid x:Name="MacroEditRows" Grid.Row="1" Grid.ColumnSpan="2" Visibility="Collapsed">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -139,16 +137,16 @@
                         </WrapPanel>
                         <TextBlock x:Name="MacroColourLabel" Grid.Row="4" Text="Key colour" VerticalAlignment="Center" Margin="0,8,0,0"/>
                         <StackPanel x:Name="MacroColourRow" Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
-                            <CheckBox x:Name="MacroFixed" Content="Per-key colour for this key" Checked="MacroFixed_Click" Unchecked="MacroFixed_Click" VerticalAlignment="Center"
-                                      ToolTip="Applies right away, in every macro set: the key keeps this colour whatever the lighting does."/>
-                            <Button x:Name="MacroFixedBtn" Width="64" Height="28" Margin="12,0,0,0" Click="MacroFixedColor_Click" ToolTip="Pick the colour"/>
+                            <!-- v1.9.17 (U22): per-key colours are set in one place, Lighting › Keys & Groups; here only what it is now -->
+                            <Border x:Name="MacroFixedSwatch" Width="18" Height="18" CornerRadius="4" Margin="0,0,8,0" VerticalAlignment="Center" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}"/>
+                            <TextBlock VerticalAlignment="Center"><Run x:Name="MacroFixedText"/><Hyperlink Click="MacroColourLink_Click">Lighting › Keys &amp; Groups</Hyperlink></TextBlock>
                         </StackPanel>
                         <StackPanel x:Name="MacroButtons" Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,14,0,0">
                             <Button Content="Save" Width="90" Click="MacroSave_Click" Style="{DynamicResource AccentButtonStyle}"/>
                             <Button Content="Remove" Width="90" Margin="8,0,0,0" Click="MacroRemove_Click"/>
                             <!-- v1.9.11 (user decision: per-key toggle): store the job in the keyboard itself (51 20 / 53 + 50 55) -->
                             <CheckBox x:Name="MacroOnKeyboard" Content="Store on the keyboard" Margin="16,0,0,0" VerticalAlignment="Center"
-                                      ToolTip="Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active onboard profile. New in v1.9.11 - not yet checked on the keyboard."/>
+                                      ToolTip="Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile (unverified)."/>
                             <TextBlock x:Name="MacroSaved" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}"/>
                         </StackPanel>
                     </Grid>
@@ -192,7 +190,7 @@
                         <ComboBox x:Name="WheelPreset" Width="320" SelectionChanged="WheelPreset_Changed"
                                   ToolTip="Sets both directions at once; you can change each one afterwards."/>
                         <Button Content="Edit up / down…" Margin="8,0,0,0" Click="WheelEditKeys_Click"
-                                ToolTip="Opens Macros &amp; wheel with the wheel selected: give turning up and turning down any shortcut or macro"/>
+                                ToolTip="Opens Macros &amp; Wheel with the wheel selected: give turning up and turning down any shortcut or macro"/>
                     </StackPanel>
                     <TextBlock x:Name="WheelHint" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left"/>
                 </StackPanel>
@@ -215,7 +213,7 @@
                     <CheckBox x:Name="WheelHintBox" Style="{StaticResource SwitchRow}" Margin="0,12,0,0" Content="Show a small note near the mouse when the wheel mode changes"
                               Checked="WheelHintBox_Click" Unchecked="WheelHintBox_Click"/>
                     <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left"
-                               Text="The wheel settings belong to this profile, so an app rule that picks the profile also brings its wheel. A key's own macro always wins over these jobs. Needs “Macros and remaps on”."/>
+                               Text="The wheel settings belong to this profile, so an app rule that picks the profile also brings its wheel. A key's own macro always wins over these jobs. Needs “Macros and key changes”."/>
                 </StackPanel>
             </Border>
           </StackPanel>

@@ -19,7 +19,7 @@ public sealed class TourWindow : Window
         new("Profiles", null, "Profiles",
             "Six profiles, the same six as the keyboard's own (Fn + 1…5 and Default, or the Active profile buttons at the top, " +
             "switch them). Each picks a lighting preset, a macro set, what the numpad wheel does and its own battery lights. " +
-            "The Onboard card edits what is stored in the keyboard itself."),
+            "The Keyboard Memory card edits the lighting stored on the keyboard itself."),
         new("Lighting", null, "Lighting",
             "Presets with an effect (1–6 colours, or a ready-made palette), a solid colour, OpenRGB sync or Off. Picking " +
             "another preset previews it on the keyboard. Click any key on the map to give it a per-key colour; Keys & groups " +

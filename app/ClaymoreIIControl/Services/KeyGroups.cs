@@ -24,7 +24,7 @@ public static class KeyGroups
         ("Numpad", Numpad),
         ("Ins / Home / PgUp", new[] { "Insert", "Home", "PageUp", "Delete", "End", "PageDown" }),
         ("Modifiers", new[] { "LeftShift", "RightShift", "LeftCtrl", "RightCtrl", "LeftAlt", "RightAlt", "LeftWin", "Fn", "Menu" }),
-        ("Battery bars", new[] { "Bar1", "Bar2", "Bar3", "Bar4" }),
+        ("Light bars", new[] { "Bar1", "Bar2", "Bar3", "Bar4" }),
     };
 
     /// <summary>Every key light on the map except the logo (it has its own popup).</summary>

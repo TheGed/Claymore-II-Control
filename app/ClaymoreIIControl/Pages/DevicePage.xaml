@@ -32,16 +32,16 @@
                         <TextBlock Grid.Row="4" x:Name="BatEstLabel" Style="{StaticResource Hint}" Text="App estimate" VerticalAlignment="Center" Margin="0,6,0,0"/>
                         <TextBlock Grid.Row="4" Grid.Column="1" x:Name="BatVoltHint" Margin="0,6,0,0" ToolTip="The app's own estimate from the voltage and how long your battery lasted before (Device › Battery)."/>
                     </Grid>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,20,0,8" Text="Battery Display"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,20,0,8" Text="Battery Lights"/>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                        <TextBlock Style="{StaticResource Hint}" Text="Indicator bars" VerticalAlignment="Center"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Light bars" VerticalAlignment="Center"/>
                         <DockPanel Grid.Column="1">
-                            <Border x:Name="BatMiniHost" DockPanel.Dock="Left" CornerRadius="6" Padding="8,4" Background="{DynamicResource MapBedBrush}" ToolTip="The ROG logo and the 4 battery bars, as the keyboard shows them now"/>
+                            <Border x:Name="BatMiniHost" DockPanel.Dock="Left" CornerRadius="6" Padding="8,4" Background="{DynamicResource MapBedBrush}" ToolTip="The ROG logo and the 4 light bars, as the keyboard shows them now"/>
                             <TextBlock x:Name="BatShowsBars" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </DockPanel>
-                        <TextBlock Grid.Row="1" Style="{StaticResource Hint}" Text="Gauge on keys" VerticalAlignment="Center" Margin="0,10,0,0"/>
+                        <TextBlock Grid.Row="1" Style="{StaticResource Hint}" Text="Key gauge" VerticalAlignment="Center" Margin="0,10,0,0"/>
                         <TextBlock Grid.Row="1" Grid.Column="1" x:Name="BatShowsKeys" VerticalAlignment="Center" Margin="0,10,0,0"/>
                         <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,10,0,0">
                             <Hyperlink Click="BatteryLights_Click">Change the battery lights</Hyperlink>
@@ -79,9 +79,9 @@
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Sleep and Power"/>
                     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Text="Lights go off after this long without keyboard or mouse input. Effects run until then. On the dongle the keyboard then sleeps 1 minute later (only a key press wakes it)."/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Wireless" Width="120" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="KbSleep" Width="200" SelectionChanged="Combo_Changed" Tag="power:keyboard_sleep">
-                            <ComboBoxItem Tag="default">Default (3 minutes)</ComboBoxItem>
+                        <TextBlock Text="Lights off after (wireless)" Width="200" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="KbSleep" Width="250" SelectionChanged="Combo_Changed" Tag="power:keyboard_sleep">
+                            <ComboBoxItem Tag="default">Keep the keyboard's setting</ComboBoxItem>
                             <ComboBoxItem Tag="1">1 minute</ComboBoxItem>
                             <ComboBoxItem Tag="2">2 minutes</ComboBoxItem>
                             <ComboBoxItem Tag="3">3 minutes</ComboBoxItem>
@@ -91,8 +91,8 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Plugged in" Width="120" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="CableSleep" Width="200" SelectionChanged="CableSleep_Changed" Tag="power:cable_sleep"
+                        <TextBlock Text="Lights off after (plugged in)" Width="200" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="CableSleep" Width="250" SelectionChanged="CableSleep_Changed" Tag="power:cable_sleep"
                                   ToolTip="On the USB cable the keyboard never sleeps by itself; this only turns the lights off.">
                             <ComboBoxItem Tag="never">Never</ComboBoxItem>
                             <ComboBoxItem Tag="1">1 minute</ComboBoxItem>
@@ -107,9 +107,10 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Power saving" Width="120" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="KbSaving" Width="200" SelectionChanged="Combo_Changed" Tag="power:power_saving">
-                            <ComboBoxItem Tag="default">Default</ComboBoxItem>
+                        <TextBlock Text="Battery saving" Width="200" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="KbSaving" Width="250" SelectionChanged="Combo_Changed" Tag="power:power_saving"
+                                  ToolTip="The keyboard's own power saving (Armoury Crate's setting). When exactly it starts is unverified.">
+                            <ComboBoxItem Tag="default">Keep the keyboard's setting</ComboBoxItem>
                             <ComboBoxItem Tag="off">Off</ComboBoxItem>
                             <ComboBoxItem Tag="dim">Dim lights</ComboBoxItem>
                             <ComboBoxItem Tag="leds_off">Lights off</ComboBoxItem>
@@ -117,13 +118,13 @@
                     </StackPanel>
                     <!-- v1.9.11: 51 3A (Armoury's "lighting alert when the battery reaches"), verified on the wire -->
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Low-battery alert" Width="120" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="KbLowAlert" Width="200" SelectionChanged="Combo_Changed" Tag="power:low_alert"
+                        <TextBlock Text="Low-battery warning at" Width="200" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="KbLowAlert" Width="250" SelectionChanged="Combo_Changed" Tag="power:low_alert"
                                   ToolTip="The keyboard's own lighting alert when the battery gets low (works without the app).">
-                            <ComboBoxItem Tag="default">Default (leave as is)</ComboBoxItem>
+                            <ComboBoxItem Tag="default">Keep the keyboard's setting</ComboBoxItem>
                             <ComboBoxItem Tag="never">Never</ComboBoxItem>
-                            <ComboBoxItem Tag="25">At 25 %</ComboBoxItem>
-                            <ComboBoxItem Tag="50">At 50 %</ComboBoxItem>
+                            <ComboBoxItem Tag="25">25%</ComboBoxItem>
+                            <ComboBoxItem Tag="50">50%</ComboBoxItem>
                         </ComboBox>
                     </StackPanel>
                     <TextBlock x:Name="KbPowerNow" Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,10,0,0"/>

@@ -69,6 +69,8 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   v1.9.16: Settings › Extras (`MainWindow.Extras.cs`: Focus / Lock / Drive / Notify on-off, off = nothing runs, "Turn on"
   cards) + profile pop-up (`ProfileToast.cs`, bridge named event `Local\ClaymoreIIControlProfile`); focus keys wake the
   app through `Local\ClaymoreIIControlFocusKey`; `[performance] still_resend` / `device_watch` (ini, off until desk tests P2/P3).
+  v1.9.17: Undo for 10 s (`MainWindow.Undo.cs`, ini snapshot), Home tips (`MainWindow.HomeTips.cs`), tray profiles + Lights off,
+  UI words (Preset, Battery lights / Light bars, "stored on keyboard", "Macros and key changes"; old "… look" presets renamed once).
   The app targets `net10.0-windows10.0.19041.0` (Windows SDK pack from nuget.org at build time — user decision).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).

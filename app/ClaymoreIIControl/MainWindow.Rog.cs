@@ -17,10 +17,10 @@ public partial class MainWindow
         int n = _slot;
         string fx = OnboardStore.Effects.FirstOrDefault(x => x.Tag == p.Lighting.Effect).Label ?? p.Lighting.Effect;
         if (!Dialog.Confirm(this, $"Import “{p.Name}” into profile {SlotStore.Label(n)}?",
-                $"Onboard lighting of this profile: {fx}, brightness {p.Lighting.Brightness}%.\n" +
-                $"Battery indicator: {(p.Indicator == "battery" ? "shows the battery" : "follows the lighting")}. " +
+                $"Stored lighting of this profile: {fx}, brightness {p.Lighting.Brightness}%.\n" +
+                $"Battery lights: {(p.Indicator == "battery" ? "shows the battery" : "follows the lighting")}. " +
                 $"Gaming mode: Alt + Tab {(p.BlockAltTab ? "blocked" : "allowed")}, Alt + F4 {(p.BlockAltF4 ? "blocked" : "allowed")}.\n" +
-                $"Keyboard power (all profiles): sleep {p.Sleep}, power saving {p.Saving.Replace('_', ' ')}, low-battery alert {p.LowAlert}.\n\n" +
+                $"Keyboard power (all profiles): sleep {p.Sleep}, battery saving {p.Saving.Replace('_', ' ')}, low-battery warning {p.LowAlert}.\n\n" +
                 "Armoury's key functions and macros are not taken over. Press “Sync to keyboard” afterwards to store the lighting in the keyboard.",
                 "Import")) return;
         FlushPending();

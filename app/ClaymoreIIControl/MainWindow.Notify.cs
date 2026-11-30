@@ -17,8 +17,8 @@ public partial class MainWindow
     static readonly (string Tag, string Label)[] NotifyStyles =
     {
         ("double", "Double blink"), ("flash", "Flash"), ("breathe", "Breathe"), ("heartbeat", "Heartbeat"),
-        ("alternate", "Left and right in turn"), ("wave", "Colour wave (both colours)"), ("rainbow", "Rainbow"),
-        ("static", "Solid colour"), ("split", "Left / right colour"),
+        ("alternate", "Left, then right"), ("wave", "Colour wave"), ("rainbow", "Rainbow"),
+        ("static", "Solid colour"), ("split", "Split colours"),
     };
     static readonly int[] NotifySecondsList = { 2, 3, 5, 10, 20, 30, 60 };
 
@@ -231,9 +231,21 @@ public partial class MainWindow
         bool denied = _notes.Access is "denied" or "error";
         LPn.NotifyAccessBtn.Visibility = denied ? Visibility.Visible : Visibility.Collapsed;
         LPn.NotifyAccess.Text = !_app.NotifyOn ? "Off. When on, the app only sees which app sent a notification, never what it says."
-            : denied ? "Windows doesn't let the app see notifications. Allow it under Privacy › Notifications, then turn this off and on."
-            : _notes.Running ? "On: watching for new notifications." + _notifyLast + (Get("keyboard", "control", "app") == "onboard" ? " The keyboard shows its onboard profiles now, so the logo light only works when the app controls the lighting." : "")
+            : denied ? "Windows doesn't let the app see notifications. Allow it in Settings › Privacy › Notifications."
+            : _notes.Running ? "On: watching for new notifications." + _notifyLast + (Get("keyboard", "control", "app") == "onboard" ? " The keyboard shows its stored lighting now, so the logo light only works when this app controls the lights." : "")
             : "Starting…";
+    }
+
+    /// <summary>v1.9.17 (U19): the Home quick switch turns the notification light on / off like the tab's switch.</summary>
+    void SetNotifyOn(bool on) { LPn.NotifyOnBox.IsChecked = on; Notify_Changed(); }
+
+    /// <summary>v1.9.17 (U3): access was refused - look again each time the window comes back to the front (the user
+    /// may have allowed it in Windows Settings meanwhile).</summary>
+    void NotifyRecheck()
+    {
+        if (!_app.NotifyOn || UiTestMode.On || !ExtraOn("notify") || _notes.Access is not ("denied" or "error")) return;
+        _notes.Stop();
+        _ = StartNotes();
     }
 
     // ---- looks ----------------------------------------------------------------------------------------------
@@ -331,20 +343,20 @@ public partial class MainWindow
         {
             var rule = _app.NotifyApps.FirstOrDefault(r => string.Equals(r.Id, id, StringComparison.OrdinalIgnoreCase));
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            var mode = new ComboBox { Width = 140, Margin = new Thickness(0, 0, 8, 0) };
+            var mode = new ComboBox { Width = 135, Margin = new Thickness(0, 0, 8, 0) };
             AutomationPropertiesName(mode, name + " notification light");
-            foreach (var (t, l) in new[] { ("off", "No light"), ("normal", "Normal look"), ("own", "Own look") })
+            foreach (var (t, l) in new[] { ("off", "No light"), ("normal", "Normal colours"), ("own", "Own colours") })
                 mode.Items.Add(new ComboBoxItem { Content = l, Tag = t });
             SelectByTag(mode, rule?.Mode is "normal" or "own" ? rule.Mode : "off");   // v1.9.14: off unless turned on
-            var style = new ComboBox { Width = 130, Margin = new Thickness(0, 0, 8, 0) };
+            var style = new ComboBox { Width = 135, Margin = new Thickness(0, 0, 8, 0) };
             foreach (var (t, l) in NotifyStyles) style.Items.Add(new ComboBoxItem { Content = l, Tag = t });
             SelectByTag(style, rule?.Style ?? _app.NotifyStyle);
             var c1 = new Button { Width = 40, Height = 26, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Colour (left for left / right effects)" };
             var c2 = new Button { Width = 40, Height = 26, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Second colour (right)" };
             SetSwatch(c1, rule?.Color ?? _app.NotifyColor); SetSwatch(c2, rule?.Color2 ?? _app.NotifyColor2);
             // v1.9.14 (user): an app with its own look gets its own Try it
-            var tryIt = new Button { Content = "Try", Margin = new Thickness(0, 0, 8, 0), ToolTip = "Shows this app's look on the logo" };
-            AutomationPropertiesName(tryIt, "Try " + name + " look");
+            var tryIt = new Button { Content = "Try", Margin = new Thickness(0, 0, 8, 0), ToolTip = "Shows this app's colours on the logo" };
+            AutomationPropertiesName(tryIt, "Try " + name + " colours");
             var own = new StackPanel { Orientation = Orientation.Horizontal, Visibility = rule?.Mode == "own" ? Visibility.Visible : Visibility.Collapsed };
             own.Children.Add(style); own.Children.Add(c1); own.Children.Add(c2); own.Children.Add(tryIt);
             void ShowRowColours()

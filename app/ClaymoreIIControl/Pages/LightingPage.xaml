@@ -6,8 +6,8 @@
           <StackPanel Margin="0,12,0,0">
             <Border x:Name="LightingModeNote" Style="{StaticResource Card}" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="480" Text="Onboard memory is on: the keyboard shows its own stored lighting, so these settings have no effect now."/>
-                    <Button Content="Switch to app control" Click="UseAppControl_Click" Margin="12,0,0,0"/>
+                    <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="480" Text="The keyboard shows its own stored lighting, so these settings have no effect now."/>
+                    <Button Content="Let this app control the lights" Click="UseAppControl_Click" Margin="12,0,0,0"/>
                 </StackPanel>
             </Border>
             <!-- v1.9.4 (user picked mockup 5): preset and lighting source in one short card; rare buttons in the ⋯ menu,
@@ -17,7 +17,7 @@
                     <DockPanel LastChildFill="False">
                         <TextBlock Text="Preset" Width="110" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <ComboBox x:Name="LookBox" Width="300" Margin="0,0,8,8" SelectionChanged="Look_Changed" ToolTip="The preset you are editing"/>
-                        <Button x:Name="LookMore" Content="⋯" Margin="0,0,8,8" Padding="12,4" Click="LookMore_Click" ToolTip="New, duplicate, rename or delete a preset"
+                        <Button x:Name="LookMore" Content="Manage…" Margin="0,0,8,8" Click="LookMore_Click" ToolTip="New, duplicate, rename or delete a preset"
                                 AutomationProperties.Name="More preset actions">
                             <Button.ContextMenu>
                                 <ContextMenu>
@@ -156,10 +156,12 @@
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="OpenRGB"/>
                     <TextBlock x:Name="OrgbStatus" TextWrapping="Wrap" Text="Checking…"/>
                     <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                               Text="Adds the keyboard to OpenRGB as “ASUS ROG Claymore II” (E1.31, 21 x 7). Then give it effects or a Visual Map there."/>
+                               Text="Adds the keyboard to OpenRGB as “ASUS ROG Claymore II”. Then give it effects or a Visual Map there."/>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <Button x:Name="OrgbAdd" Content="Add keyboard to OpenRGB" Click="OrgbAdd_Click" Style="{DynamicResource AccentButtonStyle}"/>
                         <Button x:Name="OrgbRemove" Content="Remove from OpenRGB" Click="OrgbRemove_Click" Margin="8,0,0,0"/>
+                        <!-- v1.9.17 (U2): "Open OpenRGB" when it is installed but not running, "Get OpenRGB" when it isn't installed -->
+                        <Button x:Name="OrgbOpen" Content="Open OpenRGB" Click="OrgbOpen_Click" Margin="8,0,0,0" Visibility="Collapsed"/>
                     </StackPanel>
                     <StackPanel Margin="0,14,0,0">
                         <TextBlock Text="When OpenRGB isn't sending" Margin="0,0,0,6"/>
@@ -168,25 +170,27 @@
                             <ComboBoxItem Tag="effect">Show the built-in effect instead</ComboBoxItem>
                         </ComboBox>
                     </StackPanel>
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" Text="For example before OpenRGB has started, or after you close it. The built-in effect is the one set under “An effect”."/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" Text="For example before OpenRGB has started, or after you close it. The built-in effect is the one under Lighting mode › Effect."/>
                 </StackPanel>
             </Border>
               </StackPanel>
               <StackPanel Grid.Column="2">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Key Ripples" ToolTip="A ring of light spreads from every key you press."/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Key Ripples" ToolTip="A ring of light spreads from every key you press."/>
                     <WrapPanel>
                         <RadioButton x:Name="RipAuto" GroupName="rip" Content="Contrast with the lighting" Checked="RippleMode_Changed" Margin="0,0,28,0"/>
                         <RadioButton x:Name="RipColor" GroupName="rip" Content="Custom colour" Checked="RippleMode_Changed" Margin="0,0,28,0"/>
                         <RadioButton x:Name="RipOff" GroupName="rip" Content="Off" Checked="RippleMode_Changed"/>
                     </WrapPanel>
                     <!-- v1.9.5 (user): the settings fold away while ripples are off -->
-                    <Grid x:Name="RippleSettings" Margin="0,8,0,0">
+                    <Grid x:Name="RippleSettings" Margin="0,4,0,0">
+                        <!-- v1.9.17 (no scrolling at 1300): tighter rows than the page's RowLabel -->
+                        <Grid.Resources><Style x:Key="RowLabel" TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,4,16,4"/><Setter Property="TextWrapping" Value="Wrap"/></Style></Grid.Resources>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <TextBlock Style="{StaticResource RowLabel}" Text="Ripple colour"/>
-                        <WrapPanel Grid.Column="1">
+                        <TextBlock x:Name="RipColorLabel" Style="{StaticResource RowLabel}" Text="Ripple colour"/>
+                        <WrapPanel x:Name="RipColorRow" Grid.Column="1">
                             <Button x:Name="RippleColorBtn" Width="64" Height="28" HorizontalAlignment="Left" Margin="0,5" Click="PickColor_Click" Tag="ripple:color"/>
                             <!-- v1.9.6 (user idea): a colour that goes with the effect's colours (palette accent or the colour-wheel gap) -->
                             <StackPanel x:Name="RippleSuggest" Orientation="Horizontal" Margin="18,0,0,0" Visibility="Collapsed">
@@ -205,22 +209,22 @@
                         <Slider x:Name="RipLife" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" Minimum="0.2" Maximum="3" TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="ripple:life:F1"/>
                         <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipLife, StringFormat={}{0:F1}}"/>
                         <!-- v1.9.8 (user decision 2026-11-20): keep both, clearer names + a one-line hint each -->
-                        <StackPanel Grid.Row="4" VerticalAlignment="Center" Margin="0,4"><TextBlock Text="Cover"/>
-                            <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="How much it hides the lighting"/></StackPanel>
+                        <!-- v1.9.17 (no scrolling at 1300): the one-line hints moved into the tooltips -->
+                        <TextBlock Grid.Row="4" Style="{StaticResource RowLabel}" Text="Cover" ToolTip="How much a ring hides the lighting under it"/>
                         <Slider x:Name="RipStrength" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" Minimum="0.1" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="ripple:strength:F2"
                                 AutomationProperties.Name="Ripple cover" ToolTip="How much a ring covers the lighting under it: low = the lighting shows through, full = only the ring colour."/>
                         <TextBlock Grid.Row="4" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipStrength, StringFormat={}{0:P0}}"/>
-                        <StackPanel Grid.Row="5" VerticalAlignment="Center" Margin="0,4"><TextBlock Text="Brightness"/>
-                            <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="The ring colour's own brightness"/></StackPanel>
+                        <TextBlock Grid.Row="5" Style="{StaticResource RowLabel}" Text="Brightness" ToolTip="The ring colour's own brightness"/>
                         <Slider x:Name="RipBright" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
                                 ValueChanged="Slider_Changed" Tag="ripple:brightness:F0" AutomationProperties.Name="Ripple brightness" ToolTip="How bright the rings are (v1.9.5). Saved in this preset."/>
                         <TextBlock Grid.Row="5" Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=RipBright, StringFormat={}{0:F0}%}"/>
                     </Grid>
                 </StackPanel>
             </Border>
+            <!-- lock-key lights under the ripples -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Lock-Key Lights"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Lock-Key Lights"/>
                     <DockPanel>
                         <Button x:Name="LockColorBtn" DockPanel.Dock="Right" Width="64" Height="28" Margin="16,0,0,0" Click="PickColor_Click" Tag="locks:color" ToolTip="Colour of the lock-key lights"/>
                         <CheckBox x:Name="LocksOnBox" Style="{StaticResource SwitchRow}" Content="Light Caps / Num / Scroll Lock while they are on" Tag="locks:on" Click="Check_Click"/>
@@ -284,7 +288,7 @@
               <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="1.7*"/></Grid.ColumnDefinitions>
             <Border Style="{StaticResource Card}" VerticalAlignment="Stretch">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery Gauge (Keys)"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Key Gauge"/>
                     <RadioButton x:Name="GaugeOff" GroupName="gauge" Content="Off" Checked="Gauge_Changed"/>
                     <RadioButton x:Name="GaugeLow" GroupName="gauge" Content="Warn when low (Esc pulses red)" Checked="Gauge_Changed" Margin="0,6,0,0"/>
                     <RadioButton x:Name="GaugeAlways" GroupName="gauge" Content="Always show level on F1–F10" Checked="Gauge_Changed" Margin="0,6,0,0"/>
@@ -294,8 +298,8 @@
             </Border>
             <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Stretch">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery Indicator (Keyboard)"/>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="What the 4 bars next to the ROG logo show."/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Light Bars"/>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="What the 4 light bars next to the ROG logo show."/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <ComboBox x:Name="IndicatorBox" Width="220" SelectionChanged="Combo_Changed" Tag="battery:indicator">
                             <ComboBoxItem Tag="battery">Shows the battery level</ComboBoxItem>
@@ -347,7 +351,7 @@
             <Border Style="{StaticResource Card}" Margin="0" VerticalAlignment="Top">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Windows Notifications"/>
-                    <CheckBox x:Name="NotifyOnBox" Content="Light the ROG logo when a notification arrives" Click="Notify_Changed"
+                    <CheckBox x:Name="NotifyOnBox" Style="{StaticResource SwitchRow}" Content="Light the ROG logo when a notification arrives" Click="Notify_Changed"
                               AutomationProperties.Name="Notification light on"/>
                     <TextBlock x:Name="NotifyAccess" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap" Tag="wrap"/>
                     <Button x:Name="NotifyAccessBtn" Content="Open Windows notification access" Click="NotifyAccess_Click" HorizontalAlignment="Left" Margin="0,6,0,0" Visibility="Collapsed"/>
@@ -390,9 +394,9 @@
                             <Button x:Name="NotifyRemindTryBtn" Content="Try it" Click="NotifyTryRemind_Click" Margin="8,0,0,0" ToolTip="Plays the reminder on the keyboard for 8 seconds" AutomationProperties.Name="Try the reminder"/>
                         </StackPanel>
                     </Grid>
-                    <CheckBox x:Name="NotifyQuietBox" Margin="0,12,0,0" Content="Stay dark during full-screen games and presentations" Click="Notify_Changed"
+                    <CheckBox x:Name="NotifyQuietBox" Style="{StaticResource SwitchRow}" Margin="0,12,0,0" Content="Stay dark during full-screen games and presentations" Click="Notify_Changed"
                               ToolTip="Also while Windows holds notifications back (quiet hours). Whether Windows 11's Do not disturb counts too is not checked yet."/>
-                    <CheckBox x:Name="NotifyWakeBox" Margin="0,6,0,0" Content="Turn the lighting back on when it went dark from the sleep timer" Click="Notify_Changed"
+                    <CheckBox x:Name="NotifyWakeBox" Style="{StaticResource SwitchRow}" Margin="0,6,0,0" Content="Wake the lights if the sleep timer turned them off" Click="Notify_Changed"
                               ToolTip="Off: a notification that arrives while the keys are dark only shows as the reminder once you are back"/>
                 </StackPanel>
             </Border>
@@ -400,8 +404,8 @@
             <Border Style="{StaticResource Card}" Margin="0">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="ROG Logo"/>
-                    <CheckBox x:Name="LogoOwnBox" Content="The logo has its own look (the lighting never shows on it)" Click="Notify_Changed"
-                              AutomationProperties.Name="Logo has its own look" ToolTip="Off: the logo follows the lighting, except while a notification plays."/>
+                    <CheckBox x:Name="LogoOwnBox" Style="{StaticResource SwitchRow}" Content="The logo has its own colours (presets don't change it)" Click="Notify_Changed"
+                              AutomationProperties.Name="Logo has its own colours" ToolTip="Off: the logo follows the lighting, except while a notification plays."/>
                     <Grid x:Name="LogoLookGrid" Margin="0,8,0,0">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>

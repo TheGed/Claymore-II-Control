@@ -777,9 +777,10 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 - Card titles are names ("Key ripples"), not sentences; page subtitles list the tabs in their order.
 - Percent "80%" (no space); times "3 minutes", "1 h 20 min"; ranges with an en dash "75–51%".
 - **Profile** = one of the keyboard's 6 slots (1–5 + Default). **Preset** = a lighting setup a profile uses (old
-  word "look" only in code / file names). **Macro set** = the keys' jobs a profile uses. **Onboard** = stored on the
-  keyboard. **Bridge** in code = "background service" in the UI. **Lighting mode** = Effect / Solid colour / OpenRGB
-  sync / Off. **Battery lights** = the 4 bars + logo (indicator) and the key gauge. **Focus mode** / **focus timer**.
+  word "look" only in code / file names; v1.9.17 renamed old "… look" presets once). **Macro set** = the keys' jobs
+  a profile uses. The UI says "stored on keyboard" (code: onboard). **Bridge** in code = "background service" in the UI. **Lighting mode** = Effect / Solid colour / OpenRGB
+  sync / Off. **Battery lights** = the 4 light bars + logo (indicator) and the key gauge (v1.9.17: "Light bars", "Key gauge").
+  **Macros and key changes** = the macros on / off switch. Tabs in running text: "Lighting › Keys & Groups". **Focus mode** / **focus timer**.
 - Say what happens, not how ("Lights off when the PC sleeps"), mark guesses "(unverified)".
 
 ## 5r. v1.9.11 Armoury Crate findings built in (2026-11-26)
@@ -898,6 +899,29 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **D7:** `tools/fuzz-bridge.ps1` (called by `build.ps1`): a sandbox bridge (own temp data folder, port 5581) gets
   every control command with empty / huge / NaN / path / long arguments (~870 requests); the build fails if it stops.
 
+
+### v1.9.17 (2026-12-01): words and small UI fixes (review U1-U22, F19, U20)
+- **F19 Undo** (`MainWindow.Undo.cs`): `UndoFiles()` snapshots every *.ini in the data folder and its sub-folders
+  (Slots, Profiles, Macros, Games, Groups…); the undo writes them back and deletes files made since. `OfferUndo(text,
+  undo)` shows `UndoBar` (MainWindow.xaml, bottom centre; `UndoText`, `UndoBtn`) for 10 s; `RunUndo` flushes pending
+  writes, restores, reloads `_ini` / slot / preset / macros / apps / groups and Home. Used by: paint clear, macro set
+  reset / delete, macro remove (not hw: keys), app rule remove, preset delete, group delete (Groups + key pop-up),
+  Home reset, backup restore. The bridge picks the files up by its live re-read.
+- **U20 Home tips** (`MainWindow.HomeTips.cs`): three chips in `HomeTips` (Home bar, in place of `HomeIntroHint`):
+  colour, key job, battery lights; click = `Select(page, tab)`, ✕ = `AppSettings.HomeTipsHidden`. Hidden in edit mode.
+- **U6:** `LookStore.RenameOldLooks()` once (`AppSettings.PresetsRenamed`): "X look[ n]" → "X preset[ n]", also in
+  Slots, Games and Apps.ini.
+- **U1** no keyboard: `NoKeyboardHint` in the sidebar status + Home. **U2** OpenRGB: `OrgbOpen` button (Get / Open
+  OpenRGB), Add / Remove hidden while OpenRGB can't be reached. **U3** `NotifyRecheck()` on window Activated restarts
+  the watcher when access was denied. **U19** Home quick switch "Notification light" (`SetNotifyOn`), only with the
+  extra on; the macros switch is only on the Macros card. **U21** tray: profiles 1–6 at the top + "Lights off" toggle
+  (`AppSettings.LastLightBase` = what comes back). **U22** fixed key colour only on Lighting › Keys & Groups; the
+  macro editor shows swatch + link (`MacroFixedSwatch`, `MacroColourLink_Click`). **U13** Home history "Now" =
+  `BatteryMath.Shown`. HomeMode shows the effect name (`EffectName`).
+- Fit (1300 + 1360 x 1000, user data and fresh data): focus card buttons beside / under the time (`HomeFocusGrid`),
+  Home map S 180 / M 190 / L 240, Lighting / Macros map 195, ripple colour row only for Custom, ripple hints in
+  tooltips, `OnbInfo` one line (count + firmware in the tooltip).
+- uitest: new group `undo-tips`; checks look for UIA-visible elements (Border / StackPanel / UniformGrid aren't in UIA).
 
 ### v1.9.16 (2026-11-30): lightweight (review O1-O7, D5) + profile pop-up
 - **O1 focus keys:** the bridge sets the named event `Local\ClaymoreIIControlFocusKey` (sandbox: `...AppUiTestFocusKey`)

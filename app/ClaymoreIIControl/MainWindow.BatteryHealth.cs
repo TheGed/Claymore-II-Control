@@ -300,7 +300,7 @@ public partial class MainWindow
         if (s.Released) dp.FwHowTo.IsExpanded = true;
         if (!s.Reachable || !s.Connected) { FwText.Text = s.Released ? "Released for a firmware update" : "—"; FwHint.Text = ""; return; }
         static string V(string v) => v.Length > 0 ? v : "not known yet";
-        FwText.Text = $"Keyboard {V(s.Firmware)} · Dongle {V(s.DongleFirmware)} · Numpad {(s.Side == "none" ? "not attached" : V(s.NumpadFirmware))}";
+        FwText.Text = $"Keyboard {V(s.Firmware)} · Dongle {(s.DongleFirmware.Length > 0 ? s.DongleFirmware : "plug it in to read")} · Numpad {(s.Side == "none" ? "not attached" : V(s.NumpadFirmware))}";
         // v1.9.4 firmware check: compare with the built-in list of ASUS's latest versions (no live checks)
         var older = new List<string>();
         bool unknown = false;
@@ -313,7 +313,7 @@ public partial class MainWindow
         // short enough not to wrap at the minimum width; the details are in the tooltip
         FwHint.Text = older.Count > 0
             ? "Newer ASUS firmware for: " + string.Join(", ", older.Select(o => o.Split(' ')[0])) + " (see below)"
-            : (unknown ? "Up to date as far as reported" : "Up to date") + $" · list of {FirmwareInfo.CheckedOn}";
+            : (unknown ? "Up to date, as far as reported" : "Up to date") + $" (our list of {FirmwareInfo.CheckedOn})";
         FwHint.ToolTip = (older.Count > 0 ? string.Join("\n", older) + "\n" : "") +
             $"Latest known from ASUS: keyboard {FirmwareInfo.Keyboard}, dongle {FirmwareInfo.Dongle}, numpad {FirmwareInfo.Numpad} (built into this app version, no online check).";
     }

@@ -152,7 +152,7 @@ function StartApp() {
 $tests = [ordered]@{}
 $tests['pages'] = {
     foreach ($pg in 'Home', 'Profiles', 'Lighting', 'Macros & Wheel', 'Apps', 'Device', 'Settings', 'Focus') { Page $pg; $app.Refresh(); if ($app.HasExited) { throw "crashed on page $pg" } }
-    Page 'Profiles'; Click (ByName $win 'Edit onboard profiles'); Click (ByName $win 'Close the editor')
+    Page 'Profiles'; Click (ById $win 'OnbEditBtn'); Click (ByName $win 'Close the editor')
     Page 'Lighting'; foreach ($t in 'Presets', 'Keys & Groups', 'Battery Lights') { Tab $t }
     Page 'Macros & Wheel'; foreach ($t in 'Keys', 'Wheel') { Tab $t }
     Page 'Device'; foreach ($t in 'Overview', 'Battery', 'Layout') { Tab $t }
@@ -304,7 +304,7 @@ $tests['wheel-key'] = {
 $tests['paint'] = {
     Page 'Lighting'; Tab 'Keys & Groups'
     Check 'paint controls on Lighting' ((ById $win 'PaintToggle') -ne $null -and (ById $win 'EraseToggle') -ne $null) "info=$((ById $win 'PaintInfo').Current.Name)"
-    Check 'groups + coloured list on Lighting' ((ByName $win '+ New group') -ne $null -and (ByName $win 'Coloured now') -ne $null) ''
+    Check 'groups + coloured list on Lighting' ((ByName $win '+ New group') -ne $null -and (ByName $win 'Coloured Now') -ne $null) ''
     # paint / eraser switch off when leaving the tab (user, 2026-11-13); nothing is painted here
     (Pat (ById $win 'EraseToggle') $TOG).Toggle(); Start-Sleep -Milliseconds 300
     $on = (Pat (ById $win 'EraseToggle') $TOG).Current.ToggleState -eq 'On'
@@ -314,15 +314,8 @@ $tests['paint'] = {
 $tests['macro-editor'] = {
     Page 'Macros & Wheel'; Tab 'Keys'
     SelectItem (ById $win 'MacroKey') 'F9'
-    $cb = ById $win 'MacroFixed'
-    if ((Pat $cb $TOG).Current.ToggleState -eq 'On') { (Pat $cb $TOG).Toggle(); [void](Until { -not ((LookText) -match '(?m)^F9 = [0-9A-F]{6}') }) }
-    (Pat $cb $TOG).Toggle()
-    $m = Until { $x = [regex]::Match((LookText), '(?m)^F9 = ([0-9A-F]{6})'); if ($x.Success) { $x } }
-    $f = Until { $x = Frame; if ($m -and $x.Substring(11 * 6, 6) -eq $m.Groups[1].Value) { $x } } 2500; if (-not $f) { $f = Frame }
-    if (-not $m) { $m = [regex]::Match((LookText), '(?m)^F9 = ([0-9A-F]{6})') }
-    Check 'macro editor: fixed colour on' ($m.Success -and $f.Substring(11 * 6, 6) -eq $m.Groups[1].Value) "ini F9=$($m.Groups[1].Value) keyboard F9=$($f.Substring(66, 6))"
-    (Pat $cb $TOG).Toggle()
-    Check 'macro editor: fixed colour off' ([bool](Until { -not ((LookText) -match '(?m)^F9 = [0-9A-F]{6}') })) ''
+    # v1.9.17 (U22): the editor only shows the key's colour and links to Lighting › Keys & Groups
+    Check 'macro editor: colour row links to Keys & Groups' ((ById $win 'MacroFixed') -eq $null -and (Visible (ByName $win 'Lighting › Keys & Groups'))) ''
     SelectItem (ById $win 'MacroKey') 'F8'
     $chosen = (Pat (ById $win 'MacroTypeChips') ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection()
     Check 'unset key shows Default action' ($chosen.Count -eq 1 -and $chosen[0].Current.Name -like 'Default*') "shown=$($chosen[0].Current.Name)"
@@ -331,9 +324,9 @@ $tests['macro-editor'] = {
     Check 'macro set selector on the Keys tab' ((ById $win 'MacroSetBox') -ne $null -and (ById $win 'MacroSetMore') -ne $null) "for=$((ById $win 'MacroSetFor').Current.Name)"
     SelectItem (ById $win 'MacroKey') 'Bar1'
     $note = ById $win 'MacroLightNote'; $type = ById $win 'MacroTypeChips'
-    Check 'light-only editor (Bar1)' ($note -and -not $note.Current.IsOffscreen -and (-not $type -or $type.Current.IsOffscreen) -and (ById $win 'MacroFixed').Current.IsEnabled) ''
+    Check 'light-only editor (Bar1)' ($note -and -not $note.Current.IsOffscreen -and (-not $type -or $type.Current.IsOffscreen) -and (Visible (ByName $win 'Lighting › Keys & Groups'))) ''
     SelectItem (ById $win 'MacroKey') 'M1'
-    $t = ById $win 'MacroTypeChips'; $rec = $t -and -not $t.Current.IsOffscreen; $fx = (ById $win 'MacroFixed').Current.IsEnabled
+    $t = ById $win 'MacroTypeChips'; $rec = $t -and -not $t.Current.IsOffscreen; $fx = Visible (ByName $win 'Lighting › Keys & Groups')
     Check 'numpad M1 in key list, macro editor' ($rec -and -not $fx) "editor=$([bool]$rec) colourOn=$fx"
     $chosen = (Pat $t ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection()
     Check 'M1 shows its real state' ($chosen.Count -eq 1 -and $chosen[0].Current.Name -notlike '*normally*') "shown=$($chosen[0].Current.Name)"
@@ -366,7 +359,24 @@ $tests['home-edit'] = {
     Check 'home: card order saved' ($aj -match [regex]::Escape('"HomeCards":"' + ($c -join ','))) ([regex]'"HomeCards":"[^"]*"').Match($aj).Value
     Click (ByName $win 'Reset'); Click (ByName $win 'Done')
     $aj = AppJson
-    Check 'home: reset + done' ($aj -match '"HomeCards":null' -and (ByName $win 'Edit Home') -ne $null -and (ByName $win 'Quick Switches') -ne $null) ''
+    Check 'home: reset + done' ($aj -match '"HomeCards":null' -and (ByName $win 'Edit Home') -ne $null -and (Visible (ByName $win 'Key ripples'))) "cards=$(([regex]'"HomeCards":[^,]*').Match($aj).Value)"
+}
+$tests['undo-tips'] = {
+    # v1.9.17: Home tips close for good (U20); Undo for 10 s after a reset (F19)
+    Page 'Home'
+    $tip = ByName $win 'Close the tip Pick a colour'
+    if ($tip) { Click $tip }
+    Check 'home tip closes for good' ((AppJson) -match '"HomeTipsHidden":\[[^\]]*"colour"') "tip found=$([bool]$tip)"
+    Click (ByName $win 'Edit Home')
+    $tools = @($win.FindAll($TS::Descendants, (And (Cond $AE::NameProperty '↓') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))))
+    Click $tools[0]
+    $moved = [regex]::Match((AppJson), '"HomeCards":"([^"]*)"').Groups[1].Value
+    Click (ByName $win 'Reset')
+    Check 'undo bar after a reset' (Visible (ById $win 'UndoBtn')) ''
+    Click (ById $win 'UndoBtn')
+    $aj = AppJson
+    Check 'undo puts the cards back' ($moved -and $aj -match [regex]::Escape('"HomeCards":"' + $moved + '"')) "moved=$moved now=$(([regex]'"HomeCards":[^,]*').Match($aj).Value)"
+    Click (ByName $win 'Reset'); Click (ByName $win 'Done')
 }
 $tests['game-profile'] = {
     # v1.9 (user picked 1A): own profile for a rule, edited in the rule
@@ -403,7 +413,7 @@ $tests['macro-sets'] = {
 }
 $tests['sync-note'] = {
     # v1.9 (user picked 4A): closest effect + note on the stored profile
-    Page 'Profiles'; Click (ByName $win 'Edit onboard profiles')
+    Page 'Profiles'; Click (ById $win 'OnbEditBtn')
     Click (ByName $win 'Match preset')
     $n = ([regex]'profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; if (-not $n -or $n -eq '-1' -or $n -eq '0') { $n = 1 }
     $onb = Get-Content "$data\Onboard.ini" -Raw

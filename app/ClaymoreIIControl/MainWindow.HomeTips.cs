@@ -1,0 +1,52 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace ClaymoreIIControl;
+
+/// <summary>v1.9.17 (review U20): three small tips in Home's top row (in place of the page note) after the first
+/// start - where to pick a colour, how to give a key a job, where the battery lights are. A click opens the place,
+/// ✕ closes the tip for good (<see cref="Services.AppSettings.HomeTipsHidden"/>); hidden while Home is edited.</summary>
+public partial class MainWindow
+{
+    static readonly (string Id, string Title, string Text, string Page, string? Tab)[] HomeTipList =
+    {
+        ("colour", "Pick a colour", "Lighting › Presets: an effect, a solid colour or OpenRGB sync.", "Lighting", "Looks"),
+        ("keys", "Give a key a job", "Click a key on the map, or open Macros & Wheel: a macro, a shortcut or a program.", "Macros", "Keys"),
+        ("battery", "Battery lights", "Lighting › Battery Lights: what the light bars and the keys show.", "Lighting", "BatteryLights"),
+    };
+
+    void BuildHomeTips()
+    {
+        var host = HP.HomeTips;
+        host.Children.Clear();
+        var left = HomeTipList.Where(t => !_app.HomeTipsHidden.Contains(t.Id)).ToList();
+        bool show = left.Count > 0 && !_homeEdit;
+        host.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!_homeEdit) HP.HomeIntroHint.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var tip in left)
+        {
+            var title = new TextBlock { Text = "Tip: " + tip.Title + "  ›", VerticalAlignment = VerticalAlignment.Center, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = tip.Text };
+            title.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            string page = tip.Page; string? tab = tip.Tab;
+            title.MouseLeftButtonUp += (_, e) => { e.Handled = true; Select(page, tab); };
+            System.Windows.Automation.AutomationProperties.SetName(title, "Tip: " + tip.Title);
+            var close = new Button
+            {
+                Content = "✕", FontSize = 10, Padding = new Thickness(5, 0, 5, 0), MinWidth = 0, MinHeight = 0, Margin = new Thickness(6, 0, 0, 0),
+                ToolTip = "Don't show this tip again", Background = Brushes.Transparent, BorderThickness = new Thickness(0), VerticalAlignment = VerticalAlignment.Center,
+            };
+            System.Windows.Automation.AutomationProperties.SetName(close, "Close the tip " + tip.Title);
+            string id = tip.Id;
+            close.Click += (_, _) => { _app.HomeTipsHidden.Add(id); _app.Save(); BuildHomeTips(); };
+            var box = new Border
+            {
+                Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { title, close } },
+                CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 4, 4, 4), Margin = new Thickness(0, 0, 8, 0), BorderThickness = new Thickness(1),
+            };
+            box.SetResourceReference(Border.BackgroundProperty, "Surf2Brush");
+            box.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+            host.Children.Add(box);
+        }
+    }
+}
