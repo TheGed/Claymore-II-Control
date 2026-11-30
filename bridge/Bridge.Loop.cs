@@ -85,8 +85,12 @@ static partial class ClaymoreIIBridge
     static void BridgeLoop()
     {
         var e131 = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        // v1.9.14 (Kaan's PR #3): exclusive, so no other program (or Windows user) can bind the same port beside us and
+        // take our packets - on the control port those start with the key from control.key
+        e131.ExclusiveAddressUse = true;
         e131.Bind(new IPEndPoint(IPAddress.Loopback, sandbox ? 0 : E131_PORT));     // sandbox: no OpenRGB input
         var control = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        control.ExclusiveAddressUse = true;
         control.Bind(new IPEndPoint(IPAddress.Loopback, CONTROL_PORT));
         wakeTarget = new IPEndPoint(IPAddress.Loopback, CONTROL_PORT);
         wakeSocket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);

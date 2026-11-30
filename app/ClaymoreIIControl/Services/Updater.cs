@@ -45,19 +45,26 @@ public static class Updater
         return (Parse(json, true), null);
     }
 
+    // v1.9.14 (security, Kaan's PR #3): the tag and the asset name become a folder / file name and gh arguments
+    internal static readonly System.Text.RegularExpressions.Regex SafeName = new(@"^[A-Za-z0-9][A-Za-z0-9._\-]{0,99}$");
+
+    /// <summary>Direct downloads only come from GitHub over https (the release API names the address).</summary>
+    internal static bool IsGitHubUrl(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps
+        && (u.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) || u.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase));
+
     static Release? Parse(string json, bool viaGh)
     {
         using var doc = JsonDocument.Parse(json);
         var r = doc.RootElement;
         string tag = (viaGh ? r.GetProperty("tagName") : r.GetProperty("tag_name")).GetString() ?? "";
-        if (!Version.TryParse(tag.TrimStart('v', 'V'), out var v)) return null;
+        if (!SafeName.IsMatch(tag) || !Version.TryParse(tag.TrimStart('v', 'V'), out var v)) return null;
         v = new Version(v.Major, v.Minor, Math.Max(0, v.Build));
         string? setup = null, setupUrl = null, sumsUrl = null;
         foreach (var a in r.GetProperty("assets").EnumerateArray())
         {
             string name = a.GetProperty("name").GetString() ?? "";
             string? url = viaGh ? (a.TryGetProperty("url", out var u) ? u.GetString() : null) : a.GetProperty("browser_download_url").GetString();
-            if (name.EndsWith("-Setup.exe", StringComparison.OrdinalIgnoreCase)) { setup = name; setupUrl = url; }
+            if (name.EndsWith("-Setup.exe", StringComparison.OrdinalIgnoreCase) && SafeName.IsMatch(name)) { setup = name; setupUrl = url; }
             else if (name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase)) sumsUrl = url;
         }
         if (setup is null) return null;
@@ -80,6 +87,7 @@ public static class Updater
         else
         {
             if (rel.SetupUrl is null || rel.SumsUrl is null) throw new InvalidOperationException("The release has no checksum file.");
+            if (!IsGitHubUrl(rel.SetupUrl) || !IsGitHubUrl(rel.SumsUrl)) throw new InvalidOperationException("The release points to a download outside GitHub, so it isn't installed.");
             await File.WriteAllBytesAsync(setup, await Http.GetByteArrayAsync(rel.SetupUrl));
             await File.WriteAllBytesAsync(sums, await Http.GetByteArrayAsync(rel.SumsUrl));
         }
@@ -89,7 +97,7 @@ public static class Updater
             .Select(p => p[0]).FirstOrDefault() ?? "";
         string got;
         using (var f = File.OpenRead(setup)) got = Convert.ToHexString(SHA256.HashData(f));
-        if (!got.Equals(want, StringComparison.OrdinalIgnoreCase))
+        if (want.Length != 64 || !got.Equals(want, StringComparison.OrdinalIgnoreCase))
         {
             try { File.Delete(setup); } catch { }
             throw new InvalidOperationException("The download doesn't match its checksum, so it isn't installed.");

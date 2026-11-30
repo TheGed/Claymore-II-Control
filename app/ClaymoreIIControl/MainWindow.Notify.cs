@@ -246,16 +246,19 @@ public partial class MainWindow
     void OnNotification(NotificationWatcher.Info n)
     {
         if (!_app.NotifyOn) return;
+        if (n.AppId.Length > 0 && !_app.NotifySeen.ContainsKey(n.AppId)) { _app.NotifySeen[n.AppId] = n.AppName; _app.Save(); }
+        // v1.9.14 (user): opt-in - only apps turned on by hand in the Per App list light the logo
         var rule = _app.NotifyApps.FirstOrDefault(r => string.Equals(r.Id, n.AppId, StringComparison.OrdinalIgnoreCase));
-        if (rule?.Mode == "off") return;
-        _notifyLast = $" Last: {n.AppName}, {DateTime.Now:HH:mm}."; ShowNotifyAccess();
+        bool on = rule is { Mode: "normal" or "own" };
+        _notifyLast = $" Last: {n.AppName}, {DateTime.Now:HH:mm}" + (on ? "." : " (not turned on below)."); ShowNotifyAccess();
+        if (LightingPage.IsVisible) BuildNotifyApps();
+        if (!on) return;
         if (_app.NotifyQuiet && NotificationWatcher.Quiet()) return;
         string look = rule is { Mode: "own" }
             ? $"{rule.Style} {rule.Color} {rule.Color2} {_app.NotifySpeed.ToString("0.0", CultureInfo.InvariantCulture)}"
             : DefaultLook();
         _ = _bridge.CommandAsync(ShowCommand(look, _app.NotifyWake));
         if (_app.NotifyRemind != "off") { _remind[n.Id] = (n.At, DateTime.MinValue, look); _remindSent = DateTime.MinValue; }
-        if (LightingPage.IsVisible) BuildNotifyApps();
     }
 
     [StructLayout(LayoutKind.Sequential)] struct LastInput { public uint Size; public uint Time; }
@@ -306,14 +309,15 @@ public partial class MainWindow
         var host = LPn.NotifyAppsHost;
         host.Children.Clear();
         var apps = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var r in _app.NotifyApps) apps[r.Id] = r.Name;
+        foreach (var (id, name) in _app.NotifySeen) apps[id] = name;
         foreach (var (id, name) in _notes.AppsSeen) apps[id] = name;
+        foreach (var r in _app.NotifyApps) apps[r.Id] = r.Name;
         if (apps.Count == 0)
         {
             host.Children.Add(new TextBlock
             {
-                Style = (Style)FindResource("Hint"),
-                Text = _app.NotifyOn ? "No app has notifications in Windows right now." : "Turn on the notification light to see the apps here."
+                Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap,
+                Text = "No app yet: they appear after a notification, or use Add App."
             });
             return;
         }
@@ -322,19 +326,22 @@ public partial class MainWindow
         {
             var rule = _app.NotifyApps.FirstOrDefault(r => string.Equals(r.Id, id, StringComparison.OrdinalIgnoreCase));
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            var mode = new ComboBox { Width = 150, Margin = new Thickness(0, 0, 8, 0) };
+            var mode = new ComboBox { Width = 140, Margin = new Thickness(0, 0, 8, 0) };
             AutomationPropertiesName(mode, name + " notification light");
-            foreach (var (t, l) in new[] { ("normal", "Normal look"), ("own", "Own look"), ("off", "No light") })
+            foreach (var (t, l) in new[] { ("off", "No light"), ("normal", "Normal look"), ("own", "Own look") })
                 mode.Items.Add(new ComboBoxItem { Content = l, Tag = t });
-            SelectByTag(mode, rule?.Mode ?? "normal");
-            var style = new ComboBox { Width = 150, Margin = new Thickness(0, 0, 8, 0) };
+            SelectByTag(mode, rule?.Mode is "normal" or "own" ? rule.Mode : "off");   // v1.9.14: off unless turned on
+            var style = new ComboBox { Width = 130, Margin = new Thickness(0, 0, 8, 0) };
             foreach (var (t, l) in NotifyStyles) style.Items.Add(new ComboBoxItem { Content = l, Tag = t });
             SelectByTag(style, rule?.Style ?? _app.NotifyStyle);
             var c1 = new Button { Width = 40, Height = 26, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Colour (left for left / right effects)" };
-            var c2 = new Button { Width = 40, Height = 26, ToolTip = "Second colour (right)" };
+            var c2 = new Button { Width = 40, Height = 26, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Second colour (right)" };
             SetSwatch(c1, rule?.Color ?? _app.NotifyColor); SetSwatch(c2, rule?.Color2 ?? _app.NotifyColor2);
+            // v1.9.14 (user): an app with its own look gets its own Try it
+            var tryIt = new Button { Content = "Try", Margin = new Thickness(0, 0, 8, 0), ToolTip = "Shows this app's look on the logo" };
+            AutomationPropertiesName(tryIt, "Try " + name + " look");
             var own = new StackPanel { Orientation = Orientation.Horizontal, Visibility = rule?.Mode == "own" ? Visibility.Visible : Visibility.Collapsed };
-            own.Children.Add(style); own.Children.Add(c1); own.Children.Add(c2);
+            own.Children.Add(style); own.Children.Add(c1); own.Children.Add(c2); own.Children.Add(tryIt);
             void ShowRowColours()
             {
                 int k = ColourCount(SelTag(style));
@@ -358,8 +365,8 @@ public partial class MainWindow
             }
             mode.SelectionChanged += (_, _) =>
             {
-                string m = SelTag(mode) ?? "normal";
-                if (m == "normal") _app.NotifyApps.RemoveAll(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+                string m = SelTag(mode) ?? "off";
+                if (m == "off") _app.NotifyApps.RemoveAll(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
                 else Rule().Mode = m;
                 own.Visibility = m == "own" ? Visibility.Visible : Visibility.Collapsed;
                 _app.Save();
@@ -367,10 +374,44 @@ public partial class MainWindow
             style.SelectionChanged += (_, _) => { Rule().Style = SelTag(style) ?? "double"; _app.Save(); ShowRowColours(); };
             c1.Click += (_, _) => { if (PickColour(c1, name + " colour") is { } h) { Rule().Color = h; _app.Save(); } };
             c2.Click += (_, _) => { if (PickColour(c2, name + " second colour") is { } h) { Rule().Color2 = h; _app.Save(); } };
+            tryIt.Click += (_, _) =>
+            {
+                var r = Rule();
+                _ = _bridge.CommandAsync(ShowCommand($"{r.Style} {r.Color} {r.Color2} {_app.NotifySpeed.ToString("0.0", CultureInfo.InvariantCulture)}", wake: true));
+            };
             panel.Children.Add(row);
         }
         host.Children.Add(new ScrollViewer { Content = panel, MaxHeight = 140, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
 
         static void AutomationPropertiesName(DependencyObject o, string n) => System.Windows.Automation.AutomationProperties.SetName(o, n);
+    }
+
+    /// <summary>v1.9.14 (user): add an app that hasn't sent a notification yet - picked from the Start menu apps
+    /// (their app ids are what Windows notifications carry), turned on with the normal look.</summary>
+    internal void NotifyAddApp()
+    {
+        var found = new List<(string Id, string Name)>();
+        try
+        {
+            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!)!;
+            dynamic folder = shell.NameSpace("shell:AppsFolder");
+            foreach (dynamic item in folder.Items())
+            {
+                string name = item.Name ?? "", id = item.Path ?? "";
+                if (name.Length > 0 && id.Length > 0 && !id.Contains("://")) found.Add((id, name));   // web links can't send notifications
+            }
+        }
+        catch (Exception ex) { AppLog.Write("Notification light: couldn't list the Start menu apps (" + ex.GetType().Name + ")"); }
+        var list = found.Where(a => !_app.NotifyApps.Any(r => string.Equals(r.Id, a.Id, StringComparison.OrdinalIgnoreCase)))
+                        .GroupBy(a => a.Id, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
+                        .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        if (list.Count == 0) { Dialog.Info(this, "Add App", "Couldn't find more apps in the Start menu."); return; }
+        int i = Dialog.PickSearch(this, "Add App", "Pick the app whose notifications should light the logo.", list.Select(a => a.Name).ToArray(), "Add");
+        if (i < 0) return;
+        var (aid, aname) = list[i];
+        _app.NotifySeen[aid] = aname;
+        _app.NotifyApps.Add(new NotifyAppRule { Id = aid, Name = aname, Mode = "normal", Style = _app.NotifyStyle, Color = _app.NotifyColor, Color2 = _app.NotifyColor2 });
+        _app.Save();
+        BuildNotifyApps();
     }
 }

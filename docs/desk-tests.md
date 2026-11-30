@@ -212,6 +212,7 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | N8 | CPU: Task Manager with the notification light on | The app stays near 0 % (it only reads the notification list when Windows' notification store changes) |
 | N9 | After the next sign-in: the app starts in the tray (no window); tray › Exit → the keyboard shows its own onboard lighting and the background service is gone | (from v1.9.11, still to check) |
 | N10 | Wheel acceleration (v1.9.12): turn the wheel slowly and fast in scroll / brightness mode, compare with the keyboard's own volume wheel | Fast turns move 2–3 steps a notch; does it feel like the volume wheel? (thresholds 45 / 100 ms are a guess) |
+| N11 | Notification Light opt-in (v1.9.14): with the light on, send a notification from an app NOT turned on in Per App, then Add App… → pick it (e.g. Discord) → send again; set it to Own look and press its Try | Nothing for the first; the logo lights after adding; Try shows the app's own look |
 
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 

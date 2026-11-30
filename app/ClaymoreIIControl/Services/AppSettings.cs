@@ -107,6 +107,9 @@ public sealed class AppSettings
     public bool NotifyWake { get; set; }
     /// <summary>Per-app looks: only apps the user changed from "the normal look".</summary>
     public List<NotifyAppRule> NotifyApps { get; set; } = new();
+    /// <summary>v1.9.14: apps that ever sent a notification or were added by hand (id → name), so they stay in the
+    /// Per App list to be turned on. Only names, never notification text.</summary>
+    public Dictionary<string, string> NotifySeen { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>F-row colours per phase (RRGGBB; null = the classic red / green / blue).</summary>
     public string? FocusColor { get; set; }
     public string? BreakColor { get; set; }

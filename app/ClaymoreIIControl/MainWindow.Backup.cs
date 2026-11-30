@@ -28,6 +28,23 @@ public partial class MainWindow
         new("app options", n => n == "app.json", _ => "App options (theme, page list, key style)"),
     };
 
+    /// <summary>v1.9.14 (security, Kaan's PR #3): no settings file comes near this; a larger entry isn't ours (and could fill the disk).</summary>
+    const long MaxBackupEntryBytes = 4 * 1024 * 1024;
+
+    /// <summary>True for the files a backup holds: one of <see cref="BackupFiles"/>, or "dir/name.ini" directly in one of
+    /// <see cref="BackupDirs"/>. The name must be a plain file name: a zip entry such as "Profiles/..\..\x.ini" has only one
+    /// '/', but Windows reads the '\' as a folder step out of the settings folder (a backup can also come from Google Drive).</summary>
+    internal static bool IsBackupEntry(string fullName)
+    {
+        if (BackupFiles.Contains(fullName)) return true;
+        int slash = fullName.IndexOf('/');
+        if (slash <= 0 || !BackupDirs.Contains(fullName[..slash])) return false;
+        string name = fullName[(slash + 1)..];
+        return name.Length > 4 && name.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)
+            && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0          // includes / \ : and control characters
+            && !name.StartsWith('.') && !name.Contains("..");
+    }
+
     static void WriteBackup(string zipPath)
     {
         string tmp = zipPath + ".tmp";
@@ -68,8 +85,7 @@ public partial class MainWindow
         {
             using var z = ZipFile.OpenRead(zipPath);
             // only our own files: no paths outside the settings folder
-            var entries = z.Entries.Where(en => BackupFiles.Contains(en.FullName)
-                || BackupDirs.Any(dir => en.FullName.StartsWith(dir + "/") && en.Name.EndsWith(".ini") && en.FullName.Count(c => c == '/') == 1)).ToList();
+            var entries = z.Entries.Where(en => IsBackupEntry(en.FullName) && en.Length <= MaxBackupEntryBytes).ToList();
             if (!entries.Any(en => en.FullName == "ClaymoreIIBridge.ini")) { BackupInfo.Text = "That file isn't a Claymore II Control backup."; return; }
             // v1.9 (user): a backup is always complete; restoring asks which parts to take (all ticked)
             var parts = BackupParts.Where(pt => entries.Any(en => pt.Has(en.FullName))).ToArray();
@@ -86,7 +102,8 @@ public partial class MainWindow
             foreach (var en in entries)
             {
                 string name = en.FullName;
-                var target = Path.Combine(DataDir, name.Replace('/', Path.DirectorySeparatorChar));
+                var target = Path.GetFullPath(Path.Combine(DataDir, name.Replace('/', Path.DirectorySeparatorChar)));
+                if (!target.StartsWith(Path.GetFullPath(DataDir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 en.ExtractToFile(target, true);
                 File.SetLastWriteTime(target, DateTime.Now);

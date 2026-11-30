@@ -52,6 +52,7 @@ public partial class LightingPage : UserControl
     void NotifyTry_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NotifyTry(); }
     void NotifyTryRemind_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NotifyTryRemind(); }
     void NotifyAccess_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NotifyAccess_Click(); }
+    void NotifyAddApp_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NotifyAddApp(); }
 
     // v1.9.4: the ⋯ button opens its menu on a normal click
     void LookMore_Click(object sender, RoutedEventArgs e) { if (sender is Button { ContextMenu: { } m } b) { m.PlacementTarget = b; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true; } }

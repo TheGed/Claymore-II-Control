@@ -85,6 +85,34 @@ public sealed class Dialog : Window
         return d._result == 0 ? Array.FindIndex(radios, r => r.IsChecked == true) : -1;
     }
 
+    /// <summary>v1.9.14: one of a long list with a search box (e.g. the Start menu apps). Returns the picked index, or
+    /// -1 on Cancel / Esc / close. Double-click picks too.</summary>
+    public static int PickSearch(Window? owner, string title, string text, string[] items, string action)
+    {
+        var search = new TextBox { Margin = new Thickness(0, 12, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(search, "Search");
+        var list = new ListBox { Height = 300, Width = 420 };
+        void Fill()
+        {
+            string q = search.Text.Trim();
+            list.Items.Clear();
+            for (int i = 0; i < items.Length; i++)
+                if (q.Length == 0 || items[i].Contains(q, StringComparison.CurrentCultureIgnoreCase))
+                    list.Items.Add(new ListBoxItem { Content = items[i], Tag = i });
+            if (list.Items.Count > 0) list.SelectedIndex = 0;
+        }
+        search.TextChanged += (_, _) => Fill();
+        Fill();
+        var box = new StackPanel();
+        box.Children.Add(search); box.Children.Add(list);
+        var d = new Dialog(owner, title, text, new[] { action, "Cancel" }, 0, false, box);
+        list.MouseDoubleClick += (_, _) => { if (list.SelectedItem is not null) { d._result = 0; d.Close(); } };
+        list.SelectionChanged += (_, _) => { if (d._primaryBtn is not null) d._primaryBtn.IsEnabled = list.SelectedItem is not null; };
+        d.Loaded += (_, _) => search.Focus();
+        d.ShowDialog();
+        return d._result == 0 && list.SelectedItem is ListBoxItem it ? (int)it.Tag : -1;
+    }
+
     /// <summary>Two choices plus Cancel: true = <paramref name="first"/>, false = <paramref name="second"/>, null = Cancel / Esc / close.</summary>
     public static bool? Choose(Window? owner, string title, string text, string first, string second) =>
         Show(owner, title, text, new[] { first, second, "Cancel" }, 0, false) switch { 0 => true, 1 => false, _ => null };

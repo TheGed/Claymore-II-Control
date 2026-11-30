@@ -868,6 +868,15 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **Link texts:** `BatteryMath.LinkAsleep` ("keyboard off or out of range" for `link=off`), `LinkQuality` limits 15/40 %, `LinkDetail` "Answers: …" (not a signal reading). Device › Battery label "Answers".
 - **Light column:** `Bridge.Loop.cs` `SampleLight()` every 1 s / `TakeLight()` per history row → `battery-history.csv` column 6 `light` (0-100 average of the sent R,G,B; -1 when onboard drew the lights). Older rows have 5 columns.
 
+### v1.9.14 (2026-11-30): security hardening from Kaan's PR #3 (applied by hand)
+- `App.xaml.cs`: a launch through the `claymoreii-control:` link drops every other argument (`args`), so a crafted link can't reach `--uninstall` / `--startup` / `--updates` / `--shots` / `--fitcheck` / `--uitest`.
+- `MainWindow.Backup.cs` `IsBackupEntry`: backup zip names must be plain file names (no `\`, `:`, `..`), entries over 4 MB are skipped, and the target path must stay inside the settings folder (also covers Restore from Drive).
+- `Services/Updater.cs`: tag + Setup name must match `SafeName`, direct downloads only https github.com / api.github.com (`IsGitHubUrl`), checksum must be a full SHA-256.
+- `Services/IniFile.cs` `Set`: line breaks in a value become spaces. `Services/OpenRGBClient.cs`: SDK packets over 16 MB are refused.
+- Bridge `Bridge.Loop.cs`: the E1.31 and control sockets use `ExclusiveAddressUse`.
+- Tested 2026-11-30: reflection checks on the built dll (backup names, safe names, GitHub URLs, ini line break), a link launch with `--updates on` wrote nothing, a second bind on 5568 / 5570 is refused.
+- Notification Light is opt-in per app (user): `OnNotification` only lights for rules with Mode normal / own; `AppSettings.NotifySeen` remembers every app that sent one (names only) so it stays in the Per App list; **Add App…** (`NotifyAddApp`) lists the Start menu apps from `shell:AppsFolder` (their app ids = the notification AppUserModelId) in `Dialog.PickSearch`; an Own look row has its own Try.
+
 ### v1.9.13 (2026-11-30): notification light
 - **Detection (app):** `Services/NotificationWatcher.cs`. `UserNotificationListener` works for the unpackaged app (tested
   on the user's PC: access Allowed without a prompt, list readable), but `NotificationChanged` throws (needs a package).
