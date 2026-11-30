@@ -79,7 +79,7 @@ sealed class FocusTimer
     {
         if (!Active) return;
         if (Started) Log(Phase, "skipped");
-        Next(wait: false);
+        Next(wait: false, start: true);    // v1.9.11 (user): Skip starts the next phase at once, whatever auto-start says
     }
 
     /// <summary>Starts a phase right now ("focus", "break" or "long"); a running phase ends as skipped.</summary>
@@ -104,15 +104,15 @@ sealed class FocusTimer
 
     /// <summary>The next phase: started at once, ready for Start, or (v1.9.8, <paramref name="wait"/> after a phase ended)
     /// ready with an automatic start after FocusAutoWait seconds so the end flash can be seen.</summary>
-    void Next(bool wait)
+    void Next(bool wait, bool start = false)
     {
         string next;
         if (Phase == "focus") { Done++; next = Done >= Math.Max(1, _app.LongBreakEvery) ? "long" : "break"; }
         else { if (Phase == "long") Done = 0; next = "focus"; }
         bool auto = Auto(next);
         int secs = Math.Clamp(_app.FocusAutoWait, 0, 120);
-        Begin(next, paused: !auto || (wait && secs > 0));
-        if (auto && wait && secs > 0) _autoAt = DateTime.Now.AddSeconds(secs);
+        Begin(next, paused: !start && (!auto || (wait && secs > 0)));
+        if (!start && auto && wait && secs > 0) _autoAt = DateTime.Now.AddSeconds(secs);
     }
 
     // ---- session log: one line per focus session in focus-log.csv next to the settings; nothing leaves the PC ----

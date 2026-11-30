@@ -210,6 +210,8 @@ static partial class ClaymoreIIBridge
             }
             if (ctrl != null && cfg.BatteryHistory && (now - lastHistory).TotalSeconds >= 60) { WriteHistory(); lastHistory = now; }
             if ((now - lastHookLog).TotalSeconds >= 60) { lastHookLog = now; HookTimingLog(); }
+            if (heatAny && cfg.Effect != "heatmap") ClearHeat();
+            if ((now - lastLightSample).TotalSeconds >= 1) { lastLightSample = now; SampleLight(sentFrame, ctrl != null && !onboardMode && !onboardShow); }
             KeepAppRunning(now);                               // v1.9.11: bridge runs -> the app's tray icon runs
 
             list.Clear(); list.Add(e131); list.Add(control);
@@ -414,7 +416,25 @@ static partial class ClaymoreIIBridge
     // Desk test 2026-11-26 22:08: the "lost" status answers were our own traffic (static colour 0 %, Type heat 21-40 %),
     // not the radio, and the user saw no missing lights - so no slowdown on lost answers any more. The frame cap stays,
     // and after every status question no frame goes out for QUERY_QUIET_MS so the keyboard can answer.
-    static DateTime weakUntil = DateTime.MinValue, lastHookLog = DateTime.MinValue;
+    static DateTime weakUntil = DateTime.MinValue, lastHookLog = DateTime.MinValue, lastLightSample = DateTime.MinValue;
+
+    // v1.9.11 (user, 2026-11-26, before a full run-down): the battery voltage is read under load and the load is our
+    // lighting (dark Type heat read 4.2-4.3 V at 89 %, bright effects ~4.1 V when full). So every history row also gets
+    // "light" = how much the keyboard was lit over that minute: the average of all R, G, B values we sent, 0-100
+    // (all white at full brightness = 100). -1 = unknown (the keyboard drew its own onboard lighting most of the minute).
+    static long lightSum; static int lightN, lightUnknown;
+    static void SampleLight(byte[] frame, bool ours)
+    {
+        if (!ours || frame == null || frame.Length == 0) { lightUnknown++; return; }
+        long s = 0; for (int i = 0; i < frame.Length; i++) s += frame[i];
+        lightSum += s * 100 / (255L * frame.Length); lightN++;
+    }
+    static string TakeLight()
+    {
+        string v = lightN > 0 && lightUnknown <= lightN ? (lightSum / lightN).ToString() : "-1";
+        lightSum = 0; lightN = 0; lightUnknown = 0;
+        return v;
+    }
     const double DONGLE_FRAME_GAP_S = 1.0 / 15;
     const int QUERY_QUIET_MS = 150;
     static long queryQuietUntil;                         // ticks: no frame before this (set when a 00 12 question goes out)

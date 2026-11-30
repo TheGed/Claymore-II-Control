@@ -617,9 +617,13 @@ static partial class ClaymoreIIBridge
         {
             DateTime now = DateTime.UtcNow;
             double v = heatVal[key] * Math.Exp(-(now - heatTime[key]).TotalSeconds / heatFade);
-            heatVal[key] = Math.Min(1, v + 0.2); heatTime[key] = now;
+            heatVal[key] = Math.Min(1, v + 0.2); heatTime[key] = now; heatAny = true;
         }
     }
+    // v1.9.11 (user, privacy: "turning Type heat on showed keys lit from before"): the heat is forgotten as soon as
+    // another effect is chosen, so nothing about earlier typing is kept while the effect is off
+    static volatile bool heatAny;
+    static void ClearHeat() { lock (heatLock) { Array.Clear(heatVal, 0, heatVal.Length); heatAny = false; } }
 
     /// <summary>Colour of one light for the built-in effect. x, y = grid cell, key = index in the light table.</summary>
     static void EffectColor(Settings s, int x, int y, int key, DateTime now, double t, ref bool heatLeft, out byte r, out byte g, out byte b)

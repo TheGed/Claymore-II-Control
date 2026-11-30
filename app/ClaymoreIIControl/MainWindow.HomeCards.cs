@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Automation;
 
 namespace ClaymoreIIControl;
 
@@ -12,6 +13,53 @@ public partial class MainWindow
     List<(DateTime T, int Pct, bool Charging)> _homeHist = new();
     DateTime _homeHistRead = DateTime.MinValue;
     bool _homeHistHooked;
+
+    // v1.9.11 (user: "home card titles should go to their tabs, and it should be easy to notice"): a card's title is a
+    // link - a › after it, hand cursor, accent colour + underline on hover, tooltip naming the page. Not while editing Home.
+    static readonly Dictionary<string, (string Page, string? Tab, string Name)> HomeTitleTargets = new()
+    {
+        ["control"] = ("Profiles", null, "Profiles"), ["profiles"] = ("Profiles", null, "Profiles"),
+        ["look"] = ("Lighting", "Looks", "Lighting › Presets"), ["battery"] = ("Device", "Battery", "Device › Battery"),
+        ["history"] = ("Device", "Battery", "Device › Battery"), ["focus"] = ("Focus", "Timer", "Focus"),
+        ["macros"] = ("Macros", "Keys", "Macros & Wheel"), ["quick"] = ("Lighting", null, "Lighting"),
+    };
+    bool _homeTitlesHooked;
+    void HookHomeTitles()
+    {
+        if (_homeTitlesHooked) return;
+        _homeTitlesHooked = true;
+        var title = (Style)FindResource("SectionTitle");
+        foreach (var (id, card) in HomeCardMap())
+        {
+            if (!HomeTitleTargets.TryGetValue(id, out var to)) continue;
+            var tb = FindTitle(card, title);
+            if (tb is null) continue;
+            var arrow = new System.Windows.Documents.Run("  ›") { Foreground = Brushes.Gray };
+            tb.Inlines.Add(arrow);
+            tb.Cursor = System.Windows.Input.Cursors.Hand;
+            tb.ToolTip = "Open " + to.Name;
+            AutomationProperties.SetName(tb, tb.Text.Replace("  ›", "") + " - open " + to.Name);
+            tb.MouseEnter += (_, _) => { if (_homeEdit) return; tb.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush"); tb.TextDecorations = TextDecorations.Underline; };
+            tb.MouseLeave += (_, _) => { tb.ClearValue(TextBlock.ForegroundProperty); tb.TextDecorations = null; };
+            tb.MouseLeftButtonUp += (_, e) => { if (_homeEdit) return; e.Handled = true; Select(to.Page, to.Tab); };
+        }
+    }
+    static TextBlock? FindTitle(DependencyObject root, Style title)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = VisualTreeHelper.GetChild(root, i);
+            if (c is TextBlock t && t.Style == title) return t;
+            if (FindTitle(c, title) is TextBlock f) return f;
+        }
+        // not yet in the visual tree: walk the logical tree
+        foreach (var c in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
+        {
+            if (c is TextBlock t && t.Style == title) return t;
+            if (FindTitle(c, title) is TextBlock f) return f;
+        }
+        return null;
+    }
 
     void UpdateHomeMacros()
     {

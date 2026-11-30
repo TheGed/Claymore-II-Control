@@ -256,15 +256,31 @@ static partial class ClaymoreIIBridge
     {
         if (!WheelTakesOver()) return;
         string mode = WheelModeNow();
-        if (mode == "scroll") MouseWheel(up ? 120 : -120, false);
-        else if (mode == "hscroll") MouseWheel(up ? -120 : 120, false, true);    // up = left, like Shift + mouse wheel
-        else if (mode == "zoom") MouseWheel(up ? 120 : -120, true);
-        else if (mode == "brightness") Brightness(up ? 10 : -10);
+        int n = WheelSpeed(up);
+        if (mode == "scroll") MouseWheel((up ? 120 : -120) * n, false);
+        else if (mode == "hscroll") MouseWheel((up ? -120 : 120) * n, false, true);    // up = left, like Shift + mouse wheel
+        else if (mode == "zoom") MouseWheel(up ? 120 : -120, true);                    // zoom stays one step: big jumps feel wrong
+        else if (mode == "brightness") Brightness((up ? 10 : -10) * n);
         else if (mode == "macros")
         {
             string action;
             if (cfg.Keys.TryGetValue(up ? "WheelUp" : "WheelDown", out action)) { string a = action.Trim(); ThreadPool.QueueUserWorkItem(_ => RunAction(a)); }
         }
+    }
+
+    // v1.9.11 (user: "the keyboard's own volume wheel speeds up when turned fast, ours is a fixed step"): a fast turn
+    // counts more. Notches closer than 45 ms in the same direction = 3 steps, closer than 100 ms = 2, else 1.
+    // Our own guess at the feel (unverified how the keyboard's built-in volume wheel does it). Macros stay one per notch.
+    static DateTime lastNotch = DateTime.MinValue;
+    static bool lastNotchUp;
+    static int WheelSpeed(bool up)
+    {
+        var now = DateTime.UtcNow;
+        double ms = (now - lastNotch).TotalMilliseconds;
+        bool same = up == lastNotchUp;
+        lastNotch = now; lastNotchUp = up;
+        if (!same) return 1;
+        return ms < 45 ? 3 : ms < 100 ? 2 : 1;
     }
 
     [StructLayout(LayoutKind.Sequential)]

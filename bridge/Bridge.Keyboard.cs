@@ -673,7 +673,7 @@ static partial class ClaymoreIIBridge
             Log("Dongle link up (" + src + ")" + (settle ? ", lighting again in " + FRAME_SETTLE_S + " s, questions in " + LINK_SETTLE_S + " s" : "") +
                 (linkDownAt != DateTime.MinValue && was == 0 ? "; it was down " + (now - linkDownAt).TotalSeconds.ToString("0") + " s" : ""));
             LinkAfterSleep();
-            ReleaseHeld("dongle link back up");
+            // (no key release here: the keyboard is usually woken by a key press, and that key is really held - 2026-11-30)
         }
         else
         {

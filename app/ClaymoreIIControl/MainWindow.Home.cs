@@ -58,6 +58,7 @@ public partial class MainWindow
     /// for keyboard and screen-reader use. Cards have a soft shadow and lift while dragged.</summary>
     void BuildHome()
     {
+        HookHomeTitles();
         var map = HomeCardMap();
         if (_homeCards.Count == 0 && _app.HomeCards is not "")
         {

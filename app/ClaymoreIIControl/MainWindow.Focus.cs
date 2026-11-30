@@ -350,6 +350,11 @@ public partial class MainWindow
         int oldest = -(int)Math.Ceiling((thisMonday - first.AddDays(-(((int)first.DayOfWeek + 6) % 7))).TotalDays / 7);
         _focusWeek = Math.Clamp(_focusWeek, Math.Min(0, oldest), 0);
         var monday = thisMonday.AddDays(7 * _focusWeek);
+        if (_focusDay is DateTime fd && (fd < monday || fd >= monday.AddDays(7))) _focusDay = null;
+        _pickingDay = true;
+        FP.FocusDatePick.DisplayDateEnd = today;
+        FP.FocusDatePick.SelectedDate = _focusDay;
+        _pickingDay = false;
         FP.FocusWeekTitle.Text = _focusWeek == 0 ? "This Week" : _focusWeek == -1 ? "Last Week" : $"Week of {monday:d MMM}";
         FP.FocusWeekBack.IsEnabled = _focusWeek > Math.Min(0, oldest);
         FP.FocusWeekNext.IsEnabled = _focusWeek < 0;
@@ -368,7 +373,11 @@ public partial class MainWindow
         for (int d = 0; d < 7; d++)
         {
             grid.ColumnDefinitions.Add(new ColumnDefinition());
-            var col = new DockPanel { Margin = new Thickness(4, 0, 4, 0) };
+            var day = monday.AddDays(d);
+            // v1.9.11 (user): click a day to see its sessions (the picked day is drawn full, the others lighter)
+            var col = new DockPanel { Margin = new Thickness(4, 0, 4, 0), Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand,
+                                      ToolTip = $"{day:dddd d MMM}: {Hm(mins[d])} of focus · click for its sessions" };
+            col.MouseLeftButtonUp += (_, _) => FocusPickDay(day);
             var label = new TextBlock
             {
                 Text = monday.AddDays(d).ToString("ddd", CultureInfo.CurrentCulture), FontSize = 11, Foreground = hint,
@@ -386,8 +395,8 @@ public partial class MainWindow
             var bar = new Border
             {
                 Background = accent, CornerRadius = new CornerRadius(3), VerticalAlignment = VerticalAlignment.Bottom,
-                Height = Math.Max(mins[d] > 0 ? 3 : 1, 70.0 * mins[d] / max), Opacity = mins[d] > 0 ? 1 : 0.3,
-                ToolTip = $"{monday.AddDays(d):dddd d MMM}: {Hm(mins[d])} of focus"
+                Height = Math.Max(mins[d] > 0 ? 3 : 1, 70.0 * mins[d] / max),
+                Opacity = mins[d] == 0 ? 0.3 : _focusDay is DateTime sel && sel != day ? 0.45 : 1
             };
             col.Children.Add(bar);
             Grid.SetColumn(col, d);
@@ -396,21 +405,41 @@ public partial class MainWindow
         int week = mins.Sum();
         FP.FocusWeekTotal.Text = $"{(_focusWeek == 0 ? "This week" : "That week")}: {week / 60} h {week % 60} min of focus";
 
-        // recent sessions: the newest 5 (this week) or that week's last 5
+        // recent sessions: a picked day's sessions (all), else the newest 5 (this week) or that week's last 5.
+        // v1.9.11 (user): the minutes really focused ("23 min"), not "23 of 25"
         FP.FocusRecent.Children.Clear();
-        foreach (var e in log.Where(e => _focusWeek == 0 || (e.Start.Date >= monday && e.Start.Date < monday.AddDays(7))).OrderByDescending(e => e.Start).Take(5))
+        FP.FocusRecentTitle.Text = _focusDay is DateTime pd ? $"Sessions on {pd:dddd d MMM}" : "Recent Sessions";
+        var shown = _focusDay is DateTime pday ? log.Where(e => e.Start.Date == pday).OrderBy(e => e.Start)
+            : log.Where(e => _focusWeek == 0 || (e.Start.Date >= monday && e.Start.Date < monday.AddDays(7))).OrderByDescending(e => e.Start).Take(5);
+        foreach (var e in shown)
             FP.FocusRecent.Children.Add(new TextBlock
             {
-                Text = $"{e.Start:ddd d MMM HH:mm}  ·  {e.Real} of {e.Planned} min  ·  {e.Result}",
+                Text = $"{e.Start:ddd d MMM HH:mm}  ·  {e.Real} min  ·  {e.Result}",
                 Foreground = e.Result == "finished" ? (Brush)FindResource("TextFillColorPrimaryBrush") : hint, Margin = new Thickness(0, 1, 0, 1)
             });
         if (FP.FocusRecent.Children.Count == 0)
-            FP.FocusRecent.Children.Add(new TextBlock { Text = _app.FocusLog ? "None yet" : "The log is off", Foreground = hint });
+            FP.FocusRecent.Children.Add(new TextBlock { Text = !_app.FocusLog ? "The log is off" : _focusDay is not null ? "No sessions that day" : "None yet", Foreground = hint });
         ShowFocus();
     }
 
     int _focusWeek;            // v1.9.8: 0 = this week, -1 = last week, ...
-    internal void FocusWeekMove(int by) { _focusWeek += by; ShowFocusLog(); }
+    internal void FocusWeekMove(int by) { _focusWeek += by; _focusDay = null; ShowFocusLog(); }
+    DateTime? _focusDay;       // v1.9.11: a picked day (its sessions are listed), null = recent sessions
+    bool _pickingDay;
+    /// <summary>v1.9.11 (user: "focus history selecting dates"): show the week of that day and the day's sessions.
+    /// Picking the same day again on the chart goes back to the recent sessions.</summary>
+    internal void FocusPickDay(DateTime d, bool fromPicker = false)
+    {
+        if (_pickingDay) return;
+        d = d.Date;
+        if (!fromPicker && _focusDay == d) { _focusDay = null; ShowFocusLog(); return; }
+        var today = DateTime.Today;
+        var thisMonday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+        var dMonday = d.AddDays(-(((int)d.DayOfWeek + 6) % 7));
+        _focusWeek = (int)Math.Round((dMonday - thisMonday).TotalDays / 7);
+        _focusDay = d;
+        ShowFocusLog();
+    }
 
     internal void FocusStartNow(string phase) { if (_focus is null) return; _focus.StartNow(phase); _ = FocusNow(); if (_page == "Focus") ShowFocusLog(); }
 

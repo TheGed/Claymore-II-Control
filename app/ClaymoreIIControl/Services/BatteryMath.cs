@@ -137,7 +137,7 @@ public static class BatteryMath
     /// keyboard doesn't sleep then: switched off or out of range, UNVERIFIED desk test M12); "lost" = onboard mode, can't tell.
     public static string LinkAsleep(BridgeStatus s) => s.Usb != "dongle" ? "" : s.LinkState switch
     {
-        "down" => "keyboard asleep", "off" => "keyboard switched off", "lost" => "keyboard asleep or off",
+        "down" => "keyboard asleep", "off" => "keyboard off or out of range", "lost" => "keyboard asleep or off",
         "wait" or "unknown" => "linking…", _ => ""
     };
 
@@ -149,15 +149,15 @@ public static class BatteryMath
     /// strength we know of): answer time of its status query + how many of the last ~20 (one a 3 s) got no answer.
     /// Our own thresholds: Weak = 20 %+ lost; Fair = 5 %+ lost or 40 ms+; else Good. "" until 3 queries were measured.</summary>
     public static string LinkQuality(BridgeStatus s) =>
-        !s.Connected || s.LinkN < 3 || s.LinkMs < 0 ? "" : s.LinkLost >= 20 ? "Weak" : s.LinkLost >= 5 || s.LinkMs >= 40 ? "Fair" : "Good";
+        !s.Connected || s.LinkN < 3 || s.LinkMs < 0 ? "" : s.LinkLost >= 40 ? "Weak" : s.LinkLost >= 15 || s.LinkMs >= 40 ? "Fair" : "Good";   // v1.9.11: limits raised, see LinkDetail
 
     public static string LinkDetail(BridgeStatus s) =>
         LinkQuality(s) is { Length: > 0 } q
-            ? $"Connection: {q}. {s.LinkLost}% of the last {s.LinkN} checks (one every 3 s) got no answer; the keyboard answers in {s.LinkMs} ms."
-              + "\n\nHow it's rated (our own limits; the keyboard reports no signal strength):\n"
-              + "Good: under 5% lost and under 40 ms\nFair: 5% or more lost, or 40 ms or more\nWeak: 20% or more lost"
-              + (s.Usb == "dongle" ? "\n\nLost answers count most. Keep the dongle close and in view (a USB extension helps)." : "")
-            : "Connection quality: measuring…";
+            ? $"Answers: {q}. {s.LinkLost}% of the last {s.LinkN} status checks got no answer; the keyboard answers in {s.LinkMs} ms."
+              + "\n\nThis is not a signal-strength reading (the keyboard reports none). Busy effects such as Type heat make the keyboard skip some answers while the lights keep working, so a few lost answers are normal."
+              + "\n\nHow it's rated (our own limits):\nGood: under 15% lost and under 40 ms\nFair: 15% or more lost, or 40 ms or more\nWeak: 40% or more lost"
+              + (s.Usb == "dongle" ? "\n\nWeak with a calm effect: move the dongle closer to the keyboard." : "")
+            : "Answers: measuring…";
 
     /// <summary>v1.9.5 (user: one wording everywhere): "Charging" / "Charged · on the cable" / "On battery" /
     /// "No battery · USB power" / "" (unknown). The keyboard's charging flag stays on at 100 % (it means "on USB power",

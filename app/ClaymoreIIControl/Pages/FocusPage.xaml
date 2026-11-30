@@ -92,6 +92,8 @@
                 <StackPanel>
                     <DockPanel Margin="0,0,0,8">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <DatePicker x:Name="FocusDatePick" Width="150" Margin="0,0,8,0" VerticalAlignment="Center" SelectedDateChanged="FocusDatePick_Changed"
+                                        ToolTip="Show the sessions of a day" AutomationProperties.Name="Pick a day"/>
                             <Button x:Name="FocusWeekBack" Content="&#xE76B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Padding="8,4" Tag="-1" Click="FocusWeekMove_Click" ToolTip="Week before" AutomationProperties.Name="Week before"/>
                             <Button x:Name="FocusWeekNext" Content="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Padding="8,4" Margin="4,0,0,0" Tag="1" Click="FocusWeekMove_Click" ToolTip="Week after" AutomationProperties.Name="Week after"/>
                         </StackPanel>
@@ -99,7 +101,7 @@
                     </DockPanel>
                     <Grid x:Name="FocusWeek" Height="110"/>
                     <TextBlock x:Name="FocusWeekTotal" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,14,0,6" Text="Recent Sessions"/>
+                    <TextBlock x:Name="FocusRecentTitle" Style="{StaticResource SectionTitle}" Margin="0,14,0,6" Text="Recent Sessions"/>
                     <StackPanel x:Name="FocusRecent"/>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <Button Content="Open the log file" Click="FocusOpenLog_Click"/>

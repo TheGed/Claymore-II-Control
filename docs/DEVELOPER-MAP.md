@@ -859,3 +859,11 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - Link down reason (`linkDownWhy`, STATUS link=down|off|lost): off = lights were on (app control).
 - Control `APP QUIT` (tray Exit): hand back to onboard lighting, then the bridge exits. `APP EXIT` (updates) only stops the app restart.
 - App: a second `--tray` copy exits without showing the window (App.xaml.cs). Home: Keyboard / Battery history / Macros cards (MainWindow.HomeCards.cs), `StatusLayout` (even gaps), `MainWindow.LinkPill.cs`; `Cap()` for standalone fragments; titles / tabs / nav in Title Case (buttons, labels, hints stay sentence case).
+
+### v1.9.11 additions after the limit reset (2026-11-30)
+- **Home title links:** `MainWindow.HomeCards.cs` `HomeTitleTargets` (card id → page, tab) + `HookHomeTitles()` (called first in `BuildHome`): finds each card's `SectionTitle` TextBlock, adds a gray "  ›" Run, hand cursor, tooltip, hover accent/underline, click → `Select(page, tab)`; ignored while `_homeEdit`. Status/Keyboard card has no title → no link.
+- **Focus history:** `FocusPage.xaml` `FocusDatePick` + `FocusRecentTitle`; `MainWindow.Focus.cs` `_focusDay` / `FocusPickDay()` (chart day columns are clickable, the same day again = back to recent sessions; `FocusWeekMove` clears it). Session lines show the real minutes. `FocusTimer.Skip()` → `Next(wait:false, start:true)` = starts the next phase regardless of auto-start.
+- **Wheel acceleration:** `Bridge.Numpad.cs` `WheelSpeed(up)` (time since last notch in the same direction: < 45 ms → 3, < 100 ms → 2, else 1) used by scroll, hscroll, brightness. Zoom and macros stay one per notch. Feel is unverified.
+- **Heat privacy:** `Bridge.Effects.cs` `heatAny` + `ClearHeat()`; the loop clears it as soon as `cfg.Effect != "heatmap"`.
+- **Link texts:** `BatteryMath.LinkAsleep` ("keyboard off or out of range" for `link=off`), `LinkQuality` limits 15/40 %, `LinkDetail` "Answers: …" (not a signal reading). Device › Battery label "Answers".
+- **Light column:** `Bridge.Loop.cs` `SampleLight()` every 1 s / `TakeLight()` per history row → `battery-history.csv` column 6 `light` (0-100 average of the sent R,G,B; -1 when onboard drew the lights). Older rows have 5 columns.

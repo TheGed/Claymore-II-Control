@@ -41,7 +41,7 @@ static partial class ClaymoreIIBridge
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568;
     static int CONTROL_PORT = 5570;                      // v1.9.10: the sandbox uses CLAYMORE_PORT (5580)
-    const string VERSION = "1.9.11";
+    const string VERSION = "1.9.12";
     static volatile byte[] lastFrame;
 
     // ---- key tables (same order everywhere) -------------------------------------------------
@@ -205,8 +205,8 @@ static partial class ClaymoreIIBridge
         {
             DateTime t = DateTime.Now;
             var inv = System.Globalization.CultureInfo.InvariantCulture;
-            if (!File.Exists(historyPath)) File.WriteAllText(historyPath, "time,percent,charging,mv,usb\r\n");
-            File.AppendAllText(historyPath, t.ToString("yyyy-MM-dd HH:mm", inv) + "," + battery + "," + batteryState + "," + batteryMv + "," + usbKind + "\r\n");
+            if (!File.Exists(historyPath)) File.WriteAllText(historyPath, "time,percent,charging,mv,usb,light\r\n");   // v1.9.11: + light (older rows have 5 columns)
+            File.AppendAllText(historyPath, t.ToString("yyyy-MM-dd HH:mm", inv) + "," + battery + "," + batteryState + "," + batteryMv + "," + usbKind + "," + TakeLight() + "\r\n");
             if (t.Date != historyTrimmed.Date)
             {
                 historyTrimmed = t;

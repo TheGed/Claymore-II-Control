@@ -25,7 +25,7 @@
                         <TextBlock Grid.Column="1" x:Name="BatState" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Grid.Row="1" Style="{StaticResource Hint}" Text="Connection" VerticalAlignment="Center" Margin="0,6,0,0"/>
                         <TextBlock Grid.Row="1" Grid.Column="1" x:Name="BatConn" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
-                        <TextBlock Grid.Row="2" x:Name="BatSignalLabel" Style="{StaticResource Hint}" Text="Signal" VerticalAlignment="Center" Margin="0,6,0,0"/>
+                        <TextBlock Grid.Row="2" x:Name="BatSignalLabel" Style="{StaticResource Hint}" Text="Answers" VerticalAlignment="Center" Margin="0,6,0,0"/>
                         <TextBlock Grid.Row="2" Grid.Column="1" x:Name="BatSignal" Margin="0,6,0,0"/>
                         <TextBlock Grid.Row="3" x:Name="BatVoltLabel" Style="{StaticResource Hint}" Text="Voltage" VerticalAlignment="Center" Margin="0,6,0,0"/>
                         <TextBlock Grid.Row="3" Grid.Column="1" x:Name="BatVolt" Margin="0,6,0,0" ToolTip="Read from the keyboard's battery report; not yet checked with a meter."/>
