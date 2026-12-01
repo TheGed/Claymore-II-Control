@@ -647,6 +647,11 @@ static partial class ClaymoreIIBridge
     // while they are on: a drop then means switched off / out of range / flat battery (UNVERIFIED, desk test M12).
     // 0 = lights were off (our sleep timer / PC asleep: the keyboard sleeps), 1 = lights were on, 2 = onboard mode (can't tell)
     static volatile int linkDownWhy;
+    // v1.15 (user: "asleep, but the app said off or out of range"): the log showed two such cases, both with a sleeping
+    // keyboard: a mouse move brought our lights back ("Input again") while the keyboard slept on (only its own keys wake
+    // it, G3), and a bridge start while it slept. In app mode the keyboard is set to sleep after 1 min, so it can only be
+    // asleep when none of its keys was pressed for a minute; a drop right after typing still means off / out of range.
+    static bool KbMaySleep() { return SleepLimit() > 0 && DateTime.UtcNow.Ticks - Interlocked.Read(ref lastNormalKey) >= 60 * TimeSpan.TicksPerSecond; }
     static bool KbReady() { return LinkUpFor(LINK_SETTLE_S); }
     /// <summary>Lighting frames may go out (dongle linked for FRAME_SETTLE_S); also the HidWrite gate.</summary>
     static bool FramesReady() { return LinkUpFor(FRAME_SETTLE_S); }
@@ -682,8 +687,8 @@ static partial class ClaymoreIIBridge
         {
             linkDownAt = now;
             ReleaseHeld("dongle link down");
-            linkDownWhy = onboardMode ? 2 : (kbIdlePaused || blackout) ? 0 : 1;
-            Log("Dongle link down (" + src + "): " + (linkDownWhy == 0 ? "the keyboard sleeps (lights were off)" : linkDownWhy == 1 ? "the lights were on, so the keyboard was probably switched off or is out of range" : "the keyboard sleeps or is off") + "; sending nothing until it links up");
+            linkDownWhy = onboardMode ? 2 : (kbIdlePaused || blackout || KbMaySleep()) ? 0 : 1;
+            Log("Dongle link down (" + src + "): " + (linkDownWhy == 0 ? "the keyboard sleeps (lights were off or no key pressed for 1 min)" : linkDownWhy == 1 ? "a key was pressed less than 1 min ago, so the keyboard was probably switched off or is out of range" : "the keyboard sleeps or is off") + "; sending nothing until it links up");
         }
         Wake();
     }
