@@ -371,7 +371,7 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 - **Badges** (`MainWindow.Map.cs`, user choice in ROADMAP v1.8): `_badges` (key name → `(fix, mac)` Borders, 14 x 14,
   radius 4, 1.5 px `MapBedBrush` edge, `IsHitTestVisible = false`), made by `AddBadges` while `DrawMap` draws the live
   map, **inside the cap on the bottom edge**: lock bottom-left (`Segoe Fluent Icons` U+E72E, MDL2 fallback), M
-  bottom-right. Added to the canvas after all keys. `ShowFixedBadge` (from `ResetKeyBorders`) fills the lock with the
+  bottom-right. Added to the canvas after all keys. `ShowFixedBadge` (from `ResetKeyBorders`) fills the brush badge with the
   fixed colour (glyph black/white by luminance); `UpdateKeyTips` shows the M from `[keys]`. `MakeRoomForBadge` moves
   the Glow strip's ends (`_lightMarks`, margins 19 px) and hides the Minimal dot under a lock (`_hasFix`). M1–M4 tiles
   get badges in `BuildSpecialKeys`. Logo / bars: none. Theme / skin changes rebuild everything (`BuildKeys`).
@@ -917,12 +917,15 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   Ink flips dark/white; 3D and Neon go grey when the key is off (`IsOff`, strongest channel < 70) or too light on 3D's
   light caps; Glass turns dark on a near-white key. A white core copy (opacity .22-.28) sits over lit legends in Neon
   and dark 3D so deep blues read.
-- **Badges** (`AddBadges`): 15 x 13 tabs flush in the cap's bottom corners following its radius — lock bottom-left
-  (fixed colour; a grey rim when the colour is near black; Ink: dark tab), M bottom-right (#E9EAED, Ink: dark). Two
+- **Badges** (`AddBadges`): 15 x 13 tabs flush in the cap's bottom corners following its radius — brush bottom-left
+  (fixed colour, Segoe Fluent  since the user swapped the lock; a grey rim when the colour is near black; Ink: dark tab), M bottom-right (#E9EAED, Ink: dark). Two
   tabs = 30 px on a 36 px cap: they never touch. `_lightMarks` / `MakeRoomForBadge` / `_hasFix` are gone.
 - **`--mapshots <folder> [themes]`** (with `--uitest` + `CLAYMORE_DATA`): `MainWindow.MapShots.cs` renders every look
   with a rainbow and demo badges (fixed, macro, both, black fixed, two-piece Enter, numpad, M keys) to
   `<theme>-<look>.png` (2x) + 4x crops `-badges`, `-numpad`, `-right`. Nothing is saved.
+- **Asleep vs off** (`bridge/Bridge.Keyboard.cs` `KbMaySleep`): at a dongle link drop with our lights on, the drop is
+  "down" (asleep) when no key of the keyboard was pressed for `SleepLimit()` + 60 s (`lastNormalKey`), else "off".
+  Only the drop itself shows "asleep"; the sleep-timer pause alone shows the Layers "lights went off" line. Unverified (M12).
 
 ### v1.14 (2026-12-01): simpler Home (D9)
 

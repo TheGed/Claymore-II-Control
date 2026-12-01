@@ -40,7 +40,7 @@ While a version is being built, the user can do the desk tests of the version be
 | **v1.12** (released 2026-12-01) | Leftovers + words + two small features | v1.11 leftovers (group names translated, Looks / Home fit in fr / es / pt-BR, `fitcheck -Shots`), **D3** fewer nouns, **F3** typing-language light, **F5** tap / hold keys. | V1-V9 (in v1.15) |
 | **v1.13** (released 2026-12-01) | Presets | **F11** game layout preset, **F13** preset as a short code (both in Lighting › Presets › Manage…). | W1-W7 (in v1.15) |
 | **v1.14** (released 2026-12-01) | Home | **D9** simpler Home. | X1-X4 (in v1.15) |
-| **v1.15** | Desk-test release (D6) | No new features: every open desk test in `docs/desk-tests.md` (N1-N11, O-V, no battery tests), combo-lag test, `[performance]` defaults from P2 / P3, F16 travel mode only after the stored key-change test. Fix or remove what fails, drop "unverified" from texts that pass. Then stop for the user (v2.0). | all |
+| **v1.15** (released 2026-12-01, desk tests postponed) | Desk-test release (D6) → keyboard map release | No new features: every open desk test in `docs/desk-tests.md` (N1-N11, O-V, no battery tests), combo-lag test, `[performance]` defaults from P2 / P3, F16 travel mode only after the stored key-change test. Fix or remove what fails, drop "unverified" from texts that pass. Then stop for the user (v2.0). | all |
 | **v2.0** | Going public | See "v2.0 = going public" below + **S4** signing (try the free open-source routes: SignPath Foundation or Certum open source; else a signed `SHA256SUMS.txt`), Google Drive out of "Testing", Google token server on Cloudflare Workers if still wanted (user decision 2026-11-30, needs the user's Cloudflare sign-in). | |
 
 **v1.9.16 notes:** O6 FileSystemWatcher tested and not usable (events only when Windows closes the store file,
@@ -139,7 +139,11 @@ never overlapping). Built without waiting (user order), every look and every bad
 `--mapshots` pictures in 3 themes. Fixed on the way: Neon / 3D legends vanished on dark keys and on light caps, deep
 blue legends too dark, Glass colours muddy, numpad second lines and two-line legends too close to the badges, Minimal
 badges over the colour bar. Old saved style names move to the nearest new look (glow / 3d soft / real → 3D, outline →
-Neon line, fill → Glass).
+Neon line, fill → Glass). Then (user): the fixed-colour badge shows a **brush** instead of a lock; a dongle drop
+counts as **asleep** (not "off or out of range") when no key was pressed for the sleep setting + 1 min (the log showed
+wrong "off" after a mouse move and after a bridge start while the keyboard slept). **The user postponed every desk
+test "until I say so" and had v1.15 released untested** (no uitest either); the next chat fixes bugs. The whole
+desk-test list (N-X, combo lag, P2/P3 defaults, F16 after M5) is still open in `docs/desk-tests.md`.
 **Later (no version yet, ask the user when the chain is done):** F16 travel mode (after the stored key-change desk
 test), combo-lag test (Ctrl + arrow with a static colour vs Type heat) — both in v1.15.
 **v1.9.15 note (S11):** "the bridge removes its own startup entries when the app is gone" can't work: the uninstaller

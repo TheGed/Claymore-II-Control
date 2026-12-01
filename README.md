@@ -140,7 +140,7 @@ at the bottom left always shows the connection (wired or wireless) and the batte
   key back to the effect. On Home and Profiles, the popup first asks whether you want to change the colour or the
   macro. **Ctrl-click** or drag to pick several keys at once.
 - **Badges** at the bottom corners of a key show what is set, in every keyboard style and theme:
-  - a **lock badge** in the key's own colour (bottom-left) = the key has a **per-key colour**;
+  - a **brush badge** in the key's own colour (bottom-left) = the key has a **per-key colour**;
   - an **M badge** (bottom-right) = the key has a **macro or remap**. M1–M4 show it too.
 - The **ROG logo** and the four **battery bars** next to it have their own lights. Click them to colour them.
 - **M1–M4** and the **numpad wheel** sit above the numpad, as on the keyboard. The wheel shows its current mode.
@@ -148,7 +148,7 @@ at the bottom left always shows the connection (wired or wireless) and the batte
   numpad to the side where it is attached and shows only the main keys when the numpad is removed.
 - The **brush button** at the top left of the map opens Settings › Appearance.
 
-![Lighting › Per-key colours: lock badges in each key's colour, M badges on keys with a macro](docs/screenshots/lighting-per-key-colours.png)
+![Lighting › Per-key colours: brush badges in each key's colour, M badges on keys with a macro](docs/screenshots/lighting-per-key-colours.png)
 
 ### Home
 
