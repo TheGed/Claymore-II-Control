@@ -28,11 +28,11 @@ public partial class MainWindow
 
     void ShowPaintInfo()
     {
-        PaintInfo.Text = _fixed.Count == 0 ? L.T("No per-key colours yet.") : L.F($"{_fixed.Count} per-key colour(s) — marked with a lock badge on the map.");
+        PaintInfo.Text = _fixed.Count == 0 ? L.T("No per-key colours yet.") : L.F($"{_fixed.Count} per-key colour(s) — marked with a brush badge on the map.");
         RenderFixedList();
     }
 
-    /// <summary>Normal thin border on every key; keys with a fixed colour get a lock badge in that colour (the battery
+    /// <summary>Normal thin border on every key; keys with a fixed colour get a brush badge in that colour (the battery
     /// bars and the logo show their colour themselves and get no badge).</summary>
     void ResetKeyBorders()
     {

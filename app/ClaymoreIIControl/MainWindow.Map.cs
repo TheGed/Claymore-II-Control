@@ -16,7 +16,7 @@ public partial class MainWindow
 {
     const double PreviewTop = 40;                 // strip above the keys for the logo, the bars and the wheel
     readonly Dictionary<string, Border> _specialTiles = new();
-    /// <summary>Corner badges per key (v1.15, user: "flush in the corners, a bit bigger, never overlapping"): a lock tab
+    /// <summary>Corner badges per key (v1.15, user: "flush in the corners, a bit bigger, never overlapping"): a brush tab
     /// flush in the cap's bottom-left corner filled with the key's fixed colour (ResetKeyBorders) and an "M" tab flush in
     /// the bottom-right corner for a macro or remap (UpdateKeyTips). Each follows the cap's corner radius; the legend
     /// sits above them. On the map canvas above every key, so no look can hide them; not clickable.</summary>
@@ -377,9 +377,9 @@ public partial class MainWindow
     const double BadgeW = 15, BadgeH = 13;
 
     /// <summary>Creates the (hidden) badge pair for a key whose cap is at (x, y) with size w x h: tabs flush in the cap's
-    /// bottom corners, following its corner radius (user, 2026-12-01) - fixed colour (lock) bottom-left, macro (M)
+    /// bottom corners, following its corner radius (user, 2026-12-01) - fixed colour (brush) bottom-left, macro (M)
     /// bottom-right. Two tabs are 30 px wide on a 36 px cap, so they never touch; the legend sits above them. Minimal:
-    /// the tabs stand on the colour bar (the lock tab has the bar's colour, so it grows out of it).</summary>
+    /// the tabs stand on the colour bar (the brush tab has the bar's colour, so it grows out of it).</summary>
     void AddBadges(List<UIElement> into, string name, double x, double y, double w, double h)
     {
         double r = CapRadius;
@@ -390,7 +390,7 @@ public partial class MainWindow
             into.Add(b);
             return b;
         }
-        var fix = Badge(new TextBlock { Text = "", FontFamily = IconFont, FontSize = 8.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+        var fix = Badge(new TextBlock { Text = "", FontFamily = IconFont, FontSize = 8.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
                         x, new CornerRadius(0, 5, 0, r));
         bool ink = KeyStyle == "ink";
         var mac = Badge(new TextBlock { Text = "M", FontFamily = KeyFont, FontSize = 9.5, FontWeight = FontWeights.Bold, Foreground = ink ? Brushes.White : Frozen(Rgb(0x0B0B0D)),
@@ -400,8 +400,8 @@ public partial class MainWindow
         _badges[name] = (fix, mac);
     }
 
-    /// <summary>Shows the lock badge in the key's fixed colour (lock glyph black or white, whichever reads) or hides it.
-    /// Ink: a dark tab with a white lock (the cap itself already shows the colour). A very dark colour gets a grey rim
+    /// <summary>Shows the brush badge in the key's fixed colour (brush glyph black or white, whichever reads) or hides it.
+    /// Ink: a dark tab with a white brush (the cap itself already shows the colour). A very dark colour gets a grey rim
     /// so the tab still shows on a dark cap.</summary>
     void ShowFixedBadge(string name, string? hex)
     {
@@ -500,7 +500,7 @@ public partial class MainWindow
             { b.Cursor = Cursors.Hand; b.MouseLeftButtonUp += Key_Click; _specialTiles[name] = b; }
             Canvas.SetLeft(b, x); Canvas.SetTop(b, y);
             c.Children.Add(b);
-            if (name.StartsWith('M'))      // M1–M4: the macro badge (no light, so never a lock badge)
+            if (name.StartsWith('M'))      // M1–M4: the macro badge (no light, so never a brush badge)
             {
                 var list = new List<UIElement>();
                 AddBadges(list, name, x, y, w, h);

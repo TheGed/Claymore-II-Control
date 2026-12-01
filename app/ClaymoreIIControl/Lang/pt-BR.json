@@ -141,7 +141,7 @@
  "Stands out from your lighting": "Se destaca da sua iluminação",
  "This rule is from an older version: pick a profile and press Save rule.": "Esta regra é de uma versão antiga: escolha um perfil e clique em Salvar regra.",
  "{0} changed keys (macros, remaps, focus jobs) go back to what they normally do.": "{0} teclas alteradas (macros, remapeamentos, tarefas de foco) voltam à função normal.",
- "{0} per-key colour(s) — marked with a lock badge on the map.": "{0} cor(es) por tecla — marcadas com um cadeado no mapa.",
+ "{0} per-key colour(s) — marked with a brush badge on the map.": "{0} cor(es) por tecla — marcadas com um pincel no mapa.",
  "{0} per-key colours cleared": "Cor removida de {0} teclas",
  "“{0}” has no changed keys — nothing to reset.": "“{0}” não tem teclas alteradas — nada a redefinir.",
  "✓ All {0} keys in “{1}” are back to normal.": "✓ Todas as {0} teclas de “{1}” voltaram ao normal.",

@@ -141,7 +141,7 @@
  "Stands out from your lighting": "조명에서 돋보이는 색",
  "This rule is from an older version: pick a profile and press Save rule.": "이 규칙은 이전 버전에서 만든 것입니다. 프로필을 선택하고 규칙 저장을 누르세요.",
  "{0} changed keys (macros, remaps, focus jobs) go back to what they normally do.": "변경된 키 {0}개(매크로, 키 재지정, 집중 작업)가 원래 기능으로 돌아갑니다.",
- "{0} per-key colour(s) — marked with a lock badge on the map.": "키별 색 {0}개 — 맵에 잠금 배지로 표시됩니다.",
+ "{0} per-key colour(s) — marked with a brush badge on the map.": "키별 색 {0}개 — 맵에 붓 배지로 표시됩니다.",
  "{0} per-key colours cleared": "키별 색상 {0}개 지움",
  "“{0}” has no changed keys — nothing to reset.": "“{0}”에 변경된 키가 없어 초기화할 항목이 없습니다.",
  "✓ All {0} keys in “{1}” are back to normal.": "✓ “{1}”의 키 {0}개가 모두 정상으로 돌아왔습니다.",

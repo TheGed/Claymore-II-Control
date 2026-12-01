@@ -141,7 +141,7 @@
  "Stands out from your lighting": "ライティングの中で目立たせる",
  "This rule is from an older version: pick a profile and press Save rule.": "このルールは古いバージョンのものです。プロファイルを選んで [ルールを保存] を押してください。",
  "{0} changed keys (macros, remaps, focus jobs) go back to what they normally do.": "変更された {0} 個のキー (マクロ、割り当て変更、フォーカス操作) が通常の動作に戻ります。",
- "{0} per-key colour(s) — marked with a lock badge on the map.": "キー別の色 {0} 個 — マップでは鍵のバッジが付いています。",
+ "{0} per-key colour(s) — marked with a brush badge on the map.": "キー別の色 {0} 個 — マップでは筆のバッジが付いています。",
  "{0} per-key colours cleared": "キーごとの色を {0} 件クリアしました",
  "“{0}” has no changed keys — nothing to reset.": "「{0}」には変更したキーがないため、リセットするものはありません。",
  "✓ All {0} keys in “{1}” are back to normal.": "✓「{1}」のすべてのキー ({0} 個) が元に戻りました。",

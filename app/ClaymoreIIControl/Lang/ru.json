@@ -141,7 +141,7 @@
  "Stands out from your lighting": "Выделяется на фоне вашей подсветки",
  "This rule is from an older version: pick a profile and press Save rule.": "Это правило осталось от старой версии: выберите профиль и нажмите «Сохранить правило».",
  "{0} changed keys (macros, remaps, focus jobs) go back to what they normally do.": "Изменённые клавиши ({0}: макросы, переназначения, задачи фокуса) снова работают как обычно.",
- "{0} per-key colour(s) — marked with a lock badge on the map.": "Цвета клавиш: {0} — на карте отмечены значком замка.",
+ "{0} per-key colour(s) — marked with a brush badge on the map.": "Цвета клавиш: {0} — на карте отмечены значком кисти.",
  "{0} per-key colours cleared": "Удалено цветов клавиш: {0}",
  "“{0}” has no changed keys — nothing to reset.": "В «{0}» нет изменённых клавиш — сбрасывать нечего.",
  "✓ All {0} keys in “{1}” are back to normal.": "✓ Все клавиши ({0}) в «{1}» снова обычные.",

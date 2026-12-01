@@ -161,7 +161,7 @@
  "These keys are shared with {0}: a change works there too.": "MainWindow.Apps.cs",
  "This rule is from an older version: pick a profile and press Save rule.": "MainWindow.Apps.cs",
  "{0} changed keys (macros, remaps, focus jobs) go back to what they normally do.": "MainWindow.Apps.cs",
- "{0} per-key colour(s) — marked with a lock badge on the map.": "MainWindow.Apps.cs",
+ "{0} per-key colour(s) — marked with a brush badge on the map.": "MainWindow.Apps.cs",
  "{0} per-key colours cleared": "MainWindow.Apps.cs",
  "“{0}” has no changed keys — nothing to reset.": "MainWindow.Apps.cs",
  "✓ All {0} keys in “{1}” are back to normal.": "MainWindow.Apps.cs",

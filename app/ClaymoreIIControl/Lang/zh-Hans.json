@@ -141,7 +141,7 @@
  "Stands out from your lighting": "在灯光中更突出",
  "This rule is from an older version: pick a profile and press Save rule.": "此规则来自旧版本：请选择配置文件并点击“保存规则”。",
  "{0} changed keys (macros, remaps, focus jobs) go back to what they normally do.": "{0} 个已更改的键（宏、重映射、专注任务）恢复其正常功能。",
- "{0} per-key colour(s) — marked with a lock badge on the map.": "{0} 个单键颜色：在键盘图上标有锁形标记。",
+ "{0} per-key colour(s) — marked with a brush badge on the map.": "{0} 个单键颜色：在键盘图上标有画笔标记。",
  "{0} per-key colours cleared": "已清除 {0} 个按键颜色",
  "“{0}” has no changed keys — nothing to reset.": "“{0}”没有更改的按键，无需重置。",
  "✓ All {0} keys in “{1}” are back to normal.": "✓ “{1}”中的全部 {0} 个按键已恢复正常。",

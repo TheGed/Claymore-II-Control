@@ -141,7 +141,7 @@
  "Stands out from your lighting": "Aydınlatmanızdan ayrışır",
  "This rule is from an older version: pick a profile and press Save rule.": "Bu kural eski bir sürümden: bir profil seçip Kuralı kaydet'e basın.",
  "{0} changed keys (macros, remaps, focus jobs) go back to what they normally do.": "{0} değiştirilmiş tuş (makrolar, yeniden eşlemeler, odak görevleri) normal işlevine döner.",
- "{0} per-key colour(s) — marked with a lock badge on the map.": "{0} tuşa özel renk — haritada kilit rozetiyle işaretli.",
+ "{0} per-key colour(s) — marked with a brush badge on the map.": "{0} tuşa özel renk — haritada fırça rozetiyle işaretli.",
  "{0} per-key colours cleared": "{0} tuşa özel renk temizlendi",
  "“{0}” has no changed keys — nothing to reset.": "“{0}” içinde değiştirilmiş tuş yok — sıfırlanacak bir şey yok.",
  "✓ All {0} keys in “{1}” are back to normal.": "✓ “{1}” içindeki {0} tuşun tümü normale döndü.",
