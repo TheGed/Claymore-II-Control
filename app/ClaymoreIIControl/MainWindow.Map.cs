@@ -21,7 +21,7 @@ public partial class MainWindow
     /// <summary>Glow strip / Minimal dot per key (first piece only), moved aside for the lock badge.</summary>
     readonly Dictionary<string, FrameworkElement> _lightMarks = new();
     TextBlock? _wheelBadge;
-    static readonly FontFamily IconFont = new(L.T("Segoe Fluent Icons, Segoe MDL2 Assets"));
+    static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
     // map colours follow the theme (ThemeManager: Map*Brush); read when the keys are built
     Brush KeyCap => (Brush)FindResource("MapCapBrush");
     Brush KeyLabel => (Brush)FindResource("MapInkBrush");

@@ -34,7 +34,7 @@ While a version is being built, the user can do the desk tests of the version be
 | **v1.9.17** (released 2026-12-01) | Words and small UI fixes | U1 no-keyboard hint, U2 OpenRGB missing / not running, U3 notification access re-check, U4 "Battery lights", U5 "stored on keyboard", U6 no "look" (default presets renamed once), U7 switches, U8 cut-off texts, U9 "Manage…", U10, U11 "Edit …" buttons, U12 (macros switch only on the Macros card, "OpenRGB sync", effect name in the status), U13 one battery number, U14, U15 Sleep and Power labels, U16, U18, U22 fixed colour only on Keys & Groups, U19 Home switch "Notification light", U21 tray profiles + Lights off, **F19** Undo for 10 s, then **U20** three Home tips last (they use the final words). Fitcheck 1300 + no-scroll 1360 x 1000. | none (wording); U21 tray profile switch on the keyboard |
 | **v1.9.18** (released 2026-12-01) | New lights — all are layers in the bridge's drawing | **F12** evening dimming, **F2** wheel level bar on the number row, **F4** mic-mute light + `mic:toggle`, then **D4** Layers card on Lighting (lists every layer in priority order incl. the new ones, hover a key = which layer colours it), then **F1** "Why is my keyboard dark?" (tray + Home; reads the same layer / state list). | F2, F4, F12, D4 hover names |
 | **v1.9.19** (released 2026-12-01) | Macros | **F8** `text:` fields {date} {time} {clipboard}, **F7** macro recorder + step editor (records only in the app's own window). | F7 playback in a few programs |
-| **v1.11.1** (was v1.9.20) | Battery (after the user's full run-down) | Voltage decision A / B / C from `battery-history.csv`, then **F14** time left + evening reminder. | the run-down itself |
+| **after v1.12** (was v1.9.20, then v1.11.1) | Battery (after the user's full run-down) | Voltage decision A / B / C from `battery-history.csv`, then **F14** time left + evening reminder. | the run-down itself |
 | **v1.10** (released 2026-12-01) | Before going public: the base | **D1** named pipe + push instead of UDP + key file + polling (public protocol is hard to change later), suggested together with **D2** fixed-id file names (also a format change; ask the user). | full selftest + uitest |
 | **v1.11** | Languages | **D8** all texts in resource files, then the language option (most-spoken languages + Turkish, list decided with the user). Comes after v1.9.17 so the texts move once, already in their final words. | fitcheck per language |
 | **v1.12** | Desk-test release (D6) | No new features: every open desk test in `docs/desk-tests.md` (N1-N11 and the ones above), fix or remove what fails, drop "unverified" from texts that pass. | all |
@@ -85,7 +85,14 @@ overrides for fitcheck). Not translated on purpose: the bridge's own few texts, 
 key names (Ctrl, Esc, …), built-in key-group names (they are also ids), palette proper names. Translations by Claude
 (Sonnet subagents, one per language, glossary in the brief), Turkish checked by Opus; the user checks wording later.
 Installer: Inno's own wizard languages + our texts in `install/Languages.iss` (no official Chinese .isl → English).
+Battery work moved out of the chain to after v1.12 (user, 2026-12-01; branch `claude/battery-f14-d73640`).
 D3 fewer nouns left to v1.12 (with English-as-key the "texts move once" reason is gone).
+Plurals: never an English "s" suffix as a value — write the singular and plural texts in full (`n == 1 ? L.T("1 key") :
+L.F($"{n} keys")`). Texts were shortened per language until fitcheck shows no wrap at 1300 / 1360 in all 12 languages
+and no scroll at 1360 for en / de / tr / ru; fr / es / pt-BR still scroll 4–11 px on Home and Lighting › Looks (left
+for v1.12). Home's Keyboard card falls back to 2 columns when its last column gets narrower than 150 px (long
+translations). Release checks: uitest passed (English); the selftest found the keyboard asleep (only status / version
+ran) → rerun in the v1.15 desk tests.
 **Later (no version yet, ask the user when the list above is done):** D3 fewer nouns (best before v1.11 so texts move
 once — ask), D9 simpler Home, F3 typing-language light, F5 tap / hold, F11 game layout preset, F13 preset as a short
 code, F16 travel mode (after the stored key-change desk test), combo-lag test (Ctrl + arrow with a static colour vs

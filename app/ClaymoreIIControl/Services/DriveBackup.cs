@@ -68,9 +68,9 @@ sealed partial class DriveBackup
             string verifier = B64Url(RandomNumberGenerator.GetBytes(32)), state = B64Url(RandomNumberGenerator.GetBytes(16));
             string challenge = B64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
             string url = "https://accounts.google.com/o/oauth2/v2/auth?response_type=code&access_type=offline&prompt=consent" +
-                         L.T("&client_id=") + Uri.EscapeDataString(ClientId) + L.T("&redirect_uri=") + Uri.EscapeDataString(redirect) +
+                         "&client_id=" + Uri.EscapeDataString(ClientId) + "&redirect_uri=" + Uri.EscapeDataString(redirect) +
                          "&scope=" + Uri.EscapeDataString("https://www.googleapis.com/auth/drive.file") +
-                         L.T("&code_challenge=") + challenge + L.T("&code_challenge_method=S256&state=") + state;
+                         "&code_challenge=" + challenge + "&code_challenge_method=S256&state=" + state;
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -151,7 +151,7 @@ sealed partial class DriveBackup
     public async Task<List<DriveFile>> ListAsync()
     {
         string folder = await FolderAsync();
-        string q = Uri.EscapeDataString(L.F($"'{folder}' in parents and trashed=false"));
+        string q = Uri.EscapeDataString($"'{folder}' in parents and trashed=false");
         var doc = await Send(HttpMethod.Get, $"https://www.googleapis.com/drive/v3/files?q={q}&orderBy=createdTime%20desc&pageSize=100&fields=files(id,name,createdTime,size)", null);
         var list = new List<DriveFile>();
         foreach (var f in doc.GetProperty("files").EnumerateArray())
@@ -282,9 +282,9 @@ sealed partial class DriveBackup
         try
         {
             var input = new Blob { Size = data.Length, Data = h.AddrOfPinnedObject() };
-            bool ok = protect ? CryptProtectData(ref input, L.T("Claymore II Control"), IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1 /* UI_FORBIDDEN */, out var output)
+            bool ok = protect ? CryptProtectData(ref input, "Claymore II Control", IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1 /* UI_FORBIDDEN */, out var output)
                               : CryptUnprotectData(ref input, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1, out output);
-            if (!ok) throw new IOException(L.T("Windows couldn't ") + (protect ? "encrypt" : "decrypt") + L.T(" the Google Drive access."));
+            if (!ok) throw new IOException((protect ? L.T("Windows couldn't encrypt the Google Drive access.") : L.T("Windows couldn't decrypt the Google Drive access.")));
             var result = new byte[output.Size];
             Marshal.Copy(output.Data, result, 0, output.Size);
             LocalFree(output.Data);

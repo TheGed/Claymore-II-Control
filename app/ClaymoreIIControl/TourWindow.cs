@@ -16,11 +16,11 @@ public sealed class TourWindow : Window
             L.T("This tour shows what each page does — about a minute. Home shows what the keyboard is doing right now. ") +
             L.T("On the dongle it also shows how good the wireless connection is. Edit Home lets you add, move, resize and hide ") +
             L.T("cards (the focus timer card too).")),
-        new("Profiles", null, "Profiles",
+        new("Profiles", null, L.T("Profiles"),
             L.T("Six profiles, the same six as the keyboard's own (Fn + 1…5 and Default, or the Active profile buttons at the top, ") +
             L.T("switch them). Each picks a lighting preset, a macro set, what the numpad wheel does and its own battery lights. ") +
             L.T("The Keyboard Memory card edits the lighting stored on the keyboard itself.")),
-        new("Lighting", null, "Lighting",
+        new("Lighting", null, L.T("Lighting"),
             L.T("Presets with an effect (1–6 colours, or a ready-made palette), a solid colour, OpenRGB sync or Off. Picking ") +
             L.T("another preset previews it on the keyboard. Click any key on the map to give it a per-key colour; Keys & groups ") +
             L.T("colours whole sets of keys. The Battery lights tab sets what the 4 bars next to the ROG logo show.")),
@@ -31,9 +31,9 @@ public sealed class TourWindow : Window
             L.T("Pick a program and the keyboard switches to a profile while that program is in front — and back when it isn't.")),
         new("Focus", null, L.T("Focus Timer"),
             L.T("A Pomodoro timer. Switch focus mode on and F1–F12 count down; off, they show your lighting again. ") +
-            "Timer keys (suggested: M1 = start / pause, M2 = skip, M1 + M2 together = focus mode on / off) work it without " +
+            L.T("Timer keys (suggested: M1 = start / pause, M2 = skip, M1 + M2 together = focus mode on / off) work it without ") +
             L.T("opening the app.")),
-        new("Device", null, "Device",
+        new("Device", null, L.T("Device"),
             L.T("Battery level, voltage and charge reminders, the keyboard's own sleep timer, firmware versions with ASUS's ") +
             L.T("update steps, numpad side and layout, and the Keyboard check.")),
         new("Settings", null, L.T("Settings and the tray"),

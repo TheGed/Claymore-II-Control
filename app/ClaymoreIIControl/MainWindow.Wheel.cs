@@ -19,13 +19,13 @@ public partial class MainWindow
     /// <summary>Ready-made pairs for "Shortcut or macro per direction": (label, turning up, turning down).</summary>
     static readonly (string Label, string Up, string Down)[] WheelPresets =
     {
-        ("Brush size in image editors  ( ] / [ )", L.T("key:RightBracket"), L.T("key:LeftBracket")),
-        ("Redo / undo  (Ctrl+Y / Ctrl+Z)", L.T("key:Ctrl+Y"), L.T("key:Ctrl+Z")),
-        ("Previous / next tab  (Ctrl+Shift+Tab / Ctrl+Tab)", L.T("key:Ctrl+Shift+Tab"), L.T("key:Ctrl+Tab")),
-        ("Arrow keys right / left  (frame by frame)", L.T("key:Right"), L.T("key:Left")),
-        ("Arrow keys up / down", L.T("key:Up"), L.T("key:Down")),
-        ("Page up / page down", L.T("key:PageUp"), L.T("key:PageDown")),
-        ("Zoom keys  (Ctrl+= / Ctrl+-)", L.T("key:Ctrl+Equals"), L.T("key:Ctrl+Minus")),
+        ("Brush size in image editors  ( ] / [ )", "key:RightBracket", "key:LeftBracket"),
+        ("Redo / undo  (Ctrl+Y / Ctrl+Z)", "key:Ctrl+Y", "key:Ctrl+Z"),
+        ("Previous / next tab  (Ctrl+Shift+Tab / Ctrl+Tab)", "key:Ctrl+Shift+Tab", "key:Ctrl+Tab"),
+        ("Arrow keys right / left  (frame by frame)", "key:Right", "key:Left"),
+        ("Arrow keys up / down", "key:Up", "key:Down"),
+        ("Page up / page down", "key:PageUp", "key:PageDown"),
+        ("Zoom keys  (Ctrl+= / Ctrl+-)", "key:Ctrl+Equals", "key:Ctrl+Minus"),
         ("Next / previous track", "media:next", "media:prev"),
     };
 
@@ -79,7 +79,7 @@ public partial class MainWindow
     void LoadWheelExtras()
     {
         InitWheelUi();
-        var cycle = Get("wheel", "cycle", L.T("volume,scroll,zoom")).Split(',', StringSplitOptions.TrimEntries);
+        var cycle = Get("wheel", "cycle", "volume,scroll,zoom").Split(',', StringSplitOptions.TrimEntries);
         foreach (CheckBox cb in WheelCyclePanel.Children) cb.IsChecked = cycle.Contains(cb.Tag as string);
         SelectTag(WheelHoldBox, Get("wheel", "hold", "hscroll"));
         SelectTag(WheelCycleKeyBox, WheelKey("cycle_key"));

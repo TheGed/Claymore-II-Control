@@ -41,7 +41,7 @@ public static class BatteryMath
         {
             _learned = m.Curve.OrderByDescending(p => p.Mv).ToArray();
             FullMinutes = m.FullMinutes;
-            CurveSource = L.F($"learned from {m.Runs} run{(m.Runs == 1 ? "" : "s")} on battery ({m.LearnedBands} of {BatteryLearn.Bands} voltage bands measured)");
+            CurveSource = L.F($"learned from {(m.Runs == 1 ? L.T("1 run") : L.F($"{m.Runs} runs"))} on battery ({m.LearnedBands} of {BatteryLearn.Bands} voltage bands measured)");
         }
         else { _learned = null; FullMinutes = 0; CurveSource = "built-in"; }
         _runLow = int.MaxValue;

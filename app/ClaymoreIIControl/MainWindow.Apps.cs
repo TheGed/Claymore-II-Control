@@ -106,7 +106,7 @@ public partial class MainWindow
         int cleared = _fixed.Count;
         foreach (var k in _fixed.Keys.ToList()) SetFixed(k, null);
         FlushPending();
-        OfferUndo(L.F($"{cleared} per-key colour{(cleared == 1 ? "" : "s")} cleared"), undo);
+        OfferUndo((cleared == 1 ? L.T("1 per-key colour cleared") : L.F($"{cleared} per-key colours cleared")), undo);
     }
 
     /// <summary>Opens the colour picker for a swatch button; returns the picked hex (and updates the swatch) or null.</summary>
@@ -221,7 +221,7 @@ public partial class MainWindow
         var ini = KeysIni();
         int n = ini.Entries("keys").Count;
         if (n == 0) { MacroSetFor.Text = L.F($"“{name}” has no changed keys — nothing to reset."); return; }
-        if (!Dialog.Confirm(this, L.F($"Reset all keys in “{name}”?"), L.F($"{n} changed key{(n == 1 ? "" : "s")} (macros, remaps, focus jobs) go back to what they normally do."),
+        if (!Dialog.Confirm(this, L.F($"Reset all keys in “{name}”?"), (n == 1 ? L.T("1 changed key (a macro, remap or focus job) goes back to what it normally does.") : L.F($"{n} changed keys (macros, remaps, focus jobs) go back to what they normally do.")),
                 L.T("Reset all keys"), danger: true)) return;
         var undo = UndoFiles();
         ini.RemoveSection("keys"); ini.Save();

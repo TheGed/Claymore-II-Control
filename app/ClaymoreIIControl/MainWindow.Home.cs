@@ -64,7 +64,7 @@ public partial class MainWindow
         if (_homeCards.Count == 0 && _app.HomeCards is not "")
         {
             // v1.9.3: a layout saved before the map became a card gets the map on top, once
-            if (_app.HomeCards is { } saved && !_app.HomeMapCard && !saved.Contains("map:")) { _app.HomeCards = L.T("map:L,") + saved; }
+            if (_app.HomeCards is { } saved && !_app.HomeMapCard && !saved.Contains("map:")) { _app.HomeCards = "map:L," + saved; }
             if (!_app.HomeMapCard) { _app.HomeMapCard = true; _app.Save(); }
             _homeCards = ParseCards(_app.HomeCards, map.Keys);
         }
@@ -219,7 +219,19 @@ public partial class MainWindow
         for (int c = 0; c < g.ColumnDefinitions.Count; c++)
             g.ColumnDefinitions[c].Width = c == cols - 1 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
         foreach (UIElement e in g.Children) { Grid.SetColumn(e, i % cols); Grid.SetRow(e, i / cols); i++; }
+        _statusCols = cols;
+        if (!_statusWatch)
+        {   // v1.11: with longer translated texts the first Auto columns can leave the last one almost no room (its text
+            // then wraps one letter per line): fall back to 2 columns while it is narrower than 150 px
+            _statusWatch = true;
+            g.LayoutUpdated += (_, _) =>
+            {
+                if (_statusCols == 4 && g.ActualWidth > 0 && g.ColumnDefinitions[3].ActualWidth < 150)
+                    Dispatcher.BeginInvoke(() => { if (_statusCols == 4) StatusLayout(2); });
+            };
+        }
     }
+    int _statusCols; bool _statusWatch;
 
     /// <summary>A card's button under its content (1 column) or to the right of it (2-3 columns).</summary>
     static void SideBySide(FrameworkElement button, bool wide)
@@ -390,7 +402,7 @@ public partial class MainWindow
             {
                 "ripples" => !on ? L.T("Off") : (look.Get("ripple", "mode") ?? "auto") == "color" ? L.T("Ring from every key, your colour") : L.T("Ring from every key, contrast colour"),
                 "locks" => on ? L.T("Lit while Caps, Num or Scroll Lock is on") : L.T("Off"),
-                "openrgb" => on ? (_last is { Sync: true } ? L.T("On · OpenRGB is sending") : L.T("On · waiting for OpenRGB")) : L.T("Off · showing your ") + (bas == "static" ? L.T("static colour") : "effect"),
+                "openrgb" => on ? (_last is { Sync: true } ? L.T("On · OpenRGB is sending") : L.T("On · waiting for OpenRGB")) : L.T("Off · showing your ") + (bas == "static" ? L.T("static colour") : L.T("effect")),
                 "notify" => on ? L.T("The logo lights up for apps you picked") : L.T("Off"),
                 _ => on ? L.T("Light bars show the battery level") : L.T("Light bars follow the lighting"),
             };

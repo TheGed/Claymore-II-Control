@@ -65,7 +65,7 @@ public static class FocusSounds
         if (choice.StartsWith("calm:"))
         {
             string id = Calm.Any(c => c.Id == choice[5..]) ? choice[5..] : "bell";
-            string dir = Path.Combine(Path.GetTempPath(), L.T("ClaymoreIIControl-sounds"));
+            string dir = Path.Combine(Path.GetTempPath(), "ClaymoreIIControl-sounds");
             string p = Path.Combine(dir, id + "-1.wav");          // -1 = version of the sound; bump when it changes
             if (!File.Exists(p)) { Directory.CreateDirectory(dir); File.WriteAllBytes(p, Wav(Make(id))); }
             return p;

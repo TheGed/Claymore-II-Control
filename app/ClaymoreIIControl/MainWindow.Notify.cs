@@ -411,7 +411,7 @@ public partial class MainWindow
         try
         {
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!)!;
-            dynamic folder = shell.NameSpace(L.T("shell:AppsFolder"));
+            dynamic folder = shell.NameSpace("shell:AppsFolder");
             foreach (dynamic item in folder.Items())
             {
                 string name = item.Name ?? "", id = item.Path ?? "";

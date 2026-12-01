@@ -227,7 +227,7 @@ public sealed class MacroRecorderWindow : Window
         var steps = new List<Step>();
         int r = Parse(value, steps);
         int keys = steps.Count(s => s.Kind == '+');
-        string what = L.F($"plays a recorded macro ({keys} key{(keys == 1 ? "" : "s")})");
+        string what = (keys == 1 ? L.T("plays a recorded macro (1 key)") : L.F($"plays a recorded macro ({keys} keys)"));
         return what + (r == 0 ? L.T(" until pressed again") : r > 1 ? L.F($" {r} times") : "");
     }
 }

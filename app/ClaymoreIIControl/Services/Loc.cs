@@ -24,7 +24,7 @@ public static class L
     };
 
     static Dictionary<string, string>? _map;
-    static HashSet<string>? _missing;
+    static HashSet<string>? _missing, _done;
 
     /// <summary>The language in use ("en", "tr", …).</summary>
     public static string Code { get; private set; } = "en";
@@ -61,7 +61,7 @@ public static class L
     {
         if (_map is null || string.IsNullOrEmpty(s)) return s;
         if (_map.TryGetValue(s, out var t) && !string.IsNullOrEmpty(t)) return t;
-        _missing?.Add(s);
+        if (_missing is not null && !(_done ??= new HashSet<string>(_map.Values)).Contains(s)) _missing.Add(s);   // already translated text passed again: not missing
         return s;
     }
 
@@ -73,6 +73,10 @@ public static class L
         try { return string.Format(CultureInfo.CurrentCulture, fmt, fs.GetArguments()); }
         catch (FormatException) { return fs.ToString(CultureInfo.CurrentCulture); }
     }
+
+    /// <summary>Never called: lists WPF's own menu words (text box right-click menu) so tools\i18n.py keys has them;
+    /// <see cref="Apply"/> translates those menus like any other.</summary>
+    static string[] WpfMenuWords() => new[] { L.T("Cut"), L.T("Copy"), L.T("Paste") };
 
     /// <summary>Developer check: write the keys asked for that have no translation (one per line, JSON strings).</summary>
     public static void SaveMissing(string file)

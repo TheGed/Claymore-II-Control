@@ -22,7 +22,7 @@ public static class Updater
     static HttpClient MakeHttp()
     {
         var h = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        h.DefaultRequestHeaders.UserAgent.ParseAdd(L.T("ClaymoreIIControl-updater"));     // GitHub needs a user agent
+        h.DefaultRequestHeaders.UserAgent.ParseAdd("ClaymoreIIControl-updater");     // GitHub needs a user agent
         h.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return h;
     }
@@ -40,7 +40,7 @@ public static class Updater
         // 404 = private repo (until v2.0): ask the GitHub CLI signed in on this PC
         string? gh = GhPath();
         if (gh is null) return (null, L.T("Can't check yet: the app's GitHub page is private until v2.0 (or there's no internet)."));
-        var (code, json) = await RunGh(gh, L.F($"release view --repo {Repo} --json tagName,name,body,assets"));
+        var (code, json) = await RunGh(gh, $"release view --repo {Repo} --json tagName,name,body,assets");
         if (code != 0) return (null, L.T("The GitHub CLI couldn't read the releases (signed in? `gh auth status`)."));
         return (Parse(json, true), null);
     }
@@ -74,7 +74,7 @@ public static class Updater
     /// <summary>Downloads the Setup into %TEMP%, checks its SHA-256 against SHA256SUMS.txt and returns its path.</summary>
     public static async Task<string> DownloadAsync(Release rel)
     {
-        string dir = Path.Combine(Path.GetTempPath(), L.T("ClaymoreIIControl-update"), rel.Tag);
+        string dir = Path.Combine(Path.GetTempPath(), "ClaymoreIIControl-update", rel.Tag);
         if (Directory.Exists(dir)) Directory.Delete(dir, true);
         Directory.CreateDirectory(dir);
         string setup = Path.Combine(dir, rel.SetupAsset), sums = Path.Combine(dir, "SHA256SUMS.txt");
@@ -109,8 +109,8 @@ public static class Updater
     static string? GhPath()
     {
         var dirs = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries).ToList();
-        dirs.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), L.T("GitHub CLI")));
-        dirs.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", L.T("GitHub CLI")));
+        dirs.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "GitHub CLI"));
+        dirs.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "GitHub CLI"));
         foreach (var d in dirs)
         {
             try { string p = Path.Combine(d.Trim(), "gh.exe"); if (File.Exists(p)) return p; } catch { }

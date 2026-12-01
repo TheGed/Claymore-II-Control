@@ -11,6 +11,9 @@ namespace ClaymoreIIControl;
 /// (Services/KeyGroups.cs); colours stay per key in the look's [fixed].</summary>
 public partial class MainWindow
 {
+    /// <summary>v1.11: "1 key" / "5 keys" as whole texts (no English plural "s" glued on).</summary>
+    static string KeysWord(int n) => n == 1 ? L.T("1 key") : L.F($"{n} keys");
+
     bool _groupMode;          // _sel belongs to the Groups tab (cleared when leaving it)
     string? _groupName;       // the chip last picked (kept while its keys are edited)
 
@@ -58,8 +61,8 @@ public partial class MainWindow
         // what is picked, and what can be done with it
         bool custom = match is not null && groups.Any(g => g.Name == match && g.Custom);
         string what = keys.Length == 0 ? L.T("Nothing picked yet.")
-            : match is not null ? L.F($"{match} · {keys.Length} key{(keys.Length == 1 ? "" : "s")} · {(custom ? L.T("your group") : L.T("built in"))}")
-            : L.F($"{keys.Length} key{(keys.Length == 1 ? "" : "s")} picked") + (_groupName is not null ? L.F($" (changed from “{_groupName}”)") : "");
+            : match is not null ? L.F($"{match} · {KeysWord(keys.Length)} · {(custom ? L.T("your group") : L.T("built in"))}")
+            : L.F($"{KeysWord(keys.Length)} picked") + (_groupName is not null ? L.F($" (changed from “{_groupName}”)") : "");
         host.Children.Add(Ui.Themed(new TextBlock { Text = what, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 6) }, TextBlock.ForegroundProperty, "TextBrush"));
 
         var row = new WrapPanel();
@@ -129,7 +132,7 @@ public partial class MainWindow
             var pick = new Button { Content = L.T("Edit"), Margin = new Thickness(6, 0, 0, 0), ToolTip = L.T("Change the colour of these keys") };
             pick.Click += (_, _) => { PickGroup(name, keys); EditActiveLook(); PickFixedColour(name, keys); RenderGroups(); };
             DockPanel.SetDock(pick, Dock.Right); row.Children.Add(pick);
-            row.Children.Add(Ui.Themed(new TextBlock { Text = L.F($"{name} · {keys.Length} key{(keys.Length == 1 ? "" : "s")}"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
+            row.Children.Add(Ui.Themed(new TextBlock { Text = L.F($"{name} · {KeysWord(keys.Length)}"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
                 TextBlock.ForegroundProperty, "TextBrush"));
             host.Children.Add(row);
         }
