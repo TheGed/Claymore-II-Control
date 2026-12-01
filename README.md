@@ -428,6 +428,11 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
   Midnight, Ember, Aurora, Paper, Mono) and seven **keyboard styles** for the map (Glow, 3D, 3D soft, Real, Fill,
   Outline, Minimal), shown on your real map with its live lighting. Also the accent colour, the page list (side or
   top) and the tab style.
+- **Language** (new in 1.11, Settings › Appearance): English, Türkçe, Deutsch, Français, Español, Português (Brasil),
+  Русский, 中文（简体）, 日本語, 한국어, Polski, Italiano. By default the app follows the Windows display language (English
+  when Windows uses another one); **Restart now** switches. The installer follows the Windows language too (its wizard
+  has no Chinese, so it is in English there). The translations were made by AI and are being checked: wording fixes
+  are welcome.
 
 ## What's new in 1.9.11
 

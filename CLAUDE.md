@@ -78,6 +78,9 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   "Why is my keyboard dark?" (tray, Layers, Home line while dark; STATUS `idlepause` / `evening` / `lit` / `mic`).
   v1.9.19: `text:` fields {date} {time} {clipboard} + recorded step macros `seq:r<n>|+Key|-Key|w<ms>` (`bridge/Bridge.Macros.cs`,
   `MacroRecorderWindow.cs`: records only in its own window, "Record delays", every step editable, repeat, second press stops).
+  v1.11: 12 languages — every UI text in code goes through `L.T("…")` / `L.F($"…")` (`Services/Loc.cs`, English text =
+  key), XAML is translated by `L.Apply`; translations `app/…/Lang/<code>.json`; `tools/i18n.py keys|check|scan`,
+  `tools/fitcheck.ps1 -Lang en,de,tr,ru`; installer texts `install/Languages.iss` (DEVELOPER-MAP "v1.11").
   The app targets `net10.0-windows10.0.19041.0` (Windows SDK pack from nuget.org at build time — user decision).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).

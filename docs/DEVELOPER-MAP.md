@@ -771,7 +771,8 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 - Buttons that open a dialog or ask for more end in "…" (one character). Destructive buttons say what they remove
   and only show when there is something to remove.
 - No text wraps at 1300 px unless it is a paragraph (mark it `Tag="wrap"`); no page or tab scrolls at 1360 x 1000
-  (`--fitcheck`).
+  (`--fitcheck`) — v1.11: in every language (`tools\fitcheck.ps1 -Lang …`); every text in code goes through `L.T` /
+  `L.F` (see "v1.11" below).
 
 **Words** (English UI, British spelling: colour, minimise)
 - Card titles are names ("Key ripples"), not sentences; page subtitles list the tabs in their order.
@@ -899,6 +900,31 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **D7:** `tools/fuzz-bridge.ps1` (called by `build.ps1`): a sandbox bridge (own temp data folder, port 5581) gets
   every control command with empty / huge / NaN / path / long arguments (~870 requests); the build fails if it stops.
 
+
+### v1.11 (2026-12-01): languages (review D8)
+
+- **Rule for every new text:** the English text is the key. Code: `L.T("Save")`, with values `L.F($"{n} keys")`
+  (`Services/Loc.cs`, global alias `L` in the csproj; the key of `L.F` is the composite format, "{0} keys"). XAML:
+  nothing to do — `L.Apply(this)` after `InitializeComponent` (MainWindow + every page) translates Text / Content /
+  Header / ToolTip / Title / AutomationProperties.Name / Runs set in XAML; bound texts and TextBoxes are left alone.
+  Code-only windows call `L.T` themselves. Never wrap ids: page / tab names in `Select(...)`, ini values, `Tag`s,
+  key names, texts compared with `==` (translate where it is *shown* instead, e.g. `L.T(q)` in LinkPill), log lines,
+  `const` strings (C# needs a constant; use `static string X => L.T(...)`), default parameter values.
+- **After changing texts:** `python tools\i18n.py keys` (writes `Lang\keys.json`: every key + the file it comes from),
+  translate the new keys into the 11 `Lang\<code>.json` (brief: shared notes `translate-brief.md`; glossary there),
+  `python tools\i18n.py check` (missing / unused / placeholder errors per language). `python tools\i18n.py scan`
+  lists string literals not yet wrapped with a UI / ? guess (`wrap plan.txt` wraps the ones marked UI).
+- **Languages:** `L.Languages` (en, tr, de, fr, es, pt-BR, ru, zh-Hans, ja, ko, pl, it). `AppSettings.Language`
+  (null = Windows display language, `L.Resolve`). Read once at start; Settings › Appearance › Language shows
+  **Restart now** (`App.RestartOnExit`: the single-instance mutex is released in `OnExit`, then the exe starts again).
+  `--lang <code>` forces one, `--uitest` forces English (uitest finds some controls by their English names),
+  `--langmissing <file>` writes the keys asked for without a translation when the app exits.
+- **Fitcheck per language:** `pwsh -File tools\fitcheck.ps1 -Lang en,de,tr,ru -Width 1300,1360 [-Fresh]` (sandbox
+  bridge with its own id, copy of your data or an empty folder; prints wrapping / SCROLL lines per language).
+- **Installer:** `install/Languages.iss` ([Languages] with Inno's .isl files + `[CustomMessages]` for our texts, used
+  as `{cm:Name}` / `CustomMessage('Name')`); `ShowLanguageDialog=auto`.
+- Not translated: the bridge (its message boxes / hints), logs, the bug-report README, key names, built-in key-group
+  names (`KeyGroups.BuiltIn`, they are ids too), theme / palette names are translated only where shown (`L.T(p.Name)`).
 
 ### v1.10 (2026-12-01): named pipe + pushes (review D1), numbered file names (D2)
 

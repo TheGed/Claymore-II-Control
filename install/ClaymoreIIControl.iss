@@ -7,7 +7,7 @@
 ; %LOCALAPPDATA%\ClaymoreIIControl (never touched by updates); the uninstaller asks whether to delete them (default No).
 
 #ifndef AppVer
-  #define AppVer "1.10.0"
+  #define AppVer "1.11.0"
 #endif
 #ifndef ShortVer
   #define ShortVer "1.9.6"
@@ -48,22 +48,20 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 ; we close the bridge and the app ourselves (PrepareToInstall); Restart Manager would ask about them
 CloseApplications=no
+; v1.11: the wizard follows the Windows display language; the language list only shows when none matches
+ShowLanguageDialog=auto
 RestartApplications=no
 
-[Languages]
-Name: "en"; MessagesFile: "compiler:Default.isl"
-
-[Messages]
-FinishedHeadingLabel=Installation complete
+; v1.11 (D8): [Languages], the English [Messages] changes and every text of this script in the app's languages;
 ; the finish text itself is set in CurPageChanged (it says whether OpenRGB was found)
-ClickFinish=Click Finish to close Setup.
+#include "Languages.iss"
 
 [Tasks]
-Name: "startnow";   Description: "Right after I sign in (fastest)"; GroupDescription: "Start the keyboard lighting with Windows:"; Flags: exclusive; Check: IsFreshInstall
-Name: "startdelay"; Description: "30 seconds after I sign in"; GroupDescription: "Start the keyboard lighting with Windows:"; Flags: exclusive unchecked; Check: IsFreshInstall
-Name: "startoff";   Description: "Off — I start it myself"; GroupDescription: "Start the keyboard lighting with Windows:"; Flags: exclusive unchecked; Check: IsFreshInstall
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
-Name: "updates"; Description: "Check for app updates (at start and once a day; nothing installs without your click)"; GroupDescription: "Updates:"; Flags: unchecked; Check: IsFreshInstall
+Name: "startnow";   Description: "{cm:StartNow}"; GroupDescription: "{cm:StartGroup}"; Flags: exclusive; Check: IsFreshInstall
+Name: "startdelay"; Description: "{cm:StartDelay}"; GroupDescription: "{cm:StartGroup}"; Flags: exclusive unchecked; Check: IsFreshInstall
+Name: "startoff";   Description: "{cm:StartOff}"; GroupDescription: "{cm:StartGroup}"; Flags: exclusive unchecked; Check: IsFreshInstall
+Name: "desktopicon"; Description: "{cm:DesktopIcon}"; GroupDescription: "{cm:ShortcutsGroup}"; Flags: unchecked
+Name: "updates"; Description: "{cm:Updates}"; GroupDescription: "{cm:UpdatesGroup}"; Flags: unchecked; Check: IsFreshInstall
 
 [InstallDelete]
 ; left over from the v1.6 / v1.7 script install (install-simple.ps1)
@@ -100,10 +98,10 @@ Filename: "{app}\ClaymoreIIControl.exe"; Parameters: "--updates on"; Tasks: upda
 ; the keyboard driver, running at once
 Filename: "{app}\ClaymoreIIBridge.exe"; WorkingDir: "{app}"; Flags: nowait runasoriginaluser
 ; finish page
-Filename: "{app}\ClaymoreIIControl.exe"; WorkingDir: "{app}"; Description: "Launch Claymore II Control"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\ClaymoreIIControl.exe"; WorkingDir: "{app}"; Description: "{cm:Launch}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; always offered, never ticked by default (user, 2026-11-13)
-Filename: "https://openrgb.org/releases.html"; Description: "Open the OpenRGB download page"; Flags: shellexec nowait postinstall skipifsilent runasoriginaluser unchecked
-Filename: "https://github.com/TheGed/Claymore-II-Control"; Description: "Open the Claymore II Control project page on GitHub"; Flags: shellexec nowait postinstall skipifsilent runasoriginaluser unchecked
+Filename: "https://openrgb.org/releases.html"; Description: "{cm:OpenRgbPage}"; Flags: shellexec nowait postinstall skipifsilent runasoriginaluser unchecked
+Filename: "https://github.com/TheGed/Claymore-II-Control"; Description: "{cm:GitHubPage}"; Flags: shellexec nowait postinstall skipifsilent runasoriginaluser unchecked
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM ClaymoreIIControl.exe"; Flags: runhidden waituntilterminated; RunOnceId: "killapp"
@@ -147,13 +145,13 @@ var
 begin
   if CurPageID <> wpFinished then Exit;
   if OpenRgbFound then
-    Rgb := 'OpenRGB was found on this PC. To sync the keyboard with the rest of your RGB lighting, select OpenRGB under Lighting in Claymore II Control.'
+    Rgb := CustomMessage('RgbFound')
   else
-    Rgb := 'Optional: install OpenRGB (free) to sync the keyboard with the rest of your RGB lighting, such as fans, memory and motherboard.';
+    Rgb := CustomMessage('RgbMissing');
   WizardForm.FinishedLabel.Caption :=
-    'Claymore II Control has been installed and the keyboard lighting is active.' + #13#10#13#10 +
+    CustomMessage('Installed') + #13#10#13#10 +
     Rgb + #13#10#13#10 +
-    'Recommended: so the keyboard responds after sleep, open Device Manager, go to Keyboards, and for each HID Keyboard Device of the Claymore II enable "Allow this device to wake the computer" under Power Management.' + #13#10#13#10 + SetupMessage(msgClickFinish);
+    CustomMessage('WakeHint') + #13#10#13#10 + SetupMessage(msgClickFinish);
   { the text is longer than Inno's own: re-measure it and put the checkboxes under it }
   WizardForm.AdjustLabelHeight(WizardForm.FinishedLabel);
   WizardForm.RunList.Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(12);
@@ -190,7 +188,7 @@ begin
   if (CurUninstallStep <> usPostUninstall) or UninstallSilent then Exit;
   Data := ExpandConstant('{localappdata}\ClaymoreIIControl');
   if not DirExists(Data) then Exit;
-  if MsgBox('Also delete your settings, profiles, looks and macros?' + #13#10#13#10 + Data + #13#10#13#10 +
-            'Choose No to keep them for a later install.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+  if MsgBox(CustomMessage('DeleteData') + #13#10#13#10 + Data + #13#10#13#10 +
+            CustomMessage('KeepData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
     DelTree(Data, True, True, True);
 end;

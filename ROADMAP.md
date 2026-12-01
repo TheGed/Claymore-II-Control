@@ -75,6 +75,17 @@ finds a preset by name with one small file read; Games\<exe>.ini stays named aft
 were moved once automatically (copy kept in `Backups\pre-v1.10-files`); old backups still restore. Battery work is
 renumbered v1.11.1 (a v1.9.20 after v1.10 would look older to the updater). Sandbox bridges get their own pipe /
 mutex per id, so test runs in several checkouts don't collide. New desk tests T1–T7.
+**v1.11 notes (built 2026-12-01, decisions taken alone):** D8 = the English text is the key (no resource ids): code
+uses `L.T("…")` / `L.F($"…")` (Services/Loc.cs, the composite format "{0} keys" is the key), XAML texts are translated
+by a walker after `InitializeComponent`, translations are `Lang\<code>.json` embedded in the exe. So a reworded English
+text simply needs its new translation (`tools\i18n.py check` lists what is missing; until then the English shows).
+Language = Settings › Appearance › Language, "Windows language" by default (zh-* → zh-Hans, pt-* → pt-BR), applied
+after **Restart now** (the app restarts itself). UI tests always run in English (`--uitest` forces it; `--lang <code>`
+overrides for fitcheck). Not translated on purpose: the bridge's own few texts, log lines, the bug-report README,
+key names (Ctrl, Esc, …), built-in key-group names (they are also ids), palette proper names. Translations by Claude
+(Sonnet subagents, one per language, glossary in the brief), Turkish checked by Opus; the user checks wording later.
+Installer: Inno's own wizard languages + our texts in `install/Languages.iss` (no official Chinese .isl → English).
+D3 fewer nouns left to v1.12 (with English-as-key the "texts move once" reason is gone).
 **Later (no version yet, ask the user when the list above is done):** D3 fewer nouns (best before v1.11 so texts move
 once — ask), D9 simpler Home, F3 typing-language light, F5 tap / hold, F11 game layout preset, F13 preset as a short
 code, F16 travel mode (after the stored key-change desk test), combo-lag test (Ctrl + arrow with a static colour vs
