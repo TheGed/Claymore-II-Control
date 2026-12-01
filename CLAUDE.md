@@ -25,7 +25,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 
 ## Layout
 - `bridge/*.cs` — keyboard driver (C# 5, .NET Framework 4.8, built with in-box `csc.exe`, x64). v1.9.10: one partial
-  class in 8 files (`ClaymoreIIBridge.cs` entry + `Bridge.Keyboard/Numpad/Settings/Effects/Loop/Hook/Hardware.cs`, see DEVELOPER-MAP 1);
+  class in 8 files (`ClaymoreIIBridge.cs` entry + `Bridge.Keyboard/Numpad/Settings/Effects/Loop/Hook/Hardware.cs`, see DEVELOPER-MAP 1; v1.9.18 + `Bridge.Layers.cs`);
   `--sandbox` = simulated keyboard for the uitest (needs `CLAYMORE_DATA`, port `CLAYMORE_PORT`).
   Runs per-user (sign-in task "Claymore II Control"), HID writes to the keyboard, built-in effects, key-press ripples,
   macros/remap (low-level keyboard hook), battery gauge, black on sleep/shutdown, wake recovery with I/O time limits,
@@ -35,7 +35,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   Ports (127.0.0.1 only): 5568 E1.31 in (OpenRGB sync), 5570 control for the app (v1.9: every request starts with the key from `control.key`; `STATUS`, `FRAME`,
   `ONBOARD SYNC | SWITCH n | SHOW 1|0`, `IND ROUND n | SHOW ids | OFF` = indicator-light finder,
   `LEARN ON|GET|OFF` = numpad-key learner, `PAUSE 1|0` = macros off while recording, v1.9.4: `FOCUS …` / `FLASH …` (focus timer F-row + flash), `RELEASE 1|0` (let go for ASUS firmware updates), v1.9.13: `NOTIFY SHOW|REMIND|OFF` (notification light on the logo), `KEYS` = counts for the
-  Keyboard check window). `[keyboard] control = app|onboard`: onboard = the bridge hands the lighting to the keyboard's
+  Keyboard check window, v1.9.18: `LAYERS`). `[keyboard] control = app|onboard`: onboard = the bridge hands the lighting to the keyboard's
   stored profiles and draws nothing (Fn + number is then the keyboard's own; in app mode the bridge switches on Fn + n). Onboard slots: `Onboard.ini`
   (written by the app, read by the bridge on Sync). **Profiles (v1.4):** the 6 onboard slots; `Slots\<n>.ini` = name +
   app lighting + macro set; the keyboard's active slot decides, `[profiles] active` is the fallback; the old lighting
@@ -71,6 +71,9 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   app through `Local\ClaymoreIIControlFocusKey`; `[performance] still_resend` / `device_watch` (ini, off until desk tests P2/P3).
   v1.9.17: Undo for 10 s (`MainWindow.Undo.cs`, ini snapshot), Home tips (`MainWindow.HomeTips.cs`), tray profiles + Lights off,
   UI words (Preset, Battery lights / Light bars, "stored on keyboard", "Macros and key changes"; old "… look" presets renamed once).
+  v1.9.18: new lights as layers (`bridge/Bridge.Layers.cs` + `MainWindow.Layers.cs`): `[evening]` dimming, `[levelbar]` wheel
+  level on 1–0, `[mic]` mute light + `mic:toggle` / `media:micmute`, Lighting › More Lights + Layers (bridge `LAYERS` = owner per light),
+  "Why is my keyboard dark?" (tray, Layers, Home line while dark; STATUS `idlepause` / `evening` / `lit` / `mic`).
   The app targets `net10.0-windows10.0.19041.0` (Windows SDK pack from nuget.org at build time — user decision).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).

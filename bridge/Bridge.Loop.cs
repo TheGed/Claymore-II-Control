@@ -221,6 +221,7 @@ static partial class ClaymoreIIBridge
             if (heatAny && cfg.Effect != "heatmap") ClearHeat();
             if ((now - lastLightSample).TotalSeconds >= 1) { lastLightSample = now; SampleLight(sentFrame, ctrl != null && !onboardMode && !onboardShow); }
             KeepAppRunning(now);                               // v1.9.11: bridge runs -> the app's tray icon runs
+            if (ctrl != null && !kbIdlePaused) PollMic(now);   // v1.9.18 F4: mute flag once a second while a mic key is set
 
             list.Clear(); list.Add(e131); list.Add(control);
             // Wait: one frame time while animating. Otherwise until the next once-a-second frame is due - other threads
@@ -286,7 +287,7 @@ static partial class ClaymoreIIBridge
                     if (controlKey == null || !req.StartsWith(controlPrefix, StringComparison.Ordinal)) continue;
                     req = req.Substring(controlPrefix.Length).Trim();
                     // an order from the app (not a question) counts as "someone is using it" for the idle pause
-                    if (req != "STATUS" && req != "FRAME" && req != "KEYS" && req != "LEARN GET" && req != "FOCUS POLL" && !req.StartsWith("NOTIFY")) lastBridgeActivity = DateTime.UtcNow;
+                    if (req != "STATUS" && req != "FRAME" && req != "LAYERS" && req != "KEYS" && req != "LEARN GET" && req != "FOCUS POLL" && !req.StartsWith("NOTIFY")) lastBridgeActivity = DateTime.UtcNow;
                     string reply = null;
                     // v1.9.15 (review S6): desk-test commands only with [debug] desk_tests = true (or in the sandbox)
                     bool deskCmd = req == "POWERRAW" || req.StartsWith("KBSLEEP ") || req.StartsWith("FRONT ") || req == "PAIR CLEAR" || req == "PAIR UNPAIR";
@@ -304,6 +305,7 @@ static partial class ClaymoreIIBridge
                                 " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0) +
                                 " paused=" + ((sessionLocked || displayOff) && cfg.PauseLocked ? 1 : 0) +
                                 " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") + " usb=" + usbKind + " link=" + LinkWord() + " pair=" + pairState.Replace(' ', '_') + " dongle=" + (donglePresent ? 1 : 0) + " released=" + (releasedUntil != DateTime.MinValue ? 1 : 0) + " audio=" + (SoundMeterInUse ? 1 : 0) +
+                                " idlepause=" + (kbIdlePaused ? 1 : 0) + " evening=" + (int)Math.Round(EveningFactor(cfg) * 100) + " lit=" + LitPercent() + " mic=" + micState +
                                 " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString()))) + LinkStatus();
                     else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
                     else if (req == "POWERRAW") { try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { } Thread.Sleep(150); reply = "POWERRAW " + powerRaw; }   // v1.9.5: D5
@@ -359,6 +361,7 @@ static partial class ClaymoreIIBridge
                     else if (req == "APP QUIT") { appExitedByUser = true; quitRequested = true; reply = "APP ok"; }   // v1.9.11 (user): tray Exit stops the bridge too
             else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App closed by the user (not restarted until it runs again)"); }
                     else if (req.StartsWith("IND")) reply = IndCommand(req);
+                    else if (req == "LAYERS") reply = LayersCommand();                      // v1.9.18 D4 / F1
                     else if (req == "FRAME")
                     {
                         var f = lastFrame;

@@ -55,6 +55,11 @@ public partial class LightingPage : UserControl
     void NotifyAccess_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NotifyAccess_Click(); }
     void NotifyAddApp_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NotifyAddApp(); }
 
+    // v1.9.18 more lights + layers (MainWindow.Layers.cs)
+    void NewLights_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NewLights_Changed(sender); }
+    void NewLightsCombo_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NewLights_Changed(sender); }
+    void WhyDark_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.WhyDark_Click(); }
+
     // v1.9.4: the ⋯ button opens its menu on a normal click
     void LookMore_Click(object sender, RoutedEventArgs e) { if (sender is Button { ContextMenu: { } m } b) { m.PlacementTarget = b; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true; } }
 }

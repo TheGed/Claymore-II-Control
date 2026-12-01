@@ -73,6 +73,11 @@ static partial class ClaymoreIIBridge
         // Windows reports a device change (WM_DEVICECHANGE), with a 60 s safety net, instead of at every status query
         public double StillResend = 1;
         public bool DeviceWatch;
+        // v1.9.18 new lights (main settings only, Bridge.Layers.cs): [evening] dimming, [levelbar] wheel level on 1..0,
+        // [mic] mute light key (+ toggle)
+        public bool EveningOn; public int EveningFrom = 23 * 60, EveningTo = 7 * 60; public double EveningLevel = 0.3;
+        public bool LevelBar = true;
+        public string MicKey = "none"; public int MicIdx = -1; public byte[] MicColor = { 0xFF, 0x00, 0x00 }; public bool MicToggle = true;
         public bool DeskTests;                       // v1.9.15 (review S6): [debug] desk_tests = true lets the desk-test commands run
         public string MacroSet = "Default";         // [macros] set: Default = [keys] here, else Macros\<name>.ini
         public string Control = "app";              // app (Claymore II Control draws the lighting) | onboard (onboard memory only)
@@ -109,6 +114,8 @@ static partial class ClaymoreIIBridge
             if (WheelHoldKey != "none" && WheelHoldKey != WheelCycleKey && !Keys.ContainsKey(WheelHoldKey)) Keys[WheelHoldKey] = "wheel:hold";
             // user decision 2026-11-13: an M key without a job does nothing; its media function only with "M1 = own"
             for (int i = 0; i < 4; i++) if (!Keys.ContainsKey(SPECIAL_NAMES[i])) Keys[SPECIAL_NAMES[i]] = "none";
+            // v1.9.18 F4: the mic light's key turns the mute on / off while it has no macro of its own
+            if (MicIdx >= 0 && MicToggle && !Keys.ContainsKey(MicKey)) Keys[MicKey] = "mic:toggle";
             for (int i = 0; i < SPECIAL_NAMES.Length; i++)
             {
                 string c = (SpecialCodes[i] ?? "").Trim().ToLowerInvariant();
@@ -556,6 +563,7 @@ static partial class ClaymoreIIBridge
                     else if (k == "brightness" && lnum) s.LogoBright = Math.Max(0, Math.Min(100, ld)) / 100.0;
                     continue;
                 }
+                if (section == "evening" || section == "levelbar" || section == "mic") { if (mode == 0) ParseNewLights(s, section, k, v); continue; }   // v1.9.18
                 if (section == "wheel")
                 {
                     v = v.ToLowerInvariant();

@@ -68,6 +68,7 @@ public partial class MainWindow
                 b.Cursor = Cursors.Hand; b.ToolTip = k.Name;
                 b.MouseLeftButtonUp += Key_Click;
                 b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter;
+                b.MouseEnter += Key_LayerEnter;        // v1.9.18 D4: Lighting › Layers names the key's layer
             }
             Canvas.SetLeft(b, k.X * Unit + 2); Canvas.SetTop(b, k.Y * Unit + 2 + PreviewTop);
             c.Children.Add(b);
@@ -335,7 +336,7 @@ public partial class MainWindow
             {
                 b.Cursor = Cursors.Hand;
                 b.ToolTip = $"Battery bar {bar} of 4 ({(bar == 1 ? "bottom" : bar == 4 ? "top" : "middle")}) — click to set its colour";
-                b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter; b.MouseLeftButtonUp += Key_Click;
+                b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter; b.MouseLeftButtonUp += Key_Click; b.MouseEnter += Key_LayerEnter;
                 _keys[idx] = (b, brush);
             }
             // bottom-left corner of bar n: above F1, one pitch further right per bar up

@@ -14,6 +14,11 @@
                            Text="Drag a card to move it, drag its right edge to make it wider or narrower, ✕ = hide. Saved on this PC."/>
                 <!-- v1.9.10 UI pass: the page note shares the row with "Edit Home" instead of floating under the board -->
                 <!-- v1.9.17 (review U20): three tips in place of the page note until each is closed (MainWindow.HomeTips.cs) -->
+                <!-- v1.9.18 (F1): only while the keyboard is dark, why and a fix (MainWindow.Layers.cs); tips wait meanwhile -->
+                <StackPanel x:Name="HomeDark" DockPanel.Dock="Left" Orientation="Horizontal" Visibility="Collapsed">
+                    <TextBlock x:Name="HomeDarkText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="640" AutomationProperties.Name="Why the keyboard is dark"/>
+                    <Button x:Name="HomeDarkFix" Margin="10,0,0,0" Padding="10,2" Click="HomeDarkFix_Click"/>
+                </StackPanel>
                 <StackPanel x:Name="HomeTips" DockPanel.Dock="Left" Orientation="Horizontal" Visibility="Collapsed"/>
                 <TextBlock x:Name="HomeIntroHint" DockPanel.Dock="Left" Style="{StaticResource Hint}" VerticalAlignment="Center"
                            Text="Live preview of the keyboard. Click a key to assign a macro."/>

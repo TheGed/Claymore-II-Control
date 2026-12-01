@@ -102,6 +102,8 @@ static partial class ClaymoreIIBridge
             string arg = colon < 0 ? "" : action.Substring(colon + 1).Trim();
             // v1.9.4: "focus:toggle|skip|stop" = a key job for the app's focus timer; the app reads the count
             if (kind == "focus") { CountFocus(arg); return; }
+            // v1.9.18 F4: microphone mute (the Macros list writes it as media:micmute)
+            if (kind == "mic" || (kind == "media" && arg.Equals("micmute", StringComparison.OrdinalIgnoreCase))) { MicAction(kind == "mic" ? arg : "toggle"); return; }
             var list = new List<INPUT>();
             if (kind == "key" || kind == "media")
             {

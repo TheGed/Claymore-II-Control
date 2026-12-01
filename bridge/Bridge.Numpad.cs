@@ -146,6 +146,7 @@ static partial class ClaymoreIIBridge
             Interlocked.Exchange(ref lastWheelTicks, DateTime.UtcNow.Ticks);
             bool up = (fresh & 0x04) != 0;
             CountSpecial(up ? "WheelUp" : "WheelDown");
+            LevelBarStep(WheelModeNow() == "volume" || WheelTakesOver() ? WheelModeNow() : "volume");    // v1.9.18 F2 (macros off: the wheel is volume)
             WheelTurn(up);
         }
     }
@@ -374,7 +375,10 @@ static partial class ClaymoreIIBridge
                             if (!GetMonitorBrightness(m.h, out min, out cur, out max)) { Log("Brightness: the monitor doesn't answer (DDC/CI off?)"); continue; }
                             int range = (int)(max - min);
                             int v = (int)cur + d * Math.Max(1, range) / 100;
-                            SetMonitorBrightness(m.h, (uint)Math.Max((int)min, Math.Min((int)max, v)));
+                            uint nv = (uint)Math.Max((int)min, Math.Min((int)max, v));
+                            SetMonitorBrightness(m.h, nv);
+                            monitorLevel = range > 0 ? (nv - min) / (double)range : -1;     // v1.9.18 F2 level bar
+                            dirty = true; Wake();
                         }
                     }
                     finally { DestroyPhysicalMonitors(n, arr); }

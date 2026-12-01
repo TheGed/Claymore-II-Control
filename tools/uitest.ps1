@@ -263,6 +263,28 @@ $tests['battery-lights'] = {
     $ll = Until { (SlotText) -match '(?m)^indicator = lighting_levels' }
     Check 'battery: follow lighting + charge' ($cbShown -and $barsHidden -and $ll) "checkbox=$cbShown colours hidden=$barsHidden saved=$([bool]$ll)"
 }
+$tests['new-lights'] = {
+    # v1.9.18: Lighting › More Lights (evening dimming, level bar, mic light) and Layers (list + bridge LAYERS)
+    Page 'Lighting'; Tab 'More Lights'
+    function MainIni() { Get-Content "$data\ClaymoreIIBridge.ini" -Raw }
+    $ev = ById $win 'EveningOnBox'
+    if ((Pat $ev $TOG).Current.ToggleState -ne 'On') { (Pat $ev $TOG).Toggle() }
+    $evOn = Until { (MainIni) -match '(?ms)^\[evening\][^\[]*^on = true' }
+    $lb = ById $win 'LevelBarBox'; (Pat $lb $TOG).Toggle()
+    $lbOff = Until { (MainIni) -match '(?ms)^\[levelbar\][^\[]*^on = false' }
+    (Pat $lb $TOG).Toggle()
+    SelectItem (ById $win 'MicKeyBox') 'F9'
+    $mic = Until { (MainIni) -match '(?ms)^\[mic\][^\[]*^key = F9' }
+    $lay = Until { (Ask 'LAYERS') -match 'on=[^ ]*\bmic\b' } 3000
+    Check 'more lights: evening, level bar, mic key' ($evOn -and $lbOff -and $mic -and $lay) "evening=$([bool]$evOn) levelbar=$([bool]$lbOff) mic=$([bool]$mic) bridge=$([bool]$lay)"
+    Tab 'Layers'
+    $rows = Until { ByName $win 'Edit Ripples' } 3000
+    $own = Until { (Ask 'LAYERS') -match 'owner=[0-9A-F]{20,}' } 4000
+    Check 'layers: list + owner per light' ($rows -and $own -and (ById $win 'LayerHover')) "rows=$([bool]$rows) owner=$([bool]$own)"
+    Tab 'More Lights'
+    SelectItem (ById $win 'MicKeyBox') 'None (off)'
+    if ((Pat $ev $TOG).Current.ToggleState -eq 'On') { (Pat $ev $TOG).Toggle() }
+}
 $tests['link'] = {
     # v1.9.6 link quality on Home (measured by the bridge: answer time + lost queries; the sandbox answers in ~3 ms)
     Page 'Home'

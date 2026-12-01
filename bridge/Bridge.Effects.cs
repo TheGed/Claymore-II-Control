@@ -134,6 +134,7 @@ static partial class ClaymoreIIBridge
         if (effect && s.FxId == FX_AUDIO) ReadSoundMeter(now, s.EffectSpeed); else DropSoundMeter();
         if (effect && (s.FxId == FX_EQ || s.FxId == FX_BASS)) ReadSpectrum(now, s.EffectSpeed); else DropSpectrum();
         heatFade = 25 / Math.Max(0.1, s.EffectSpeed);       // v1.9.5: speed = how fast typed keys cool down
+        LayersBegin(n);                                     // v1.9.18 D4: which layer colours each key (only while the app asks)
         for (int i = 0; i < n; i++)
         {
             int x = pos[i * 2], y = pos[i * 2 + 1];
@@ -164,14 +165,15 @@ static partial class ClaymoreIIBridge
                 amt = Math.Min(1, amt);
                 r = (byte)(r + (rr - r) * amt); g = (byte)(g + (rg - g) * amt); b = (byte)(b + (rb - b) * amt);
             }
+            LayerOwn(i, amt > 0 ? L_RIPPLE : (r | g | b) != 0 ? L_BASE : L_NONE);
             keyRgb[i * 3] = r; keyRgb[i * 3 + 1] = g; keyRgb[i * 3 + 2] = b;
         }
-        bool pulsing = DrawBatteryGauge(keyRgb, s, now);
-        DrawBatteryBars(keyRgb, s, n);
+        LayerSnap(keyRgb); bool pulsing = DrawBatteryGauge(keyRgb, s, now); LayerMark(keyRgb, L_GAUGE);
+        LayerSnap(keyRgb); DrawBatteryBars(keyRgb, s, n); LayerMark(keyRgb, L_BARS);
         // permanent key colours (the look's fixed keys), then the lock-key lights: nothing draws over those
         double fbk = s.FixedBright;
         foreach (var f in s.Fixed)
-            if (f.Key < n) { keyRgb[f.Key * 3] = (byte)(f.Value[0] * fbk); keyRgb[f.Key * 3 + 1] = (byte)(f.Value[1] * fbk); keyRgb[f.Key * 3 + 2] = (byte)(f.Value[2] * fbk); }
+            if (f.Key < n) { keyRgb[f.Key * 3] = (byte)(f.Value[0] * fbk); keyRgb[f.Key * 3 + 1] = (byte)(f.Value[1] * fbk); keyRgb[f.Key * 3 + 2] = (byte)(f.Value[2] * fbk); LayerOwn(f.Key, L_FIXED); }
         if (s.LocksOn)
         {
             lockState = LockState();
@@ -179,13 +181,19 @@ static partial class ClaymoreIIBridge
             {
                 if ((lockState & (1 << li)) == 0) continue;
                 int ki = LOCK_KEYS[li];
-                if (ki >= 0 && ki < n) { keyRgb[ki * 3] = s.LockColor[0]; keyRgb[ki * 3 + 1] = s.LockColor[1]; keyRgb[ki * 3 + 2] = s.LockColor[2]; }
+                if (ki >= 0 && ki < n) { keyRgb[ki * 3] = s.LockColor[0]; keyRgb[ki * 3 + 1] = s.LockColor[1]; keyRgb[ki * 3 + 2] = s.LockColor[2]; LayerOwn(ki, L_LOCKS); }
             }
         }
-        bool focusMoves = DrawFocus(keyRgb, n, now), logoMoves = DrawLogo(keyRgb, s, n, now), flashing = DrawFlash(keyRgb, n, now);
+        // v1.9.18: the wheel's level bar (1..0) and the mic mute light, then focus, logo, flash as before
+        LayerSnap(keyRgb); bool levelShows = DrawLevelBar(keyRgb, n, now); LayerMark(keyRgb, L_LEVEL);
+        DrawMic(keyRgb, s, n); LayerOwnIf(s.MicIdx >= 0 && micState == 1, s.MicIdx, L_MIC);
+        LayerSnap(keyRgb); bool focusMoves = DrawFocus(keyRgb, n, now); LayerMark(keyRgb, L_FOCUS);
+        LayerSnap(keyRgb); bool logoMoves = DrawLogo(keyRgb, s, n, now); LayerMark(keyRgb, L_LOGO);
+        LayerSnap(keyRgb); bool flashing = DrawFlash(keyRgb, n, now); LayerMark(keyRgb, L_FLASH);
+        ApplyEvening(keyRgb, s);                         // v1.9.18 F12: every layer, last
         bool effectAnimates = effect && (s.FxId == FX_HEATMAP ? heatLeft : s.FxId != FX_STATIC && s.FxId != FX_GRADIENT);
-        onlyEffectAnimates = effectAnimates && live.Count == 0 && !pulsing && !focusMoves && !flashing && !logoMoves;
-        return live.Count > 0 || pulsing || effectAnimates || focusMoves || flashing || logoMoves;
+        onlyEffectAnimates = effectAnimates && live.Count == 0 && !pulsing && !focusMoves && !flashing && !logoMoves && !levelShows;
+        return live.Count > 0 || pulsing || effectAnimates || focusMoves || flashing || logoMoves || levelShows;
     }
 
     // ---- v1.9.4 sound meter effect ---------------------------------------------------------------

@@ -1,0 +1,307 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using ClaymoreIIControl.Services;
+
+namespace ClaymoreIIControl;
+
+// v1.9.18 "new lights":
+//  - Lighting › More Lights: F12 evening dimming ([evening]), F2 wheel level bar ([levelbar]), F4 mic mute light ([mic])
+//  - Lighting › Layers (D4): every layer in the bridge's drawing order, top wins, with what it does now; pointing at a
+//    key on the map names the layer that colours it (bridge LAYERS: one owner per light, recorded while asked)
+//  - F1 "Why is my keyboard dark?": tray item, a button on Layers, and a line on Home only while the keyboard is dark
+public partial class MainWindow
+{
+    Pages.LightingPage LPl => LightingPage;
+
+    // ---- More Lights ----------------------------------------------------------------------------------------------
+    static readonly string[] HalfHours = Enumerable.Range(0, 48).Select(i => $"{i / 2:00}:{(i % 2) * 30:00}").ToArray();
+
+    void LoadNewLights()
+    {
+        bool was = _loading; _loading = true;
+        try
+        {
+            if (LPl.EveningFromBox.Items.Count == 0)
+                foreach (var h in HalfHours) { LPl.EveningFromBox.Items.Add(new ComboBoxItem { Content = h, Tag = h }); LPl.EveningToBox.Items.Add(new ComboBoxItem { Content = h, Tag = h }); }
+            LPl.EveningOnBox.IsChecked = GetB("evening", "on", false);
+            SelectClock(LPl.EveningFromBox, Get("evening", "from", "23:00"));
+            SelectClock(LPl.EveningToBox, Get("evening", "to", "07:00"));
+            LPl.EveningLevel.Value = GetD("evening", "level", 30);
+            LPl.LevelBarBox.IsChecked = GetB("levelbar", "on", true);
+            FillMicKeys();
+            SelectTag(LPl.MicKeyBox, Get("mic", "key", "none"));
+            LPl.MicToggleBox.IsChecked = GetB("mic", "toggle", true);
+            SetSwatch(LPl.MicColorBtn, Get("mic", "color", "FF0000"));
+            ShowNewLightsState();
+        }
+        finally { _loading = was; }
+    }
+
+    static void SelectClock(ComboBox box, string v)
+    {
+        // a time that isn't on the half hour (typed into the .ini) is added to the list so it shows as it is
+        if (!box.Items.Cast<ComboBoxItem>().Any(i => (string)i.Tag == v) && TimeSpan.TryParseExact(v, @"hh\:mm", CultureInfo.InvariantCulture, out _))
+            box.Items.Add(new ComboBoxItem { Content = v, Tag = v });
+        SelectTag(box, v);
+    }
+
+    string _micKeysSide = "";
+    void FillMicKeys()
+    {
+        string sig = _side + _iso;
+        if (_micKeysSide == sig && LPl.MicKeyBox.Items.Count > 0) return;
+        _micKeysSide = sig;
+        LPl.MicKeyBox.Items.Clear();
+        LPl.MicKeyBox.Items.Add(new ComboBoxItem { Content = "None (off)", Tag = "none" });
+        foreach (var k in KeyboardLayout.Keys(_side, _iso).Where(k => k.Index >= 0 && !k.Name.StartsWith("Logo") && !k.Name.StartsWith("Bar")).GroupBy(k => k.Name).Select(g => g.First()))
+            LPl.MicKeyBox.Items.Add(new ComboBoxItem { Content = k.Label.Length > 0 && k.Label != k.Name ? $"{k.Name} ({k.Label})" : k.Name, Tag = k.Name });
+    }
+
+    internal void NewLights_Changed(object sender)
+    {
+        if (_loading) return;
+        if (sender == LPl.EveningOnBox) Set("evening", "on", LPl.EveningOnBox.IsChecked == true ? "true" : "false");
+        else if (sender == LPl.EveningFromBox && LPl.EveningFromBox.SelectedItem is ComboBoxItem { Tag: string f }) Set("evening", "from", f);
+        else if (sender == LPl.EveningToBox && LPl.EveningToBox.SelectedItem is ComboBoxItem { Tag: string t }) Set("evening", "to", t);
+        else if (sender == LPl.LevelBarBox) Set("levelbar", "on", LPl.LevelBarBox.IsChecked == true ? "true" : "false");
+        else if (sender == LPl.MicKeyBox && LPl.MicKeyBox.SelectedItem is ComboBoxItem { Tag: string k }) Set("mic", "key", k);
+        else if (sender == LPl.MicToggleBox) Set("mic", "toggle", LPl.MicToggleBox.IsChecked == true ? "true" : "false");
+        ShowNewLightsState();
+    }
+
+    void ShowNewLightsState()
+    {
+        bool on = LPl.EveningOnBox.IsChecked == true;
+        LPl.EveningFromBox.IsEnabled = LPl.EveningToBox.IsEnabled = LPl.EveningLevel.IsEnabled = on;
+        string from = (LPl.EveningFromBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "23:00", to = (LPl.EveningToBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "07:00";
+        int now = _last is { Reachable: true } s ? s.Evening : 100;
+        LPl.EveningNow.Text = !on ? "Off: the keyboard keeps its normal brightness all day."
+            : from == to ? "Pick two different times."
+            : (now < 100 ? $"Dimmed now ({now}%). " : "Not dimmed now. ") + $"From {from} until {to} it fades over 10 minutes. Not while the keyboard shows its stored lighting.";
+        bool mic = LPl.MicKeyBox.SelectedItem is ComboBoxItem { Tag: string k } && k != "none";
+        LPl.MicToggleBox.IsEnabled = LPl.MicColorBtn.IsEnabled = mic;
+        int m = _last is { Reachable: true } st ? st.Mic : -1;
+        LPl.MicNow.Text = !mic ? "Pick a key to use the light." : m == 1 ? "Microphone: muted (the key is lit)." : m == 0 ? "Microphone: on." : "Microphone: not found yet (no default microphone, or the keyboard isn't connected).";
+    }
+
+    // ---- Layers (D4) ---------------------------------------------------------------------------------------------
+    /// <summary>Top first (the bridge draws them bottom-up, Bridge.Effects.cs Render). Id = the bridge's LAYER_IDS.</summary>
+    static readonly (string id, string name, string page, string? tab, string idle)[] LayerList =
+    {
+        ("flash", "Focus flash", "Focus", null, "Only when a focus phase ends"),
+        ("logo", "ROG logo / notification light", "Lighting", "NotifyLight", "Follows the lighting"),
+        ("focus", "Focus timer on F1–F12", "Focus", null, "Only during a focus session"),
+        ("mic", "Mic mute light", "Lighting", "MoreLights", "On · lit while the microphone is muted"),
+        ("level", "Wheel level bar on 1–0", "Lighting", "MoreLights", "On · shows while you turn the wheel"),
+        ("locks", "Lock-key lights", "Lighting", "Looks", "On · lit while a lock key is on"),
+        ("fixed", "Painted keys", "Lighting", "Fixed", "On"),
+        ("bars", "Light bars (battery)", "Lighting", "BatteryLights", "On"),
+        ("gauge", "Battery key gauge", "Lighting", "BatteryLights", "On · Esc pulses when the battery is low"),
+        ("ripple", "Ripples", "Lighting", "Looks", "On · when you type"),
+        ("base", "Lighting", "Lighting", "Looks", ""),
+    };
+    static readonly string[] LayerIds = { "none", "base", "ripple", "gauge", "bars", "fixed", "locks", "level", "mic", "focus", "logo", "flash" };
+
+    readonly DispatcherTimer _layersTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    bool _layersHooked;
+    LayersInfo? _layers;
+    string _hoverKey = "";
+
+    sealed record LayersInfo(HashSet<string> On, string Base, int Evening, int Mic, bool Idle, string Owner);
+
+    async Task<LayersInfo?> FetchLayers()
+    {
+        string? r = await _bridge.CommandAsync("LAYERS");
+        if (r is null || !r.StartsWith("LAYERS")) return null;
+        var kv = r.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(p => p.Split('=', 2)).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
+        int I(string k, int d) => kv.TryGetValue(k, out var v) && int.TryParse(v, out int n) ? n : d;
+        return new LayersInfo(kv.GetValueOrDefault("on", "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet(), kv.GetValueOrDefault("base", ""),
+                              I("evening", 100), I("mic", -1), I("idle", 0) == 1, kv.GetValueOrDefault("owner", "-") is var o && o != "-" ? o : "");
+    }
+
+    /// <summary>Called from PageShown: the 1 s LAYERS poll runs only while Lighting › Layers is on screen.</summary>
+    void LayersShown()
+    {
+        if (!_layersHooked) { _layersHooked = true; _layersTimer.Tick += async (_, _) => await RefreshLayers(); }
+        bool show = _page == "Lighting" && OnTab("Layers") && IsVisible;
+        if (show) { _layersTimer.Start(); _ = RefreshLayers(); } else _layersTimer.Stop();
+        if (_page == "Lighting" && OnTab("MoreLights")) { FillMicKeys(); ShowNewLightsState(); }
+    }
+
+    async Task RefreshLayers()
+    {
+        if (!(_page == "Lighting" && OnTab("Layers") && IsVisible)) { _layersTimer.Stop(); return; }
+        _layers = await FetchLayers();
+        BuildLayerRows();
+        ShowHover();
+    }
+
+    string BaseWords(string b) => b switch
+    {
+        "" => "—",
+        "static" => "Solid colour",
+        "follow" => "OpenRGB sync",
+        "off" => "Off (dark)",
+        _ when b.StartsWith("effect:") => "Effect: " + EffectName(b[7..]),
+        _ => b
+    };
+
+    string LayerName(string id) => id == "none" ? "Nothing (dark)" : id == "base" ? "Lighting · " + BaseWords(_layers?.Base ?? "")
+                                 : LayerList.FirstOrDefault(l => l.id == id).name ?? id;
+
+    void BuildLayerRows()
+    {
+        var host = LPl.LayersHost;
+        host.Children.Clear();
+        var L = _layers;
+        if (L is null)
+        {
+            host.Children.Add(new TextBlock { Style = (Style)FindResource("Hint"), Text = "The background service isn't answering, so the layers can't be shown now." });
+            return;
+        }
+        foreach (var (id, name, page, tab, idle) in LayerList)
+        {
+            int count = L.Owner.Count(c => OwnerId(c) == id);
+            bool on = L.On.Contains(id);
+            string state = id == "base" ? BaseWords(L.Base) + (count > 0 ? $" · {LightsWord(count)}" : "")
+                         : count > 0 ? $"Colours {LightsWord(count)} now"
+                         : on ? idle
+                         : id is "flash" or "focus" ? idle
+                         : id == "logo" ? idle
+                         : "Off";
+            var row = new Grid { Margin = new Thickness(0, 3, 0, 3) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var n1 = new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, FontWeight = count > 0 ? FontWeights.SemiBold : FontWeights.Normal };
+            var n2 = new TextBlock { Text = state, VerticalAlignment = VerticalAlignment.Center, Style = (Style)FindResource("Hint"), TextTrimming = TextTrimming.CharacterEllipsis };
+            var edit = new Button { Content = "Edit", Padding = new Thickness(10, 1, 10, 1), Margin = new Thickness(8, 0, 0, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(edit, "Edit " + name);
+            string p = page; string? t = tab;
+            edit.Click += (_, _) => Select(p, t);
+            Grid.SetColumn(n2, 1); Grid.SetColumn(edit, 2);
+            row.Children.Add(n1); row.Children.Add(n2); row.Children.Add(edit);
+            host.Children.Add(row);
+        }
+        // over everything: evening dimming, then the sleep timer
+        var over = new TextBlock { Style = (Style)FindResource("Hint"), Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
+        over.Text = "Over all layers: " + (L.Idle ? "the sleep timer has the lights off until you press a key."
+                  : L.Evening < 100 ? $"evening dimming, {L.Evening}% now."
+                  : GetB("evening", "on", false) ? "evening dimming (not in its hours now)." : "nothing (evening dimming is off).");
+        host.Children.Add(over);
+    }
+
+    static string LightsWord(int n) => n == 1 ? "1 light" : $"{n} lights";
+    static string OwnerId(char c) { int n = Uri.IsHexDigit(c) ? Convert.ToInt32(c.ToString(), 16) : 0; return n < LayerIds.Length ? LayerIds[n] : "none"; }
+
+    /// <summary>Map hover (MainWindow.Map.cs DrawMap hooks every key): the name of the layer that colours it.</summary>
+    void Key_LayerEnter(object sender, MouseEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string name } || !(_page == "Lighting" && OnTab("Layers"))) return;
+        _hoverKey = name;
+        ShowHover();
+    }
+
+    Dictionary<string, int>? _keyIndex; string _keyIndexSig = "";
+    void ShowHover()
+    {
+        if (_hoverKey.Length == 0) return;
+        string sig = _side + _iso;
+        if (_keyIndex is null || _keyIndexSig != sig)
+        {
+            _keyIndexSig = sig;
+            _keyIndex = new(StringComparer.OrdinalIgnoreCase);
+            foreach (var k in KeyboardLayout.Keys(_side, _iso)) if (k.Index >= 0) _keyIndex.TryAdd(k.Name, k.Index);
+        }
+        var L = _layers;
+        string o = L?.Owner ?? "";
+        int idx = _keyIndex.TryGetValue(_hoverKey, out int i) ? i
+                : _hoverKey.Length == 4 && _hoverKey.StartsWith("Bar") && char.IsDigit(_hoverKey[3]) && o.Length >= 4 ? o.Length - 4 + (_hoverKey[3] - '1') : -1;
+        string label = _hoverKey;
+        if (L is null) { LPl.LayerHover.Text = label; LPl.LayerHoverSub.Text = "The background service isn't answering."; return; }
+        if (idx < 0 || idx >= o.Length) { LPl.LayerHover.Text = label; LPl.LayerHoverSub.Text = o.Length == 0 ? "Reading the keyboard's layers…" : "This one has no light."; return; }
+        string id = OwnerId(o[idx]);
+        LPl.LayerHover.Text = $"{label}: {LayerName(id)}";
+        LPl.LayerHoverSub.Text = L.Idle ? "The sleep timer has the lights off now."
+                               : L.Evening < 100 ? $"Evening dimming makes it {L.Evening}% as bright."
+                               : id == "none" ? "No layer lights this key now." : "";
+    }
+
+    // ---- F1 "Why is my keyboard dark?" ----------------------------------------------------------------------------
+    sealed record DarkAnswer(string Text, string? FixLabel, Action? Fix, bool Dark);
+
+    /// <summary>The first state that explains a dark (or dim) keyboard, from STATUS and the settings, with a fix.
+    /// Dark = true when the keyboard really is dark / almost dark now (Home shows only those).</summary>
+    DarkAnswer WhyDark(BridgeStatus? s)
+    {
+        if (s is not { Reachable: true })
+            return new("The background service isn't running, so nothing draws the lighting.", "Start it", () => _ = StartBridgeNow(true), false);
+        if (!s.Connected) return new("The keyboard isn't connected. " + NoKeyboardHint, null, null, false);
+        if (s.Released) return new("The keyboard is released for an ASUS firmware update.", "Take it back", () => _ = _bridge.CommandAsync("RELEASE 0"), true);
+        if (s.Blackout) return new("The PC is going to sleep or shutting down, so the keyboard is black.", null, null, true);
+        if (s.IdlePause)
+            return new("The lights went off because nobody used the PC for a while (sleep timer). Press any key.", "Change the timer", () => { ShowFromTrayIfHidden(); Select("Device", "Overview"); }, true);
+        if (s.Control == "onboard")
+            return new("The keyboard shows its own stored lighting, so the app's lighting is off.", "Let the app control it", () => SetControl(false), s.Lit is >= 0 and < 4);
+        if (s.ShowingOnboard) return new("The keyboard is showing its stored lighting for a moment (Profiles).", null, null, false);
+        var look = ActiveLookIni();
+        string bas = look.Get("keyboard", "base") ?? "effect";
+        double bright = double.TryParse(look.Get("effect", "brightness"), NumberStyles.Float, CultureInfo.InvariantCulture, out double b) ? b : 100;
+        bool dark = s.Lit is >= 0 and < 4;
+        if (bas == "off")
+            return new("The lighting is turned off (Lights off).", "Turn the lights on", () =>
+                TrayWrite(("keyboard", "base", _app.LastLightBase is "static" or "follow" ? _app.LastLightBase : "effect")), dark);
+        if (bright <= 5)
+            return new($"The lighting brightness is {bright:0}%.", "Set it to 100%", () => TrayWrite(("effect", "brightness", "100")), dark);
+        if (s.Evening < 100)
+            return new($"Evening dimming is on: the lights are at {s.Evening}% until {Get("evening", "to", "07:00")}.", "Turn it off", () => TrayWrite(("evening", "on", "false")), dark);
+        if (bas == "follow" && !s.Sync && dark)
+            return new("OpenRGB sync is on but OpenRGB sends nothing.", "Open Lighting", () => { ShowFromTrayIfHidden(); Select("Lighting", "Looks"); }, true);
+        if (dark)
+            return new("The colours of the lighting are very dark or black.", "Open Lighting", () => { ShowFromTrayIfHidden(); Select("Lighting", "Looks"); }, true);
+        return new($"Nothing in the app keeps it dark: the lights are on{(s.Lit >= 0 ? $" (about {s.Lit}%)" : "")}. If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.", null, null, false);
+    }
+
+    void ShowFromTrayIfHidden() { if (!IsVisible || WindowState == WindowState.Minimized) ShowFromTray(); }
+
+    internal async void WhyDark_Click() => await AskWhyDark();
+
+    async Task AskWhyDark()
+    {
+        var s = await _bridge.StatusAsync();
+        if (s.Reachable) _last = s;
+        var a = WhyDark(s);
+        Window? owner = IsVisible ? this : null;
+        if (a.Fix is null) Dialog.Info(owner, "Why is my keyboard dark?", a.Text);
+        else if (Dialog.Confirm(owner, "Why is my keyboard dark?", a.Text, a.FixLabel!)) { a.Fix(); _ = RefreshStatus(); }
+    }
+
+    DarkAnswer? _homeDark;
+    /// <summary>Home: the line shows only while the keyboard really is dark; the tips wait meanwhile.</summary>
+    void UpdateHomeDark(BridgeStatus s)
+    {
+        var a = WhyDark(s);
+        bool show = a.Dark && !_homeEdit;
+        bool was = HP.HomeDark.Visibility == Visibility.Visible;
+        _homeDark = show ? a : null;
+        HP.HomeDark.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (show)
+        {
+            HP.HomeDarkText.Text = "Keyboard dark: " + a.Text;
+            HP.HomeDarkText.ToolTip = a.Text;
+            HP.HomeDarkFix.Content = a.FixLabel ?? "";
+            HP.HomeDarkFix.Visibility = a.Fix is null ? Visibility.Collapsed : Visibility.Visible;
+            HP.HomeTips.Visibility = HP.HomeIntroHint.Visibility = Visibility.Collapsed;
+        }
+        else if (was) BuildHomeTips();
+    }
+
+    internal void HomeDarkFix_Click()
+    {
+        _homeDark?.Fix?.Invoke();
+        _ = RefreshStatus();
+    }
+}

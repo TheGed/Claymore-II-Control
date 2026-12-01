@@ -240,6 +240,17 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | Q3 | Windows Settings › Privacy › Notifications: turn app access **off**, open the app (Lighting › Notification Light), turn it **on** again, switch back to the app | The "Windows doesn't let the app see notifications" note goes away by itself when you come back; a test notification lights the logo |
 | Q4 | Macros & Wheel: remove a macro, press **Undo** within 10 s | The macro is back and works on the keyboard again |
 
+## R. v1.9.18 checks (added 2026-12-01)
+| # | Do this | Expect |
+|---|---|---|
+| R1 | **Evening dimming (F12):** Lighting › More Lights, turn it on, set From = a half hour that has just started (e.g. now 21:10 → From 21:00), Until = 2 h later, Brightness 30 % | Within ~10 min the whole keyboard (effect, painted keys, lock lights, logo) fades to 30 %; at "Until" it fades back. Not while "Keyboard's stored lights" is on (bridge FRAME already checked in the sandbox: 30 % of every colour) |
+| R2 | **Wheel level bar (F2):** wheel mode Volume, turn the wheel up and down; then mode Screen brightness (a DDC/CI monitor) | Keys 1–0 show the Windows volume (green → red, grey while muted) / the monitor brightness (white) for about a second after the last notch, then the lighting returns. Unverified how fast Windows applies the keyboard's own volume step: the bar may lag one notch |
+| R3 | **Level bar off:** turn "Show the level on keys 1–0" off, turn the wheel | Nothing shows on 1–0 |
+| R4 | **Mic mute light (F4):** More Lights › Mic Mute Light, Key = e.g. F9 (or Pause), toggle on; press the key, then mute / unmute in Windows (Settings › Sound or a call app) | The key turns red within a second while the default microphone is muted, normal again when not; pressing it mutes / unmutes; the key's normal job doesn't happen while the toggle is on. Which microphone a call app (Teams / Discord) uses may differ from Windows' default — unverified |
+| R5 | **Mic mute from a macro:** Macros & Wheel › any key › Media › "Microphone mute on / off" | Same toggle on that key (also works on M1–M4, which have no light) |
+| R6 | **Layers card (D4):** Lighting › Layers, point at Esc, a painted key, a lock key with Caps on, a number key while turning the wheel, the logo, a battery bar | "Pointing at" names the right layer (Painted keys, Lock-key lights, Wheel level bar, Lighting · effect…); the list shows "Colours n lights now" for the layers that draw something |
+| R7 | **Why is my keyboard dark? (F1):** try each: tray › Lights off; brightness 0 %; the sleep timer (1 min, then wait); "Keyboard's stored lights"; each time use the tray item / the Layers button | Each gives one sentence with the right reason and a working fix button; Home shows the line only while the keyboard is really dark (Lights off / brightness 0 / sleep timer), not when it is lit |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

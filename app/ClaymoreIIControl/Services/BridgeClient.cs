@@ -35,6 +35,12 @@ public sealed record BridgeStatus(bool Reachable, bool Connected, string Side, i
     public bool Audio { get; init; }                     // v1.9.4: the sound meter effect is reading the output level
     public bool Released { get; init; }                  // v1.9.4: the bridge let go of the keyboard for a firmware update
     public string App { get; init; } = "";               // program whose app rule is active right now ("" = none)
+    // v1.9.18: the sleep timer has the lights off, evening dimming now (100 = none), how lit the last frame was (0..100,
+    // -1 unknown), microphone mute (1 muted, 0 not, -1 unknown / no mic key)
+    public bool IdlePause { get; init; }
+    public int Evening { get; init; } = 100;
+    public int Lit { get; init; } = -1;
+    public int Mic { get; init; } = -1;
 }
 
 /// <summary>Talks to ClaymoreIIBridge on 127.0.0.1:5570 (STATUS / FRAME / ONBOARD). Never blocks the UI for long.</summary>
@@ -96,6 +102,7 @@ public sealed class BridgeClient : IDisposable
             Usb = kv.GetValueOrDefault("usb", "-"), Mv = I("mv"), NoBattery = I("nobat") == 1, DonglePresent = I("dongle") == 1,
             Slot = I("slot"), Control = kv.GetValueOrDefault("control", "app"), Released = I("released") == 1, Audio = I("audio") == 1,
             App = kv.GetValueOrDefault("app", "-") is var app && app != "-" ? app : "",
+            IdlePause = I("idlepause") == 1, Evening = kv.ContainsKey("evening") ? I("evening") : 100, Lit = I("lit"), Mic = I("mic"),
             LinkMs = I("link_ms"), LinkLost = I("link_lost"), LinkN = I("link_n"), LinkState = kv.GetValueOrDefault("link", "")
         };
     }

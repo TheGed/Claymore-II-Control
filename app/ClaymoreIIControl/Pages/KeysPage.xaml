@@ -100,6 +100,7 @@
                                 <ComboBoxItem Tag="mute">Mute</ComboBoxItem>
                                 <ComboBoxItem Tag="volup">Volume up</ComboBoxItem>
                                 <ComboBoxItem Tag="voldown">Volume down</ComboBoxItem>
+                                <ComboBoxItem Tag="micmute">Microphone mute on / off</ComboBoxItem>
                             </ComboBox>
                             <!-- v1.9.11: mouse buttons as a key action (Armoury's "Mouse function") -->
                             <ComboBox x:Name="MacroMouse" Width="200" Visibility="Collapsed" AutomationProperties.Name="Mouse button">

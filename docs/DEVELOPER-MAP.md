@@ -900,6 +900,44 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   every control command with empty / huge / NaN / path / long arguments (~870 requests); the build fails if it stops.
 
 
+### v1.9.18 (2026-12-01): new lights as layers (review F12, F2, F4, D4, F1)
+- **Bridge `Bridge.Layers.cs`** (new file of the partial class). Render (Bridge.Effects.cs) draws bottom-up: base
+  (effect / static / OpenRGB / off, x brightness) → ripples → battery key gauge → light bars → painted keys (`[fixed]`)
+  → lock-key lights → **level bar** → **mic light** → focus F-row → logo / notification → flash → **evening
+  dimming** (scales the whole frame, last). Ids (`LAYER_IDS`): 0 none, 1 base, 2 ripple, 3 gauge, 4 bars, 5 fixed,
+  6 locks, 7 level, 8 mic, 9 focus, 10 logo, 11 flash.
+- **Owner per light (D4):** `LayersBegin / LayerSnap / LayerMark / LayerOwn` record which layer last changed each
+  light; only while the app asked `LAYERS` in the last 5 s (`layersAskedTicks`), so normal frames pay nothing. A layer
+  that paints a key in the colour it already had isn't seen (rare). `LAYERS` reply: `on=<ids switched on>
+  base=<effect:name|static|follow|off> evening=<%> mic=<1|0|-1> idle=<0|1> owner=<one hex digit per light: keys in
+  KEY_NAMES order, then Bar1-4>` (first answer after a pause: `owner=-`). Added to `tools/fuzz-bridge.ps1`.
+- **F12 `[evening]`** on / from / to (HH:mm, local) / level (0-100; default off, 23:00-07:00, 30 %): `EveningFactor`
+  fades over 10 min at both ends; `ApplyEvening` after every layer. Not in onboard mode (the bridge draws nothing then).
+- **F2 `[levelbar] on`** (default true): `ConsumerReader` calls `LevelBarStep(mode)` on every wheel notch; in the
+  Volume / Screen brightness modes keys 1-0 show `ReadOutputVolume` (IAudioEndpointVolume master scalar of the default
+  output, grey while muted) or `monitorLevel` (set by `Brightness()` after its DDC/CI write) for 1.2 s; Render animates
+  while it shows. Macros off = the wheel is volume, so the bar shows volume.
+- **F4 `[mic]` key / color / toggle:** `PollMic` (worker loop, once a second, only with a key set) reads the default
+  capture endpoint's mute flag (eConsole); `DrawMic` paints the key. `MicAction` = `mic:toggle|mute|unmute` and
+  `media:micmute` (the Macros list's "Microphone mute on / off") in `RunAction`; `BuildSpecial` gives the mic key the
+  job `mic:toggle` while toggle is on and the key has no macro of its own (like the wheel cycle / hold keys).
+- **STATUS** new fields: `idlepause` (sleep timer has the lights off), `evening` (% now, 100 = none), `lit` (average
+  of each light's brightest channel in the last frame, 0-100, -1 unknown), `mic`. `BridgeStatus.IdlePause / Evening
+  / Lit / Mic`.
+- **App `MainWindow.Layers.cs`:** Lighting › **More Lights** tab (`EveningOnBox`, `EveningFromBox` / `EveningToBox`
+  half hours, `EveningLevel` slider `evening:level`, `LevelBarBox`, `MicKeyBox` (keys of the map), `MicToggleBox`,
+  `MicColorBtn` = `PickColor_Click` tag `mic:color`; `LoadNewLights` from `LoadValues`, `NewLights_Changed`,
+  `ShowNewLightsState`). Lighting › **Layers** tab: `LayerList` (top first, with the page / tab of its Edit button),
+  `LayersHost` rows rebuilt by `RefreshLayers` (1 s `_layersTimer` only while the tab is shown, `LayersShown` from
+  `PageShown`); `Key_LayerEnter` (hooked on every key / bar in `DrawMap`) fills `LayerHover`.
+- **F1 `WhyDark(status)`** → `DarkAnswer(text, fix label, fix, dark)`, order: service, not connected, released,
+  blackout, sleep timer, onboard control, stored-lights preview, Lights off, brightness <= 5 %, evening dimming,
+  OpenRGB silent, very dark colours (`lit` < 4), else "nothing keeps it dark". Tray item "Why is my keyboard dark?"
+  and the Layers button → `AskWhyDark` (Dialog.Confirm with the fix / Info). Home: `HomeDark` line in the Home bar
+  (`UpdateHomeDark` from `RefreshStatus`) only when `Dark` (tips hidden meanwhile, `BuildHomeTips` brings them back).
+- Desk tests R1-R7 (`docs/desk-tests.md`). Fit 1300 x 1000 clean (user data + fresh data), no SCROLL. uitest: new group
+  `new-lights` (60 checks / 30 groups pass; the switches use Checked / Unchecked because a UIA Toggle raises no Click).
+
 ### v1.9.17 (2026-12-01): words and small UI fixes (review U1-U22, F19, U20)
 - **F19 Undo** (`MainWindow.Undo.cs`): `UndoFiles()` snapshots every *.ini in the data folder and its sub-folders
   (Slots, Profiles, Macros, Games, Groups…); the undo writes them back and deletes files made since. `OfferUndo(text,

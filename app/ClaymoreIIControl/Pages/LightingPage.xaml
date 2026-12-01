@@ -444,5 +444,84 @@
           </Grid>
           </Grid>
         </TabItem>
+        <!-- v1.9.18 (F12 / F2 / F4): evening dimming, the wheel's level bar, the microphone mute light (MainWindow.Layers.cs) -->
+        <TabItem Header="More Lights" Tag="MoreLights">
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Margin="0" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Evening Dimming"/>
+                    <CheckBox x:Name="EveningOnBox" Style="{StaticResource SwitchRow}" Content="Dim the keyboard in the evening" Checked="NewLights_Click" Unchecked="NewLights_Click"
+                              AutomationProperties.Name="Evening dimming on"/>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="80"/><ColumnDefinition Width="*"/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                        <TextBlock Text="From" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="EveningFromBox" Grid.Column="1" Width="110" HorizontalAlignment="Left" SelectionChanged="NewLightsCombo_Changed" AutomationProperties.Name="Evening dimming starts"/>
+                        <TextBlock Grid.Row="1" Text="Until" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                        <ComboBox x:Name="EveningToBox" Grid.Row="1" Grid.Column="1" Width="110" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="NewLightsCombo_Changed" AutomationProperties.Name="Evening dimming ends"/>
+                        <TextBlock Grid.Row="2" Text="Brightness" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                        <Slider x:Name="EveningLevel" Grid.Row="2" Grid.Column="1" Margin="0,8,8,0" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                ValueChanged="Slider_Changed" Tag="evening:level:F0" AutomationProperties.Name="Evening brightness" ToolTip="How bright the keyboard is in the evening, as a share of its normal light"/>
+                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource RowValue}" Margin="0,8,0,0" Text="{Binding Value, ElementName=EveningLevel, StringFormat={}{0:F0}%}"/>
+                    </Grid>
+                    <TextBlock x:Name="EveningNow" Style="{StaticResource Hint}" Margin="0,10,0,0" TextWrapping="Wrap" Tag="wrap"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Wheel Level Bar"/>
+                    <CheckBox x:Name="LevelBarBox" Style="{StaticResource SwitchRow}" Content="Show the level on keys 1–0" Checked="NewLights_Click" Unchecked="NewLights_Click"
+                              AutomationProperties.Name="Wheel level bar on"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap" Tag="wrap"
+                               Text="Volume shows green to red, screen brightness white. Only in the Volume and Screen brightness wheel modes; the lighting comes back a second later."/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="4" Style="{StaticResource Card}" Margin="0" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Mic Mute Light"/>
+                    <DockPanel Margin="0,4,0,0">
+                        <TextBlock Text="Key" Width="60" VerticalAlignment="Center"/>
+                        <Button x:Name="MicColorBtn" DockPanel.Dock="Right" Width="56" Height="28" Margin="8,0,0,0" Click="PickColor_Click" Tag="mic:color" ToolTip="Colour while the microphone is muted"
+                                AutomationProperties.Name="Mic mute colour"/>
+                        <ComboBox x:Name="MicKeyBox" SelectionChanged="NewLightsCombo_Changed" AutomationProperties.Name="Mic mute key" ToolTip="This key lights up while the default microphone is muted"/>
+                    </DockPanel>
+                    <CheckBox x:Name="MicToggleBox" Style="{StaticResource SwitchRow}" Margin="0,8,0,0" Content="Pressing it turns the mute on / off" Checked="NewLights_Click" Unchecked="NewLights_Click"
+                              AutomationProperties.Name="Mic key toggles mute" ToolTip="Off: the key keeps its normal job and only shows the light"/>
+                    <TextBlock x:Name="MicNow" Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap" Tag="wrap"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap" Tag="wrap" Text="Reads only whether the default microphone is muted, never sound."/>
+                </StackPanel>
+            </Border>
+          </Grid>
+        </TabItem>
+        <!-- v1.9.18 (D4 / F1): every layer in the order they are drawn, top wins; pointing at a key names its layer -->
+        <TabItem Header="Layers" Tag="Layers">
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Margin="0" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,2" Text="Layers"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Top wins: a layer covers the ones below it on the keys it lights."/>
+                    <StackPanel x:Name="LayersHost" Margin="0,6,0,0"/>
+                </StackPanel>
+            </Border>
+            <StackPanel Grid.Column="2">
+                <Border Style="{StaticResource Card}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Pointing At"/>
+                        <TextBlock x:Name="LayerHover" FontSize="16" TextWrapping="Wrap" Tag="wrap" Text="Point at a key in the preview" AutomationProperties.Name="Layer of the key pointed at"/>
+                        <TextBlock x:Name="LayerHoverSub" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap" Tag="wrap"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Keyboard Dark?"/>
+                        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Text="The app checks its own state and answers in one sentence, with a fix."/>
+                        <Button Content="Why is my keyboard dark?" Click="WhyDark_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+          </Grid>
+        </TabItem>
       </TabControl>
 </UserControl>

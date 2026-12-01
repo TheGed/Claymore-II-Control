@@ -260,6 +260,23 @@ the old one back, and a double-click picks a colour at once.
 
 ![Colour picker: recommended colour, colour sets and palettes](docs/screenshots/colour-picker.png)
 
+**More Lights** (v1.9.18):
+- **Evening dimming:** pick the hours (for example 23:00 until 07:00) and how bright the keyboard is then (30 % by
+  default). It fades over 10 minutes at both ends and dims every light. Off by default.
+- **Wheel level bar:** while you turn the numpad wheel in the Volume or Screen brightness mode, keys 1–0 show the
+  level for a second (volume green to red, brightness white). It reads the Windows volume number, never sound.
+- **Mic mute light:** pick a key; it glows red while the default microphone is muted, and pressing it turns the mute
+  on and off. "Microphone mute on / off" is also a job for any key under Macros & wheel. It reads only the mute flag.
+
+**Layers** (v1.9.18): every light layer in the order it is drawn (top wins): focus flash, logo / notification light,
+focus timer, mic light, wheel level bar, lock-key lights, painted keys, light bars, battery key gauge, ripples and the
+lighting itself, each with what it does now and an Edit button. Point at a key in the preview and it names the layer
+that colours that key.
+
+**Why is my keyboard dark?** (v1.9.18, tray menu and Lighting › Layers): one sentence on the reason (sleep timer,
+Lights off, brightness 0 %, evening dimming, the keyboard's stored lights, released for a firmware update, not
+connected…) with a button that fixes it. Home shows the line by itself while the keyboard is dark.
+
 ### Macros & wheel
 
 ![Macros & wheel: pick a key, and the changed keys of this macro set in words](docs/screenshots/keys.png)

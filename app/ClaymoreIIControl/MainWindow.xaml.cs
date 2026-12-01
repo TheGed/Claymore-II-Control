@@ -152,6 +152,8 @@ public partial class MainWindow : Window
         AppLog.Change("bridge", !s.Reachable ? "Bridge not answering on the control port" : s.Connected ? $"Bridge {s.Version}: keyboard connected ({s.Usb})" : $"Bridge {s.Version}: keyboard not found");
         UpdateKeyboardReadback(s);
         UpdateStatusCard(s);
+        if (_page == "Home") UpdateHomeDark(s);     // v1.9.18 F1
+        if (_page == "Lighting" && OnTab("MoreLights")) ShowNewLightsState();
         BatteryWatch(s);
         UpdateBatteryHealth(s);
         UpdateFirmware(s);
@@ -275,6 +277,7 @@ public partial class MainWindow : Window
         if (OnTab("Looks") && SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
         if (OnTab("NotifyLight")) { BuildNotifyApps(); ShowNotifyAccess(); }   // v1.9.13
         EndPreviewIfAway();                                       // v1.9.6: leaving Lighting › Presets ends a preset preview
+        LayersShown();                                            // v1.9.18: Lighting › Layers / More Lights
         UpdateTimers();
     }
 
@@ -434,6 +437,7 @@ public partial class MainWindow : Window
             ShowControl(Get("keyboard", "control", "app") == "onboard");
             LoadFixed();
             LoadLookValues();
+            LoadNewLights();           // v1.9.18 (MainWindow.Layers.cs)
             LoadMacroSets();
             LoadOnboard();
             MacrosEnabled.IsChecked = GetB("macros", "enabled", true);
@@ -713,7 +717,7 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: string tag } b) return;
         var cur = (b.Background as SolidColorBrush)?.Color ?? Colors.White;
         var p = tag.Split(':');
-        string what = tag switch { "effect:background" => LightingPage.BgLabel.Text, "ripple:color" => "Ripple colour", "locks:color" => "Lock-key light colour", _ => "Solid colour" };
+        string what = tag switch { "effect:background" => LightingPage.BgLabel.Text, "ripple:color" => "Ripple colour", "locks:color" => "Lock-key light colour", "mic:color" => "Mic mute colour", _ => "Solid colour" };
         // live preview: the keyboard shows the colour while you pick (cancel puts the old one back)
         string? rec = RecommendFor(tag);                  // v1.9.6: background / ripple colour that goes with the effect
         var dlg = new ColorPickerWindow(cur, _app.RecentColors, what, recommended: rec,
@@ -767,7 +771,7 @@ public partial class MainWindow : Window
             "media" => "media: " + v switch
             {
                 "playpause" => "play / pause", "next" => "next track", "prev" => "previous track", "stop" => "stop",
-                "mute" => "mute", "volup" => "volume up", "voldown" => "volume down", _ => v
+                "mute" => "mute", "volup" => "volume up", "voldown" => "volume down", "micmute" => "microphone mute on / off", _ => v
             },
             "wheel" => "wheel: " + v,
             "mouse" => v switch { "left" => "left mouse button", "right" => "right mouse button", "middle" => "middle mouse button", "back" => "mouse back button", "forward" => "mouse forward button", _ => "mouse: " + v },
@@ -1349,6 +1353,7 @@ public partial class MainWindow : Window
             if (bas != "off") { _app.LastLightBase = bas; _app.Save(); }
             TrayWrite(("keyboard", "base", bas == "off" ? (_app.LastLightBase is "static" or "follow" ? _app.LastLightBase : "effect") : "off"));
         }) { Checked = bas == "off" });
+        menu.Items.Add(new WinForms.ToolStripMenuItem("Why is my keyboard dark?", null, async (_, _) => await AskWhyDark()));   // v1.9.18 F1
         menu.Items.Add(new WinForms.ToolStripSeparator());
 
         var looks = new WinForms.ToolStripMenuItem("Lighting preset");
