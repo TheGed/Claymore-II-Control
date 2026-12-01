@@ -7,9 +7,11 @@
     Prints the lines of each result that are not "fits" (wrapping texts, SCROLL lines) and the texts that had no
     translation (--langmissing). Results: %TEMP%\ClaymoreFit-<id>\<lang>-<width>.txt.
 .EXAMPLE
+    pwsh -File toolsitcheck.ps1 -Lang es -Shots      (v1.12: pictures of every page in that language)
+.EXAMPLE
     pwsh -File tools\fitcheck.ps1 -Lang en,de,tr,ru -Width 1300,1360
 #>
-param([string[]]$Lang = @('en'), [string[]]$Width = @('1300'), [switch]$Fresh)
+param([string[]]$Lang = @('en'), [string[]]$Width = @('1300'), [switch]$Fresh, [switch]$Shots)
 $ErrorActionPreference = 'Stop'
 $Lang = @($Lang | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $Width = @($Width | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
@@ -29,6 +31,10 @@ try {
     $ok = $false
     foreach ($i in 1..40) { Start-Sleep -Milliseconds 250; if (Ask-Bridge 'STATUS' -Sandbox $port -TimeoutMs 500) { $ok = $true; break } }
     if (-not $ok) { throw "the sandbox bridge (id $port) didn't answer" }
+    if ($Shots) {      # v1.12: page pictures per language instead (%TEMP%\ClaymoreFit-<id>\shots-<lang>)
+        foreach ($l in $Lang) { $p = Start-Process "$Dir\ClaymoreIIControl.exe" -ArgumentList '--uitest', '--lang', $l, '--shots', "$out\shots-$l" -PassThru; [void]$p.WaitForExit(180000); "$l : $out\shots-$l" }
+        $Lang = @()
+    }
     foreach ($l in $Lang) {
         foreach ($w in $Width) {
             $file = "$out\$l-$w.txt"; $miss = "$out\$l-missing.txt"

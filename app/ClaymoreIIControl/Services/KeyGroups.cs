@@ -39,14 +39,14 @@ public static class KeyGroups
             .Where(g => g.Item2.Length > 0).ToList();
     }
 
-    public static bool IsBuiltIn(string name) => BuiltIn.Any(g => g.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+    public static bool IsBuiltIn(string name) => BuiltIn.Any(g => g.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || L.T(g.Name).Equals(name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Error text for a new group name, or null when it's fine.</summary>
     public static string? CheckName(string name)
     {
         if (name.Length == 0) return L.T("Enter a name.");
         if (name.IndexOfAny(new[] { '=', '[', ']', ';', ',' }) >= 0) return L.T("A name can't contain = [ ] ; or a comma.");
-        if (IsBuiltIn(name) || name.Equals("All keys", StringComparison.OrdinalIgnoreCase)) return L.T("That's a built-in group's name.");
+        if (IsBuiltIn(name) || name.Equals("All keys", StringComparison.OrdinalIgnoreCase) || name.Equals(L.T("All keys"), StringComparison.OrdinalIgnoreCase)) return L.T("That's a built-in group's name.");
         return null;
     }
 

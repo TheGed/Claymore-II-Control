@@ -117,7 +117,7 @@ public partial class MainWindow
     List<(string Name, string[] Keys, bool Custom)> Groups()
     {
         var list = new List<(string, string[], bool)>();
-        foreach (var (n, k) in KeyGroups.BuiltIn) { var on = k.Where(OnMap).ToArray(); if (on.Length > 0) list.Add((n, on, false)); }
+        foreach (var (n, k) in KeyGroups.BuiltIn) { var on = k.Where(OnMap).ToArray(); if (on.Length > 0) list.Add((L.T(n), on, false)); }   // v1.12: shown translated (only the user's groups are stored by name)
         list.Add((L.T("All keys"), KeyGroups.AllKeys(_iso).Where(OnMap).ToArray(), false));
         foreach (var (n, k) in KeyGroups.Custom()) { var on = k.Where(OnMap).ToArray(); if (on.Length > 0) list.Add((n, on, true)); }
         return list;
@@ -174,7 +174,7 @@ public partial class MainWindow
         if (keys.Length > 1 && cur is null)
             chips.Children.Add(Chip(L.T("Save as group…"), false, () => SaveGroup(keys)));
         p.Children.Add(chips);
-        if (cur is not null && !KeyGroups.IsBuiltIn(cur) && cur != L.T("All keys"))
+        if (cur is not null && Groups().Any(g => g.Name == cur && g.Custom))
             p.Children.Add(Ui.Link(L.F($"Delete the group “{cur}”"), (_, _) =>
             {
                 var anchor = _popupAnchor; var picked = keys;

@@ -278,9 +278,10 @@ def code_keys():
 
 
 def name_keys():
-    # names the app translates when it shows them (L.T(name)): themes, palettes / colour sets, link rating
+    # names the app translates when it shows them (L.T(name)): themes, palettes / colour sets, link rating, built-in key groups (v1.12)
     keys = {k: 'names' for k in ('Good', 'Fair', 'Weak')}
-    for f, pat in (('Services/ThemeManager.cs', r'new\("([^"]+)",\s*(?:true|false)'), ('Services/ColourLibrary.cs', r'(?:P|new)\(\s*"([^"]+)"')):
+    for f, pat in (('Services/ThemeManager.cs', r'new\("([^"]+)",\s*(?:true|false)'), ('Services/ColourLibrary.cs', r'(?:P|new)\(\s*"([^"]+)"'),
+                   ('Services/KeyGroups.cs', r'\("([^"]+)", (?:new\[|"QW|Numpad\))')):
         src, _ = read(os.path.join(APP, f))
         for m in re.finditer(pat, src):
             keys.setdefault(m.group(1), os.path.basename(f))
