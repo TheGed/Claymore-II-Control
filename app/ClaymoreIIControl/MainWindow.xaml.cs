@@ -87,7 +87,7 @@ public partial class MainWindow : Window
         });
         _saveTimer.Tick += (_, _) => FlushPending();
         IsVisibleChanged += (_, _) => UpdateTimers();
-        HookZoom();                                               // v1.16 (user): the window content scales with the window
+        HookWide();                                               // v1.17 (user): no scaling; a wide window gets more card columns
         StateChanged += (_, _) => { UpdateTimers(); if (WindowState == WindowState.Minimized) TrimMemory(); };
         Loaded += async (_, _) =>
         {
@@ -1334,6 +1334,7 @@ public partial class MainWindow : Window
         {
             string? exe = OpenRgbLocator.FindExe(_app);
             OrgbPathBox.Text = exe ?? L.T("Not found — use Browse…");
+            ShowPathEnd(OrgbPathBox, exe);                         // v1.17: a long path shows its end (the file name) + full path as tooltip
             var (taskExe, taskProfile, taskName) = OpenRgbLocator.FromTask();
             OrgbProfileBox.Items.Clear();
             OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = null, Content = taskProfile is null ? L.T("Automatic (none found)") : L.F($"Automatic — same as your sign-in task (“{taskProfile}”)") });

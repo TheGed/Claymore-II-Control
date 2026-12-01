@@ -133,6 +133,10 @@ under Edit Home › + Add card. Each glance item is a button that opens its page
 **Every existing Home was switched to the new standard once** (also custom layouts — the user's own had 10 cards);
 the old layout is kept in `app.json` `HomeCardsOld`, and Edit Home shows **"My old cards"** (with Undo) until it is used.
 Reset = the new standard. The es / pt-BR scroll on Home at 1360 is gone with the shorter standard Home.
+**v1.17 notes (2026-12-01, in progress):** user: full screen keeps text sizes and fits more instead of zooming → no
+scaling, wide windows get 3–4 card columns (`CardColumns.cs`); Backup tab two cards; OpenRGB path shows its end.
+Checked with sandbox pictures at 1360x1000, 1920x1040, 2560x1400. Not released yet (user: commit, push, install only).
+
 **v1.16 notes (2026-12-01):** bug-fix release from the user's list, built and checked without the user ("fix everything,
 test without me, release and stop"). Fixed: At a Glance texts were black (the button template got no theme colour);
 the Keyboard card's items now spread over the card; the map shows the **last numpad side** until the keyboard answers

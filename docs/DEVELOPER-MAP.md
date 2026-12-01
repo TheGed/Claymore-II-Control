@@ -1211,3 +1211,15 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   for the wave) plus the two-colour palettes of `ColourLibrary.Palettes` (`BuildPairPresets`) for split / alternate / wave,
   none for rainbow / off; per-app rows hide their second (or both) buttons the same way. Reminder has its own Try it
   (`NotifyTryRemind`: REMIND for 8 s, then OFF unless real reminders wait).
+
+### v1.17 (in progress, 2026-12-01): fixed text size, more columns on wide windows
+- User: "full screen must not make texts or cards bigger; texts stay the same size and more fits". The v1.16 window
+  scaling is gone (`MainWindow.Zoom.cs` → `MainWindow.Wide.cs`: only `PageMapMax` = map gets the height above 1000 px,
+  and `ShowPathEnd`). `PageColumn` has no MaxWidth any more.
+- `CardColumns.cs`: finds every page grid with columns `*, 12, *` (one row, FillStack or card Border in columns 0 and 2)
+  under `PageColumn`. Width ≥ 3 x 500 + gaps → 3 columns, ≥ 4 x … → 4; the cards (left column first, then right) are
+  moved in reading order into FillStacks of about the same height. Collapsed cards stay with the card before them and
+  never open a column; a card's Visibility change re-balances. Narrow again → the original two FillStacks come back.
+  Grids with other column weights (1.7*, 1.5*) and Home's MasonryPanel (user's own 3-column layout) are not touched.
+- Settings › Backup: Google Drive is its own card in the right column. Settings › General: the OpenRGB path box shows its
+  end (file name) with the full path as tooltip.

@@ -88,8 +88,8 @@
         </Border>
 
         <ScrollViewer x:Name="PageScroll" Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="28,18,28,18">
-            <!-- v1.16: wider pages on a wide screen (the window content is scaled too, MainWindow.Zoom.cs) -->
-            <StackPanel x:Name="PageColumn" MaxWidth="1640">
+            <!-- v1.17: no width limit and no scaling; wide windows get more card columns (CardColumns.cs) -->
+            <StackPanel x:Name="PageColumn">
                 <!-- page header: title + one-line description on the left, the six profiles on the right -->
                 <DockPanel Margin="0,0,0,14" LastChildFill="False">
                     <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">

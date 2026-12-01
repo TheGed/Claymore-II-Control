@@ -336,7 +336,7 @@ public partial class MainWindow
         void Shot(string file)
         {
             var root = (FrameworkElement)Content;
-            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)(root.ActualWidth * _zoom), (int)(root.ActualHeight * _zoom), 96, 96, PixelFormats.Pbgra32);   // v1.16: scaled window
+            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
             bmp.Render(root);
             var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
             enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
