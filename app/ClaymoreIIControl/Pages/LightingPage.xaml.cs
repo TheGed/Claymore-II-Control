@@ -17,6 +17,9 @@ public partial class LightingPage : UserControl
     void LookNew_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LookNew_Click(sender, e); }
     void LookDuplicate_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LookDuplicate_Click(sender, e); }
     void LookRename_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LookRename_Click(sender, e); }
+    void LookGame_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LookGame_Click(sender, e); }
+    void LookCopyCode_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LookCopyCode_Click(sender, e); }
+    void LookPasteCode_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LookPasteCode_Click(sender, e); }
     void IndicatorLevels_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.IndicatorLevels_Click(sender, e); }
     void BarStep_LostFocus(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BarSteps_Commit(); }
     // v1.9.10: the UI test sets the value without focus (it never takes the front), so it commits on every change

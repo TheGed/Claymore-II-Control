@@ -237,6 +237,33 @@ $tests['preset-preview'] = {
     $ended = Until { $t = Get-Content "$data\ClaymoreIIBridge.log" -Raw; $t.Substring([Math]::Min($logLen, $t.Length)) -match 'Preview ended' } 2500
     Check 'preset preview: banner, keyboard, back' ($banner -and $pv -and $gone -and $ended) "banner=$([bool]$banner) bridge=$([bool]$pv) back=$([bool]$gone) ended=$([bool]$ended)"
 }
+$tests['preset-code'] = {
+    # v1.13 (F13): Copy as code → Paste code… makes the same lighting under a new name; (F11) New game preset…
+    Page 'Lighting'; Tab 'Presets'
+    $saved = try { Get-Clipboard -Raw } catch { $null }
+    try {
+        $src = LookText
+        MenuPick 'LookMore' 'Copy as code'
+        $code = Until { $c = Get-Clipboard -Raw; if ($c -and $c.StartsWith('CL2P1.')) { $c } } 2000
+        MenuPick 'LookMore' 'Paste code…'
+        $d = AppWindow { param($w) $w.Current.Name -eq 'Paste preset code' } 6000
+        if ($d) { Click (ByName $d 'OK'); Start-Sleep -Milliseconds 500 }
+        NameDialog 'Name the preset' 'UiTest code'
+        $p = NamedPath $looks 'UiTest code'
+        $made = if (Test-Path $p) { Get-Content $p -Raw } else { '' }
+        $eff = { param($t) ([regex]'(?m)^name = (.+)$').Match($t).Groups[1].Value.Trim() + '|' + ([regex]'(?m)^color1 = (.+)$').Match($t).Groups[1].Value.Trim() }
+        Check 'preset code: copy + paste' ($code -and $made -and (& $eff $made) -eq (& $eff $src)) "code=$([bool]$code) file=$([bool]$made) src=$(& $eff $src) new=$(& $eff $made)"
+        if (Visible (ById $win 'PreviewBack')) { Click (ById $win 'PreviewBack') }
+        MenuPick 'LookMore' 'New game preset…'
+        $g = AppWindow { param($w) $w.Current.Name -eq 'New game preset' } 6000
+        $tb = $g.FindFirst($TS::Descendants, (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Edit)))
+        (Pat $tb $VAL).SetValue('UiTest game'); Click (ByName $g 'Create'); Start-Sleep -Milliseconds 600
+        $gp = NamedPath $looks 'UiTest game'
+        $gt = if (Test-Path $gp) { Get-Content $gp -Raw } else { '' }
+        Check 'game preset: keys bright, rest dimmed' ($gt -match '(?m)^W = FF3B30' -and $gt -match '(?m)^Space = FF3B30' -and $gt -match '(?m)^brightness = 15\s*$') "file=$([bool]$gt)"
+        if (Visible (ById $win 'PreviewBack')) { Click (ById $win 'PreviewBack') }
+    } finally { if ($saved) { Set-Clipboard -Value $saved } }
+}
 $tests['battery-lights'] = {
     # v1.9.6: per profile, no "Leave as it is", my colours + presets + own steps, follow + charge
     Page 'Lighting'; Tab 'Battery Lights'

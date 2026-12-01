@@ -199,7 +199,9 @@ block. Armoury's key jobs and macros are not taken over (Armoury doesn't export 
 A **preset** holds all the lighting: where it comes from, the effect, colours, ripples, per-key colours, lock-key
 lights. Profiles pick a preset, so several profiles can share one, and
 editing a preset changes every profile that uses it. Make new presets with **New…** or **Duplicate…**; **Rename…** and
-**Delete** are there too. The page has three tabs:
+**Delete** are there too. **New game preset…** keeps the keys a game uses (W A S D, Q E R F, 1–5, …) bright in one
+colour and dims the rest. **Copy as code** turns a preset into one line of text you can send to a friend or paste on
+another PC with **Paste code…**; a code holds only colours and effect settings, never names, macros or programs. The page has three tabs:
 
 - **Presets:**
   - **Lighting mode:** an **effect**, a **solid colour**, **OpenRGB sync** (with your PC) or **Off** (v1.9.6: all

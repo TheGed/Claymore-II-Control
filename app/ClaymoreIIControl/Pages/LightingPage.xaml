@@ -23,7 +23,12 @@
                                 <ContextMenu>
                                     <MenuItem Header="New…" Click="LookNew_Click"/>
                                     <MenuItem Header="Duplicate…" Click="LookDuplicate_Click"/>
+                                    <MenuItem Header="New game preset…" Click="LookGame_Click" ToolTip="The keys a game uses stay bright, the rest of the keyboard dims"/>
                                     <MenuItem Header="Rename…" Click="LookRename_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="Copy as code" Click="LookCopyCode_Click" ToolTip="Copies this preset as one line of text: colours and effect only"/>
+                                    <MenuItem Header="Paste code…" Click="LookPasteCode_Click" ToolTip="Adds a preset from a code copied on this or another PC"/>
+                                    <Separator/>
                                     <MenuItem x:Name="LookDelete" Header="Delete" Click="LookDelete_Click" ToolTip="Only presets that no profile uses can be deleted"/>
                                 </ContextMenu>
                             </Button.ContextMenu>
@@ -187,7 +192,7 @@
                     <Grid x:Name="RippleSettings" Margin="0,4,0,0">
                         <!-- v1.9.17 (no scrolling at 1300): tighter rows than the page's RowLabel -->
                         <Grid.Resources><Style x:Key="RowLabel" TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,4,16,4"/><Setter Property="TextWrapping" Value="Wrap"/></Style></Grid.Resources>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock x:Name="RipColorLabel" Style="{StaticResource RowLabel}" Text="Ripple colour"/>
                         <WrapPanel x:Name="RipColorRow" Grid.Column="1">

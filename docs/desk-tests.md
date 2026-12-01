@@ -297,6 +297,18 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | V8 | Read Profiles, Macros › Keys and Lighting › Presets (English and Türkçe) | "Lighting" / "Keys" of a profile; "shared" shown only when two profiles use the same; note any wording that is unclear |
 | V9 | Lighting › Keys & groups in Türkçe / Deutsch | Built-in group names (Letters, Arrows, …) are translated, and they still work |
 
+## W. v1.13 checks (added 2026-12-01) — game preset, preset code
+
+| # | Check | Expect / write down |
+|---|---|---|
+| W1 | Lighting › Presets › Manage… › New game preset…, keep the default keys, Create | The new preset shows as a preview: W A S D, Q E R F, 1–5, Space, Left Shift, Left Ctrl red at full light, the rest of the keyboard at about 15 % of the effect |
+| W2 | Same with "Rest of the keyboard" at 0 % | Only the game keys are lit (ripples / battery lights / lock keys still show if on) |
+| W3 | "Use for this profile", then switch a game rule to it in Apps & Games and bring the game to the front | The keyboard switches to the game preset while the game is in front and back afterwards |
+| W4 | Manage… › Copy as code, paste the text into Notepad | One line starting with `CL2P1.`; no preset name, program or macro readable in it |
+| W5 | Manage… › Paste code… with that line (it is filled in from the clipboard) and a name | A new preset with the same effect, colours, ripples and per-key colours shows as a preview |
+| W6 | Paste code… with a broken code (delete a few characters in the middle) | "This isn't a preset code …"; nothing is added |
+| W7 | Copy a code on another PC (or another Windows account) and paste it here | Same look as on the other PC; write down anything that differs |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

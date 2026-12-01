@@ -121,6 +121,51 @@ public partial class MainWindow
         LookStore.Create(n, _look); EditLook(n); LoadValues();
     }
 
+    // ---- v1.13 (F11): game preset — the game's keys bright in one colour, the rest dimmed -------------------------
+    internal void LookGame_Click(object sender, RoutedEventArgs e)
+    {
+        FlushPending();
+        string from = _look ?? LookStore.LookOf(_slot) ?? "";
+        if (!ProfileStore.Exists(from)) return;
+        var d = new GamePresetWindow(from, _app.RecentColors) { Owner = this };
+        if (d.ShowDialog() != true) return;
+        try { d.Create(from); }
+        catch (Exception ex) { StatusText.Text = L.T("Couldn't create the preset: ") + ex.Message; return; }
+        EditLook(d.PresetName); LoadValues();
+        StatusText.Text = L.F($"Game preset “{d.PresetName}” made. It shows as a preview; press “Use for this profile” to keep it.");
+    }
+
+    // ---- v1.13 (F13): a preset as a short code (colours and effect only) -------------------------------------------
+    internal void LookCopyCode_Click(object sender, RoutedEventArgs e)
+    {
+        if (_look is null) return;
+        FlushPending();
+        try
+        {
+            Clipboard.SetText(PresetCode.Encode(new IniFile(LookStore.FileOf(_look))));
+            StatusText.Text = L.F($"Code for “{_look}” copied. Paste it with Manage… › Paste code… on another PC.");
+        }
+        catch (Exception ex) { StatusText.Text = L.T("Couldn't copy the code: ") + ex.Message; }
+    }
+
+    internal void LookPasteCode_Click(object sender, RoutedEventArgs e)
+    {
+        string initial = "";
+        try { if (Clipboard.ContainsText() && Clipboard.GetText().Trim() is { } c && c.StartsWith(PresetCode.Prefix, StringComparison.Ordinal)) initial = c; } catch { }
+        List<(string, string, string)>? values = null;
+        var d = new InputDialog(L.T("Paste preset code"), L.T("A preset code holds only colours and effect settings: no names, macros or programs."), initial,
+            t => { values = PresetCode.Decode(t, out var err); return err; }) { Owner = this };
+        if (d.ShowDialog() != true || values is null) return;
+        string stem = L.T("Shared preset"), name = stem;
+        for (int i = 2; ProfileStore.Exists(name); i++) name = $"{stem} {i}";
+        if (AskLookName(L.T("Name the preset"), name) is not { } n) return;
+        FlushPending();
+        try { PresetCode.CreateFrom(n, values); }
+        catch (Exception ex) { StatusText.Text = L.T("Couldn't create the preset: ") + ex.Message; return; }
+        EditLook(n); LoadValues();
+        StatusText.Text = L.F($"Preset “{n}” added from the code. It shows as a preview; press “Use for this profile” to keep it.");
+    }
+
     internal void LookRename_Click(object sender, RoutedEventArgs e)
     {
         if (_look is null || AskLookName(L.T("Rename preset"), _look) is not { } n) return;

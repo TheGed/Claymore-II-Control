@@ -901,6 +901,25 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   every control command with empty / huge / NaN / path / long arguments (~870 requests); the build fails if it stops.
 
 
+### v1.13 (2026-12-01): game preset (F11), preset as a short code (F13)
+
+- Both are items of the preset **Manage…** menu (`Pages/LightingPage.xaml` → `MainWindow.Looks.cs` `LookGame_Click`,
+  `LookCopyCode_Click`, `LookPasteCode_Click`). No bridge change.
+- **F11 (`GamePresetWindow.cs`, code-only dialog):** key-set toggles (`Sets`), key colour (ColorPickerWindow), "Rest of
+  the keyboard" 0–60 %, name. `Create(from)` = `LookStore.Create(name, from)` + `[effect] brightness` = dim level +
+  `[keyboard] fixed_brightness = 100` + `[fixed] <key> = colour`. The rest dims because the one lighting brightness
+  covers every source; per-key colours have their own brightness.
+- **F13 (`Services/PresetCode.cs`):** `Encode(IniFile)` = `CL2P1.` + base64url(deflate("section.key=value
+"…)).
+  `KindOf(section, key)` is the allow-list (keyboard base / base_color / fixed_brightness, effect keys incl.
+  `speed_*` / `beam_width_*` / `reverse_*`, ripple keys, `[fixed]` only for names in `KeyboardLayout.NamesFor`, `[locks]`);
+  `ValueOk` checks each value by kind. `Decode` caps the code at 8 KB and the text at 16 KB (no zip bomb), drops
+  every line that fails, needs at least one keyboard / effect line. `CreateFrom` = defaults + the code's values.
+  Encode uses the same checks, so a code never carries more than a paste would accept.
+- uitest group `preset-code` (copy → paste → same effect + colour; game preset file has `W = FF3B30`, brightness 15);
+  saves and restores the clipboard text. Note: uitest runs the INSTALLED app unless `-Dir <repo>uildpp`.
+- Ripple card on Presets: label column `Auto` (min 150) so long translations don't wrap / make the tab scroll.
+
 ### v1.12 (2026-12-01): typing-language light (F3), tap / hold keys (F5), fewer nouns (D3)
 
 - **F3 (`bridge/Bridge.Layers.cs`):** layer `lang` (`L_LANG`), drawn after the logo in `Render`. `PollLang` (worker loop,
