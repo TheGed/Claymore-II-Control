@@ -64,7 +64,7 @@ sources listed under the table.
 | **Key-press ripples, lock-key lights, key groups** | ✅ Ripples over any effect; Caps / Num / Scroll Lock lights; WASD, arrows, F keys … and your own groups | ❌ Only a ripple effect of its own, on a black background |
 | **Profiles stored on the keyboard** | ✅ All six: edit and sync | ✅ All six **(tested)** |
 | **Profiles that follow the game in front** | ✅ Profile, macro set and wheel per program; a rule can have its own profile | ✅ "Scenario Profiles" link a profile to a program **(tested)** |
-| **Remap and macros** | ✅ Other key, combination, text, program or URL, media key, mouse button, off. Simple ones can also be **stored on the keyboard** (new in v1.9.11) | ✅ The same kinds; simple ones are stored on the keyboard, the rest need Armoury running **(tested)**. Recording macros needs an extra download **(tested)**; mine broke after updates (others report it too [4]) |
+| **Remap and macros** | ✅ Other key, combination, text (with date / time / clipboard fields), program or URL, media key, mouse button, off, recorded macros with waits and repeat (v1.9.19). Simple ones can also be **stored on the keyboard** (new in v1.9.11) | ✅ The same kinds; simple ones are stored on the keyboard, the rest need Armoury running **(tested)**. Recording macros needs an extra download **(tested)**; mine broke after updates (others report it too [4]) |
 | **Block Alt + Tab / Alt + F4** | ✅ Per profile (new in v1.9.11) | ✅ "Gaming mode" **(tested)** |
 | **Numpad wheel and M1–M4** | ✅ Volume, scroll, sideways scroll, zoom, screen brightness or your own macros, per profile; switch modes on the fly | ❌ No wheel options |
 | **Battery** | ✅ The keyboard's level, plus voltage, an estimate from your own usage, time left, 90-day chart, charge reminders, tray ring | ⚠️ Level, a taskbar notification **(tested)** |
@@ -285,11 +285,22 @@ Click a key on the map (or pick it from the list) and give it a new job. M1–M4
 
 - **remap** it to another key (holding works like the real key),
 - send a **key combination**, type **text**, **run** a program or open a URL,
+- play a **recorded macro** (v1.9.19): several keys with the waits between them,
 - send a **media key** or a **mouse button** (v1.9.11), or **turn the key off**.
 
 **Store on the keyboard** (v1.9.11) writes simple jobs into the keyboard itself: another key, a mouse button, a media
 key, off, or a short key combination. They then work without the app, even on another PC. **Block Alt + Tab** and
 **Block Alt + F4** (per profile) keep games from being minimised or closed by accident.
+
+**Text** can hold fields that are filled in each time the key types it (v1.9.19): `{date}`, `{time}` (in your
+Windows format) and `{clipboard}` (the text you copied, up to 5,000 characters). **Insert field…** puts one in.
+
+**Recorded macro** (v1.9.19): **Record or edit steps…** opens a small window. Choose **Record delays** (on = the
+pauses between your presses are kept, off = the keys follow each other at once), click **Record**, press the keys and
+click **Stop**. Only key presses in that window are recorded, never in other programs. Every step can then be deleted
+and every wait changed; **Add a wait** adds one. **Plays** = once, 2–10 times, or again and again until the key is
+pressed again. Pressing the key while the macro plays always stops it, and keys it still holds are let go. Holding
+both Ctrl keys + Esc for 2 s (panic keys) stops it too.
 
 **Record** captures a key combination as you press it (Esc cancels), and **Pick a key…** lists every key, including
 F13–F24 and the media keys. **Per-key colour for this key** gives a macro key a per-key colour in the same step.
@@ -558,6 +569,8 @@ On ISO keyboards the key next to Enter (scan code 0x2B) is `IsoHash`.
 CapsLock = key:Ctrl          ; a single key is a true remap, holding works
 Esc = key:Ctrl+Shift+Esc     ; a key combination
 F2 = text:hello              ; types text
+F6 = text:Seen {date} {time}  ; fields: {date} {time} {clipboard}, filled in when it types
+F7 = seq:r1|+Ctrl|+C|w50|-C|-Ctrl   ; recorded steps: +key down, -key up, w = wait in ms; r<n> = plays n times, r0 = until pressed again
 F3 = run:notepad.exe         ; starts a program or opens a URL
 F4 = media:playpause         ; playpause, next, prev, stop, mute, volup, voldown
 F5 = disabled                ; turns the key off

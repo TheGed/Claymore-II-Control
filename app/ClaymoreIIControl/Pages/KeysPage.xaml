@@ -77,6 +77,7 @@
                             <ComboBoxItem x:Name="MacroTypeOwn" Tag="own">Keyboard's own</ComboBoxItem>
                             <ComboBoxItem Tag="key">Remap to another key or shortcut</ComboBoxItem>
                             <ComboBoxItem Tag="text">Type text</ComboBoxItem>
+                            <ComboBoxItem Tag="seq">Recorded macro (keys with waits)</ComboBoxItem>
                             <ComboBoxItem Tag="run">Open a program, file or website</ComboBoxItem>
                             <ComboBoxItem Tag="media">Media key</ComboBoxItem>
                             <ComboBoxItem Tag="mouse">Mouse button</ComboBoxItem>
@@ -92,6 +93,17 @@
                                     ToolTip="Click, then press the key or combination (for example Ctrl+Shift+F5). Esc cancels."/>
                             <ComboBox x:Name="MacroPick" Width="170" Margin="8,0,0,0" SelectionChanged="MacroPick_Changed"
                                       ToolTip="Pick a key from the list — also keys that are hard to press, such as F13–F24 or media keys. After Ctrl / Shift / Alt / Win the next key is added to the combination."/>
+                            <!-- v1.9.19 F8: fields filled in when the text is typed -->
+                            <ComboBox x:Name="MacroField" Width="130" Margin="8,0,0,0" Visibility="Collapsed" SelectedIndex="0" SelectionChanged="MacroField_Changed" AutomationProperties.Name="Insert a field"
+                                      ToolTip="Puts a field into the text; it is filled in each time the key types it">
+                                <ComboBoxItem Content="Insert field…" IsEnabled="False"/>
+                                <ComboBoxItem Tag="{}{date}" Content="Today's date"/>
+                                <ComboBoxItem Tag="{}{time}" Content="Time now"/>
+                                <ComboBoxItem Tag="{}{clipboard}" Content="Clipboard text"/>
+                            </ComboBox>
+                            <!-- v1.9.19 F7: recorder + step editor (MacroRecorderWindow) -->
+                            <Button x:Name="MacroSteps" Content="Record or edit steps…" Visibility="Collapsed" Click="MacroSteps_Click"
+                                    ToolTip="Records key presses in a small window (only there), with or without the pauses between them; every step can be changed afterwards"/>
                             <ComboBox x:Name="MacroMedia" Width="200" Visibility="Collapsed">
                                 <ComboBoxItem Tag="playpause">Play / pause</ComboBoxItem>
                                 <ComboBoxItem Tag="next">Next track</ComboBoxItem>

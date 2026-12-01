@@ -353,6 +353,32 @@ $tests['macro-editor'] = {
     $chosen = (Pat $t ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection()
     Check 'M1 shows its real state' ($chosen.Count -eq 1 -and $chosen[0].Current.Name -notlike '*normally*') "shown=$($chosen[0].Current.Name)"
 }
+$tests['macro-recorder'] = {
+    # v1.9.19 F8 text fields + F7 recorder window (no key presses here: the step list is checked with Add a wait / delete)
+    Page 'Macros & Wheel'; Tab 'Keys'
+    SelectItem (ById $win 'MacroKey') 'F7'
+    (Pat (Must (ByName (ById $win 'MacroTypeChips') 'Type text') 'Type text chip') $SEL).Select(); Start-Sleep -Milliseconds 300
+    $field = ById $win 'MacroField'
+    if (Visible $field) { SelectItem $field "Today's date" }
+    $v = (Pat (ById $win 'MacroValue') $VAL).Current.Value
+    Check 'text macro: Insert field puts {date} in' ((Visible $field) -and $v -match '\{date\}') "value=$v"
+    (Pat (Must (ByName (ById $win 'MacroTypeChips') 'Recorded macro (keys with waits)') 'Recorded chip') $SEL).Select(); Start-Sleep -Milliseconds 300
+    $steps = ById $win 'MacroSteps'
+    Check 'recorded macro: Record or edit steps button' ((Visible $steps) -and -not (Visible (ById $win 'MacroValue'))) ''
+    Click $steps
+    $d = AppWindow { param($w) $w.Current.Name -eq 'Record a macro' } 5000
+    $ok = $false; $delOk = $false; $refused = $false
+    if ($d) {
+        Click (ByName $d 'Add a wait'); Start-Sleep -Milliseconds 300
+        $ok = (ByName $d 'Wait of step 1 in milliseconds') -ne $null -and (ByName $d 'Record delays') -ne $null
+        Click (ByName $d 'Delete step 1'); Start-Sleep -Milliseconds 300
+        $delOk = (ByName $d 'Wait of step 1 in milliseconds') -eq $null
+        Click (ByName $d 'OK'); Start-Sleep -Milliseconds 300
+        $refused = (ByName $d 'Record at least one key first.') -ne $null
+        Click (ByName $d 'Cancel'); Start-Sleep -Milliseconds 400
+    }
+    Check 'recorder: wait added, deleted, empty macro refused' ($d -and $ok -and $delOk -and $refused) "open=$([bool]$d) add=$ok delete=$delOk refused=$refused"
+}
 $tests['app-rule'] = {
     Page 'Apps'
     (Pat (ById $win 'AppExe') $VAL).SetValue('SelfTest Game'); Start-Sleep -Milliseconds 300

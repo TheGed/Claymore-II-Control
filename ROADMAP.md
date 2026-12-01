@@ -33,7 +33,7 @@ While a version is being built, the user can do the desk tests of the version be
 | **v1.9.16** (released 2026-11-30) | Lightweight — nothing runs that isn't needed (+ user: profile pop-up) | O1 focus poll only on a bridge signal, O4 mutex check instead of process lists, O5 / O7 timers only while needed, O6 notification watcher, **D5** Settings › Extras (Focus, Lock me in, Drive, Notification Light; off for NEW installs only; an off extra runs no timer / hook / watcher; its page stays with "Turn on"), O2 still frame every 5-10 s + O3 device-change instead of HID lists (both behind an ini switch, default changes only after the desk test). D5 goes here because it uses the same timers as O1 / O5 / O6 / O7. Check with `tools/measure.ps1` before / after. | O1 M-key focus with the app in the tray; O2 10 s gap on cable / dongle / after wake; O3 plug / unplug cable and dongle |
 | **v1.9.17** (released 2026-12-01) | Words and small UI fixes | U1 no-keyboard hint, U2 OpenRGB missing / not running, U3 notification access re-check, U4 "Battery lights", U5 "stored on keyboard", U6 no "look" (default presets renamed once), U7 switches, U8 cut-off texts, U9 "Manage…", U10, U11 "Edit …" buttons, U12 (macros switch only on the Macros card, "OpenRGB sync", effect name in the status), U13 one battery number, U14, U15 Sleep and Power labels, U16, U18, U22 fixed colour only on Keys & Groups, U19 Home switch "Notification light", U21 tray profiles + Lights off, **F19** Undo for 10 s, then **U20** three Home tips last (they use the final words). Fitcheck 1300 + no-scroll 1360 x 1000. | none (wording); U21 tray profile switch on the keyboard |
 | **v1.9.18** (released 2026-12-01) | New lights — all are layers in the bridge's drawing | **F12** evening dimming, **F2** wheel level bar on the number row, **F4** mic-mute light + `mic:toggle`, then **D4** Layers card on Lighting (lists every layer in priority order incl. the new ones, hover a key = which layer colours it), then **F1** "Why is my keyboard dark?" (tray + Home; reads the same layer / state list). | F2, F4, F12, D4 hover names |
-| **v1.9.19** | Macros | **F8** `text:` fields {date} {time} {clipboard}, **F7** macro recorder + step editor (records only in the app's own window). | F7 playback in a few programs |
+| **v1.9.19** (released 2026-12-01) | Macros | **F8** `text:` fields {date} {time} {clipboard}, **F7** macro recorder + step editor (records only in the app's own window). | F7 playback in a few programs |
 | **v1.9.20** | Battery (after the user's full run-down) | Voltage decision A / B / C from `battery-history.csv`, then **F14** time left + evening reminder. | the run-down itself |
 | **v1.10** | Before going public: the base | **D1** named pipe + push instead of UDP + key file + polling (public protocol is hard to change later), suggested together with **D2** fixed-id file names (also a format change; ask the user). | full selftest + uitest |
 | **v1.11** | Languages | **D8** all texts in resource files, then the language option (most-spoken languages + Turkish, list decided with the user). Comes after v1.9.17 so the texts move once, already in their final words. | fitcheck per language |
@@ -54,6 +54,19 @@ O2 / O3 switches get UI only after desk tests P2 / P3. New desk tests Q1–Q4.
 user (none by default), red while muted, normal light otherwise, the key toggles the mute; Layers = read-only list
 with Edit links (no second set of switches); "Why dark?" always in the tray, on Home only while the keyboard is dark.
 New tabs Lighting › More Lights and Layers. New desk tests R1-R7.
+**Overnight plan (user, 2026-12-01):** build v1.9.19, v1.10 and v1.11 one after another without the user (each its
+own chat, release and handoff); v1.9.20 (needs the run-down) and v1.12 (desk tests) wait for the user. Picks:
+F7 recorder has a "Record delays" on/off checkbox before recording, and every delay can be edited or deleted in the
+step editor afterwards. v1.10 = D1 named pipe + push AND D2 fixed-id file names together (old files moved once,
+automatically). v1.11 languages: EN, TR, DE, FR, ES, PT-BR, RU, ZH-Hans, JA, KO, PL, IT (Claude translates, the user
+checks the wording later).
+**v1.9.19 notes (built overnight, decisions taken alone):** step macros are a new action `seq:` (`r<n>|+Key|-Key|w<ms>`,
+r0 = until pressed again), played by the bridge one step at a time; pressing the same key again stops it; keys it
+still holds are let go after each round; panic keys stop it too. "Record delays" is on by default; recording stops
+when the recorder window loses focus; at most ~480 steps, waits 0–60 s. "Plays" offers once / 2 / 3 / 5 / 10 times /
+until pressed again. Text fields use the Windows date / time format ("d" / "t"), the clipboard at most 5,000
+characters, line breaks typed as Enter, tabs as Tab; fields stay unchanged if not one of the three. Neither a
+recorded macro nor a text / run job can be stored on the keyboard (the checkbox hides). New desk tests S1–S6.
 **Later (no version yet, ask the user when the list above is done):** D3 fewer nouns (best before v1.11 so texts move
 once — ask), D9 simpler Home, F3 typing-language light, F5 tap / hold, F11 game layout preset, F13 preset as a short
 code, F16 travel mode (after the stored key-change desk test), combo-lag test (Ctrl + arrow with a static colour vs

@@ -25,7 +25,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 
 ## Layout
 - `bridge/*.cs` — keyboard driver (C# 5, .NET Framework 4.8, built with in-box `csc.exe`, x64). v1.9.10: one partial
-  class in 8 files (`ClaymoreIIBridge.cs` entry + `Bridge.Keyboard/Numpad/Settings/Effects/Loop/Hook/Hardware.cs`, see DEVELOPER-MAP 1; v1.9.18 + `Bridge.Layers.cs`);
+  class in 8 files (`ClaymoreIIBridge.cs` entry + `Bridge.Keyboard/Numpad/Settings/Effects/Loop/Hook/Hardware.cs`, see DEVELOPER-MAP 1; v1.9.18 + `Bridge.Layers.cs`, v1.9.19 + `Bridge.Macros.cs`);
   `--sandbox` = simulated keyboard for the uitest (needs `CLAYMORE_DATA`, port `CLAYMORE_PORT`).
   Runs per-user (sign-in task "Claymore II Control"), HID writes to the keyboard, built-in effects, key-press ripples,
   macros/remap (low-level keyboard hook), battery gauge, black on sleep/shutdown, wake recovery with I/O time limits,
@@ -74,6 +74,8 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   v1.9.18: new lights as layers (`bridge/Bridge.Layers.cs` + `MainWindow.Layers.cs`): `[evening]` dimming, `[levelbar]` wheel
   level on 1–0, `[mic]` mute light + `mic:toggle` / `media:micmute`, Lighting › More Lights + Layers (bridge `LAYERS` = owner per light),
   "Why is my keyboard dark?" (tray, Layers, Home line while dark; STATUS `idlepause` / `evening` / `lit` / `mic`).
+  v1.9.19: `text:` fields {date} {time} {clipboard} + recorded step macros `seq:r<n>|+Key|-Key|w<ms>` (`bridge/Bridge.Macros.cs`,
+  `MacroRecorderWindow.cs`: records only in its own window, "Record delays", every step editable, repeat, second press stops).
   The app targets `net10.0-windows10.0.19041.0` (Windows SDK pack from nuget.org at build time — user decision).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).

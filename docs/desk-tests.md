@@ -251,6 +251,16 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | R6 | **Layers card (D4):** Lighting › Layers, point at Esc, a painted key, a lock key with Caps on, a number key while turning the wheel, the logo, a battery bar | "Pointing at" names the right layer (Painted keys, Lock-key lights, Wheel level bar, Lighting · effect…); the list shows "Colours n lights now" for the layers that draw something |
 | R7 | **Why is my keyboard dark? (F1):** try each: tray › Lights off; brightness 0 %; the sleep timer (1 min, then wait); "Keyboard's stored lights"; each time use the tray item / the Layers button | Each gives one sentence with the right reason and a working fix button; Home shows the line only while the keyboard is really dark (Lights off / brightness 0 / sleep timer), not when it is lit |
 
+## S. v1.9.19 checks (added 2026-12-01) — macros
+| # | Do this | Expect |
+|---|---|---|
+| S1 | **Text fields (F8):** Macros & Wheel › a free key (e.g. F7) › Text, type `Today {date}, {time}: ` then Insert field… › Clipboard text; Save. Copy a word somewhere, open Notepad, press the key | Notepad gets "Today 01.12.2026, 23:15: <the copied word>" in your Windows date / time format; a copied text with line breaks types them as Enter |
+| S2 | **Recorder (F7):** another key › Recorded › Record or edit steps…, Record delays on, Record, type `hi` with a pause, Stop | The list shows Press H, Wait …, Release H, … with the real pauses; Record delays off = no waits. Change one wait, delete one step, OK, Save |
+| S3 | **Playback in a few programs:** press that key in Notepad, a browser text field, Word / a chat app and a game (if any) | The same keys arrive in each, with the waits; nothing stays pressed. Programs running as administrator get nothing (Windows rule) — expected |
+| S4 | **Shortcuts:** record Ctrl + C in the recorder (hold Ctrl, tap C, let go), play it in Notepad with text selected | Copies like the real shortcut |
+| S5 | **Repeat + stop:** set Plays = "Again and again until the key is pressed again", Save, press the key in Notepad, then press it again | It keeps typing until the second press, then stops at once; both Ctrl + Esc held 2 s also stops it (and turns macros off, as before) |
+| S6 | **3 times:** Plays = 3 times | Plays exactly three rounds |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

@@ -112,14 +112,8 @@ static partial class ClaymoreIIBridge
                 foreach (var v in vks) list.Add(KeyInput(v, false));
                 for (int i = vks.Count - 1; i >= 0; i--) list.Add(KeyInput(vks[i], true));
             }
-            else if (kind == "text")
-            {
-                foreach (char ch in arg)
-                {
-                    list.Add(new INPUT { type = 1, wScan = ch, dwFlags = 0x4 });
-                    list.Add(new INPUT { type = 1, wScan = ch, dwFlags = 0x4 | 0x2 });
-                }
-            }
+            else if (kind == "text") AddTextInputs(list, ExpandTextFields(arg));   // v1.9.19 F8: {date} {time} {clipboard}
+            else if (kind == "seq") { RunSeq(action.Trim(), arg); return; }       // v1.9.19 F7: recorded steps
             else if (kind == "wheel") { WheelPress(arg); return; }
             else if (kind == "mouse") { SendMouse(arg, false); SendMouse(arg, true); return; }      // v1.9.11: a click
             else if (kind == "run" && arg.Length > 0)
@@ -180,6 +174,7 @@ static partial class ClaymoreIIBridge
         if (panicSince == 0) { panicSince = now; return; }
         if (panicSince < 0 || now - panicSince < TimeSpan.TicksPerSecond * 2) return;
         panicSince = -1;                                  // once per hold
+        StopSequences();                                  // v1.9.19: a recorded macro playing again and again stops too
         ThreadPool.QueueUserWorkItem(_ =>
         {
             try { SetIniValue(iniPath, "macros", "enabled", "false"); } catch (Exception e) { Log("Panic keys: could not save (" + e.Message + ")"); }

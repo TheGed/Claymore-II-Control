@@ -41,7 +41,7 @@ static partial class ClaymoreIIBridge
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568;
     static int CONTROL_PORT = 5570;                      // v1.9.10: the sandbox uses CLAYMORE_PORT (5580)
-    const string VERSION = "1.9.18";
+    const string VERSION = "1.9.19";
     static volatile byte[] lastFrame;
 
     // ---- key tables (same order everywhere) -------------------------------------------------
@@ -333,6 +333,10 @@ static partial class ClaymoreIIBridge
                 lastGrid = null; lastGridTime = DateTime.MinValue;
             }
         }
+        // v1.9.19 F8: text fields (the clipboard is not read here) and line breaks as Enter
+        check(ExpandTextFields("a{DATE}b") == "a" + DateTime.Now.ToString("d", CultureInfo.CurrentCulture) + "b", "{date} field");
+        check(ExpandTextFields("{x}{time") == "{x}{time", "unknown fields stay as written");
+        { var l = new List<INPUT>(); AddTextInputs(l, "a\r\nb\tc"); check(l.Count == 10 && l[2].wVk == 0x0D && l[6].wVk == 0x09, "line break = Enter, tab = Tab"); }
         blackout = true;
         CheckFrame(sb, "blackout", 1, out rgb);
         check(Array.TrueForAll(rgb, x => x == 0), "blackout is black");

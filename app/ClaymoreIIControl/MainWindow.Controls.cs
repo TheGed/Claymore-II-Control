@@ -117,6 +117,8 @@ public partial class MainWindow
     internal TextBlock MacroValueLabel => MacrosPage.MacroValueLabel;
     internal WrapPanel MacroValueRow => MacrosPage.MacroValueRow;
     internal TextBox MacroValue => MacrosPage.MacroValue;
+    internal ComboBox MacroField => MacrosPage.MacroField;
+    internal Button MacroSteps => MacrosPage.MacroSteps;
     internal Button MacroRecord => MacrosPage.MacroRecord;
     internal ComboBox MacroPick => MacrosPage.MacroPick;
     internal ComboBox MacroMedia => MacrosPage.MacroMedia;

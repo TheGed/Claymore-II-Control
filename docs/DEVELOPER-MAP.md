@@ -900,6 +900,28 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   every control command with empty / huge / NaN / path / long arguments (~870 requests); the build fails if it stops.
 
 
+### v1.9.19 (2026-12-01): macros — text fields (F8) + recorder / step editor (F7)
+
+- **Bridge** `bridge/Bridge.Macros.cs` (new): `ExpandTextFields` ({date} {time} {clipboard}, case-insensitive; the
+  clipboard is read on a short STA thread, 1 s limit, 5,000 chars, never logged) + `AddTextInputs` (Unicode key
+  events, `
+` → Enter, `	` → Tab). `RunSeq(action, arg)` plays `seq:r<n>|+Key|-Key|w<ms>` on the thread-pool thread
+  that `RunAction` runs on: one `SendVk` per step, waits in 50 ms slices so a stop is quick. `seqRunning` (by the whole
+  action string) = second trigger of the same macro stops it, from any source (key hook, M keys, wheel). Keys still
+  held are let go after every round and in `finally`; a loop with < 20 ms of waits sleeps 20 ms per round.
+  `StopSequences()` is called by the panic keys. Key names = `VK` (same as `key:`). Self-check: `{date}`, unknown
+  fields, Enter / Tab.
+- **App** `MacroRecorderWindow.cs` (new, code-only card window): "Record delays" (on by default, locked while
+  recording), Record / Stop, step list (Press / Release / Wait n ms, ✕ per step, waits editable), Add a wait, Delete
+  all steps, Plays (1 / 2 / 3 / 5 / 10 / until pressed again; another saved count is kept as an extra item). Records
+  only `PreviewKeyDown/Up` of its own window (`KeyNames.FromVk`, repeats skipped), stops on `Deactivated`, sends
+  `PAUSE 1` every 20 s while recording (the bridge's pause lasts 30 s) and `PAUSE 0` after. `Parse` / `Build` /
+  `Describe` are the one place that knows the format on the app side.
+- **Keys page**: new `MacroType` item `seq` (chip "Recorded"), button `MacroSteps` ("Record or edit steps…"; the value
+  lives in the hidden `MacroValue`), `MacroField` combo ("Insert field…" for Text, inserts at the caret).
+  `MacroType_Changed` hides "Store on the keyboard" for seq / text / run.
+- uitest group `macro-recorder` (fields + recorder window: add / delete a wait, empty macro refused). Desk tests S1–S6.
+
 ### v1.9.18 (2026-12-01): new lights as layers (review F12, F2, F4, D4, F1)
 - **Bridge `Bridge.Layers.cs`** (new file of the partial class). Render (Bridge.Effects.cs) draws bottom-up: base
   (effect / static / OpenRGB / off, x brightness) → ripples → battery key gauge → light bars → painted keys (`[fixed]`)

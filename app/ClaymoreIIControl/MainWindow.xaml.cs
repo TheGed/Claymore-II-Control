@@ -767,6 +767,7 @@ public partial class MainWindow : Window
             "key" => "acts as " + (v.Length > 0 ? v : a.Trim()),
             "other" => $"sends {v.ToUpperInvariant()} (for other programs)",
             "text" => $"types “{Cut(v)}”",
+            "seq" => MacroRecorderWindow.Describe(v),
             "run" => "opens " + Cut(System.IO.Path.GetFileName(v.TrimEnd('/', '\\')) is { Length: > 0 } f ? f : v),
             "media" => "media: " + v switch
             {
@@ -884,7 +885,7 @@ public partial class MainWindow : Window
                 string label = tag switch
                 {
                     "default" => full.StartsWith("Nothing") ? "Nothing" : "Default", "own" => "Keyboard's own", "key" => "Key or shortcut",
-                    "text" => "Text", "run" => "Open", "media" => "Media", "mouse" => "Mouse", "other" => "For other apps", "wheel" => "Wheel", "focus" => "Focus timer", "disabled" => "Off", _ => full
+                    "text" => "Text", "seq" => "Recorded", "run" => "Open", "media" => "Media", "mouse" => "Mouse", "other" => "For other apps", "wheel" => "Wheel", "focus" => "Focus timer", "disabled" => "Off", _ => full
                 };
                 var chip = new ListBoxItem { Content = label, Tag = it, ToolTip = full };
                 System.Windows.Automation.AutomationProperties.SetName(chip, full);
@@ -907,8 +908,13 @@ public partial class MainWindow : Window
     {
         string t = (MacroType.SelectedItem as ComboBoxItem)?.Tag as string ?? "key";
         // another type picked: the value box shows the saved value of that type, or nothing (not the old type's text)
-        if (e is not null && t is "key" or "text" or "run") MacroValue.Text = t == _shownType ? _shownValue : "";
-        MacroValue.Visibility = t is "media" or "mouse" or "focus" or "disabled" or "default" or "own" or "wheel" or "other" ? Visibility.Collapsed : Visibility.Visible;
+        if (e is not null && t is "key" or "text" or "run" or "seq") MacroValue.Text = t == _shownType ? _shownValue : "";
+        MacroValue.Visibility = t is "media" or "mouse" or "focus" or "disabled" or "default" or "own" or "wheel" or "other" or "seq" ? Visibility.Collapsed : Visibility.Visible;
+        // v1.9.19: text fields (F8) and the recorder (F7); a recorded macro or a text with fields can't be stored on the keyboard
+        if (MacroField is not null) MacroField.Visibility = t == "text" ? Visibility.Visible : Visibility.Collapsed;
+        if (MacroSteps is not null) MacroSteps.Visibility = t == "seq" ? Visibility.Visible : Visibility.Collapsed;
+        if (MacroOnKeyboard is not null && MacroKey.SelectedItem is string selKey)
+            MacroOnKeyboard.Visibility = t is "seq" or "text" or "run" || KeyboardLayout.SpecialKeys.Any(k => k.Name == selKey) || selKey == "Wheel" ? Visibility.Collapsed : Visibility.Visible;
         if (MacroOther is not null) MacroOther.Visibility = t == "other" ? Visibility.Visible : Visibility.Collapsed;
         if (t == "other" && MacroOther is { SelectedIndex: < 0 }) MacroOther.SelectedIndex = 0;
         if (MacroWheelAct is not null) MacroWheelAct.Visibility = t == "wheel" ? Visibility.Visible : Visibility.Collapsed;
@@ -922,7 +928,8 @@ public partial class MainWindow : Window
         MacroValueHint.Text = Cap(t switch
         {
             "key" => "",
-            "text" => "typed exactly as written",
+            "text" => "typed as written; fields are filled in",
+            "seq" => MacroValue.Text.Trim().Length == 0 ? "nothing recorded yet" : MacroRecorderWindow.Describe(MacroValue.Text.Trim()),
             "run" => @"e.g. notepad.exe, C:\Games\game.exe, https://…",
             "default" => EditKey is string k && BuiltInAction(k) is string b
                 ? (b == "nothing" ? "the key does nothing (Save removes a macro)" : $"built in: {b} (Save removes a macro)")
@@ -1089,6 +1096,27 @@ public partial class MainWindow : Window
         }
     }
 
+    // ---- v1.9.19 F7 / F8 ----------------------------------------------------------------------------------
+    internal void MacroSteps_Click(object sender, RoutedEventArgs e)
+    {
+        if (EditKey is not string key) return;
+        var w = new MacroRecorderWindow(KeyWord(key), MacroValue.Text.Trim(), c => _bridge.CommandAsync(c)) { Owner = this };
+        if (w.ShowDialog() != true) return;
+        MacroValue.Text = w.Value;
+        MacroType_Changed(MacroType, null!);          // the hint shows what was recorded
+        MacrosPage.MacroSaved.Text = "Not saved yet: click Save";
+    }
+
+    internal void MacroField_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (MacroField.SelectedItem is not ComboBoxItem { Tag: string field }) return;
+        int at = Math.Clamp(MacroValue.CaretIndex, 0, MacroValue.Text.Length);
+        MacroValue.Text = MacroValue.Text.Insert(at, field);
+        MacroValue.CaretIndex = at + field.Length;
+        MacroField.SelectedIndex = 0;
+        MacroValue.Focus();
+    }
+
     internal async void MacroSave_Click(object sender, RoutedEventArgs e)
     {
         StopRecording();
@@ -1107,6 +1135,7 @@ public partial class MainWindow : Window
             _ => $"{t}:{MacroValue.Text.Trim()}"
         };
         if (t is "key" or "text" or "run" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = "Enter a value"; return; }
+        if (t == "seq" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = "Record the steps first (Record or edit steps…)"; return; }
         var ini = KeysIni();
         bool wasOnKb = (ini.Get("keys", key) ?? "").TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase);
         bool onKb = MacroOnKeyboard.Visibility == Visibility.Visible && MacroOnKeyboard.IsChecked == true;
