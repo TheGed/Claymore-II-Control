@@ -1,4 +1,4 @@
-﻿# Claymore II Control — developer map
+# Claymore II Control — developer map
 
 A guide for whoever continues this project (normally Claude Opus; a stronger model reviews once in a while).
 Read `CLAUDE.md` (rules), `ROADMAP.md` (goals, decisions) and this file before changing code.
@@ -920,7 +920,7 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   names the other profiles using the same preset / key set — "shared" is shown only then.
 - **Built-in key-group names** are translated where shown (`L.T(g.Name)`); `KeyGroups.IsBuiltIn` / `CheckName` match
   both the id and the translation. `tools/i18n.py` collects them (`name_keys`).
-- `tools/fitcheck.ps1 -Shots` saves page pictures per language (`%TEMP%ClaymoreFit-<id>shots-<lang>`).
+- `tools/fitcheck.ps1 -Shots` saves page pictures per language (`%TEMP%\ClaymoreFit-<id>\shots-<lang>`).
 
 ### v1.11 (2026-12-01): languages (review D8)
 
