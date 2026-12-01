@@ -228,7 +228,7 @@ public partial class MainWindow
     {
         var g = HP.HomeStatusGrid; int i = 0;
         for (int c = 0; c < g.ColumnDefinitions.Count; c++)
-            g.ColumnDefinitions[c].Width = c == cols - 1 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+            g.ColumnDefinitions[c].Width = c < cols ? new GridLength(1, GridUnitType.Star) : new GridLength(0);   // v1.16 (user): spread like the glance card, not packed left
         foreach (UIElement e in g.Children) { Grid.SetColumn(e, i % cols); Grid.SetRow(e, i / cols); i++; }
         _statusCols = cols;
         if (!_statusWatch)
@@ -237,7 +237,7 @@ public partial class MainWindow
             _statusWatch = true;
             g.LayoutUpdated += (_, _) =>
             {
-                if (_statusCols == 4 && g.ActualWidth > 0 && g.ColumnDefinitions[3].ActualWidth < 150)
+                if (_statusCols == 4 && g.ActualWidth > 0 && g.ColumnDefinitions[3].ActualWidth < 130)
                     Dispatcher.BeginInvoke(() => { if (_statusCols == 4) StatusLayout(2); });
             };
         }

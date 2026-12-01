@@ -152,7 +152,7 @@ $tests = [ordered]@{}
 $tests['pages'] = {
     foreach ($pg in 'Home', 'Profiles', 'Lighting', 'Macros & Wheel', 'Apps', 'Device', 'Settings', 'Focus') { Page $pg; $app.Refresh(); if ($app.HasExited) { throw "crashed on page $pg" } }
     Page 'Profiles'; Click (ById $win 'OnbEditBtn'); Click (ByName $win 'Close the editor')
-    Page 'Lighting'; foreach ($t in 'Presets', 'Keys & Groups', 'Battery Lights') { Tab $t }
+    Page 'Lighting'; foreach ($t in 'Effects', 'Key Colours', 'Battery') { Tab $t }
     Page 'Macros & Wheel'; foreach ($t in 'Keys', 'Wheel') { Tab $t }
     Page 'Device'; foreach ($t in 'Overview', 'Battery', 'Layout') { Tab $t }
     Page 'Settings'; foreach ($t in 'Appearance', 'Backup', 'General') { Tab $t }
@@ -173,7 +173,7 @@ $tests['home-cards'] = {
     Click (ByName $win 'Reset'); Click (ByName $win 'Done')
 }
 $tests['effects'] = {
-    Page 'Lighting'; Tab 'Presets'
+    Page 'Lighting'; Tab 'Effects'
     Check 'preview on the Lighting tab' ((ByName $win 'Esc') -ne $null) ''      # panels aren't in the UIA tree: look for a key label
     Choose 'SrcEffect'
     foreach ($fx in 'Fire', 'Aurora', 'Typing heatmap', 'Gradient (still)') { SelectItem (ById $win 'EffectBox') $fx }
@@ -182,7 +182,7 @@ $tests['effects'] = {
 }
 $tests['effect-list'] = {
     # v1.9.5 (user): Static is only a source; Reverse shows only for effects with a direction; every slider explains itself
-    Page 'Lighting'; Tab 'Presets'; Choose 'SrcEffect'
+    Page 'Lighting'; Tab 'Effects'; Choose 'SrcEffect'
     $combo = ById $win 'EffectBox'; (Pat $combo $EXP).Expand(); Start-Sleep -Milliseconds 300
     $noStatic = -not (ByName $combo 'Static'); $hasEq = [bool](ByName $combo 'Music: equalizer bars')
     (Pat $combo $EXP).Collapse(); Start-Sleep -Milliseconds 200
@@ -194,7 +194,7 @@ $tests['effect-list'] = {
     SelectItem $combo 'Gradient (still)'; Start-Sleep -Milliseconds 500
 }
 $tests['ripple-fold'] = {
-    Page 'Lighting'; Tab 'Presets'
+    Page 'Lighting'; Tab 'Effects'
     $was = @('RipAuto', 'RipColor', 'RipOff') | Where-Object { (Pat (ById $win $_) $SEL).Current.IsSelected } | Select-Object -First 1
     Choose 'RipOff'; $hidden = (ById $win 'RipSpeed') -eq $null
     Choose 'RipAuto'; $shown = (ById $win 'RipSpeed') -ne $null
@@ -203,7 +203,7 @@ $tests['ripple-fold'] = {
 }
 $tests['colours'] = {
     # v1.9.6: any number of colours per effect (+ / −)
-    Page 'Lighting'; Tab 'Presets'; Choose 'SrcEffect'
+    Page 'Lighting'; Tab 'Effects'; Choose 'SrcEffect'
     $chips = { @((ById $win 'ColorChips').FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)).Count }
     $colsInLook = { $m = [regex]::Match((LookText), '(?m)^colors = (.*)$'); if ($m.Success) { @($m.Groups[1].Value.Trim() -split ',' | Where-Object { $_ }).Count } else { 0 } }
     $n0 = & $chips
@@ -214,7 +214,7 @@ $tests['colours'] = {
     Check 'colours: add + remove a colour' ($n1 -eq $n0 + 1 -and $saved -and $n2 -eq $n0) "chips $n0 -> $n1 -> $n2, saved=$([bool]$saved) look='$(([regex]'(?m)^colors = .*$').Match((LookText)).Value)'"
 }
 $tests['picker'] = {
-    Page 'Lighting'; Tab 'Presets'; Choose 'SrcEffect'
+    Page 'Lighting'; Tab 'Effects'; Choose 'SrcEffect'
     Click (ById $win 'PalettesBtn'); $pw = AppWindow { param($w) ByName $w 'Cancel' }
     $rec = $pw -and (ByName $pw '★ Recommended'); $four = $pw -and (ByName $pw '4+ colours')
     if ($pw) { Click (ByName $pw 'Cancel') }
@@ -222,7 +222,7 @@ $tests['picker'] = {
 }
 $tests['mode-off'] = {
     # v1.9.6 lighting mode "Off": dark, per-key colours stay
-    Page 'Lighting'; Tab 'Presets'
+    Page 'Lighting'; Tab 'Effects'
     Choose 'SrcOff'
     $off = Until { (LookText) -match '(?m)^base = off' }; $hint = Visible (ById $win 'OffHint')
     Choose 'SrcEffect'; [void](Until { (LookText) -match '(?m)^base = effect' })
@@ -230,7 +230,7 @@ $tests['mode-off'] = {
 }
 $tests['preset-preview'] = {
     # v1.9.6: picking another preset shows it on the keyboard with a banner; Back ends it
-    Page 'Lighting'; Tab 'Presets'
+    Page 'Lighting'; Tab 'Effects'
     $lb = ById $win 'LookBox'
     (Pat $lb $EXP).Expand(); Start-Sleep -Milliseconds 150
     $other = @($lb.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::ListItem)))) | Where-Object { -not (Pat $_ $SEL).Current.IsSelected } | Select-Object -First 1
@@ -246,7 +246,7 @@ $tests['preset-preview'] = {
 }
 $tests['preset-code'] = {
     # v1.13 (F13): Copy as code → Paste code… makes the same lighting under a new name; (F11) New game preset…
-    Page 'Lighting'; Tab 'Presets'
+    Page 'Lighting'; Tab 'Effects'
     $saved = try { Get-Clipboard -Raw } catch { $null }
     try {
         $src = LookText
@@ -273,7 +273,7 @@ $tests['preset-code'] = {
 }
 $tests['battery-lights'] = {
     # v1.9.6: per profile, no "Leave as it is", my colours + presets + own steps, follow + charge
-    Page 'Lighting'; Tab 'Battery Lights'
+    Page 'Lighting'; Tab 'Battery'
     $ib = ById $win 'IndicatorBox'
     (Pat $ib $EXP).Expand(); Start-Sleep -Milliseconds 150
     $leave = ByName $ib 'Leave as it is'; (Pat $ib $EXP).Collapse()
@@ -298,7 +298,7 @@ $tests['battery-lights'] = {
 }
 $tests['new-lights'] = {
     # v1.9.18: Lighting › More Lights (evening dimming, level bar, mic light) and Layers (list + bridge LAYERS)
-    Page 'Lighting'; Tab 'More Lights'
+    Page 'Lighting'; Tab 'Extra Lights'
     function MainIni() { Get-Content "$data\ClaymoreIIBridge.ini" -Raw }
     $ev = ById $win 'EveningOnBox'
     if ((Pat $ev $TOG).Current.ToggleState -ne 'On') { (Pat $ev $TOG).Toggle() }
@@ -310,11 +310,11 @@ $tests['new-lights'] = {
     $mic = Until { (MainIni) -match '(?ms)^\[mic\][^\[]*^key = F9' }
     $lay = Until { (Ask 'LAYERS') -match 'on=[^ ]*\bmic\b' } 3000
     Check 'more lights: evening, level bar, mic key' ($evOn -and $lbOff -and $mic -and $lay) "evening=$([bool]$evOn) levelbar=$([bool]$lbOff) mic=$([bool]$mic) bridge=$([bool]$lay)"
-    Tab 'Layers'
+    Tab 'Overview'
     $rows = Until { ByName $win 'Edit Ripples' } 3000
     $own = Until { (Ask 'LAYERS') -match 'owner=[0-9A-F]{20,}' } 4000
     Check 'layers: list + owner per light' ($rows -and $own -and (ById $win 'LayerHover')) "rows=$([bool]$rows) owner=$([bool]$own)"
-    Tab 'More Lights'
+    Tab 'Extra Lights'
     SelectItem (ById $win 'MicKeyBox') 'None (off)'
     if ((Pat $ev $TOG).Current.ToggleState -eq 'On') { (Pat $ev $TOG).Toggle() }
 }
@@ -357,20 +357,20 @@ $tests['wheel-key'] = {
     SelectItem (ById $win 'WheelCycleKeyBox') 'M3 (numpad)'; [void](Until { (SlotText) -match '(?m)^cycle_key = M3' })
 }
 $tests['paint'] = {
-    Page 'Lighting'; Tab 'Keys & Groups'
+    Page 'Lighting'; Tab 'Key Colours'
     Check 'paint controls on Lighting' ((ById $win 'PaintToggle') -ne $null -and (ById $win 'EraseToggle') -ne $null) "info=$((ById $win 'PaintInfo').Current.Name)"
     Check 'groups + coloured list on Lighting' ((ByName $win '+ New group') -ne $null -and (ByName $win 'Coloured Now') -ne $null) ''
     # paint / eraser switch off when leaving the tab (user, 2026-11-13); nothing is painted here
     (Pat (ById $win 'EraseToggle') $TOG).Toggle(); Start-Sleep -Milliseconds 300
     $on = (Pat (ById $win 'EraseToggle') $TOG).Current.ToggleState -eq 'On'
-    Tab 'Presets'; Tab 'Keys & Groups'
+    Tab 'Effects'; Tab 'Key Colours'
     Check 'eraser off after a tab switch' ($on -and (Pat (ById $win 'EraseToggle') $TOG).Current.ToggleState -eq 'Off') "was on=$on"
 }
 $tests['macro-editor'] = {
     Page 'Macros & Wheel'; Tab 'Keys'
     SelectItem (ById $win 'MacroKey') 'F9'
     # v1.9.17 (U22): the editor only shows the key's colour and links to Lighting › Keys & Groups
-    Check 'macro editor: colour row links to Keys & Groups' ((ById $win 'MacroFixed') -eq $null -and (Visible (ByName $win 'Lighting › Keys & Groups'))) ''
+    Check 'macro editor: colour row links to Key Colours' ((ById $win 'MacroFixed') -eq $null -and (Visible (ByName $win 'Lighting › Key Colours'))) ''
     SelectItem (ById $win 'MacroKey') 'F8'
     $chosen = (Pat (ById $win 'MacroTypeChips') ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection()
     Check 'unset key shows Default action' ($chosen.Count -eq 1 -and $chosen[0].Current.Name -like 'Default*') "shown=$($chosen[0].Current.Name)"
@@ -379,9 +379,9 @@ $tests['macro-editor'] = {
     Check 'macro set selector on the Keys tab' ((ById $win 'MacroSetBox') -ne $null -and (ById $win 'MacroSetMore') -ne $null) "for=$((ById $win 'MacroSetFor').Current.Name)"
     SelectItem (ById $win 'MacroKey') 'Bar1'
     $note = ById $win 'MacroLightNote'; $type = ById $win 'MacroTypeChips'
-    Check 'light-only editor (Bar1)' ($note -and -not $note.Current.IsOffscreen -and (-not $type -or $type.Current.IsOffscreen) -and (Visible (ByName $win 'Lighting › Keys & Groups'))) ''
+    Check 'light-only editor (Bar1)' ($note -and -not $note.Current.IsOffscreen -and (-not $type -or $type.Current.IsOffscreen) -and (Visible (ByName $win 'Lighting › Key Colours'))) ''
     SelectItem (ById $win 'MacroKey') 'M1'
-    $t = ById $win 'MacroTypeChips'; $rec = $t -and -not $t.Current.IsOffscreen; $fx = Visible (ByName $win 'Lighting › Keys & Groups')
+    $t = ById $win 'MacroTypeChips'; $rec = $t -and -not $t.Current.IsOffscreen; $fx = Visible (ByName $win 'Lighting › Key Colours')
     Check 'numpad M1 in key list, macro editor' ($rec -and -not $fx) "editor=$([bool]$rec) colourOn=$fx"
     $chosen = (Pat $t ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection()
     Check 'M1 shows its real state' ($chosen.Count -eq 1 -and $chosen[0].Current.Name -notlike '*normally*') "shown=$($chosen[0].Current.Name)"
@@ -601,7 +601,7 @@ $tests['focus'] = {
     Check 'focus: timer keys listed' ((ByName $win 'Key for Start / pause') -ne $null) ''
 }
 $tests['indicator-gone'] = {
-    Page 'Lighting'; Tab 'Battery Lights'
+    Page 'Lighting'; Tab 'Battery'
     Check 'indicator finder gone' ((($win.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like 'Find the indicator*' }) -eq $null)) ''
 }
 

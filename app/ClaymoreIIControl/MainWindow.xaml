@@ -7,7 +7,7 @@
     <!-- v1.6 shell: page list (side rail or top bar, Settings → Appearance), status card on every page, page header,
          the shared keyboard map, then the page. The pages are UserControls in Pages\. -->
     <!-- the background sits on the root grid: Fluent windows draw the system backdrop behind Window.Background -->
-    <Grid Background="{DynamicResource BgBrush}">
+    <Grid x:Name="RootGrid" Background="{DynamicResource BgBrush}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="RailColumn" Width="220"/>
             <ColumnDefinition Width="*"/>
@@ -88,7 +88,8 @@
         </Border>
 
         <ScrollViewer x:Name="PageScroll" Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="28,18,28,18">
-            <StackPanel MaxWidth="1240">
+            <!-- v1.16: wider pages on a wide screen (the window content is scaled too, MainWindow.Zoom.cs) -->
+            <StackPanel x:Name="PageColumn" MaxWidth="1640">
                 <!-- page header: title + one-line description on the left, the six profiles on the right -->
                 <DockPanel Margin="0,0,0,14" LastChildFill="False">
                     <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">

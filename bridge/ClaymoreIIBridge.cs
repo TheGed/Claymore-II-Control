@@ -41,7 +41,7 @@ static partial class ClaymoreIIBridge
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568;
     static int CONTROL_PORT = 5570;                      // v1.10: only the sandbox id (CLAYMORE_PORT, default 5580) in its pipe name
-    const string VERSION = "1.14";
+    const string VERSION = "1.16";
     static volatile byte[] lastFrame;
 
     // ---- key tables (same order everywhere) -------------------------------------------------
@@ -372,6 +372,8 @@ static partial class ClaymoreIIBridge
         logPath = Path.Combine(dir, "ClaymoreIIBridge.log");
         keyPath = Path.Combine(dir, "control.key");
         historyPath = Path.Combine(dir, "battery-history.csv");
+        sidePath = Path.Combine(dir, "numpad-side.txt");   // v1.16: last known numpad side, shown until the keyboard answers
+        LoadLastSide();
         if (test) return Test();
 
         bool created;

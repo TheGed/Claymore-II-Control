@@ -58,7 +58,7 @@ public partial class MainWindow : Window
         EditLook(LookStore.LookOf(_slot));
         _iso = !string.Equals(_ini.Get("keyboard", "layout"), "ansi", StringComparison.OrdinalIgnoreCase);
         KeyboardLayout.SetLabels(_ini.Get("keyboard", "labels"));
-        BuildKeys("right");
+        BuildKeys(LastSide);
         FillMacroKeys();
         FillMacroPick();
         PreviewKeyDown += Window_PreviewKeyDown;
@@ -87,6 +87,7 @@ public partial class MainWindow : Window
         });
         _saveTimer.Tick += (_, _) => FlushPending();
         IsVisibleChanged += (_, _) => UpdateTimers();
+        HookZoom();                                               // v1.16 (user): the window content scales with the window
         StateChanged += (_, _) => { UpdateTimers(); if (WindowState == WindowState.Minimized) TrimMemory(); };
         Loaded += async (_, _) =>
         {
@@ -201,6 +202,11 @@ public partial class MainWindow : Window
         else if (!s.Connected) { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = L.T("Plug in the cable or switch it on"); HP.HomeConnSub.ToolTip = NoKeyboardHint; }   // v1.9.17 (U1)
         else { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = Cap(s.Usb == "wired" && s.DonglePresent ? L.T("dongle on standby") : s.Usb == "dongle" ? BatteryMath.LinkAsleep(s) : ""); HP.HomeConnSub.ToolTip = null; }
         HomeSide.Text = s.Side switch { "left" => L.T("Left"), "none" => L.T("Not attached"), _ => L.T("Right") };
+        if (s.Side is "left" or "right" or "none")
+        {   // v1.16 (user): remember the side, so the next start draws it before the keyboard answers
+            if (s.Side != _side) BuildKeys(s.Side);
+            if (s.Side != _app.LastSide) { _app.LastSide = s.Side; _app.Save(); }
+        }
         // the keyboard's profile was switched (with its own key, or elsewhere): follow it
         if (s.Profile == _switchTarget) { _switchTarget = 0; _switchingUntil = DateTime.MinValue; }   // v1.9.6: the bridge confirmed our switch
         if (s.Connected && s.Profile is >= 1 and <= SlotStore.Count && s.Profile != _slot && s.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil)
@@ -286,13 +292,7 @@ public partial class MainWindow : Window
             ? Visibility.Visible : Visibility.Collapsed;
         // v1.9.2 (user picked mockups 1 + 4): the map is smaller where the page's controls matter more, and the
         // profile row in the header is hidden where the page itself is about profiles or not about them at all
-        MapBox.MaxHeight = _page switch
-        {
-            "Home" => HomeMapMax(),
-            "Lighting" => 195,      // v1.9.3 (user): the same size on every tab; v1.9.9: 260 -> 205 so no tab scrolls at 1360 x 1000; v1.9.17: 195 (1300 x 1000)
-            "Macros" => 195,
-            _ => 300
-        };
+        MapBox.MaxHeight = PageMapMax();
         MapLookBtn.Visibility = _page == "Settings" ? Visibility.Collapsed : Visibility.Visible;
         HeaderProfileBar.Visibility = _page is "Profiles" or "Apps" or "Focus" or "Settings" ? Visibility.Collapsed : Visibility.Visible;
         if (_page == "Profiles") BuildProfileCards();
@@ -890,7 +890,7 @@ public partial class MainWindow : Window
         if (_specialTiles.TryGetValue(sel, out var st)) { st.BorderBrush = Brushes.White; st.BorderThickness = new Thickness(2); }
     }
 
-    static string LightNoteText => L.T("This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Keys & Groups, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).");
+    static string LightNoteText => L.T("This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).");
 
     /// <summary>The editor's action type of a [keys] entry: default (none), own, disabled, key, text, run, media, wheel.</summary>
     static string MacroTypeOf(string a)
@@ -1578,7 +1578,7 @@ public partial class MainWindow : Window
     void SetLayout(bool iso)
     {
         _iso = iso;
-        BuildKeys(_side.Length > 0 ? _side : "right");
+        BuildKeys(_side.Length > 0 ? _side : LastSide);
         FillMacroKeys();
     }
 

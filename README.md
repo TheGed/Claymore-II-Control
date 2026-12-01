@@ -132,6 +132,8 @@ for charging), the app uses the cable, and it goes back to the dongle when you u
 The app has seven pages. Home, Profiles, Lighting and Macros & wheel show the same **keyboard map** with the live
 lighting. The **Active profile** buttons at the top right (**1 … 5, Default**) switch the keyboard's profile. The card
 at the bottom left always shows the connection (wired or wireless) and the battery.
+The window can be any size from 1300 x 640 up: a bigger window (full screen, for example) makes everything in it
+bigger, and a wide screen gives the pages more width (v1.16).
 
 ### The keyboard map
 
@@ -198,16 +200,17 @@ block. Armoury's key jobs and macros are not taken over (Armoury doesn't export 
 
 ### Lighting
 
-![Lighting › Presets: a preset holds all lighting and can be shared by several profiles](docs/screenshots/lighting.png)
+![Lighting › Effects: a preset holds all lighting and can be shared by several profiles](docs/screenshots/lighting.png)
 
 A **preset** holds all the lighting: where it comes from, the effect, colours, ripples, per-key colours, lock-key
 lights. Profiles pick a preset, so several profiles can share one, and
 editing a preset changes every profile that uses it. Make new presets with **New…** or **Duplicate…**; **Rename…** and
 **Delete** are there too. **New game preset…** keeps the keys a game uses (W A S D, Q E R F, 1–5, …) bright in one
 colour and dims the rest. **Copy as code** turns a preset into one line of text you can send to a friend or paste on
-another PC with **Paste code…**; a code holds only colours and effect settings, never names, macros or programs. The page has three tabs:
+another PC with **Paste code…**; a code holds only colours and effect settings, never names, macros or programs. The page has six tabs
+(v1.16 names): **Effects**, **Key Colours**, **Battery**, **ROG Logo**, **Extra Lights** and **Overview**:
 
-- **Presets:**
+- **Effects:**
   - **Lighting mode:** an **effect**, a **solid colour**, **OpenRGB sync** (with your PC) or **Off** (v1.9.6: all
     keys dark, but per-key colours, lock-key lights, ripples and the battery bars still light up). Ripples, macros
     and the battery gauge work with all of them. The **Brightness** slider right under it is saved in the preset.
@@ -266,7 +269,7 @@ the old one back, and a double-click picks a colour at once.
 
 ![Colour picker: recommended colour, colour sets and palettes](docs/screenshots/colour-picker.png)
 
-**More Lights** (v1.9.18):
+**Extra Lights** (v1.9.18; called More Lights before v1.16):
 - **Evening dimming:** pick the hours (for example 23:00 until 07:00) and how bright the keyboard is then (30 % by
   default). It fades over 10 minutes at both ends and dims every light. Off by default.
 - **Wheel level bar:** while you turn the numpad wheel in the Volume or Screen brightness mode, keys 1–0 show the
@@ -274,12 +277,12 @@ the old one back, and a double-click picks a colour at once.
 - **Mic mute light:** pick a key; it glows red while the default microphone is muted, and pressing it turns the mute
   on and off. "Microphone mute on / off" is also a job for any key under Macros & wheel. It reads only the mute flag.
 
-**Layers** (v1.9.18): every light layer in the order it is drawn (top wins): focus flash, logo / notification light,
+**Overview** (v1.9.18; called Layers before v1.16): every light layer in the order it is drawn (top wins): focus flash, logo / notification light,
 focus timer, mic light, wheel level bar, lock-key lights, painted keys, light bars, battery key gauge, ripples and the
 lighting itself, each with what it does now and an Edit button. Point at a key in the preview and it names the layer
 that colours that key.
 
-**Why is my keyboard dark?** (v1.9.18, tray menu and Lighting › Layers): one sentence on the reason (sleep timer,
+**Why is my keyboard dark?** (v1.9.18, tray menu and Lighting › Overview): one sentence on the reason (sleep timer,
 Lights off, brightness 0 %, evening dimming, the keyboard's stored lights, released for a firmware update, not
 connected…) with a button that fixes it. Home shows the line by itself while the keyboard is dark.
 
@@ -472,7 +475,7 @@ lighting protocol; here it never leaves your PC) and Claymore II Control passes 
 
 1. **Install OpenRGB 1.1** from [openrgb.org](https://openrgb.org). The official installer asks for admin once; that
    prompt belongs to OpenRGB's installer, not to this project. The portable zip needs none.
-2. **Lighting › Presets › OpenRGB › Add keyboard to OpenRGB.** This adds the device (21 x 7 grid, 147 LEDs) through
+2. **Lighting › Effects › OpenRGB › Add keyboard to OpenRGB.** This adds the device (21 x 7 grid, 147 LEDs) through
    OpenRGB's local SDK server, which the official OpenRGB service runs. **Remove from OpenRGB** undoes it.
    By hand: OpenRGB **Settings › E1.31 Devices**, IP `127.0.0.1`, LEDs `147`, start universe `1`, start channel `1`,
    universe size `512`, optionally a 21 x 7 matrix, row-major.

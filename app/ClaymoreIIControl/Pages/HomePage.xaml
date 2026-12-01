@@ -64,8 +64,8 @@
                     </Button>
                 </UniformGrid>
             </Border>
-            <Border x:Name="CardStatus" Style="{StaticResource Card}" Tag="Keyboard" Padding="16,16,16,4">
-                <!-- v1.9.11 (user): same gap between every item, not equal-width columns; MainWindow.Home.cs StatusLayout places them -->
+            <Border x:Name="CardStatus" Style="{StaticResource Card}" Tag="Keyboard" Padding="26,20,16,8">
+                <!-- v1.16 (user): equal columns like At a Glance, same inner margins; MainWindow.Home.cs StatusLayout places them -->
                 <Grid x:Name="HomeStatusGrid">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -195,7 +195,7 @@
                         <TextBlock x:Name="HomeFocusSession" DockPanel.Dock="Right" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
                         <TextBlock x:Name="HomeFocusTime" FontSize="30" FontWeight="SemiBold" Text="25:00"/>
                     </DockPanel>
-                    <TextBlock x:Name="HomeFocusPhase" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="HomeFocusPhase" Style="{StaticResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                     <StackPanel x:Name="HomeFocusBtns" Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0" VerticalAlignment="Bottom">
                         <Button x:Name="HomeFocusStart" Content="Start" Width="80" Click="HomeFocusStart_Click"/>

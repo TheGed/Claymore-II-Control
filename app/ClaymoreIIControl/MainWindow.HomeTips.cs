@@ -11,9 +11,9 @@ public partial class MainWindow
 {
     static readonly (string Id, string Title, string Text, string Page, string? Tab)[] HomeTipList =
     {
-        ("colour", L.T("Pick a colour"), L.T("Lighting › Presets: an effect, a solid colour or OpenRGB sync."), "Lighting", "Looks"),
+        ("colour", L.T("Pick a colour"), L.T("Lighting › Effects: an effect, a solid colour or OpenRGB sync."), "Lighting", "Looks"),
         ("keys", L.T("Give a key a job"), L.T("Click a key on the map, or open Macros & Wheel: a macro, a shortcut or a program."), "Macros", "Keys"),
-        ("battery", L.T("Battery lights"), L.T("Lighting › Battery Lights: what the light bars and the keys show."), "Lighting", "BatteryLights"),
+        ("battery", L.T("Battery lights"), L.T("Lighting › Battery: what the light bars and the keys show."), "Lighting", "BatteryLights"),
     };
 
     void BuildHomeTips()

@@ -53,6 +53,8 @@ public sealed class AppSettings
     /// <summary>underline | pills | segmented</summary>
     public string TabStyle { get; set; } = "underline";
     /// <summary>glow | 3d | 3dsoft | real | fill | outline | minimal (keyboard map; 3d/3dsoft v1.9.2)</summary>
+    /// <summary>v1.16 (user): the numpad side last seen (left | right | none), drawn until the keyboard answers</summary>
+    public string LastSide { get; set; } = "right";
     public string KeyStyle { get; set; } = "3d";       // v1.15: 3d | neon | glass | ink | minimal (older names: MainWindow.NormLook)
     /// <summary>v1.9 Home cards in order, "id:S|M|L" (ids: status, control, profiles, look, battery, quick); null = standard</summary>
     public string? HomeCards { get; set; }

@@ -901,6 +901,26 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   every control command with empty / huge / NaN / path / long arguments (~870 requests); the build fails if it stops.
 
 
+### v1.16 (2026-12-01): bug fixes (user's list)
+
+- **Window scaling** (`MainWindow.Zoom.cs`): `RootGrid.LayoutTransform` = min(window width / 1360, height / 1000),
+  at least 1, in 5 % steps (`ApplyZoom` on SizeChanged / StateChanged). Pop-ups are their own windows, so class
+  handlers scale ToolTip / ContextMenu (owner in this window) and every ComboBox's `PART_Popup` child on DropDownOpened;
+  the key pop-up card gets `ZoomTransform` in `OpenKeyPopup`. `PageColumn` MaxWidth 1240 → 1640 (wide screens). `--shots`
+  renders at the scaled size; `CLAYMORE_SHOTSIZE=W,H` takes the pictures at another window size.
+- **Map height** = `PageMapMax()`: Lighting 198, Macros 196 (+ any logical height above the 1000-high shape, max 300),
+  Home unchanged. 198 is the most where no Lighting tab scrolls at 1300 x 1000 in de / ru.
+- **`FillStack`** (`FillStack.cs`): a vertical stack whose last child grows to the bottom; the two column stacks of
+  Device, Focus, Lighting (Effects, ROG Logo, Overview), Settings use it, and side-by-side cards in grid cells are
+  `VerticalAlignment=Stretch`, so both columns end on one line. New two-column tabs should do the same.
+- **Lighting tabs renamed** (headers only, Tags unchanged: Looks, Fixed, BatteryLights, NotifyLight, MoreLights, Layers):
+  Effects, Key Colours, Battery, ROG Logo, Extra Lights (2 x 2 grid), Overview. Texts "Lighting › …" follow.
+- **Home:** `GlanceItem` sets Foreground = TextBrush (its own template got the default black); the Keyboard card's
+  columns are equal stars, padding like At a Glance; the Focus card's phase line is one line + tooltip.
+- **Numpad side remembered:** bridge `numpad-side.txt` (`LoadLastSide` at start, written in `SetSide`), app
+  `AppSettings.LastSide` (set from STATUS, used by every `BuildKeys` fallback). Fixes lights stuck after wake: a bridge
+  started while the keyboard slept used "right" and drew the wrong LED ids until its first side query. Bridge 1.16.
+
 ### v1.15 (2026-12-01): keyboard map redone (user, before the desk tests)
 
 - **Five key looks** (`MainWindow.Map.cs`, picker `MainWindow.KeyLook.cs`): `3d` (one realistic style; replaced

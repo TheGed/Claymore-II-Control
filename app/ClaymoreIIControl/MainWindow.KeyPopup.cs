@@ -71,6 +71,7 @@ public partial class MainWindow
             LocationChanged += (_, _) => CloseKeyPopup();
             SizeChanged += (_, _) => CloseKeyPopup();
         }
+        _keyCard!.LayoutTransform = ZoomTransform;              // v1.16: as big as the scaled window
         _popupAnchor = anchor;
         _keyPopup.PlacementTarget = anchor;
         RenderKeyPopup();

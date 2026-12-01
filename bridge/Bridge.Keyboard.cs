@@ -38,6 +38,14 @@ static partial class ClaymoreIIBridge
         if (forcedSide != null) return;
         string s = b == 0x00 ? "left" : b == 0xFF ? "none" : "right";
         if (s != side) { Log("Numpad side -> " + s + " (" + src + ", byte 0x" + b.ToString("X2") + ")"); side = s; sideChanged = true; Wake(); }
+        if (s != savedSide) { savedSide = s; try { if (sidePath != null) File.WriteAllText(sidePath, s); } catch { } }
+    }
+
+    // v1.16 (user): until the keyboard answers, the map shows the side it had the last time instead of always "right"
+    static string sidePath, savedSide;
+    static void LoadLastSide()
+    {
+        try { string t = File.Exists(sidePath) ? File.ReadAllText(sidePath).Trim() : ""; if (t == "left" || t == "right" || t == "none") { side = t; savedSide = t; } } catch { }
     }
 
     static volatile int battery = -1, batteryState = -1;   // percent, charging state (as reported)

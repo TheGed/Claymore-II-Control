@@ -28,7 +28,7 @@
                     </WrapPanel>
                     <TextBlock x:Name="MacroSetFor" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
                     <!-- v1.9.11 gaming mode (Armoury's "Gaming mode preference"), per profile: our key hook swallows them -->
-                    <WrapPanel Orientation="Horizontal" Margin="0,2,0,0">
+                    <WrapPanel Orientation="Horizontal" Margin="0,6,0,0">
                         <CheckBox x:Name="BlockAltTab" Style="{StaticResource SwitchRow}" Content="Block Alt + Tab in this profile" Click="Check_Click" Tag="gaming:block_alt_tab"
                                   ToolTip="Gaming mode: Alt + Tab does nothing while this profile (or a game profile with it) is in use."/>
                         <CheckBox x:Name="BlockAltF4" Style="{StaticResource SwitchRow}" Content="Block Alt + F4 in this profile" Click="Check_Click" Tag="gaming:block_alt_f4" Margin="32,0,0,0"
@@ -39,7 +39,7 @@
             <!-- v1.9.2 (user picked mockup 2): click a key first, then choose what it does; changed keys on the right -->
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="340"/></Grid.ColumnDefinitions>
-            <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+            <Border Style="{StaticResource Card}" VerticalAlignment="Stretch">
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -169,7 +169,7 @@
                         <StackPanel x:Name="MacroColourRow" Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
                             <!-- v1.9.17 (U22): per-key colours are set in one place, Lighting › Keys & Groups; here only what it is now -->
                             <Border x:Name="MacroFixedSwatch" Width="18" Height="18" CornerRadius="4" Margin="0,0,8,0" VerticalAlignment="Center" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}"/>
-                            <TextBlock VerticalAlignment="Center"><Run x:Name="MacroFixedText"/><Hyperlink Click="MacroColourLink_Click">Lighting › Keys &amp; Groups</Hyperlink></TextBlock>
+                            <TextBlock VerticalAlignment="Center"><Run x:Name="MacroFixedText"/><Hyperlink Click="MacroColourLink_Click">Lighting › Key Colours</Hyperlink></TextBlock>
                         </StackPanel>
                         <StackPanel x:Name="MacroButtons" Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,14,0,0">
                             <Button Content="Save" Width="90" Click="MacroSave_Click" Style="{DynamicResource AccentButtonStyle}"/>
@@ -182,7 +182,7 @@
                     </Grid>
                 </Grid>
             </Border>
-            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,12" VerticalAlignment="Top">
+            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,12" VerticalAlignment="Stretch">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Changed Keys"/>
                     <TextBlock x:Name="MacroListEmpty" Style="{StaticResource Hint}" Text="No keys changed in this macro set." Visibility="Collapsed"/>

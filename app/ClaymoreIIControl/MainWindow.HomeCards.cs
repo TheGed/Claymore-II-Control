@@ -19,7 +19,7 @@ public partial class MainWindow
     static readonly Dictionary<string, (string Page, string? Tab, string Name)> HomeTitleTargets = new()
     {
         ["control"] = ("Profiles", null, L.T("Profiles")), ["profiles"] = ("Profiles", null, L.T("Profiles")),
-        ["look"] = ("Lighting", "Looks", L.T("Lighting › Presets")), ["battery"] = ("Device", "Battery", L.T("Device › Battery")),
+        ["look"] = ("Lighting", "Looks", L.T("Lighting › Effects")), ["battery"] = ("Device", "Battery", L.T("Device › Battery")),
         ["history"] = ("Device", "Battery", L.T("Device › Battery")), ["focus"] = ("Focus", "Timer", L.T("Focus")),
         ["macros"] = ("Macros", "Keys", L.T("Macros & Wheel")), ["quick"] = ("Lighting", null, L.T("Lighting")),
     };

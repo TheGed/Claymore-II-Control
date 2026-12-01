@@ -108,6 +108,8 @@ public partial class App : Application
             string[] themes = shots + 2 < args.Length ? args[shots + 2].Split(',') : new[] { w.CurrentTheme };
             // v1.9.6: off the screen, no front, no taskbar button (pictures are rendered, not screen-captured)
             w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = -6000; w.Top = 0; w.ShowActivated = false; w.ShowInTaskbar = false;
+            // v1.16: CLAYMORE_SHOTSIZE="W,H" takes the pictures at another window size (e.g. a full-screen window)
+            if (Environment.GetEnvironmentVariable("CLAYMORE_SHOTSIZE")?.Split(',') is [var sw, var sh] && double.TryParse(sw, out var ww) && double.TryParse(sh, out var wh)) { w.Width = ww; w.Height = wh; }
             w.Show();
             _ = w.SaveShots(args[shots + 1], themes);
         }

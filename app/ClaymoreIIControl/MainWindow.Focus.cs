@@ -282,7 +282,7 @@ public partial class MainWindow
             {
                 bool extra = ExtraOn("focus");
                 HP.HomeFocusTime.Text = time; HP.HomeFocusSession.Text = _focus.Active ? session : "";
-                HP.HomeFocusPhase.Text = extra ? phase : L.T("Focus Timer is off · Settings › Extras");
+                HP.HomeFocusPhase.Text = extra ? phase : L.T("Focus Timer is off · Settings › Extras"); HP.HomeFocusPhase.ToolTip = HP.HomeFocusPhase.Text;   // v1.16: one line, cut with "…"
                 HP.HomeFocusStart.Content = start; HP.HomeFocusStart.IsEnabled = HP.HomeFocusMode.IsEnabled = extra;
                 HP.HomeFocusSkip.IsEnabled = _focus.Active;
                 HP.HomeFocusMode.IsChecked = _focus.Active;

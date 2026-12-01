@@ -1,13 +1,14 @@
 ﻿<UserControl x:Class="ClaymoreIIControl.Pages.SettingsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:ClaymoreIIControl">
       <!-- v1.9.3 (user): Appearance on its own tab -->
       <TabControl x:Name="SettingsTabs" SelectionChanged="Tabs_Changed" Background="Transparent" BorderThickness="0">
         <TabItem Header="General" Tag="General">
           <!-- v1.9.9 (user: no scrolling at the default window size): two columns, Backup on its own tab -->
           <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <StackPanel>
+            <local:FillStack>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Start with Windows"/>
@@ -43,8 +44,8 @@
                         <Button Content="Open Device › Battery" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OpenBatteryTab_Click"/>
                     </StackPanel>
                 </Border>
-            </StackPanel>
-            <StackPanel Grid.Column="2">
+            </local:FillStack>
+            <local:FillStack Grid.Column="2">
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="OpenRGB"/>
@@ -94,14 +95,14 @@
                         <TextBlock x:Name="AboutText" Style="{StaticResource Hint}" Margin="0,8,0,0" Tag="wrap" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
-            </StackPanel>
+            </local:FillStack>
           </Grid>
         </TabItem>
         <!-- v1.9.16 (review D5 + user): extras on / off (MainWindow.Extras.cs) and the profile pop-up (ProfileToast.cs) -->
         <TabItem Header="Extras" Tag="Extras">
           <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                <Border Style="{StaticResource Card}" VerticalAlignment="Stretch">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Extras"/>
                         <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,10"
@@ -128,7 +129,7 @@
                         </DockPanel>
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Stretch">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Profile Pop-up"/>
                         <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,10"
@@ -151,7 +152,7 @@
         <TabItem Header="Backup" Tag="Backup">
           <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                <Border Style="{StaticResource Card}" VerticalAlignment="Stretch">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Backup"/>
                         <WrapPanel>

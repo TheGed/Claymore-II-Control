@@ -318,6 +318,15 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | X3 | Switch the profile with Fn + 1…6, then bring a program with an app rule to the front | Profile follows the keyboard; with the rule's program in front the second line says "App rule: <program>" |
 | X4 | Edit Home › "My old cards", then Undo; later "My old cards" again and Done | Your old 10 cards come back (Undo returns to the simpler Home); after the second time the button is gone |
 
+## Y. v1.16 checks (added 2026-12-01) — bug fixes
+
+| # | Check | Expect / write down |
+|---|---|---|
+| Y1 | Dongle, numpad on the left: let the keyboard sleep, sign out and in (or restart the PC) so the background service starts while it sleeps, then wake it with a key | Every key gets its colour at once: no keys stuck in an old colour. The log says "Dongle link up" and no "Numpad side -> left" 15 s later (the service already knew the side; cause of the user's stuck lights: it drew the right-side numpad layout until it asked) |
+| Y2 | Start the app while the keyboard is off or asleep, numpad left | The map shows the numpad on the left from the start (last side seen, `numpad-side.txt` / app setting `LastSide`) |
+| Y3 | Maximise the window on the big screen; open every page and tab | Everything is bigger (scaled to the screen), nothing scrolls; drop-down lists, tooltips and the key pop-up are as big as the page |
+| Y4 | Lighting tabs: Effects · Key Colours · Battery · ROG Logo · Extra Lights · Overview | The names read well; the cards of a row end on one line on every tab |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

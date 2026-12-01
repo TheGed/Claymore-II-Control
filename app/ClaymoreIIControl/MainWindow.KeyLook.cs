@@ -35,7 +35,7 @@ public partial class MainWindow
                 if (KeyStyle == tag && _app.KeyStyle == tag) return;
                 _app.KeyStyle = tag; _app.Save();
                 var colours = _keys.ToDictionary(k => k.Key, k => k.Value.brush.Color);   // no dark flash until the next frame
-                BuildKeys(_side.Length > 0 ? _side : "right");
+                BuildKeys(_side.Length > 0 ? _side : LastSide);
                 foreach (var (i, c) in colours) if (_keys.TryGetValue(i, out var k)) k.brush.Color = c;
             };
             KeySkinList.Children.Add(rb);

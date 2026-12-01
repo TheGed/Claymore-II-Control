@@ -80,6 +80,8 @@ public partial class MainWindow
     static Brush MinimalInk => Lt ? Frozen(Rgb(0x2A2D33)) : Frozen(Rgb(0xD4D7DD));
     static readonly Brush InkDark = Frozen(Rgb(0x0A0A0E, 210)), InkLight = Frozen(Rgb(0xFFFFFF, 235));
 
+    string LastSide => _app.LastSide is "left" or "none" ? _app.LastSide : "right";
+
     void BuildKeys(string side)
     {
         _side = side; _lastFrame = null;           // new key brushes: the next frame paints them all
