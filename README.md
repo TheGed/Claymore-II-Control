@@ -19,7 +19,9 @@ Version 1.9.11. In short, compared with Armoury Crate: no admin rights, no servi
 memory, and features Armoury lacks: per-key colours over effects, ripples, live and music effects, a numpad wheel
 with modes, battery history, a focus timer, OpenRGB sync and re-pairing the dongle. [Full comparison](#compared-with-armoury-crate).
 
-> Unofficial. Not affiliated with ASUS or the OpenRGB project.
+> Unofficial. Not affiliated with, endorsed by or sponsored by ASUSTeK Computer Inc. or the OpenRGB project. ASUS, ROG,
+> Claymore and Armoury Crate are trademarks of their owners and are used here only to say which keyboard this app
+> works with. Use at your own risk: see [License and warranty](#license). What the app reads and sends: [Privacy](PRIVACY.md).
 
 ## Contents
 
@@ -693,7 +695,10 @@ folder as `%USERPROFILE%`. You can open the zip and read every file before you s
   shares ASUS's pairing utility. Watching it pair the Claymore II with its dongle showed us the pairing steps behind
   **Re-pair dongle…** (re-implemented from our own notes; no ASUS code is copied).
 - Keycap font: [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch) (SIL Open Font License).
+- Everything shipped with the app and its licences: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The software is provided **"as is", without warranty of any kind**. It never changes or
+ships firmware; what it stores on the keyboard (onboard profiles, key changes, power settings) can be changed back in
+the app. Still: you use it at your own risk, and it is not supported by ASUS. Whether using third-party software affects your warranty is ASUS's call, not ours.

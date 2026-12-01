@@ -5,7 +5,7 @@ instead of running the app, and commit the current work so the review sees a cle
 
 ---
 
-You are reviewing Claymore II Control (`C:\Users\gorke\Desktop\ClaymoreControl`), a lightweight Armoury Crate
+You are reviewing Claymore II Control (`<repo folder>`), a lightweight Armoury Crate
 replacement for one keyboard. Budget: be economical. Do NOT read whole large files; use Grep and read only the parts
 you need. No builds, no tests, no edits — report only.
 
@@ -14,7 +14,7 @@ loop and the app shell. Principles you must respect: no admin rights, keyboard o
 
 Look at three things, in this order, and stop each when you have the important findings:
 
-1. **UI** — the page screenshots in `C:\Users\gorke\Desktop\ClaymoreControl\build\shots-v1.9.7` (every page and inner tab, minimum width 1300). Look for: unclear
+1. **UI** — the page screenshots in `<repo folder>\build\shots-v1.9.7` (every page and inner tab, minimum width 1300). Look for: unclear
    wording, crowded cards, inconsistent controls, things a first-time user would not understand. Name the page.
 2. **UX** — the main flows a new user meets: first start, picking a lighting preset, profiles (header buttons /
    Fn + 1–6), the sleep settings (Device › Sleep and power), focus mode with M1/M2. Where is it confusing or

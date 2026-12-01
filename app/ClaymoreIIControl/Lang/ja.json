@@ -1861,5 +1861,6 @@
  "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).": "キーのないライトのため、マクロは設定できません。[ライティング] › [キーの色] でキー別の色を設定するか、そのままにしてライティングに従わせてください (バッテリーライトが「ライティングに従う」のとき、ライトバーはそうなります)。",
  "Windows notifications: Lighting › ROG Logo": "Windows の通知: ライティング › ROG ロゴ",
  "Lighting › Key Colours": "ライティング › キーの色",
- "The whole keyboard in this one colour. Click it to choose another.": "キーボード全体をこの1色にします。クリックで別の色を選べます。"
+ "The whole keyboard in this one colour. Click it to choose another.": "キーボード全体をこの1色にします。クリックで別の色を選べます。",
+ "Unofficial, not affiliated with ASUS. No warranty (MIT licence).": "非公式・ASUS とは無関係。無保証（MIT ライセンス）。"
 }

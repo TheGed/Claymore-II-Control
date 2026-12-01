@@ -1861,5 +1861,6 @@
  "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).": "Questa è una luce senza tasto, quindi non ha macro. Dalle un colore per tasto in Illuminazione › Colori dei tasti, oppure lasciala così e segue l'illuminazione (le barre luminose lo fanno quando le luci batteria sono su “Segue l'illuminazione”).",
  "Windows notifications: Lighting › ROG Logo": "Notifiche di Windows: Illuminazione › Logo ROG",
  "Lighting › Key Colours": "Illuminazione › Colori dei tasti",
- "The whole keyboard in this one colour. Click it to choose another.": "Tutta la tastiera in questo unico colore. Fai clic per sceglierne un altro."
+ "The whole keyboard in this one colour. Click it to choose another.": "Tutta la tastiera in questo unico colore. Fai clic per sceglierne un altro.",
+ "Unofficial, not affiliated with ASUS. No warranty (MIT licence).": "Non ufficiale, non affiliato ad ASUS. Senza garanzia (licenza MIT)."
 }

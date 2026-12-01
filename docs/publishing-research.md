@@ -122,30 +122,30 @@ Source: [opensource.org MIT](https://opensource.org/license/mit).
 ## 6. Checklist before going public (v2.0)
 
 1. **Licence decisions**
-   - [ ] Confirm the SignalRGB plugin repo licence (or confirm none).
-   - [ ] Confirm OpenRGB upstream licence and header variant; decide whether any OpenRGB code was copied (if yes: GPL-2.0 for the whole project; if no: MIT stays).
-   - [ ] Audit the code for copied GearLink or SignalRGB text. Remove any copied code and re-derive from facts.
-   - [ ] Add a `docs/protocol.md` provenance column (USB capture / OpenRGB / SignalRGB / GearLink-JS-read) for each byte value.
-   - [ ] Add a `THIRD-PARTY-NOTICES.md` (OpenRGB, any libraries, fonts, icons with their licences).
+   - [x] Confirm the SignalRGB plugin repo licence (or confirm none). 2026-12-01: no LICENSE file, no licence in package.json.
+   - [x] Confirm OpenRGB upstream licence and header variant; decide whether any OpenRGB code was copied (if yes: GPL-2.0 for the whole project; if no: MIT stays). 2026-12-01: `SPDX-License-Identifier: GPL-2.0-or-later` (AsusAuraKeyboardController.cpp); our code is C# re-implemented from byte facts, no OpenRGB code copied → MIT stays.
+   - [x] Audit the code for copied GearLink or SignalRGB text. 2026-12-01: only byte values / LED ids / the 7 rainbow stops (data) and comments naming the source; no copied code found.
+   - [x] Add a `docs/protocol.md` provenance column (done as a "Where each part came from" table, 2026-12-01) (USB capture / OpenRGB / SignalRGB / GearLink-JS-read) for each byte value.
+   - [x] Add a `THIRD-PARTY-NOTICES.md` (OpenRGB, any libraries, fonts, icons with their licences).
 2. **Trademark**
    - [ ] Trademark search for the app name (USPTO, EUIPO, GitHub, Microsoft Store). Decide name; consider a distinct brand + "for ASUS ROG Claymore II" tagline. **[check with a lawyer]**
-   - [ ] Use the disclaimer in README, About window and installer; no ASUS logos or ROG art.
+   - [ ] Use the disclaimer in README, About window and installer; no ASUS logos or ROG art. 2026-12-01: README, Settings › More and the installer's Programs-list comment done; **open (owner):** `asus-rog-1-logo.svg` in the repo root and the ROG logo drawn on the keyboard map.
    - [ ] Re-read the comparison table with Armoury Crate: factual, no claims ASUS does not make, no "official" wording.
 3. **Legal text**
    - [ ] MIT `LICENSE` with the chosen copyright holder name.
-   - [ ] "As is / use at your own risk / warranty may be affected" wording in README and installer.
+   - [ ] "As is / use at your own risk / warranty may be affected" wording in README and installer. 2026-12-01: README + About done; installer page = owner decision (licence page?).
    - [ ] Consumer-law check for the EU/UK. **[check with a lawyer]**
 4. **Privacy and security**
-   - [ ] Verify in the release build: no key logging, no network, logs cleaned. Write the privacy note to match.
+   - [x] Verify in the release build: no key logging, no network, logs cleaned. Write the privacy note to match. 2026-12-01: code audit (sockets on 127.0.0.1 only, pipe = this user, Drive + updater opt-in, hook logs no keys) → `PRIVACY.md`.
    - [ ] Check that "Save logs" export contains no keys or program names.
    - [ ] Security review of the hook and the 127.0.0.1 control port (key-protected, local only).
 5. **Distribution**
-   - [ ] Compute SHA-256 for each release; publish with release notes.
+   - [x] Compute SHA-256 for each release; publish with release notes. (`SHA256SUMS.txt` since v1.9.5)
    - [ ] Submit installers and the exe to WDSI before publishing; test on a clean Windows 11 install.
    - [ ] Decide on code signing: SignPath (free, after going public) or paid option; confirm eligibility first.
 6. **Repo hygiene**
-   - [ ] No personal data in commits or screenshots (paths, names, serials). Check `20261113_003251.jpg` and the zip files in the repo root before any public push; they are untracked now.
-   - [ ] Contributor guidance and a security-contact address (use a neutral address).
+   - [ ] No personal data in commits or screenshots. 2026-12-01: current files clean (two paths in fable-review-prompt.md removed); **git history** has it in 10 places → owner decides (rewrite history before going public, or start the public repo from a fresh squashed commit) (paths, names, serials). Check `20261113_003251.jpg` and the zip files in the repo root before any public push; they are untracked now.
+   - [ ] Contributor guidance and a security-contact address (use a neutral address). 2026-12-01: `SECURITY.md` uses GitHub private vulnerability reporting (turn it on in the repo settings once public; no address needed); CONTRIBUTING open.
 7. **Attribution**
    - [ ] Credit OpenRGB, SignalRGB (as protocol reference), and ASUS only as "not affiliated" references. Credit SignPath if signed.
 

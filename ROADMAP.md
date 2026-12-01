@@ -136,6 +136,11 @@ Reset = the new standard. The es / pt-BR scroll on Home at 1360 is gone with the
 **v1.17 notes (2026-12-01, in progress):** user: full screen keeps text sizes and fits more instead of zooming → no
 scaling, wide windows get 3–4 card columns (`CardColumns.cs`); Backup tab two cards; OpenRGB path shows its end.
 Checked with sandbox pictures at 1360x1000, 1920x1040, 2560x1400. Not released yet (user: commit, push, install only).
+Then: Solid colour card, Ink badges, M badges on every page from the start (user); v2.0 checklist items that need no
+decision (privacy / notices / security files, disclaimers, provenance, licence checks; `docs/publishing-research.md` §6).
+**Waiting for the user** (v2.0): app name / trademark, ROG logo (repo svg + map drawing), copyright holder name,
+personal paths in git history (rewrite or fresh public repo), installer licence page, signing, Drive "Testing" exit,
+VirusTotal / Defender uploads, GitHub Actions + CodeQL (Actions minutes on a private repo), desk tests.
 
 **v1.16 notes (2026-12-01):** bug-fix release from the user's list, built and checked without the user ("fix everything,
 test without me, release and stop"). Fixed: At a Glance texts were black (the button template got no theme colour);

@@ -1223,3 +1223,11 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   Grids with other column weights (1.7*, 1.5*) and Home's MasonryPanel (user's own 3-column layout) are not touched.
 - Settings › Backup: Google Drive is its own card in the right column. Settings › General: the OpenRGB path box shows its
   end (file name) with the full path as tooltip.
+- Then (user): Solid colour card laid out like the Effect card; Ink look: brush tab in the key's colour (white rim)
+  and the light M tab (dark rim) instead of black tabs; `UseMacroSet` now always calls `UpdateKeyTips`, so the M
+  badges show from the start (before, the first map was drawn before the macro set loaded and only visiting Macros
+  refreshed them).
+- v2.0 checklist work without the user: `PRIVACY.md`, `THIRD-PARTY-NOTICES.md`, `SECURITY.md` (GitHub private
+  vulnerability reporting), README disclaimer + warranty, Settings › More disclaimer line (`AboutText`), installer
+  `AppComments`, `docs/protocol.md` provenance table, licence checks (OpenRGB GPL-2.0-or-later, SignalRGB plugins no
+  licence) → ticks in `docs/publishing-research.md` §6.

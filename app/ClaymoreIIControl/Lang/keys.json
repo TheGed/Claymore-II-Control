@@ -962,6 +962,7 @@
  "Turning the wheel zooms in and out (Ctrl + mouse wheel) in browsers and most apps; the keyboard's volume change is switched off.": "MainWindow.xaml.cs",
  "Type a number of minutes from 1 to 240.": "MainWindow.xaml.cs",
  "Typing language colour": "MainWindow.xaml.cs",
+ "Unofficial, not affiliated with ASUS. No warranty (MIT licence).": "MainWindow.xaml.cs",
  "Use key names from the key list, joined with +.": "MainWindow.xaml.cs",
  "Uses its own profile": "MainWindow.xaml.cs",
  "Uses profile ": "MainWindow.xaml.cs",

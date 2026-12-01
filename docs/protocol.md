@@ -8,6 +8,22 @@ What Claymore II Control sends to the keyboard. Learned from public sources and 
 
 Every command below was checked on a real Claymore II (firmware 30.93.04, wired, 0B05:1934).
 
+## Where each part came from (provenance)
+
+Only facts (byte values, ids, report layouts) were taken; no code was copied from any source. "Verified" in the
+sections below means sent to / read from a real Claymore II by this project.
+
+| Section | Source of the facts |
+|---|---|
+| Transport, live per-key lighting (`C0 81`), LED ids, wave / rainbow packet | SignalRGB's public Claymore II plugin; checked on the keyboard |
+| Numpad side, numpad keys, wheel, Fn + number bits | Own reports read on the keyboard (0xFFC0 / consumer collection) |
+| Queries `12 00` / `12 01` / `12 02`, Settings `51 38` / `51 39` / `51 0A` | OpenRGB's ASUS Aura keyboard driver + ASUS GearLink (Azoth, same command family); checked on the keyboard |
+| `51 3A`, `51 20` key remap, `53` hardware macros, `43`, dongle link events | Own USB captures of Armoury Crate (2026-11-25) |
+| `51 37`, `51 31`, `41`, `51 18` meanings | Names from Armoury Crate's `AacKbHal_x64.dll` (read only); values unverified unless the row says so |
+| Onboard profiles | OpenRGB + GearLink, checked on the keyboard |
+| Software mode and battery indicator | SignalRGB plugin (hand-back) + own tests |
+| Dongle pairing | ASUS's pairing utility run under USB capture |
+
 ## Transport
 - HID interface 1, usage page `0xFF00`, 65-byte output reports: `00` (report id) `cmd sub argLo argHi data…`.
 - Replies come back on the same interface and start with the same `cmd sub`. `FF AA` means the command isn't supported.
