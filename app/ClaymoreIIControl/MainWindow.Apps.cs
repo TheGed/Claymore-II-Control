@@ -170,6 +170,7 @@ public partial class MainWindow
         MacroSetFor.Text = others.Count == 0 ? L.F($"Keys you change here belong to {SlotStore.Label(_slot)}.")
             : L.F($"These keys are shared with {string.Join(", ", others)}: a change works there too.");
         if (_page == "Macros") RefreshMacroList();
+        else UpdateKeyTips();          // v1.17 (user): the map's M badges follow the set on every page, not only after visiting Macros
     }
 
     internal void MacroSet_Changed(object sender, SelectionChangedEventArgs e)

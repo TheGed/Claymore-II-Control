@@ -394,11 +394,13 @@ public partial class MainWindow
         }
         var fix = Badge(new TextBlock { Text = "", FontFamily = IconFont, FontSize = 8.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
                         x, new CornerRadius(0, 5, 0, r));
-        bool ink = KeyStyle == "ink";
-        var mac = Badge(new TextBlock { Text = "M", FontFamily = KeyFont, FontSize = 9.5, FontWeight = FontWeights.Bold, Foreground = ink ? Brushes.White : Frozen(Rgb(0x0B0B0D)),
+        // v1.17 (user): Ink gets the same light M tab as the other looks (its black tab looked awful), with a dark rim
+        // so it stays apart from a light cap
+        var mac = Badge(new TextBlock { Text = "M", FontFamily = KeyFont, FontSize = 9.5, FontWeight = FontWeights.Bold, Foreground = Frozen(Rgb(0x0B0B0D)),
                                         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
                         x + w - BadgeW, new CornerRadius(5, 0, r, 0));
-        mac.Background = ink ? Frozen(Rgb(0x16171B)) : Frozen(Rgb(0xE9EAED));
+        mac.Background = Frozen(Rgb(0xE9EAED));
+        if (KeyStyle == "ink") { mac.BorderBrush = Frozen(Rgb(0x0B0B0D, 140)); mac.BorderThickness = new Thickness(1); }
         _badges[name] = (fix, mac);
     }
 
@@ -412,15 +414,12 @@ public partial class MainWindow
         var c = Color.FromRgb(Convert.ToByte(hex[..2], 16), Convert.ToByte(hex[2..4], 16), Convert.ToByte(hex[4..], 16));
         var glyph = (TextBlock)bd.fix.Child;
         double lum = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255;
-        if (KeyStyle == "ink") { bd.fix.Background = Frozen(Rgb(0x16171B)); glyph.Foreground = Brushes.White; }
-        else
-        {
-            bd.fix.Background = Frozen(c);
-            glyph.Foreground = lum > 0.6 ? Frozen(Color.FromRgb(0x11, 0x11, 0x11)) : Brushes.White;
-            bool rim = lum < 0.18;
-            bd.fix.BorderBrush = rim ? Frozen(Rgb(0x8A8F99)) : null;
-            bd.fix.BorderThickness = new Thickness(rim ? 1 : 0);
-        }
+        // v1.17 (user: Ink's black tabs "look awful"): every look, Ink too, shows the tab in the key's colour
+        bd.fix.Background = Frozen(c);
+        glyph.Foreground = lum > 0.6 ? Frozen(Color.FromRgb(0x11, 0x11, 0x11)) : Brushes.White;
+        bool rim = lum < 0.18 || KeyStyle == "ink";          // Ink: the cap is the same colour, a light rim sets the tab off
+        bd.fix.BorderBrush = rim ? Frozen(KeyStyle == "ink" ? Rgb(0xFFFFFF, 200) : Rgb(0x8A8F99)) : null;
+        bd.fix.BorderThickness = new Thickness(rim ? 1 : 0);
         bd.fix.Visibility = Visibility.Visible;
     }
 
