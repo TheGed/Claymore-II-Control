@@ -162,7 +162,7 @@ public partial class MainWindow
             string t = lines[i].Trim();
             if (t.StartsWith('[')) { section = t.Trim('[', ']').Trim().ToLowerInvariant(); continue; }
             int eq = t.IndexOf('=');
-            if (eq <= 0 || section is not ("keys" or "special")) continue;
+            if (eq <= 0 || section is not ("keys" or "special" or "hold")) continue;   // v1.12: [hold] (F5) too
             string key = t[..eq].Trim(), v = t[(eq + 1)..].Trim();
             bool run = v.StartsWith("run:", StringComparison.OrdinalIgnoreCase), text = v.StartsWith("text:", StringComparison.OrdinalIgnoreCase);
             if (!run && !text) continue;

@@ -219,12 +219,12 @@ public partial class MainWindow
     {
         if (MacroSetBox.SelectedItem is not string name) return;
         var ini = KeysIni();
-        int n = ini.Entries("keys").Count;
+        int n = ini.Entries("keys").Select(e => e.Key).Union(ini.Entries("hold").Select(e => e.Key), StringComparer.OrdinalIgnoreCase).Count();
         if (n == 0) { MacroSetFor.Text = L.F($"“{name}” has no changed keys — nothing to reset."); return; }
         if (!Dialog.Confirm(this, L.F($"Reset all keys in “{name}”?"), (n == 1 ? L.T("1 changed key (a macro, remap or focus job) goes back to what it normally does.") : L.F($"{n} changed keys (macros, remaps, focus jobs) go back to what they normally do.")),
                 L.T("Reset all keys"), danger: true)) return;
         var undo = UndoFiles();
-        ini.RemoveSection("keys"); ini.Save();
+        ini.RemoveSection("keys"); ini.RemoveSection("hold"); ini.Save();
         RefreshMacroList();
         MacroSetFor.Text = L.F($"✓ All {n} keys in “{name}” are back to normal.");
         OfferUndo(L.F($"Keys in “{name}” reset"), undo);

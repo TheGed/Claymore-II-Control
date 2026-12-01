@@ -298,6 +298,24 @@ static partial class ClaymoreIIBridge
             }
             string action = null;
             bool paused = DateTime.UtcNow < macrosPausedUntil || DateTime.UtcNow < learnUntil;
+            // v1.12 F5 tap / hold (Bridge.Macros.cs): a key let go or auto-repeating while it is ours, another key deciding
+            // a waiting press, then a new press of a key with a [hold] job
+            if (idx >= 0 && thCount > 0)
+            {
+                if (up && TapHoldUp(idx)) return (IntPtr)1;
+                if (down && !first && TapHoldIsHeld(idx)) return (IntPtr)1;
+            }
+            if (first && thPendingAny && idx >= 0 && TapHoldDecideOther(idx) && !s.Keys.ContainsKey(KEY_NAMES[idx]) && !s.Hold.ContainsKey(KEY_NAMES[idx]))
+            {
+                SendVk((int)k.vkCode | ((k.flags & 1) != 0 ? 0x1000 : 0), false);   // after the held key, in that order
+                return (IntPtr)1;
+            }
+            string holdJob;
+            if (first && s.MacrosEnabled && !paused && idx >= 0 && s.Hold.TryGetValue(KEY_NAMES[idx], out holdJob))
+            {
+                TapHoldDown(idx, (int)k.vkCode | ((k.flags & 1) != 0 ? 0x1000 : 0), holdJob.Trim(), s);
+                return (IntPtr)1;
+            }
             if (s.MacrosEnabled && !paused && idx >= 0 && (s.Keys.TryGetValue(KEY_NAMES[idx], out action)
                 || (idx == ISO_HASH && s.Keys.TryGetValue(KEY_NAMES[ANSI_BACKSLASH], out action))))
             {

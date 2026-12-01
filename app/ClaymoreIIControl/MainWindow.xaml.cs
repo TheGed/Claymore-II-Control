@@ -769,8 +769,14 @@ public partial class MainWindow : Window
     {
         MacroList.Items.Clear();
         // v1.9.2 (mockup 2): rows in words ("PageDown → remapped to Tab"), the key name in the Tag
-        foreach (var (k, v) in KeysIni().Entries("keys"))
-            MacroList.Items.Add(new ListBoxItem { Tag = k, Content = $"{KeyWord(k)}  →  {Cap(DescribeAction(v))}", ToolTip = $"{k} = {v}" });
+        var kini = KeysIni();
+        var holds = kini.Entries("hold").ToDictionary(e => e.Key, e => e.Value, StringComparer.OrdinalIgnoreCase);
+        foreach (var (k, v) in kini.Entries("keys"))
+            MacroList.Items.Add(new ListBoxItem { Tag = k, Content = $"{KeyWord(k)}  →  {Cap(DescribeAction(v))}" + (holds.TryGetValue(k, out var h) ? L.T(", held: ") + DescribeAction(h) : ""), ToolTip = $"{k} = {v}" });
+        // v1.12 F5: keys with only a hold job (a tap types the key itself)
+        foreach (var (k, h) in holds)
+            if (kini.Get("keys", k) is null)
+                MacroList.Items.Add(new ListBoxItem { Tag = k, Content = $"{KeyWord(k)}  →  " + L.T("held: ") + DescribeAction(h), ToolTip = $"{k} (hold) = {h}" });
         MacrosPage.MacroListEmpty.Visibility = MacroList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateKeyTips();
     }
@@ -804,6 +810,7 @@ public partial class MainWindow : Window
             "wheel" => L.T("wheel: ") + v,
             "mouse" => v switch { "left" => L.T("left mouse button"), "right" => L.T("right mouse button"), "middle" => L.T("middle mouse button"), "back" => L.T("mouse back button"), "forward" => L.T("mouse forward button"), _ => L.T("mouse: ") + v },
             "focus" => L.T("focus timer: ") + FocusJobLabel(v).ToLowerInvariant(),
+            "mic" => L.T("microphone mute on / off"),
             "disabled" => L.T("turned off"),
             "own" => L.T("keyboard's own function"),
             "default" => "default",
@@ -845,6 +852,9 @@ public partial class MainWindow : Window
         bool macroRows = !lightOnly && (!wheel || WheelMode == "macros");
         var mv = macroRows ? Visibility.Visible : Visibility.Collapsed;
         MacroActionLabel.Visibility = MacroTypeChips.Visibility = MacroValueLabel.Visibility = MacroValueRow.Visibility = MacroButtons.Visibility = mv;
+        // v1.12 F5: tap / hold for the keys of the key table (not M1-M4, the wheel or lights)
+        _holdShown = KeysIni().Get("hold", key) ?? "";
+        ShowHold(_holdShown);
         WheelLabel.Visibility = WheelEditPanel.Visibility = wheel ? Visibility.Visible : Visibility.Collapsed;
         WheelDirBox.Visibility = WheelMode == "macros" ? Visibility.Visible : Visibility.Collapsed;
         WheelEditNote.Text = WheelMode == "macros" ? "" :
@@ -941,7 +951,8 @@ public partial class MainWindow : Window
         if (MacroField is not null) MacroField.Visibility = t == "text" ? Visibility.Visible : Visibility.Collapsed;
         if (MacroSteps is not null) MacroSteps.Visibility = t == "seq" ? Visibility.Visible : Visibility.Collapsed;
         if (MacroOnKeyboard is not null && MacroKey.SelectedItem is string selKey)
-            MacroOnKeyboard.Visibility = t is "seq" or "text" or "run" || KeyboardLayout.SpecialKeys.Any(k => k.Name == selKey) || selKey == "Wheel" ? Visibility.Collapsed : Visibility.Visible;
+            MacroOnKeyboard.Visibility = t is "seq" or "text" or "run" || KeyboardLayout.SpecialKeys.Any(k => k.Name == selKey) || selKey == "Wheel" || HoldPicked ? Visibility.Collapsed : Visibility.Visible;
+        if (MacrosPage?.MacroHoldRow is not null) ShowHoldRow();
         if (MacroOther is not null) MacroOther.Visibility = t == "other" ? Visibility.Visible : Visibility.Collapsed;
         if (t == "other" && MacroOther is { SelectedIndex: < 0 }) MacroOther.SelectedIndex = 0;
         if (MacroWheelAct is not null) MacroWheelAct.Visibility = t == "wheel" ? Visibility.Visible : Visibility.Collapsed;
@@ -1003,8 +1014,9 @@ public partial class MainWindow : Window
     string KeyDoes(IniFile keys, string name)
     {
         string a = keys.Get("keys", name) ?? "";
-        return a.Equals("own", StringComparison.OrdinalIgnoreCase) && MKeyMedia(name) is string m ? L.T("Keyboard's own: ") + m
-            : a.Length > 0 ? L.T("Macro: ") + a : BuiltInAction(name) is string b ? (b == "nothing" ? L.T("Does nothing") : L.T("Default: ") + b) : L.T("Default");
+        string held = keys.Get("hold", name) is { Length: > 0 } h ? "\n" + L.T("When held: ") + DescribeAction(h) : "";   // v1.12 F5
+        return (a.Equals("own", StringComparison.OrdinalIgnoreCase) && MKeyMedia(name) is string m ? L.T("Keyboard's own: ") + m
+            : a.Length > 0 ? L.T("Macro: ") + a : BuiltInAction(name) is string b ? (b == "nothing" ? L.T("Does nothing") : L.T("Default: ") + b) : L.T("Default")) + held;
     }
 
     void UpdateKeyTips()
@@ -1027,7 +1039,7 @@ public partial class MainWindow : Window
         // an "M" badge on every key with a macro or remap (M1-M4 also for "Keyboard's own"): what is assigned, at a glance
         foreach (var (n, bd) in _badges)
         {
-            bd.mac.Visibility = (keys.Get("keys", n) ?? "").Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            bd.mac.Visibility = (keys.Get("keys", n) ?? "").Length > 0 || (keys.Get("hold", n) ?? "").Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             MakeRoomForBadge(n);
         }
         foreach (var (n, b) in _specialTiles) b.ToolTip = Tip(n);
@@ -1123,6 +1135,57 @@ public partial class MainWindow : Window
         }
     }
 
+    // ---- v1.12 F5 tap / hold ----------------------------------------------------------------------------------
+    string _holdShown = "", _holdCustom = "";
+    bool _holdSync;
+
+    /// <summary>The hold job picked in the editor ("" = none).</summary>
+    string HoldJob => MacroHold.SelectedItem is ComboBoxItem { Tag: string t } ? (t == "custom" ? (_holdCustom.Length > 0 ? "key:" + _holdCustom : "") : t) : "";
+    bool HoldPicked => MacrosPage?.MacroHoldRow is { Visibility: Visibility.Visible } && HoldJob.Length > 0;
+
+    void ShowHold(string job)
+    {
+        _holdSync = true;
+        try
+        {
+            var item = MacroHold.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag != "custom" && ((string)i.Tag).Equals(job, StringComparison.OrdinalIgnoreCase));
+            _holdCustom = item is null && job.StartsWith("key:", StringComparison.OrdinalIgnoreCase) ? job[4..].Trim() : "";
+            MacroHold.SelectedItem = item ?? (job.Length > 0 ? MacroHold.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == "custom") : MacroHold.Items[0]);
+        }
+        finally { _holdSync = false; }
+        ShowHoldRow();
+    }
+
+    void ShowHoldRow()
+    {
+        string t = (MacroType.SelectedItem as ComboBoxItem)?.Tag as string ?? "key";
+        bool keyTable = MacroKey.SelectedItem is string sel && !KeyboardLayout.LightOnly.Contains(sel) && sel != "Wheel" && !KeyboardLayout.SpecialKeys.Any(k => k.Name == sel);
+        bool can = keyTable && t is not ("wheel" or "own") && MacroOnKeyboard.IsChecked != true;
+        var v = can ? Visibility.Visible : Visibility.Collapsed;
+        MacrosPage.MacroHoldLabel.Visibility = MacrosPage.MacroHoldRow.Visibility = MacroButtons.Visibility == Visibility.Visible ? v : Visibility.Collapsed;
+        string job = HoldJob;
+        MacrosPage.MacroHoldHint.Text = job.Length == 0 ? "" : L.F($"tap: the action above · held {HoldMs()} ms or with another key: {DescribeAction(job)}");
+    }
+
+    int HoldMs() { try { return int.TryParse(_ini.Get("macros", "hold_ms"), out int ms) ? Math.Clamp(ms, 100, 1000) : 200; } catch { return 200; } }
+
+    internal void MacroHold_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_holdSync || MacroHold.SelectedItem is not ComboBoxItem { Tag: string t }) return;
+        if (t == "custom")
+        {
+            var dlg = new InputDialog(L.T("When held"), L.T("A key or shortcut while the key is held, e.g. RightCtrl or Ctrl+Shift:"), _holdCustom,
+                v => v.Length == 0 ? L.T("Enter a key.")
+                   : v.Split('+', StringSplitOptions.TrimEntries).All(p => KeyNames.All.Any(k => k.Name.Equals(p, StringComparison.OrdinalIgnoreCase))) ? null
+                   : L.T("Use key names from the key list, joined with +.")) { Owner = this };
+            if (dlg.ShowDialog() == true) _holdCustom = dlg.Value;
+            else { ShowHold(_holdShown); return; }
+        }
+        ShowHoldRow();
+        MacroType_Changed(MacroType, null!);           // "Store on the keyboard" hides while a hold job is picked
+        if (HoldJob != _holdShown) MacrosPage.MacroSaved.Text = L.T("Not saved yet: click Save");
+    }
+
     // ---- v1.9.19 F7 / F8 ----------------------------------------------------------------------------------
     internal void MacroSteps_Click(object sender, RoutedEventArgs e)
     {
@@ -1150,6 +1213,17 @@ public partial class MainWindow : Window
         if (EditKey is not string key) { StatusText.Text = L.T("Pick a key first"); return; }
         string t = (MacroType.SelectedItem as ComboBoxItem)?.Tag as string ?? "key";
         if (t == "default") { MacroRemove_Click(sender, e); return; }
+        string hold = HoldJob;
+        if (t == "default" && hold.Length > 0)
+        {
+            // v1.12 F5: no tap job of its own (the key types itself), only a hold job
+            var hi = KeysIni();
+            if ((hi.Get("keys", key) ?? "").TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase)) { StatusText.Text = L.T("Remove the job stored on the keyboard first"); return; }
+            hi.Remove("keys", key); hi.Set("hold", key, hold); hi.Save();
+            _holdShown = hold;
+            RefreshMacroList(); ShowSaved(L.T("Saved ✓"));
+            return;
+        }
         string action = t switch
         {
             "disabled" => "disabled",
@@ -1165,7 +1239,7 @@ public partial class MainWindow : Window
         if (t == "seq" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = L.T("Record the steps first (Record or edit steps…)"); return; }
         var ini = KeysIni();
         bool wasOnKb = (ini.Get("keys", key) ?? "").TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase);
-        bool onKb = MacroOnKeyboard.Visibility == Visibility.Visible && MacroOnKeyboard.IsChecked == true;
+        bool onKb = MacroOnKeyboard.Visibility == Visibility.Visible && MacroOnKeyboard.IsChecked == true && hold.Length == 0;
         if (onKb || wasOnKb)
         {
             // v1.9.11: write it into the keyboard (or give the key back its normal job there) before saving
@@ -1185,7 +1259,10 @@ public partial class MainWindow : Window
                 return;
             }
         }
-        ini.Set("keys", key, onKb ? "hw:" + action : action); ini.Save();
+        ini.Set("keys", key, onKb ? "hw:" + action : action);
+        if (hold.Length > 0 && MacrosPage.MacroHoldRow.Visibility == Visibility.Visible) ini.Set("hold", key, hold); else ini.Remove("hold", key);   // v1.12 F5
+        ini.Save();
+        _holdShown = ini.Get("hold", key) ?? "";
         RefreshMacroList();
         ShowSaved(onKb ? L.T("Saved on the keyboard ✓") : L.T("Saved ✓"));
     }
@@ -1211,7 +1288,8 @@ public partial class MainWindow : Window
             if (await _bridge.SlowCommandAsync("HW " + key + " default") != "HW ok") { StatusText.Text = L.T("The keyboard didn't take it back (asleep or not connected); try again"); return; }
         }
         var undo = UndoFiles();
-        ini.Remove("keys", key); ini.Save();
+        ini.Remove("keys", key); ini.Remove("hold", key); ini.Save();
+        _holdShown = "";
         RefreshMacroList();
         ShowSaved(L.T("Back to default ✓"));
         if (!hw) OfferUndo(L.F($"{KeyWord(key)} is back to normal"), undo);   // v1.9.17 (F19); a key stored on the keyboard isn't written back

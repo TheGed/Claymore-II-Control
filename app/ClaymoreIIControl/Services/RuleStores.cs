@@ -42,6 +42,8 @@ public static class MacroSetStore
         {
             var lines = new List<string> { "; Claymore II Control macro set — edit it in the app (Macros page)", "[keys]" };
             lines.AddRange(main.Entries("keys").Select(kv => kv.Key + " = " + kv.Value));
+            var hold = main.Entries("hold").ToList();      // v1.12 F5
+            if (hold.Count > 0) { lines.Add("[hold]"); lines.AddRange(hold.Select(kv => kv.Key + " = " + kv.Value)); }
             File.WriteAllLines(Index.NewPathOf(to), lines);
         }
         else File.Copy(FileOf(from), Index.NewPathOf(to), true);

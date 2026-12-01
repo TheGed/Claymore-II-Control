@@ -17,6 +17,100 @@ using System.Windows.Forms;
 
 static partial class ClaymoreIIBridge
 {
+    // ---- v1.12 F5 tap / hold ---------------------------------------------------------------------------------------
+    // [hold] Key = job: the key does its [keys] job (or itself) when tapped and this job when held for [macros] hold_ms
+    // (200 ms by default). Never decided by waiting inside the hook: a timer fires the hold, the key-up decides a tap,
+    // and pressing another key while it is down decides "held" at once (CapsLock held + C = Ctrl + C, the held key goes
+    // first). A held "key:X" (one key) or "mouse:X" stays down until the key is let go; other jobs run once.
+    sealed class TapHoldPress
+    {
+        public int Idx, Vk; public string Tap, Hold;
+        public bool Fired, Released; public int HoldVk = -1; public string HoldMouse;
+        public System.Threading.Timer T;
+    }
+    static readonly object thLock = new object();
+    static TapHoldPress thPending;                       // the one press not decided yet
+    static readonly Dictionary<int, TapHoldPress> thHeld = new Dictionary<int, TapHoldPress>();   // key index -> press still down
+    static volatile int thCount;
+    static volatile bool thPendingAny;
+
+    static void TapHoldDown(int idx, int vk, string hold, Settings s)
+    {
+        string tap;
+        var p = new TapHoldPress { Idx = idx, Vk = vk, Hold = hold, Tap = s.Keys.TryGetValue(KEY_NAMES[idx], out tap) ? tap.Trim() : null };
+        lock (thLock) { thHeld[idx] = p; thPending = p; thCount = thHeld.Count; thPendingAny = true; }
+        p.T = new System.Threading.Timer(_ =>
+        {
+            lock (thLock) { if (thPending != p) return; thPending = null; thPendingAny = false; }
+            FireHold(p);
+        }, null, s.HoldMs, System.Threading.Timeout.Infinite);
+    }
+
+    static bool TapHoldIsHeld(int idx) { lock (thLock) return thHeld.ContainsKey(idx); }
+
+    /// <summary>The key of a tap / hold press went up: a tap (not decided yet) runs the tap job, a hold lets go.</summary>
+    static bool TapHoldUp(int idx)
+    {
+        TapHoldPress p; bool tap;
+        lock (thLock)
+        {
+            if (!thHeld.TryGetValue(idx, out p)) return false;
+            thHeld.Remove(idx); thCount = thHeld.Count;
+            tap = thPending == p;
+            if (tap) { thPending = null; thPendingAny = false; }
+        }
+        if (p.T != null) p.T.Dispose();
+        if (tap) ThreadPool.QueueUserWorkItem(_ => RunTap(p));
+        else lock (p)
+        {
+            p.Released = true;
+            if (p.HoldVk >= 0) { SendVk(p.HoldVk, true); p.HoldVk = -1; }
+            if (p.HoldMouse != null) { SendMouse(p.HoldMouse, true); p.HoldMouse = null; }
+        }
+        return true;
+    }
+
+    /// <summary>Another key went down while a press waits: it counts as held now. True when that put a key down
+    /// (so the caller sends the other key again after it, keeping the order).</summary>
+    static bool TapHoldDecideOther(int idx)
+    {
+        TapHoldPress p;
+        lock (thLock) { p = thPending; if (p == null || p.Idx == idx) return false; thPending = null; thPendingAny = false; }
+        if (p.T != null) p.T.Dispose();
+        FireHold(p);
+        lock (p) return p.HoldVk >= 0;
+    }
+
+    static void FireHold(TapHoldPress p)
+    {
+        lock (p)
+        {
+            if (p.Fired) return;
+            p.Fired = true;
+            string a = p.Hold; int vk;
+            if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk))
+            {
+                SendVk(vk, false);
+                if (p.Released) SendVk(vk, true); else p.HoldVk = vk;
+            }
+            else if (a.StartsWith("mouse:", StringComparison.OrdinalIgnoreCase) && IsMouseButton(a.Substring(6)))
+            {
+                SendMouse(a.Substring(6), false);
+                if (p.Released) SendMouse(a.Substring(6), true); else p.HoldMouse = a.Substring(6);
+            }
+            else ThreadPool.QueueUserWorkItem(_ => RunAction(a));
+        }
+    }
+
+    static void RunTap(TapHoldPress p)
+    {
+        string a = p.Tap;
+        if (a == null || a.StartsWith("hw:", StringComparison.OrdinalIgnoreCase) || a.Equals("own", StringComparison.OrdinalIgnoreCase) || a.Equals("none", StringComparison.OrdinalIgnoreCase))
+        { SendVk(p.Vk, false); SendVk(p.Vk, true); return; }     // its own key
+        if (a.Equals("disabled", StringComparison.OrdinalIgnoreCase) || a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase)) return;
+        RunAction(a);
+    }
+
     // ---- F8: fields in typed text ---------------------------------------------------------------------
     static string ExpandTextFields(string s)
     {

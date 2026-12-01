@@ -13,6 +13,7 @@ public partial class KeysPage : UserControl
     void MacroList_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroList_Changed(sender, e); }
     void MacroPick_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroPick_Changed(sender, e); }
     void MacroSteps_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSteps_Click(sender, e); }
+    void MacroHold_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroHold_Changed(sender, e); }
     void MacroField_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroField_Changed(sender, e); }
     void MacroRecord_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroRecord_Click(sender, e); }
     void MacroRemove_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroRemove_Click(sender, e); }

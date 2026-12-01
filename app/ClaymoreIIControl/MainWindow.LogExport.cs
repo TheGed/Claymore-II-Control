@@ -14,7 +14,7 @@ namespace ClaymoreIIControl;
 public partial class MainWindow
 {
     static readonly string[] LogFiles = { "ClaymoreIIBridge.log", "ClaymoreIIBridge.log.old", "ClaymoreIIControl.log", "ClaymoreIIControl.log.old" };
-    static readonly string[] DroppedIniSections = { "keys", "special", "macros" };
+    static readonly string[] DroppedIniSections = { "keys", "special", "macros", "hold" };
 
     /// <summary>Lines that could tell which key was pressed are dropped outright (none of today's bridge lines match;
     /// this guards against an older or future log line).</summary>

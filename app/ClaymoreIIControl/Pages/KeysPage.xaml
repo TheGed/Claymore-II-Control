@@ -53,7 +53,7 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <TextBlock x:Name="MacroLightNote" Grid.Row="0" Grid.Column="1" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,8,0,0" MaxWidth="560" HorizontalAlignment="Left"/>
                         <TextBlock x:Name="WheelLabel" Grid.Row="1" Text="Direction" VerticalAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed"/>
@@ -148,13 +148,30 @@
                             </ComboBox>
                             <TextBlock x:Name="MacroValueHint" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                         </WrapPanel>
-                        <TextBlock x:Name="MacroColourLabel" Grid.Row="4" Text="Key colour" VerticalAlignment="Center" Margin="0,8,0,0"/>
-                        <StackPanel x:Name="MacroColourRow" Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
+                        <!-- v1.12 (F5): a second job while the key is held ([hold]); the Action above is the tap -->
+                        <TextBlock x:Name="MacroHoldLabel" Grid.Row="4" Text="When held" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                        <StackPanel x:Name="MacroHoldRow" Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
+                            <ComboBox x:Name="MacroHold" Width="220" SelectionChanged="MacroHold_Changed" AutomationProperties.Name="When held"
+                                      ToolTip="Tap the key for the action above, hold it for this one (held = longer than a fifth of a second, or another key pressed meanwhile)">
+                                <ComboBoxItem Tag="">Same as a tap</ComboBoxItem>
+                                <ComboBoxItem Tag="key:LeftCtrl">Ctrl</ComboBoxItem>
+                                <ComboBoxItem Tag="key:LeftShift">Shift</ComboBoxItem>
+                                <ComboBoxItem Tag="key:LeftAlt">Alt</ComboBoxItem>
+                                <ComboBoxItem Tag="key:LeftWin">Win</ComboBoxItem>
+                                <ComboBoxItem Tag="key:Esc">Esc</ComboBoxItem>
+                                <ComboBoxItem Tag="media:playpause">Play / pause</ComboBoxItem>
+                                <ComboBoxItem Tag="mic:toggle">Microphone mute on / off</ComboBoxItem>
+                                <ComboBoxItem Tag="custom">Another key or shortcut…</ComboBoxItem>
+                            </ComboBox>
+                            <TextBlock x:Name="MacroHoldHint" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="MacroColourLabel" Grid.Row="5" Text="Key colour" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                        <StackPanel x:Name="MacroColourRow" Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
                             <!-- v1.9.17 (U22): per-key colours are set in one place, Lighting › Keys & Groups; here only what it is now -->
                             <Border x:Name="MacroFixedSwatch" Width="18" Height="18" CornerRadius="4" Margin="0,0,8,0" VerticalAlignment="Center" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}"/>
                             <TextBlock VerticalAlignment="Center"><Run x:Name="MacroFixedText"/><Hyperlink Click="MacroColourLink_Click">Lighting › Keys &amp; Groups</Hyperlink></TextBlock>
                         </StackPanel>
-                        <StackPanel x:Name="MacroButtons" Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,14,0,0">
+                        <StackPanel x:Name="MacroButtons" Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,14,0,0">
                             <Button Content="Save" Width="90" Click="MacroSave_Click" Style="{DynamicResource AccentButtonStyle}"/>
                             <Button Content="Remove" Width="90" Margin="8,0,0,0" Click="MacroRemove_Click"/>
                             <!-- v1.9.11 (user decision: per-key toggle): store the job in the keyboard itself (51 20 / 53 + 50 55) -->

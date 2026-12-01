@@ -133,6 +133,7 @@ public partial class MainWindow
     internal TextBlock MacroColourLabel => MacrosPage.MacroColourLabel;
     internal StackPanel MacroColourRow => MacrosPage.MacroColourRow;
     internal StackPanel MacroButtons => MacrosPage.MacroButtons;
+    internal ComboBox MacroHold => MacrosPage.MacroHold;            // v1.12 F5
     internal ListBox MacroList => MacrosPage.MacroList;
     internal ComboBox MacroSetBox => MacrosPage.MacroSetBox;
     internal MenuItem MacroSetDelete => MacrosPage.MacroSetDelete;
