@@ -22,17 +22,15 @@ public static class ProfileStore
     };
 
     public static string Dir => Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "Profiles");
-    public static string FileOf(string name) => SafeNames.FileIn(Dir, name);   // v1.9.15 S1
+    /// <summary>v1.10 (D2): numbered files preset-NN.ini, names in index.ini (Services/NamedIndex.cs).</summary>
+    public static readonly NamedIndex Index = new(() => Dir, "preset");
+    public static string FileOf(string name) => Index.PathOf(name);
+    /// <summary>The file for a preset that may be new (gets a number).</summary>
+    public static string NewFileOf(string name) => Index.NewPathOf(name);
 
     public static List<string> List()
     {
-        try
-        {
-            return Directory.Exists(Dir)
-                ? Directory.GetFiles(Dir, "*.ini").Select(f => Path.GetFileNameWithoutExtension(f)!).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList()
-                : new List<string>();
-        }
-        catch { return new List<string>(); }
+        return Index.Names();
     }
 
     public static bool Exists(string name) => File.Exists(FileOf(name));
@@ -52,7 +50,7 @@ public static class ProfileStore
     {
         current.Load();
         Directory.CreateDirectory(Dir);
-        var p = new IniFile(FileOf(name));
+        var p = new IniFile(NewFileOf(name));
         foreach (var (s, k, d) in Keys) p.Set(s, k, current.Get(s, k) ?? d);
         p.Save();
     }
@@ -68,9 +66,9 @@ public static class ProfileStore
         return true;
     }
 
-    public static void Delete(string name) { try { File.Delete(FileOf(name)); } catch { } }
+    public static void Delete(string name) => Index.Delete(name);
 
-    public static void Rename(string from, string to) => File.Move(FileOf(from), FileOf(to));
+    public static void Rename(string from, string to) => Index.Rename(from, to);
 
     /// <summary>Creates a few starter looks the first time (only when the folder doesn't exist yet).</summary>
     public static void EnsureStarters()
@@ -87,7 +85,7 @@ public static class ProfileStore
 
     static void Starter(string name, params (string s, string k, string v)[] values)
     {
-        var p = new IniFile(FileOf(name));
+        var p = new IniFile(NewFileOf(name));
         foreach (var (s, k, d) in Keys) p.Set(s, k, values.FirstOrDefault(v => v.s == s && v.k == k).v ?? d);
         p.Save();
     }

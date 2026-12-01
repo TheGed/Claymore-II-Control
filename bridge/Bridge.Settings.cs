@@ -319,20 +319,13 @@ static partial class ClaymoreIIBridge
     // switch from [profiles] active to the keyboard's own profile at start-up or after wake shows nothing.
     static int signalledSlot = -1; static string signalledRule = "";
     static DateTime kbOpenedAt = DateTime.MinValue;
-    static EventWaitHandle profileEvent;
     static void ProfileSignal(int slot, string rule)
     {
         bool changed = signalledSlot >= 0 && (slot != signalledSlot || rule != signalledRule);
         bool tell = changed && ctrl != null && (DateTime.UtcNow - kbOpenedAt).TotalSeconds > 8;
         signalledSlot = slot; signalledRule = rule;
         if (!tell) return;
-        try
-        {
-            if (profileEvent == null)
-                profileEvent = new EventWaitHandle(false, EventResetMode.AutoReset, sandbox ? @"Local\ClaymoreIIControlAppUiTestProfile" : @"Local\ClaymoreIIControlProfile");
-            profileEvent.Set();
-        }
-        catch { }
+        PushAll("EVENT PROFILE", false);               // v1.10 (D1): over the control pipe (was a named event)
     }
     static volatile int loadedKbSlot = -1;                      // keyboard profile the settings were last built for
     static bool rulesLoaded;
@@ -454,7 +447,7 @@ static partial class ClaymoreIIBridge
             // [profiles] active is used while the keyboard can't tell. A rule for the program in front wins.
             int kb = activeProfile;
             loadedKbSlot = kb;
-            string legacyProf = rule != null && rule.Slot == 0 && !rule.Own && rule.Profile.Length > 0 ? Path.Combine(dir, "Profiles", rule.Profile + ".ini") : null;
+            string legacyProf = rule != null && rule.Slot == 0 && !rule.Own && rule.Profile.Length > 0 ? NamedFile("Profiles", rule.Profile) : null;
             string gamePath = rule != null && rule.Own ? Path.Combine(dir, "Games", exe + ".ini") : null;
             if (gamePath != null && !File.Exists(gamePath)) gamePath = null;
             for (int pass = 0; ; pass++)
@@ -472,19 +465,19 @@ static partial class ClaymoreIIBridge
                 if (s.IniSlot != lastIniSlot) { lastIniSlot = s.IniSlot; if (pass < 3) continue; }
                 if (slotPath != null) ParseIni(slotPath, s, 3);
                 string pvLook = PreviewLook();
-                if (pvLook != null && File.Exists(Path.Combine(dir, "Profiles", pvLook + ".ini"))) s.Look = pvLook;   // v1.9.6 preview
+                if (pvLook != null && File.Exists(NamedFile("Profiles", pvLook))) s.Look = pvLook;   // v1.9.6 preview
                 // v1.6: the profile names its look; the look file holds all lighting (and its own fixed keys)
                 // A named look that is missing (e.g. for a moment while a backup is restored) stays in the signature: its
                 // stamp changes when the file comes back, so the bridge reloads then (v1.7 fix: it used to drop the path
                 // and ignore the look until another file changed). Meanwhile the profile's own old lighting is used.
-                string lookPath = s.Look.Length > 0 ? Path.Combine(dir, "Profiles", s.Look + ".ini") : null;
+                string lookPath = s.Look.Length > 0 ? NamedFile("Profiles", s.Look) : null;
                 if (lookPath != lastLookPath) { lastLookPath = lookPath; if (pass < 3) continue; }   // look changed: redo with it in the signature
                 if (lookPath != null && File.Exists(lookPath)) { s.Fixed.Clear(); ParseIni(lookPath, s, 4); }   // v1.9.6 (user): battery lights are per profile, never from the look
                 else if (lookPath != null && lookPath != loggedMissingLook) { loggedMissingLook = lookPath; Log("Look \"" + s.Look + "\" not found; using the profile's own lighting until it is back"); }
                 if (lookPath != null && File.Exists(lookPath)) loggedMissingLook = null;
                 if (legacyProf != null) ParseIni(legacyProf, s, 1);
                 if (rule != null && rule.Slot == 0 && !rule.Own && rule.Macros.Length > 0) s.MacroSet = rule.Macros;
-                string setPath = IsDefaultSet(s.MacroSet) ? null : Path.Combine(dir, "Macros", s.MacroSet + ".ini");
+                string setPath = IsDefaultSet(s.MacroSet) ? null : NamedFile("Macros", s.MacroSet);
                 if (setPath != lastSetPath) { lastSetPath = setPath; if (pass < 3) continue; }   // the set changed: redo with its file in the signature
                 if (setPath != null) { s.Keys.Clear(); ParseIni(setPath, s, 2); }
                 s.RuleExe = rule != null ? exe : "";

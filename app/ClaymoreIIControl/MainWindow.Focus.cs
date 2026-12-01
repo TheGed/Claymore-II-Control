@@ -85,26 +85,20 @@ public partial class MainWindow
         if (_lockReady) LockSync();
     }
 
-    Thread? _focusKeyThread;
+    bool _focusKeyWatch;
     volatile bool _focusKeyPending;
     void StartFocusKeyWatch()
     {
-        if (_focusKeyThread is not null) return;
-        EventWaitHandle ev;
-        try { ev = new EventWaitHandle(false, EventResetMode.AutoReset, UiTestMode.On ? @"Local\ClaymoreIIControlAppUiTestFocusKey" : @"Local\ClaymoreIIControlFocusKey"); }
-        catch (Exception x) { AppLog.Write("Focus keys: no event (" + x.Message + ")"); return; }
-        _focusKeyThread = new Thread(() =>
+        if (_focusKeyWatch) return;
+        // v1.10 (D1): the bridge pushes EVENT FOCUSKEY over the control pipe (was a named event + a thread)
+        _focusKeyWatch = true;
+        _bridge.FocusKeyPushed += () => Dispatcher.BeginInvoke(async () =>
         {
-            while (ev.WaitOne())
-                Dispatcher.BeginInvoke(async () =>
-                {
-                    if (!ExtraOn("focus")) return;          // D5: Focus switched off in Settings › Extras
-                    _focusKeyPending = true;
-                    if (_focusBusy) return;                 // the running FocusNow reads again when it ends
-                    await FocusNow();
-                });
-        }) { IsBackground = true, Name = "focus keys" };
-        _focusKeyThread.Start();
+            if (!ExtraOn("focus")) return;          // D5: Focus switched off in Settings › Extras
+            _focusKeyPending = true;
+            if (_focusBusy) return;                 // the running FocusNow reads again when it ends
+            await FocusNow();
+        });
     }
 
     // ---- once a second (only while focus mode is on) ---------------------------------------------------

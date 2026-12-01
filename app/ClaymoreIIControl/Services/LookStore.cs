@@ -11,7 +11,7 @@ namespace ClaymoreIIControl.Services;
 public static class LookStore
 {
     public static string Dir => ProfileStore.Dir;
-    public static string FileOf(string name) => SafeNames.FileIn(Dir, name);   // v1.9.15 S1
+    public static string FileOf(string name) => ProfileStore.FileOf(name);     // v1.10: numbered files (NamedIndex)
     /// <summary>Battery-light settings: per profile since v1.9.6 (before: PC-wide, or a look's own with [battery] own = true).</summary>
     public static readonly string[] BatteryKeys = { "gauge", "low", "indicator", "bar_colors", "bar_steps" };
 
@@ -34,8 +34,8 @@ public static class LookStore
     public static void Create(string name, string? from)
     {
         Directory.CreateDirectory(Dir);
-        if (from is not null && ProfileStore.Exists(from)) { File.Copy(FileOf(from), FileOf(name), true); return; }
-        var p = new IniFile(FileOf(name));
+        if (from is not null && ProfileStore.Exists(from)) { File.Copy(FileOf(from), ProfileStore.NewFileOf(name), true); return; }
+        var p = new IniFile(ProfileStore.NewFileOf(name));
         foreach (var (s, k, d) in ProfileStore.Keys) p.Set(s, k, d);
         p.Set("locks", "on", "true"); p.Set("locks", "color", "FFFFFF");
         p.Save();
@@ -43,7 +43,7 @@ public static class LookStore
 
     public static void Rename(string from, string to)
     {
-        File.Move(FileOf(from), FileOf(to));
+        ProfileStore.Rename(from, to);
         for (int n = 1; n <= SlotStore.Count; n++) if (string.Equals(LookOf(n), from, StringComparison.OrdinalIgnoreCase)) SetLook(n, to);
     }
 
@@ -83,9 +83,8 @@ public static class LookStore
         if (!Directory.Exists(Dir)) return;
         var rx = new System.Text.RegularExpressions.Regex(@"^(.*\S) look( \d+)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var f in Directory.GetFiles(Dir, "*.ini"))
+        foreach (var n in ProfileStore.List())
         {
-            string n = Path.GetFileNameWithoutExtension(f);
             var m = rx.Match(n);
             if (!m.Success) continue;
             string stem = m.Groups[1].Value, to = stem + " preset" + m.Groups[2].Value;
@@ -125,7 +124,7 @@ public static class LookStore
             {
                 name = SlotStore.Name(n) + " lighting preset";
                 for (int i = 2; ProfileStore.Exists(name); i++) name = $"{SlotStore.Name(n)} lighting preset {i}";
-                var p = new IniFile(FileOf(name));
+                var p = new IniFile(ProfileStore.NewFileOf(name));
                 foreach (var (s, k, v) in values) p.Set(s, k, v);
                 foreach (var (k, v) in fixedKeys) p.Set("fixed", k, v);
                 p.Set("locks", "on", "true"); p.Set("locks", "color", "FFFFFF");

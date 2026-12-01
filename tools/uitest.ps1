@@ -8,7 +8,7 @@
       -Keep         keep the test's data folder afterwards (it is always kept when a check failed)
   v1.9.10 (user 2026-11-25: "it must not affect my use of the PC or the keyboard, and must go on when a check fails"):
   - Your keyboard, your settings and your running app are never touched. The test starts its own bridge in the
-    sandbox (--sandbox: a simulated keyboard, no HID writes, no key hook, port 5580) and its own copy of the app
+    sandbox (--sandbox: a simulated keyboard, no HID writes, no key hook, own pipe: sandbox id 5580) and its own copy of the app
     (--uitest) on a fresh data folder in %TEMP%. Your bridge and your app keep running as they are.
   - Nothing shows on the screen or takes the front: the test app's windows, drop-down lists, menus and dialogs are
     cloaked and never activated, file dialogs are answered through uitest-file.txt, no sound, no notification.
@@ -20,22 +20,21 @@ $clock = [Diagnostics.Stopwatch]::StartNew()
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $AE = [System.Windows.Automation.AutomationElement]
 $TS = [System.Windows.Automation.TreeScope]
-$data = "$env:TEMP\ClaymoreUiTest"; $port = 5580
+# v1.10: sandbox id + data folder per checkout (from its path), so sessions in other worktrees can run a uitest at once
+$port = 5600 + (($PSScriptRoot.ToLowerInvariant().ToCharArray() | ForEach-Object { [int]$_ } | Measure-Object -Sum).Sum % 300)
+$data = "$env:TEMP\ClaymoreUiTest-$port"
 $exe = "$Dir\ClaymoreIIControl.exe"; $bridgeExe = "$Dir\ClaymoreIIBridge.exe"
 $ini = "$data\ClaymoreIIBridge.ini"; $slots = "$data\Slots"; $looks = "$data\Profiles"
 
 # ---- helpers --------------------------------------------------------------------------------------------------------
-function Ask($msg) {
-    $u = New-Object System.Net.Sockets.UdpClient(0); $u.Client.ReceiveTimeout = 1500
-    $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, $port)
-    $k = try { (Get-Content "$data\control.key" -Raw).Trim() } catch { '' }
-    $b = [Text.Encoding]::ASCII.GetBytes($k + " " + $msg); [void]$u.Send($b, $b.Length, $ep)
-    $r = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
-    try { [Text.Encoding]::ASCII.GetString($u.Receive([ref]$r)) } catch { 'no reply' } finally { $u.Close() }
-}
+# v1.10 (D1): over the bridge's named pipe (tools\bridge-pipe.ps1)
+. "$PSScriptRoot\bridge-pipe.ps1"
+function Ask($msg) { $r = Ask-Bridge $msg -Sandbox $port -TimeoutMs 1500; if ($r) { $r } else { 'no reply' } }
 # the profile being edited = the keyboard's active profile (lighting settings live in Slots\<n>.ini since v1.4)
 function SlotText() { $n = ([regex]'profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; if (-not $n -or $n -eq '-1' -or $n -eq '0') { $n = 1 }; Get-Content "$slots\$n.ini" -Raw }
-function LookText() { $l = ([regex]'(?m)^look = (.+)$').Match((SlotText)).Groups[1].Value.Trim(); if ($l) { Get-Content "$looks\$l.ini" -Raw } else { '' } }
+# v1.10 (D2): presets / macro sets are numbered files, their names in the folder's index.ini
+function NamedPath($dir, $name) { $id = $null; if (Test-Path "$dir\index.ini") { foreach ($l in Get-Content "$dir\index.ini") { if ($l -match '^\s*([^=;\[]+?)\s*=\s*(.+?)\s*$' -and $Matches[2] -eq $name) { $id = $Matches[1]; break } } }; if ($id) { "$dir\$id.ini" } else { "$dir\$name.ini" } }
+function LookText() { $l = ([regex]'(?m)^look = (.+)$').Match((SlotText)).Groups[1].Value.Trim(); if ($l) { Get-Content (NamedPath $looks $l) -Raw } else { '' } }
 function AppJson() { if (Test-Path "$data\app.json") { Get-Content "$data\app.json" -Raw } else { '' } }
 $script:results = New-Object System.Collections.Generic.List[object]
 $script:current = ''
@@ -134,7 +133,7 @@ function Calm() {
 function StartBridge() {
     $script:bridge = Start-Process $bridgeExe -ArgumentList '--sandbox' -PassThru
     $st = Until { $s = Ask 'STATUS'; if ($s -match 'connected=1' -and $s -match ' profile=[1-6]') { $s } } 10000
-    if (-not $st) { throw "the sandbox bridge didn't answer on port $port (old bridge without --sandbox?)" }
+    if (-not $st) { throw "the sandbox bridge (id $port) didn't answer on its pipe (old bridge without --sandbox?)" }
 }
 function StartApp() {
     $script:app = Start-Process $exe -ArgumentList '--uitest' -PassThru
@@ -436,7 +435,7 @@ $tests['game-profile'] = {
     $gf = "$data\Games\selftest game.exe.ini"
     $g = if (Test-Path $gf) { Get-Content $gf -Raw } else { '' }
     $gl = ([regex]'(?m)^look = (.+)$').Match($g).Groups[1].Value.Trim()
-    Check 'game profile made' ($apps -match 'own = true' -and $gl -and (Test-Path "$looks\$gl.ini")) "look=$gl msg=$((ById $win 'AppMsg').Current.Name)"
+    Check 'game profile made' ($apps -match 'own = true' -and $gl -and (Test-Path (NamedPath $looks $gl))) "look=$gl msg=$((ById $win 'AppMsg').Current.Name)"
     SelectItem (ById $win 'AppOwnWheel') 'Scroll'
     Check 'game profile edited in the rule' ((Get-Content $gf -Raw) -match '(?m)^mode = scroll') ''
     Click (ByName $win 'Remove')
@@ -447,17 +446,17 @@ $tests['macro-sets'] = {
     $msets = "$data\Macros"
     Page 'Macros & Wheel'; Tab 'Keys'
     MenuPick 'MacroSetMore' 'Duplicate…'; NameDialog 'Duplicate macro set' 'UiTest set'
-    $dupOk = (Test-Path "$msets\UiTest set.ini") -and ((SlotText) -match '(?m)^set = UiTest set\s*$')
+    $dupOk = (Test-Path (NamedPath $msets 'UiTest set')) -and ((SlotText) -match '(?m)^set = UiTest set\s*$')
     MenuPick 'MacroSetMore' 'Rename…'; NameDialog 'Rename macro set' 'UiTest renamed'
-    $renOk = (Test-Path "$msets\UiTest renamed.ini") -and -not (Test-Path "$msets\UiTest set.ini") -and ((SlotText) -match '(?m)^set = UiTest renamed\s*$')
+    $renOk = (Test-Path (NamedPath $msets 'UiTest renamed')) -and -not (Get-Content "$msets\index.ini" -Raw).Contains('= UiTest set') -and ((SlotText) -match '(?m)^set = UiTest renamed\s*$')
     Check 'macro set duplicated + renamed' ($dupOk -and $renOk) "dup=$dupOk rename=$renOk files=$((Get-ChildItem $msets -Name) -join ',')"
-    $ms = Get-Content "$msets\UiTest renamed.ini" -Raw
+    $ms = Get-Content (NamedPath $msets 'UiTest renamed') -Raw
     $ms = if ($ms -match '(?m)^\[keys\]') { $ms -replace '(?m)^\[keys\]\s*$', "[keys]`r`nF13 = text:uitest" } else { $ms + "`r`n[keys]`r`nF13 = text:uitest`r`n" }
-    [IO.File]::WriteAllText("$msets\UiTest renamed.ini", $ms, (New-Object Text.UTF8Encoding $true))
+    [IO.File]::WriteAllText((NamedPath $msets 'UiTest renamed'), $ms, (New-Object Text.UTF8Encoding $true))
     MenuPick 'MacroSetMore' 'Reset all keys…'
     $btn = Until { $AE::RootElement.FindFirst($TS::Descendants, (And (Cond $AE::NameProperty 'Reset all keys') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))) } 3000
     $asked = $btn -ne $null; if ($btn) { Click $btn; Start-Sleep -Milliseconds 400 }
-    Check 'macro set: reset all keys asks, then clears' ($asked -and -not ((Get-Content "$msets\UiTest renamed.ini" -Raw) -match 'F13')) "asked=$asked"
+    Check 'macro set: reset all keys asks, then clears' ($asked -and -not ((Get-Content (NamedPath $msets 'UiTest renamed') -Raw) -match 'F13')) "asked=$asked"
 }
 $tests['sync-note'] = {
     # v1.9 (user picked 4A): closest effect + note on the stored profile

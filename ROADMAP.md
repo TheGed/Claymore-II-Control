@@ -34,8 +34,8 @@ While a version is being built, the user can do the desk tests of the version be
 | **v1.9.17** (released 2026-12-01) | Words and small UI fixes | U1 no-keyboard hint, U2 OpenRGB missing / not running, U3 notification access re-check, U4 "Battery lights", U5 "stored on keyboard", U6 no "look" (default presets renamed once), U7 switches, U8 cut-off texts, U9 "Manage…", U10, U11 "Edit …" buttons, U12 (macros switch only on the Macros card, "OpenRGB sync", effect name in the status), U13 one battery number, U14, U15 Sleep and Power labels, U16, U18, U22 fixed colour only on Keys & Groups, U19 Home switch "Notification light", U21 tray profiles + Lights off, **F19** Undo for 10 s, then **U20** three Home tips last (they use the final words). Fitcheck 1300 + no-scroll 1360 x 1000. | none (wording); U21 tray profile switch on the keyboard |
 | **v1.9.18** (released 2026-12-01) | New lights — all are layers in the bridge's drawing | **F12** evening dimming, **F2** wheel level bar on the number row, **F4** mic-mute light + `mic:toggle`, then **D4** Layers card on Lighting (lists every layer in priority order incl. the new ones, hover a key = which layer colours it), then **F1** "Why is my keyboard dark?" (tray + Home; reads the same layer / state list). | F2, F4, F12, D4 hover names |
 | **v1.9.19** (released 2026-12-01) | Macros | **F8** `text:` fields {date} {time} {clipboard}, **F7** macro recorder + step editor (records only in the app's own window). | F7 playback in a few programs |
-| **v1.9.20** | Battery (after the user's full run-down) | Voltage decision A / B / C from `battery-history.csv`, then **F14** time left + evening reminder. | the run-down itself |
-| **v1.10** | Before going public: the base | **D1** named pipe + push instead of UDP + key file + polling (public protocol is hard to change later), suggested together with **D2** fixed-id file names (also a format change; ask the user). | full selftest + uitest |
+| **v1.11.1** (was v1.9.20) | Battery (after the user's full run-down) | Voltage decision A / B / C from `battery-history.csv`, then **F14** time left + evening reminder. | the run-down itself |
+| **v1.10** (released 2026-12-01) | Before going public: the base | **D1** named pipe + push instead of UDP + key file + polling (public protocol is hard to change later), suggested together with **D2** fixed-id file names (also a format change; ask the user). | full selftest + uitest |
 | **v1.11** | Languages | **D8** all texts in resource files, then the language option (most-spoken languages + Turkish, list decided with the user). Comes after v1.9.17 so the texts move once, already in their final words. | fitcheck per language |
 | **v1.12** | Desk-test release (D6) | No new features: every open desk test in `docs/desk-tests.md` (N1-N11 and the ones above), fix or remove what fails, drop "unverified" from texts that pass. | all |
 | **v2.0** | Going public | See "v2.0 = going public" below + **S4** signing (try the free open-source routes: SignPath Foundation or Certum open source; else a signed `SHA256SUMS.txt`), Google Drive out of "Testing", Google token server on Cloudflare Workers if still wanted (user decision 2026-11-30, needs the user's Cloudflare sign-in). | |
@@ -67,6 +67,14 @@ when the recorder window loses focus; at most ~480 steps, waits 0–60 s. "Plays
 until pressed again. Text fields use the Windows date / time format ("d" / "t"), the clipboard at most 5,000
 characters, line breaks typed as Enter, tabs as Tab; fields stay unchanged if not one of the three. Neither a
 recorded macro nor a text / run job can be stored on the keyboard (the checkbox hides). New desk tests S1–S6.
+**v1.10 notes (built overnight, decisions taken alone):** D1 = named pipe `ClaymoreIIControl-<SID>` for this
+Windows user only, the bridge pushes status / frames / focus keys / profile switches (no UDP control port, no
+`control.key`, no polling for those; the Layers tab and the Keyboard check window still ask while open). D2 =
+numbered files with the names in a per-folder `index.ini` instead of "the name inside the file", so the bridge
+finds a preset by name with one small file read; Games\<exe>.ini stays named after the program. The user's files
+were moved once automatically (copy kept in `Backups\pre-v1.10-files`); old backups still restore. Battery work is
+renumbered v1.11.1 (a v1.9.20 after v1.10 would look older to the updater). Sandbox bridges get their own pipe /
+mutex per id, so test runs in several checkouts don't collide. New desk tests T1–T7.
 **Later (no version yet, ask the user when the list above is done):** D3 fewer nouns (best before v1.11 so texts move
 once — ask), D9 simpler Home, F3 typing-language light, F5 tap / hold, F11 game layout preset, F13 preset as a short
 code, F16 travel mode (after the stored key-change desk test), combo-lag test (Ctrl + arrow with a static colour vs

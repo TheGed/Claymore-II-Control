@@ -1,6 +1,6 @@
 ﻿<#
   Self-test of an INSTALLED Claymore II Control bridge (run after build.ps1 and install/install-simple.ps1).
-  Talks to the running bridge on 127.0.0.1:5570 and checks: version, every built-in effect, colour lists, lights off,
+  Talks to the running bridge over its named pipe (v1.10) and checks: version, every built-in effect, colour lists, lights off,
   fixed key colours (over an effect, in OpenRGB mode, over the battery gauge, on the indicator bars), battery bars
   (off / follow the lighting + charge / my colours with own steps, per profile), profiles 1/2 (switches the keyboard's
   active profile and back, and that a switch sticks), looks + preset preview, learn/pause commands, app rules and the
@@ -26,14 +26,9 @@ if (Test-Path "$data\Apps.ini") { Copy-Item "$data\Apps.ini" "$data\Apps.ini.sel
 # profile files (v1.4) would lay their lighting over the test settings: move them aside, put them back at the end
 $slots = "$data\Slots"; $slotsBak = "$data\Slots.selftest-backup"
 if (Test-Path $slots) { Remove-Item $slotsBak -Recurse -Force -ErrorAction SilentlyContinue; Move-Item $slots $slotsBak }
-$key = (Get-Content "$data\control.key" -Raw).Trim()
-function Ask($msg) {
-    $u = New-Object System.Net.Sockets.UdpClient(0); $u.Client.ReceiveTimeout = 1500
-    $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, 5570)
-    $b = [Text.Encoding]::ASCII.GetBytes($key + " " + $msg); [void]$u.Send($b, $b.Length, $ep)
-    $r = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
-    try { [Text.Encoding]::ASCII.GetString($u.Receive([ref]$r)) } catch { 'no reply' } finally { $u.Close() }
-}
+# v1.10 (D1): over the bridge's named pipe (tools\bridge-pipe.ps1)
+. "$PSScriptRoot\bridge-pipe.ps1"
+function Ask($msg) { $r = Ask-Bridge $msg -TimeoutMs 1500; if ($r) { $r } else { 'no reply' } }
 function Frame() { $f = Ask 'FRAME'; ($f -split ' ')[2] }
 # -Sound: frame taken while a Windows sound plays
 function PlayFrame($ms) { $sp = New-Object Media.SoundPlayer "$env:WINDIR\Media\Alarm01.wav"; $sp.PlayLooping(); Start-Sleep -Milliseconds $ms; $f = Frame; $sp.Stop(); $f }
@@ -82,7 +77,7 @@ function Put($path, $text) {
 }
 function SetIni($text) {
     $m = LogMark
-    for ($i = 0; $i -lt 20; $i++) { try { [IO.File]::WriteAllText($ini, $text + "`r`n[debug]`r`ndesk_tests = true`r`n"); break }   # v1.9.15: FRONT needs [debug] desk_tests catch { Start-Sleep -Milliseconds 100 } }
+    for ($i = 0; $i -lt 20; $i++) { try { [IO.File]::WriteAllText($ini, $text + "`r`n[debug]`r`ndesk_tests = true`r`n"); break } catch { Start-Sleep -Milliseconds 100 } }   # v1.9.15: FRONT needs [debug] desk_tests
     [void](WaitLoaded $m)
 }
 function Bars($f) { 108..111 | ForEach-Object { Key $f $_ } }
@@ -126,13 +121,13 @@ $tests['status'] = {
 $tests['effects'] = {
     # ---- effects: every one lights up; the moving ones move (v1.9.6: all 16, breathe2 is now "breathing" with 2 colours)
     foreach ($fx in 'gradient', 'aurora', 'fire', 'heatmap', 'wave', 'breathing', 'cycle', 'rainbow', 'visor', 'spot', 'starry', 'rain') {
-        SetIni ($base + "name = $fx`n")
+        SetIni ($base + "name = $fx`n"); Start-Sleep -Milliseconds 150   # v1.10: one drawn frame after the reload
         $a = Frame; Start-Sleep -Milliseconds 250; $b = Frame
         $lit = ($a -replace '0', '').Length -gt 0
         $moves = $a -ne $b
         $expectMove = $fx -notin 'gradient', 'heatmap'
         # the typing heatmap only stays still while nobody types: check that it lights, not whether it moves
-        Check "effect $fx" ($lit -and ($fx -eq 'heatmap' -or $moves -eq $expectMove)) "lit=$lit moves=$moves esc=$(Key $a 2) last=$(Key $a 107)"
+        Check "effect $fx" ($lit -and ($fx -eq 'heatmap' -or $moves -eq $expectMove)) "lit=$lit moves=$moves esc=$(Key $a 2) last=$(Key $a 107)$(if ($moves -ne $expectMove) { ' changed=' + ((0..($a.Length / 6 - 1) | Where-Object { $a.Substring($_ * 6, 6) -ne $b.Substring($_ * 6, 6) } | Select-Object -First 8) -join ',') })"
     }
 }
 $tests['colour-lists'] = {

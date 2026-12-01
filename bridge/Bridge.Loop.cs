@@ -1,4 +1,4 @@
-// Claymore II Control bridge — The main loop (control port, E1.31 in, settings reload, frames out) and the hidden window for sleep / lock.
+// Claymore II Control bridge — The main loop (app requests from the control pipe, E1.31 in, settings reload, frames out) and the hidden window for sleep / lock.
 // Part of the ClaymoreIIBridge class (v1.9.10: the one 3,600-line file was split by area; see ClaymoreIIBridge.cs).
 
 using System;
@@ -18,7 +18,7 @@ static partial class ClaymoreIIBridge
     static int universe = 1;
 
     // Wakes the worker loop out of its wait (it sleeps in Socket.Select). Other threads call this after changing
-    // something the loop must act on at once: one empty datagram to the loop's own control port, at most one in flight.
+    // something the loop must act on at once: one empty datagram to the loop's own wake socket, at most one in flight.
     static Socket wakeSocket;
     static IPEndPoint wakeTarget;                        // set in BridgeLoop (the port is known only then)
     static readonly byte[] WAKE = { 0 };
@@ -83,19 +83,106 @@ static partial class ClaymoreIIBridge
         return true;
     }
 
+    /// <summary>v1.10: one app request (a line from the control pipe), answered on the worker loop. null = no reply.</summary>
+    static string HandleControl(string req, ref DateTime retryAt)
+    {
+        // an order from the app (not a question) counts as "someone is using it" for the idle pause
+        if (req != "STATUS" && req != "FRAME" && req != "LAYERS" && req != "KEYS" && req != "LEARN GET" && req != "FOCUS POLL" && !req.StartsWith("NOTIFY")) lastBridgeActivity = DateTime.UtcNow;
+        string reply = null;
+        // v1.9.15 (review S6): desk-test commands only with [debug] desk_tests = true (or in the sandbox)
+        bool deskCmd = req == "POWERRAW" || req.StartsWith("KBSLEEP ") || req.StartsWith("FRONT ") || req == "PAIR CLEAR" || req == "PAIR UNPAIR";
+        if (deskCmd && !cfg.DeskTests && !sandbox) { reply = req.Split(' ')[0] + " error=off"; req = ""; }
+        // v1.9.15 (review S5): a failing command must never end the bridge (lighting and macros would stop)
+        try {
+        if (req.Length == 0) { }
+        else if (req == "STATUS") reply = StatusLine();
+        else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
+        else if (req == "POWERRAW") { try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { } Thread.Sleep(150); reply = "POWERRAW " + powerRaw; }   // v1.9.5: D5
+        else if (req.StartsWith("KBSLEEP "))
+        {
+            // v1.9.7 desk test: send a raw sleep code (51 38, ASUS only uses 0-4 and FF) and read it back ([7] of 12 01)
+            byte code;
+            if (byte.TryParse(req.Substring(8).Trim(), System.Globalization.NumberStyles.HexNumber, null, out code))
+            {
+                try { HidWrite(new byte[] { 0x00, 0x51, 0x38, 0x00, 0x00, code }); Thread.Sleep(150); HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { }
+                Thread.Sleep(200); Log("Test: sleep code " + code.ToString("X2") + " sent, read back " + kbIdle.ToString("X2"));
+                reply = "KBSLEEP sent=" + code.ToString("X2") + " readback=" + kbIdle.ToString("X2");
+            }
+            else reply = "KBSLEEP bad";
+        }
+        else if (req.StartsWith("PREVIEW "))
+        {
+            string pl = req.Substring(8).Trim();
+            bool changed = (pl == "-" ? null : pl) != PreviewLook();
+            previewLook = pl == "-" || pl.Length == 0 || SafeName(pl, "preview").Length == 0 ? null : pl;
+            previewUntil = DateTime.UtcNow.AddSeconds(15);
+            if (changed) { Log(previewLook != null ? "Preview of preset \"" + previewLook + "\"" : "Preview ended"); settingsTouched = true; Wake(); }   // v1.9.6: reload now (Wake alone waited up to 10 s)
+            reply = "PREVIEW " + (previewLook ?? "-");
+        }
+        else if (req.StartsWith("FRONT "))
+        {
+            string fe = req.Substring(6).Trim().ToLowerInvariant();
+            testFront = fe == "-" || fe.Length == 0 ? null : fe; testFrontUntil = DateTime.UtcNow.AddMinutes(2);
+            string front = FrontExe(GetForegroundWindow()); var rr = rules;
+            pendingExe = rr.ContainsKey(front) ? front : ""; pendingAt = DateTime.UtcNow; Wake();
+            reply = "FRONT " + (testFront ?? "-");
+        }
+        else if (req == "KEYS") { QuerySide(); reply = KeysReply(); }      // also asks the keyboard for its profile again
+        else if (req == "PAUSE 1" || req == "PAUSE 0")
+        {
+            // the app records a key press for a macro: let keys through untouched for up to 30 s
+            macrosPausedUntil = req == "PAUSE 1" ? DateTime.UtcNow.AddSeconds(30) : DateTime.MinValue;
+            reply = "PAUSE ok";
+        }
+        else if (req == "RELEASE 1" || req == "RELEASE 0")
+        {
+            // v1.9.4 firmware update: let go of the keyboard so ASUS's updater can use it (30 min at most)
+            if (req == "RELEASE 1") { releasedUntil = DateTime.UtcNow.AddMinutes(30); CloseKeyboard(); Log("Keyboard released for a firmware update"); }
+            else if (releasedUntil != DateTime.MinValue) { releasedUntil = DateTime.MinValue; retryAt = DateTime.UtcNow; Log("Keyboard taken back after the firmware update"); }
+            reply = "RELEASE ok";
+        }
+        else if (req.StartsWith("FOCUS")) reply = FocusCommand(req);
+        else if (req.StartsWith("FLASH")) reply = FlashCommand(req);
+        else if (req.StartsWith("NOTIFY")) reply = NotifyCommand(req);          // v1.9.13 notification light (logo)
+        else if (req.StartsWith("ONBOARD")) reply = OnboardCommand(req);
+        else if (req.StartsWith("HW ")) reply = HwCommand(req);                  // v1.9.11 hardware remap / macro
+        else if (req.StartsWith("PAIR")) reply = PairCommand(req);               // v1.9.11 re-pair the dongle
+        else if (req == "APP QUIT") { appExitedByUser = true; quitRequested = true; reply = "APP ok"; }   // v1.9.11 (user): tray Exit stops the bridge too
+else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App closed by the user (not restarted until it runs again)"); }
+        else if (req.StartsWith("IND")) reply = IndCommand(req);
+        else if (req == "LAYERS") reply = LayersCommand();                      // v1.9.18 D4 / F1
+        else if (req == "FRAME") reply = FrameLine();
+        } catch (Exception cex) { reply = "ERROR " + cex.GetType().Name; Log("Control command failed (" + req.Split(' ')[0] + "): " + cex.GetType().Name + " " + cex.Message); }
+        return reply;
+    }
+
+    static string StatusLine()
+    {
+        return "STATUS connected=" + (ctrl != null ? 1 : 0) + " side=" + side + " sideraw=" + sideRaw + " battery=" + battery +
+                                " state=" + batteryState + " mv=" + batteryMv + " nobat=" + (noBattery ? 1 : 0) + " blackout=" + (blackout ? 1 : 0) + " version=" + VERSION +
+                                " sync=" + ((DateTime.UtcNow - lastGridTime).TotalSeconds < 3 ? 1 : 0) + " base=" + cfg.Base +
+                                " fw=" + (firmware.Length > 0 ? firmware : "-") + " dongle_fw=" + (dongleFw.Length > 0 ? dongleFw : "-") +
+                                " numpad_fw=" + (numpadFw.Length > 0 ? numpadFw : "-") + " profiles=" + profileCount + " profile=" + activeProfile +
+                                " fx=" + onboardFx + " idle=" + kbIdle + " saving=" + kbSaving + " lowlevel=" + kbLowLevel +
+                                " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0) +
+                                " paused=" + ((sessionLocked || displayOff) && cfg.PauseLocked ? 1 : 0) +
+                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") + " usb=" + usbKind + " link=" + LinkWord() + " pair=" + pairState.Replace(' ', '_') + " dongle=" + (donglePresent ? 1 : 0) + " released=" + (releasedUntil != DateTime.MinValue ? 1 : 0) + " audio=" + (SoundMeterInUse ? 1 : 0) +
+                                " idlepause=" + (kbIdlePaused ? 1 : 0) + " evening=" + (int)Math.Round(EveningFactor(cfg) * 100) + " lit=" + LitPercent() + " mic=" + micState +
+                                " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString()))) + LinkStatus();
+    }
+
     static void BridgeLoop()
     {
         var e131 = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-        // v1.9.14 (Kaan's PR #3): exclusive, so no other program (or Windows user) can bind the same port beside us and
-        // take our packets - on the control port those start with the key from control.key
+        // v1.9.14 (Kaan's PR #3): exclusive, so no other program (or Windows user) can bind the same port beside us
         e131.ExclusiveAddressUse = true;
         e131.Bind(new IPEndPoint(IPAddress.Loopback, sandbox ? 0 : E131_PORT));     // sandbox: no OpenRGB input
         var control = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         control.ExclusiveAddressUse = true;
-        control.Bind(new IPEndPoint(IPAddress.Loopback, CONTROL_PORT));
-        wakeTarget = new IPEndPoint(IPAddress.Loopback, CONTROL_PORT);
+        control.Bind(new IPEndPoint(IPAddress.Loopback, 0));           // v1.10: only wakes the loop (app control = named pipe)
+        wakeTarget = (IPEndPoint)control.LocalEndPoint;
         wakeSocket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-        Log("Listening: E1.31 127.0.0.1:" + (sandbox ? "- (sandbox)" : E131_PORT.ToString()) + " universe " + universe + ", app control :" + CONTROL_PORT);
+        Log("Listening: E1.31 127.0.0.1:" + (sandbox ? "- (sandbox)" : E131_PORT.ToString()) + " universe " + universe + ", app control: named pipe");
         var buf = new byte[1500];
         var list = new List<Socket>(2);
         byte[] sentFrame = null; object sentSide = null, sentTest = null, sentIds = null;   // what the keyboard shows now
@@ -279,100 +366,12 @@ static partial class ClaymoreIIBridge
                 try { len = sock.ReceiveFrom(buf, ref ep); } catch (SocketException) { continue; }
                 if (sock == control)
                 {
-                    if (len == 1 && buf[0] == 0) continue;       // Wake(): nothing to answer
-
-                    // app requests: STATUS, FRAME, ONBOARD ... Replies go back to the sender (localhost only).
-                    string req = System.Text.Encoding.ASCII.GetString(buf, 0, len).Trim();
-                    // only this Windows user may give orders: every request starts with the key from control.key
-                    if (controlKey == null || !req.StartsWith(controlPrefix, StringComparison.Ordinal)) continue;
-                    req = req.Substring(controlPrefix.Length).Trim();
-                    // an order from the app (not a question) counts as "someone is using it" for the idle pause
-                    if (req != "STATUS" && req != "FRAME" && req != "LAYERS" && req != "KEYS" && req != "LEARN GET" && req != "FOCUS POLL" && !req.StartsWith("NOTIFY")) lastBridgeActivity = DateTime.UtcNow;
-                    string reply = null;
-                    // v1.9.15 (review S6): desk-test commands only with [debug] desk_tests = true (or in the sandbox)
-                    bool deskCmd = req == "POWERRAW" || req.StartsWith("KBSLEEP ") || req.StartsWith("FRONT ") || req == "PAIR CLEAR" || req == "PAIR UNPAIR";
-                    if (deskCmd && !cfg.DeskTests && !sandbox) { reply = req.Split(' ')[0] + " error=off"; req = ""; }
-                    // v1.9.15 (review S5): a failing command must never end the bridge (lighting and macros would stop)
-                    try {
-                    if (req.Length == 0) { }
-                    else if (req == "STATUS")
-                        reply = "STATUS connected=" + (ctrl != null ? 1 : 0) + " side=" + side + " sideraw=" + sideRaw + " battery=" + battery +
-                                " state=" + batteryState + " mv=" + batteryMv + " nobat=" + (noBattery ? 1 : 0) + " blackout=" + (blackout ? 1 : 0) + " version=" + VERSION +
-                                " sync=" + ((DateTime.UtcNow - lastGridTime).TotalSeconds < 3 ? 1 : 0) + " base=" + cfg.Base +
-                                " fw=" + (firmware.Length > 0 ? firmware : "-") + " dongle_fw=" + (dongleFw.Length > 0 ? dongleFw : "-") +
-                                " numpad_fw=" + (numpadFw.Length > 0 ? numpadFw : "-") + " profiles=" + profileCount + " profile=" + activeProfile +
-                                " fx=" + onboardFx + " idle=" + kbIdle + " saving=" + kbSaving + " lowlevel=" + kbLowLevel +
-                                " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0) +
-                                " paused=" + ((sessionLocked || displayOff) && cfg.PauseLocked ? 1 : 0) +
-                                " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") + " usb=" + usbKind + " link=" + LinkWord() + " pair=" + pairState.Replace(' ', '_') + " dongle=" + (donglePresent ? 1 : 0) + " released=" + (releasedUntil != DateTime.MinValue ? 1 : 0) + " audio=" + (SoundMeterInUse ? 1 : 0) +
-                                " idlepause=" + (kbIdlePaused ? 1 : 0) + " evening=" + (int)Math.Round(EveningFactor(cfg) * 100) + " lit=" + LitPercent() + " mic=" + micState +
-                                " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString()))) + LinkStatus();
-                    else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
-                    else if (req == "POWERRAW") { try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { } Thread.Sleep(150); reply = "POWERRAW " + powerRaw; }   // v1.9.5: D5
-                    else if (req.StartsWith("KBSLEEP "))
-                    {
-                        // v1.9.7 desk test: send a raw sleep code (51 38, ASUS only uses 0-4 and FF) and read it back ([7] of 12 01)
-                        byte code;
-                        if (byte.TryParse(req.Substring(8).Trim(), System.Globalization.NumberStyles.HexNumber, null, out code))
-                        {
-                            try { HidWrite(new byte[] { 0x00, 0x51, 0x38, 0x00, 0x00, code }); Thread.Sleep(150); HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { }
-                            Thread.Sleep(200); Log("Test: sleep code " + code.ToString("X2") + " sent, read back " + kbIdle.ToString("X2"));
-                            reply = "KBSLEEP sent=" + code.ToString("X2") + " readback=" + kbIdle.ToString("X2");
-                        }
-                        else reply = "KBSLEEP bad";
-                    }
-                    else if (req.StartsWith("PREVIEW "))
-                    {
-                        string pl = req.Substring(8).Trim();
-                        bool changed = (pl == "-" ? null : pl) != PreviewLook();
-                        previewLook = pl == "-" || pl.Length == 0 || SafeName(pl, "preview").Length == 0 ? null : pl;
-                        previewUntil = DateTime.UtcNow.AddSeconds(15);
-                        if (changed) { Log(previewLook != null ? "Preview of preset \"" + previewLook + "\"" : "Preview ended"); settingsTouched = true; Wake(); }   // v1.9.6: reload now (Wake alone waited up to 10 s)
-                        reply = "PREVIEW " + (previewLook ?? "-");
-                    }
-                    else if (req.StartsWith("FRONT "))
-                    {
-                        string fe = req.Substring(6).Trim().ToLowerInvariant();
-                        testFront = fe == "-" || fe.Length == 0 ? null : fe; testFrontUntil = DateTime.UtcNow.AddMinutes(2);
-                        string front = FrontExe(GetForegroundWindow()); var rr = rules;
-                        pendingExe = rr.ContainsKey(front) ? front : ""; pendingAt = DateTime.UtcNow; Wake();
-                        reply = "FRONT " + (testFront ?? "-");
-                    }
-                    else if (req == "KEYS") { QuerySide(); reply = KeysReply(); }      // also asks the keyboard for its profile again
-                    else if (req == "PAUSE 1" || req == "PAUSE 0")
-                    {
-                        // the app records a key press for a macro: let keys through untouched for up to 30 s
-                        macrosPausedUntil = req == "PAUSE 1" ? DateTime.UtcNow.AddSeconds(30) : DateTime.MinValue;
-                        reply = "PAUSE ok";
-                    }
-                    else if (req == "RELEASE 1" || req == "RELEASE 0")
-                    {
-                        // v1.9.4 firmware update: let go of the keyboard so ASUS's updater can use it (30 min at most)
-                        if (req == "RELEASE 1") { releasedUntil = DateTime.UtcNow.AddMinutes(30); CloseKeyboard(); Log("Keyboard released for a firmware update"); }
-                        else if (releasedUntil != DateTime.MinValue) { releasedUntil = DateTime.MinValue; retryAt = DateTime.UtcNow; Log("Keyboard taken back after the firmware update"); }
-                        reply = "RELEASE ok";
-                    }
-                    else if (req.StartsWith("FOCUS")) reply = FocusCommand(req);
-                    else if (req.StartsWith("FLASH")) reply = FlashCommand(req);
-                    else if (req.StartsWith("NOTIFY")) reply = NotifyCommand(req);          // v1.9.13 notification light (logo)
-                    else if (req.StartsWith("ONBOARD")) reply = OnboardCommand(req);
-                    else if (req.StartsWith("HW ")) reply = HwCommand(req);                  // v1.9.11 hardware remap / macro
-                    else if (req.StartsWith("PAIR")) reply = PairCommand(req);               // v1.9.11 re-pair the dongle
-                    else if (req == "APP QUIT") { appExitedByUser = true; quitRequested = true; reply = "APP ok"; }   // v1.9.11 (user): tray Exit stops the bridge too
-            else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App closed by the user (not restarted until it runs again)"); }
-                    else if (req.StartsWith("IND")) reply = IndCommand(req);
-                    else if (req == "LAYERS") reply = LayersCommand();                      // v1.9.18 D4 / F1
-                    else if (req == "FRAME")
-                    {
-                        var f = lastFrame;
-                        var sb = new System.Text.StringBuilder("FRAME side=" + side + " ");
-                        if (f != null) foreach (byte x in f) sb.Append(x.ToString("X2"));
-                        reply = sb.ToString();
-                    }
-                    } catch (Exception cex) { reply = "ERROR " + cex.GetType().Name; Log("Control command failed (" + req.Split(' ')[0] + "): " + cex.GetType().Name + " " + cex.Message); }
-                    if (reply != null) { var rb = System.Text.Encoding.ASCII.GetBytes(reply); try { control.SendTo(rb, ep); } catch (SocketException) { /* the asker is gone */ } }
+                    // v1.10 (D1): this socket only wakes the loop (Wake()); app requests come through the named pipe
+                    // (Bridge.Pipe.cs). Whatever else arrives here is read and dropped.
+                    continue;
                 }
             }
+            PipeService(now, ref retryAt);                 // v1.10 (D1): answer the app's requests, push status / frame
             if (sideChanged) { sideChanged = false; dirty = true; }
             if (cfg.LocksOn && LockState() != lockState) dirty = true;   // a lock key was toggled: redraw its light
             if (onboardShow && DateTime.UtcNow > onboardShowUntil) { onboardShow = false; dirty = true; resendFrame = true; Log("Our lighting resumed"); }
@@ -408,6 +407,7 @@ static partial class ClaymoreIIBridge
             if (animating && onlyEffectAnimates && (sessionLocked || displayOff) && cfg.PauseLocked) animating = false;
             loopAnimating = animating;
             lastFrame = rgb;
+            if (frameWatchers > 0) PushFrame(now);         // v1.10 (D1): the app's preview gets the frame pushed
             // Nothing new to show (a still OpenRGB picture, a cooled-down heatmap, ...): skip the 8 packets. A frame
             // still goes out once a second, as before, so the keyboard never waits longer than that for our lighting.
             byte[] test = indTest; int[] ids = cfg.IndicatorLeds; string sideNow = side;

@@ -1,0 +1,209 @@
+﻿// Claymore II Control bridge — v1.10 (review D1): the app talks to the bridge over a named pipe instead of UDP 5570.
+// Part of the ClaymoreIIBridge class (see ClaymoreIIBridge.cs).
+//
+// Pipe \\.\pipe\ClaymoreIIControl-<user SID> (sandbox: ...-sandbox-<CLAYMORE_PORT>), access for this Windows user only
+// (no inherited rules), so no key file is needed: another user can neither connect nor answer in our place (the app
+// connects with CurrentUserOnly, which checks the pipe's owner). Up to 8 clients (the app, a test script, ...).
+// Text lines in UTF-8, "\n" at the end. A client sends one request line and gets one reply line (the same commands
+// as the old control port: STATUS, FRAME, ONBOARD ..., unknown = "ERROR unknown"). Between replies the bridge pushes
+// lines that start with "EVENT ":
+//   EVENT STATUS ...   the STATUS line, whenever it changed (checked at most every 500 ms; at once for a new client)
+//   EVENT FRAME ...    the FRAME line, at most ~15 a second, only after "WATCH FRAME 1" (until "WATCH FRAME 0")
+//   EVENT FOCUSKEY     a focus-timer key job ran (the app reads FOCUS POLL once)
+//   EVENT PROFILE      the profile in use changed (profile pop-up)
+// Requests are answered by the worker loop (they used to arrive on its UDP socket): the reader thread queues them and
+// wakes the loop. Writes go through a queue per client, so a client that stops reading never blocks the loop.
+
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Pipes;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text;
+using System.Threading;
+
+static partial class ClaymoreIIBridge
+{
+    static string pipeName;
+
+    class PipeClient
+    {
+        public NamedPipeServerStream Pipe;
+        public readonly BlockingCollection<string> Out = new BlockingCollection<string>(new ConcurrentQueue<string>(), 256);
+        public volatile bool WatchFrame;
+    }
+    class PipeRequest { public string Text, Reply; public readonly ManualResetEvent Done = new ManualResetEvent(false); }
+
+    static readonly List<PipeClient> pipeClients = new List<PipeClient>();
+    static readonly ConcurrentQueue<PipeRequest> pipeRequests = new ConcurrentQueue<PipeRequest>();
+    static volatile int pipeCount, frameWatchers;
+    static volatile bool statusPushNow, framePushPending;
+    static DateTime statusPushAt = DateTime.MinValue, framePushAt = DateTime.MinValue;
+    static string lastPushedStatus;
+
+    static string PipeName()
+    {
+        return "ClaymoreIIControl-" + WindowsIdentity.GetCurrent().User.Value + (sandbox ? "-sandbox-" + CONTROL_PORT : "");
+    }
+
+    static void StartPipeServer()
+    {
+        pipeName = PipeName();
+        try { if (File.Exists(keyPath)) File.Delete(keyPath); } catch { }      // the v1.9 control.key is no longer used
+        var t = new Thread(PipeAcceptLoop) { IsBackground = true, Name = "control pipe" };
+        t.Start();
+    }
+
+    static void PipeAcceptLoop()
+    {
+        var sec = new PipeSecurity();
+        sec.SetAccessRuleProtection(true, false);                // no inherited rules: this user only
+        sec.AddAccessRule(new PipeAccessRule(WindowsIdentity.GetCurrent().User, PipeAccessRights.FullControl, AccessControlType.Allow));
+        int fails = 0; bool told = false;
+        while (true)
+        {
+            NamedPipeServerStream p = null;
+            try
+            {
+                p = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 8, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 4096, 65536, sec);
+                if (!told) { told = true; Log("App control: named pipe for this Windows user"); }
+                fails = 0;
+                p.WaitForConnection();
+                var c = new PipeClient { Pipe = p };
+                lock (pipeClients) { pipeClients.Add(c); pipeCount = pipeClients.Count; }
+                statusPushNow = true; Wake();                    // the new client gets the status at once
+                var r = new Thread(() => PipeReader(c)) { IsBackground = true, Name = "pipe reader" };
+                var w = new Thread(() => PipeWriter(c)) { IsBackground = true, Name = "pipe writer" };
+                r.Start(); w.Start();
+            }
+            catch (Exception e)
+            {
+                if (p != null) try { p.Dispose(); } catch { }
+                // all 8 in use, or the name is taken (another user's program would show up here as "access denied")
+                if (fails++ == 0) Log("App control pipe: " + e.GetType().Name + " " + e.Message);
+                Thread.Sleep(Math.Min(10000, 500 * fails));
+            }
+        }
+    }
+
+    static void PipeReader(PipeClient c)
+    {
+        try
+        {
+            var sr = new StreamReader(c.Pipe, new UTF8Encoding(false), false, 4096, true);
+            string line;
+            while ((line = sr.ReadLine()) != null)
+            {
+                line = line.Trim();
+                if (line.Length == 0) continue;
+                if (line.Length > 8192) { PipeSend(c, "ERROR too_long"); continue; }
+                if (line == "WATCH FRAME 1" || line == "WATCH FRAME 0")
+                {
+                    bool on = line[12] == '1';
+                    if (on != c.WatchFrame) { c.WatchFrame = on; CountWatchers(); }
+                    if (on) { framePushPending = true; framePushAt = DateTime.MinValue; Wake(); }
+                    PipeSend(c, "WATCH ok");
+                    continue;
+                }
+                var r = new PipeRequest { Text = line };
+                pipeRequests.Enqueue(r);
+                Wake();
+                if (!r.Done.WaitOne(15000)) r.Reply = "ERROR timeout";
+                PipeSend(c, r.Reply ?? "ERROR unknown");
+            }
+        }
+        catch (Exception) { }
+        finally { PipeGone(c); }
+    }
+
+    static void PipeWriter(PipeClient c)
+    {
+        try
+        {
+            var enc = new UTF8Encoding(false);
+            foreach (string s in c.Out.GetConsumingEnumerable())
+            {
+                byte[] b = enc.GetBytes(s + "\n");
+                c.Pipe.Write(b, 0, b.Length);
+            }
+        }
+        catch (Exception) { }
+        finally { PipeGone(c); }
+    }
+
+    static void PipeSend(PipeClient c, string line)
+    {
+        try { c.Out.TryAdd(line); } catch (InvalidOperationException) { }     // completed / disposed: the client is gone
+    }
+
+    static void PipeGone(PipeClient c)
+    {
+        lock (pipeClients) { if (!pipeClients.Remove(c)) return; pipeCount = pipeClients.Count; }
+        CountWatchers();
+        try { c.Out.CompleteAdding(); } catch { }
+        try { c.Pipe.Dispose(); } catch { }
+    }
+
+    static void CountWatchers()
+    {
+        int n = 0;
+        lock (pipeClients) foreach (var c in pipeClients) if (c.WatchFrame) n++;
+        frameWatchers = n;
+    }
+
+    /// <summary>Sends a line to every client (frame lines only to those that watch frames and aren't behind).</summary>
+    static void PushAll(string line, bool frame)
+    {
+        if (pipeCount == 0) return;
+        PipeClient[] cs;
+        lock (pipeClients) cs = pipeClients.ToArray();
+        foreach (var c in cs)
+        {
+            if (frame && (!c.WatchFrame || c.Out.Count > 4)) continue;     // a slow reader skips frames, never queues them
+            PipeSend(c, line);
+        }
+    }
+
+    // ---- called from the worker loop ----------------------------------------------------------------------
+    /// <summary>Answers the queued pipe requests (worker loop only), then pushes a changed status / a due frame.</summary>
+    static void PipeService(DateTime now, ref DateTime retryAt)
+    {
+        PipeRequest pr;
+        while (pipeRequests.TryDequeue(out pr))
+        {
+            try { pr.Reply = HandleControl(pr.Text, ref retryAt); }
+            catch (Exception e) { pr.Reply = "ERROR " + e.GetType().Name; }
+            pr.Done.Set();
+        }
+        if (pipeCount == 0) return;
+        if (statusPushNow || (now - statusPushAt).TotalMilliseconds >= 500)
+        {
+            bool force = statusPushNow;
+            statusPushNow = false; statusPushAt = now;
+            string st = StatusLine();
+            // "lit=" moves with every animated frame: compared only as dark / not dark (the app needs it for "Why dark?")
+            string cmp = System.Text.RegularExpressions.Regex.Replace(st, @" lit=(\d+)", m => m.Groups[1].Value == "0" ? " lit=0" : " lit=1");
+            if (force || cmp != lastPushedStatus) { lastPushedStatus = cmp; PushAll("EVENT " + st, false); }
+        }
+        if (framePushPending) PushFrame(now);
+    }
+
+    /// <summary>After a frame was drawn: pushes it to the watching clients, at most every 66 ms (the rest later).</summary>
+    static void PushFrame(DateTime now)
+    {
+        if (frameWatchers == 0) { framePushPending = false; return; }
+        if ((now - framePushAt).TotalMilliseconds < 66) { framePushPending = true; return; }
+        framePushPending = false; framePushAt = now;
+        PushAll("EVENT " + FrameLine(), true);
+    }
+
+    static string FrameLine()
+    {
+        var f = lastFrame;
+        var sb = new StringBuilder("FRAME side=" + side + " ");
+        if (f != null) foreach (byte x in f) sb.Append(x.ToString("X2"));
+        return sb.ToString();
+    }
+}

@@ -6,25 +6,18 @@
 #>
 param([string]$Bridge = "$PSScriptRoot\..\build\ClaymoreIIBridge.exe")
 $ErrorActionPreference = 'Stop'
-$data = Join-Path $env:TEMP "ClaymoreFuzz-$PID"; $port = 5581
+$data = Join-Path $env:TEMP "ClaymoreFuzz-$PID"; $port = 20000 + $PID % 10000      # v1.10: own sandbox id per run
 New-Item -ItemType Directory -Force $data | Out-Null
 $oldData = $env:CLAYMORE_DATA; $oldPort = $env:CLAYMORE_PORT
 $env:CLAYMORE_DATA = $data; $env:CLAYMORE_PORT = "$port"
 $p = $null
-function Ask($msg) {
-    $u = New-Object System.Net.Sockets.UdpClient(0); $u.Client.ReceiveTimeout = 700
-    $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, $port)
-    $k = try { (Get-Content "$data\control.key" -Raw).Trim() } catch { '' }
-    $b = [Text.Encoding]::ASCII.GetBytes($k + " " + $msg)
-    try { [void]$u.Send($b, $b.Length, $ep) } catch { $u.Close(); return 'send failed' }
-    $r = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
-    try { [Text.Encoding]::ASCII.GetString($u.Receive([ref]$r)) } catch { 'no reply' } finally { $u.Close() }
-}
+# v1.10 (D1): over the bridge's named pipe (tools\bridge-pipe.ps1)
+. "$PSScriptRoot\bridge-pipe.ps1"
+function Ask($msg) { $r = Ask-Bridge $msg -Sandbox $port -TimeoutMs 1500; if ($r) { $r } else { 'no reply' } }
 try {
     $p = Start-Process $Bridge -ArgumentList '--sandbox' -PassThru
-    for ($i = 0; $i -lt 50 -and -not (Test-Path "$data\control.key"); $i++) { Start-Sleep -Milliseconds 100 }
     $st = ''; for ($i = 0; $i -lt 30 -and $st -notlike 'STATUS*'; $i++) { $st = Ask 'STATUS' }
-    if ($st -notlike 'STATUS*') { throw "the sandbox bridge didn't answer on port $port" }
+    if ($st -notlike 'STATUS*') { throw "the sandbox bridge (id $port) didn't answer on its pipe" }
 
     $long = 'x' * 900
     $bad = @('', 'x', '-1', '0', '999999999999', 'NaN', 'Infinity', '-Infinity', '1e308', '-1e308', '..\..\x', '\\host\share\x', 'a b c d e f g h i j', $long)

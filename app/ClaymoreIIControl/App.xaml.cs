@@ -41,8 +41,10 @@ public partial class App : Application
             Services.UiTestMode.Start();
         }
         // single instance: a second launch just brings the existing window to the front
-        _single = new Mutex(true, uitest ? "Local\\ClaymoreIIControlAppUiTest" : "Local\\ClaymoreIIControlApp", out bool first);
-        _show = new EventWaitHandle(false, EventResetMode.AutoReset, uitest ? "Local\\ClaymoreIIControlAppUiTestShow" : "Local\\ClaymoreIIControlAppShow");
+        // v1.10: the UI-test copy is single per sandbox id (CLAYMORE_PORT), so test runs of other checkouts can run beside it
+        string box = uitest ? "UiTest-" + Environment.GetEnvironmentVariable("CLAYMORE_PORT") : "";
+        _single = new Mutex(true, "Local\\ClaymoreIIControlApp" + box, out bool first);
+        _show = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClaymoreIIControlApp" + box + "Show");
         // v1.9.5: a focus-notification button starts the app with "claymoreii-control:focus/<job>"; the running copy does the job
         string job = link is null ? "" : link[(link.LastIndexOf('/') + 1)..].Trim().ToLowerInvariant();
         if (!first)

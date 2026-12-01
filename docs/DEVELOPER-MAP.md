@@ -7,8 +7,8 @@ Read `CLAUDE.md` (rules), `ROADMAP.md` (goals, decisions) and this file before c
 
 ```
 OpenRGB (optional) --E1.31 UDP 5568--> ClaymoreIIBridge.exe --HID--> keyboard
-Claymore II Control app --UDP 5570 (STATUS / FRAME / ONBOARD / IND)--> bridge
-app --writes--> ClaymoreIIBridge.ini, Onboard.ini, Apps.ini, Profiles\*.ini, Macros\*.ini --re-read every second--> bridge
+Claymore II Control app <--named pipe ClaymoreIIControl-<SID> (requests + EVENT pushes, v1.10)--> bridge
+app --writes--> ClaymoreIIBridge.ini, Onboard.ini, Apps.ini, Profiles\preset-NN.ini, Macros\macros-NN.ini (+ index.ini) --watched--> bridge
 ```
 
 - **Bridge files (v1.9.10):** one `static partial class ClaymoreIIBridge` in 8 files (v1.9.11): `ClaymoreIIBridge.cs` (entry,
@@ -109,7 +109,7 @@ Adding things:
   VirtualBox VM can capture any USB device with `VBoxManage controlvm <vm> usbattach <uuid> --capturefile <file>`;
   USBPcap inside the VM was unreliable.
 - The user can't always be at the keyboard. Things you *can* check alone: build, `STATUS` / `FRAME` / `IND` over
-  UDP 5570 (see `%USERPROFILE%\ClaymoreResearch\probe\udp.ps1`), the bridge log. Things you can't: what the LEDs show.
+  the bridge's pipe (v1.10: `. tools\bridge-pipe.ps1; Ask-Bridge 'STATUS'`, `-Sandbox <id>` for a sandbox bridge), the bridge log. Things you can't: what the LEDs show.
 - C# 5 only in the bridge (in-box `csc.exe`): no `$""`, no `?.`, no `out var`, no expression-bodied members.
 - No admin, no extra downloads, no logging of key presses or foreground app names (only rule switches).
 - Keep the bridge cheap: no polling loops, no per-frame work that isn't needed, no allocations per frame (the
@@ -125,8 +125,8 @@ Adding things:
 ## 4. Testing without the user
 
 **v1.9.10 (user decision): the uitest never touches the user's keyboard or focus.**
-- Bridge `--sandbox`: needs `CLAYMORE_DATA` (refuses the user's own folder), port `CLAYMORE_PORT` (default 5580, never
-  5570 / 5568), own mutex. `HidWrite` goes to `Sandbox.Write` (answers `00 12 00/01/02` queries, keeps `51 00`
+- Bridge `--sandbox`: needs `CLAYMORE_DATA` (refuses the user's own folder), sandbox id `CLAYMORE_PORT` (default 5580;
+  v1.10: names the pipe `ClaymoreIIControl-<SID>-sandbox-<id>` and the mutex, so test runs of several checkouts can run side by side). `HidWrite` goes to `Sandbox.Write` (answers `00 12 00/01/02` queries, keeps `51 00`
   profile and `51 38/39/0A` power settings in memory, replies through `HandleReport` on the thread pool). No key
   hook, no foreground hook, E1.31 bound to port 0, the power window ignores messages, `ShowHint` / `SleepLimit` off.
 - App `--uitest`: needs `CLAYMORE_DATA`; `UiTestMode.Start()` installs a thread CBT hook: new top-level windows are
@@ -899,6 +899,42 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **D7:** `tools/fuzz-bridge.ps1` (called by `build.ps1`): a sandbox bridge (own temp data folder, port 5581) gets
   every control command with empty / huge / NaN / path / long arguments (~870 requests); the build fails if it stops.
 
+
+### v1.10 (2026-12-01): named pipe + pushes (review D1), numbered file names (D2)
+
+- **Pipe (`bridge/Bridge.Pipe.cs`, new):** `ClaymoreIIControl-<user SID>` (sandbox: `…-sandbox-<CLAYMORE_PORT>`), up to 8
+  clients, `PipeSecurity` = this Windows user only (the app connects with `PipeOptions.CurrentUserOnly`). UTF-8 lines
+  ending in `\n`. One request → one reply line, in order; every request is answered by the worker loop
+  (`PipeService` → `HandleControl`, the same handler UDP used), the pipe threads only queue + wake it. Unknown →
+  `ERROR unknown`, > 8 KB → `ERROR too_long`, no answer in 15 s → `ERROR timeout`. Pushes start with `EVENT `:
+  `EVENT STATUS <status line>` (when it changes, at most every 500 ms; `lit=` counts only as dark / not dark),
+  `EVENT FRAME <side> <hex>` (only to clients that sent `WATCH FRAME 1`, ≤ ~15/s, slow readers skipped),
+  `EVENT FOCUSKEY`, `EVENT PROFILE` (replaced the named events `Local\ClaymoreIIControlFocusKey` / `…Profile`).
+  No key file any more (`control.key` is deleted at start); the old UDP socket is only the loop's wake socket on
+  port 0 (its packets are ignored). E1.31 5568 unchanged.
+- **App `Services/BridgeClient.cs` (rewritten):** keeps one connection (retry 2 s, reconnect 1 s after a drop),
+  `RequestAsync` (one at a time, default 1 s; slow commands 1.5 / 3 s; a late reply is skipped), events
+  `StatusPushed / FramePushed / FocusKeyPushed / ProfilePushed / ConnectionChanged`, `WatchFrames(bool)` (only while
+  the live map is visible). The 1 s status timer, the frame timer, the battery timer and the two event-wait threads
+  are gone; the status timer only sends the `PREVIEW` keep-alive and refreshes OpenRGB. Polling left on purpose:
+  Keyboard check window (300 ms), Lighting › Layers tab (1 s, `LAYERS` is asked, not pushed), the focus tick while
+  focus mode is on, the 10 s "is the bridge running" check (mutex).
+- **Tools:** `tools/bridge-pipe.ps1` (`Get-BridgePipeName`, `Ask-Bridge $msg [-Sandbox id] [-TimeoutMs]`) is used by
+  selftest, uitest, fuzz-bridge, measure and battery-log. Sandbox ids: uitest 5600 + (checkout path % 300), fuzz
+  20000 + PID, measure 30000 + PID, each with its own temp data folder. The uitest app copy's mutex / show event
+  include the id too (`App.xaml.cs`).
+- **Numbered files (D2):** presets are `Profiles\preset-NN.ini`, macro sets `Macros\macros-NN.ini`; the names are in
+  each folder's `index.ini` (`[names] preset-01 = Ocean wave`). Everything else (Slots, Apps.ini, Games\*.ini,
+  `[macros] set`) still names them by name, so the bridge maps name → file (`bridge/Bridge.Names.cs`, `NamedFile`,
+  cached by the index's stamp; an id file that is missing falls back to the old `<name>.ini`). App:
+  `Services/NamedIndex.cs` (`PathOf` = existing, `NewPathOf` = gives a new number, `Names`, `Rename` = one index
+  line, `Delete`, `Migrate`). `ProfileStore.Index` / `MacroSetStore.Index`; `LookStore` + `GameStore` go through
+  `ProfileStore`. `Migrate()` runs at every app start and after a restore: old name-files are copied to a number,
+  the index is written, then the old files are deleted (the bridge always finds one of them); a name the index
+  already has gets " (2)". Games\<exe>.ini stays keyed by the program name (already a file name from a checked
+  list), Slots\<n>.ini were ids already. Backups: `index.ini` travels with its folder; the restore dialog doesn't
+  count it and shows macro-set names from it.
+- Desk tests T1–T7.
 
 ### v1.9.19 (2026-12-01): macros — text fields (F8) + recorder / step editor (F7)
 

@@ -21,7 +21,6 @@ public partial class MainWindow
     const int LowPct = 20;
     static readonly int[] LowSteps = { 20, 15, 10, 5 };    // v1.9.8 (user): one warning at each, never twice in a discharge
 
-    readonly DispatcherTimer _batteryTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     bool _fullTold, _highTold;
     int _lowToldAt = int.MaxValue;     // lowest step already warned about in this discharge (MaxValue = none yet)
     int _lowLevel = int.MaxValue;      // the steady level of this discharge: only goes down until the keyboard charges
@@ -31,12 +30,7 @@ public partial class MainWindow
 
     void InitBatteryWatch()
     {
-        _batteryTimer.Tick += async (_, _) =>
-        {
-            if (IsVisible && WindowState != WindowState.Minimized) return;       // RefreshStatus does it then
-            BatteryWatch(await _bridge.StatusAsync());
-        };
-        _batteryTimer.Start();
+        // v1.10 (D1): no 30 s timer any more; every status the bridge pushes goes through BatteryWatch (StatusPushed)
         if (_app.UnplugAt < 0) _app.UnplugAt = _app.ChargeNotify ? 90 : 0;      // v1.9.3: from the v1.9.2 switch
         _app.LowNotify ??= _app.ChargeNotify;
         (_app.UnplugAt switch { 80 => Unplug80, 100 => Unplug100, 0 => Unplug0, _ => Unplug90 }).IsChecked = true;

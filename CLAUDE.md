@@ -32,7 +32,9 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   fixed key colours (`[fixed]`), macro sets (`[macros] set`, files in `Macros`), app rules (`Apps.ini`, foreground-window
   event hook: a rule lays a lighting profile + macro set over the settings while its program is in front),
   battery history (v1.9.3: `battery-history.csv`, one reading a minute, `[battery] history`, shown on Device › Battery).
-  Ports (127.0.0.1 only): 5568 E1.31 in (OpenRGB sync), 5570 control for the app (v1.9: every request starts with the key from `control.key`; `STATUS`, `FRAME`,
+  Ports (127.0.0.1 only): 5568 E1.31 in (OpenRGB sync). App ↔ bridge (v1.10): named pipe `ClaymoreIIControl-<SID>` (this user only, `bridge/Bridge.Pipe.cs`,
+  bridge pushes `EVENT STATUS|FRAME|FOCUSKEY|PROFILE`; scripts use `tools/bridge-pipe.ps1` `Ask-Bridge`); presets / macro sets = `preset-NN.ini` /
+  `macros-NN.ini` + `index.ini` names (`Services/NamedIndex.cs`, `bridge/Bridge.Names.cs`). Requests: `STATUS`, `FRAME`,
   `ONBOARD SYNC | SWITCH n | SHOW 1|0`, `IND ROUND n | SHOW ids | OFF` = indicator-light finder,
   `LEARN ON|GET|OFF` = numpad-key learner, `PAUSE 1|0` = macros off while recording, v1.9.4: `FOCUS …` / `FLASH …` (focus timer F-row + flash), `RELEASE 1|0` (let go for ASUS firmware updates), v1.9.13: `NOTIFY SHOW|REMIND|OFF` (notification light on the logo), `KEYS` = counts for the
   Keyboard check window, v1.9.18: `LAYERS`). `[keyboard] control = app|onboard`: onboard = the bridge hands the lighting to the keyboard's

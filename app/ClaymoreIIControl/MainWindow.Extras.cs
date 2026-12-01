@@ -118,7 +118,7 @@ public partial class MainWindow
 
     // ---- profile pop-up -------------------------------------------------------------------------------------
     ProfileToast? _profileToast;
-    Thread? _profileThread;
+    bool _profileWatch;
     string _popupRule = "";
 
     internal void Popup_Click(CheckBox cb)
@@ -138,16 +138,10 @@ public partial class MainWindow
 
     void StartProfileWatch()
     {
-        if (_profileThread is not null) return;
-        EventWaitHandle ev;
-        try { ev = new EventWaitHandle(false, EventResetMode.AutoReset, UiTestMode.On ? @"Local\ClaymoreIIControlAppUiTestProfile" : @"Local\ClaymoreIIControlProfile"); }
-        catch (Exception x) { AppLog.Write("Profile pop-up: no event (" + x.Message + ")"); return; }
-        _profileThread = new Thread(() =>
-        {
-            while (ev.WaitOne())
-                Dispatcher.BeginInvoke(async () => await ProfileChanged());
-        }) { IsBackground = true, Name = "profile pop-up" };
-        _profileThread.Start();
+        if (_profileWatch) return;
+        _profileWatch = true;
+        // v1.10 (D1): the bridge pushes EVENT PROFILE over the control pipe (was a named event + a thread)
+        _bridge.ProfilePushed += () => Dispatcher.BeginInvoke(async () => await ProfileChanged());
     }
 
     async Task ProfileChanged()

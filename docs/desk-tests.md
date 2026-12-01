@@ -261,6 +261,18 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | S5 | **Repeat + stop:** set Plays = "Again and again until the key is pressed again", Save, press the key in Notepad, then press it again | It keeps typing until the second press, then stops at once; both Ctrl + Esc held 2 s also stops it (and turns macros off, as before) |
 | S6 | **3 times:** Plays = 3 times | Plays exactly three rounds |
 
+## T. v1.10 checks (added 2026-12-01) — app ↔ bridge link, file names
+
+| # | Check | Expect / write down |
+|---|---|---|
+| T1 | Open the app after the update; look at Home and Device | Connected, battery and profile shown as before (checked automatically 2026-12-01: the new bridge answers over the pipe on the owner's PC) |
+| T2 | Home with a moving effect (e.g. wave) | The live map moves smoothly as before (the bridge now sends at most ~15 pictures a second, only while the map is visible) |
+| T3 | Switch profile with Fn + number on the keyboard | The app's header follows within about half a second (no 1–2 s delay any more) |
+| T4 | Focus keys (M1 / M2) with the app window closed (tray only) | Focus starts / pauses as before |
+| T5 | Lighting › Presets: rename a preset, delete one, make a new one; Macros: rename / duplicate a set | Works as before; the files in `%LOCALAPPDATA%\ClaymoreIIControl\Profiles` are `preset-NN.ini` + `index.ini` (names) — moved once automatically 2026-12-01, a copy of the old files is in `Backups\pre-v1.10-files` |
+| T6 | Settings › Restore a backup made before v1.10 | Presets and macro sets come back under their names (the old file names are numbered at once) |
+| T7 | Close the bridge (tray › Exit / Task Manager), wait, start it again | The app shows "not connected", then connects again by itself within ~2 s |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

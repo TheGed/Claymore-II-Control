@@ -89,7 +89,8 @@ public partial class MainWindow
             if (!entries.Any(en => en.FullName == "ClaymoreIIBridge.ini")) { BackupInfo.Text = "That file isn't a Claymore II Control backup."; return; }
             // v1.9 (user): a backup is always complete; restoring asks which parts to take (all ticked)
             var parts = BackupParts.Where(pt => entries.Any(en => pt.Has(en.FullName))).ToArray();
-            string[] labels = parts.Select(pt => pt.Label(entries.Count(en => pt.Has(en.FullName)))).ToArray();
+            static bool IsIndex(string n) => n.EndsWith("/index.ini", StringComparison.OrdinalIgnoreCase);   // v1.10: names, not a preset
+            string[] labels = parts.Select(pt => pt.Label(entries.Count(en => pt.Has(en.FullName) && !IsIndex(en.FullName)))).ToArray();
             var pick = Dialog.Pick(this, "Restore Settings", "Take these from the backup. They replace what you have now; your current settings are saved to the Backups folder first.",
                                    labels, "Restore");
             if (pick is null) return;
@@ -98,7 +99,11 @@ public partial class MainWindow
             // v1.9.15 (review S2 / U17): macros in the backup that open programs or type text are listed, unticked;
             // only the ticked ones are restored (a backup from someone else could put "open a program" on Enter)
             var risky = new List<(string Entry, int Line, string Text)>();
-            foreach (var en in entries) risky.AddRange(RiskyMacros(en));
+            // v1.10 (D2): macro sets are numbered files; their names are in the backup's Macros/index.ini
+            var setNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (entries.FirstOrDefault(en => en.FullName.Equals("Macros/index.ini", StringComparison.OrdinalIgnoreCase)) is { } ix)
+                foreach (var l in ReadEntryLines(ix)) if (l.IndexOf('=') is int q and > 0) setNames["Macros/" + l[..q].Trim() + ".ini"] = l[(q + 1)..].Trim();
+            foreach (var en in entries) risky.AddRange(RiskyMacros(en, setNames));
             var keepRisky = new HashSet<(string, int)>();
             if (risky.Count > 0)
             {
@@ -128,6 +133,7 @@ public partial class MainWindow
                 else en.ExtractToFile(target, true);
                 File.SetLastWriteTime(target, DateTime.Now);
             }
+            ProfileStore.Index.Migrate(); MacroSetStore.Index.Migrate();   // v1.10 (D2): a backup from before v1.10 has name-files
             _slotIni = new IniFile(SlotStore.FileOf(_slot));
             EditLook(LookStore.LookOf(_slot));
             LoadValues();
@@ -147,7 +153,7 @@ public partial class MainWindow
     }
 
     /// <summary>v1.9.15 (review S2): run: / text: actions in the [keys] / [special] sections of a backup entry.</summary>
-    static IEnumerable<(string Entry, int Line, string Text)> RiskyMacros(ZipArchiveEntry en)
+    static IEnumerable<(string Entry, int Line, string Text)> RiskyMacros(ZipArchiveEntry en, Dictionary<string, string> setNames)
     {
         var lines = ReadEntryLines(en);
         string section = "";
@@ -162,7 +168,7 @@ public partial class MainWindow
             if (!run && !text) continue;
             string what = v[(v.IndexOf(':') + 1)..].Trim();
             if (what.Length > 60) what = what[..57] + "…";
-            string where = en.FullName == "ClaymoreIIBridge.ini" ? "Default macros" : Path.GetFileNameWithoutExtension(en.FullName);
+            string where = en.FullName == "ClaymoreIIBridge.ini" ? "Default macros" : setNames.TryGetValue(en.FullName, out var sn) ? sn : Path.GetFileNameWithoutExtension(en.FullName);
             yield return (en.FullName, i, $"{key} → {(run ? "opens" : "types")} {what}   ({where})");
         }
     }

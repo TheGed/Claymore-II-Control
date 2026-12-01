@@ -18,7 +18,8 @@ public partial class MainWindow : Window
     readonly IniFile _ini = new(AppSettings.BridgeIniPath());
     readonly BridgeClient _bridge = new();
     readonly AppSettings _app = AppSettings.Load();
-    readonly DispatcherTimer _frameTimer = new() { Interval = TimeSpan.FromMilliseconds(66) };
+    // v1.10 (D1): status and the preview frame are pushed by the bridge; this timer only keeps a preset preview alive
+    // and the OpenRGB card current, and talks to the bridge only while a preview is shown
     readonly DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     readonly Dictionary<(string, string), string> _pending = new();
@@ -46,6 +47,7 @@ public partial class MainWindow : Window
         InitShell();
         InitTabMapHosts();
         try { ProfileStore.EnsureStarters(); } catch { }
+        ProfileStore.Index.Migrate(); MacroSetStore.Index.Migrate();   // v1.10 (D2): old name-files get numbers, once
         try { SlotStore.EnsureCreated(_ini); } catch { }
         try { LookStore.Migrate(_ini); } catch { }
         try { LookStore.MigrateBattery(_ini); } catch { }
@@ -68,8 +70,20 @@ public partial class MainWindow : Window
         InitDrive();                // MainWindow.Drive.cs
         InitExtras();               // MainWindow.Extras.cs (v1.9.16 Settings › Extras + profile pop-up)
         InitUpdates();              // MainWindow.Updates.cs (v1.9.5)
-        _frameTimer.Tick += async (_, _) => await RefreshFrame();
-        _statusTimer.Tick += async (_, _) => await RefreshStatus();
+        _statusTimer.Tick += (_, _) =>
+        {
+            if (_previewSent && _look is not null) _ = _bridge.CommandAsync("PREVIEW " + _look);   // v1.9.6: keeps the preview alive
+            if (OnTab("Looks") && SrcFollow.IsChecked == true && !_orgbBusy) _ = RefreshOpenRgbStatus();
+        };
+        // v1.10 (D1): what the bridge pushes (background thread -> UI thread)
+        _bridge.StatusPushed += s => Dispatcher.BeginInvoke(() => StatusPushed(s));
+        _bridge.FramePushed += (side, rgb) => Dispatcher.BeginInvoke(() => ShowFrame(side, rgb));
+        _bridge.ConnectionChanged += up => Dispatcher.BeginInvoke(() =>
+        {
+            AppLog.Change("pipe", up ? "Connected to the bridge" : "Bridge connection ended");
+            if (up) _ = RefreshStatus();
+            else { _misses = 3; ApplyStatus(new BridgeStatus(false, false, "right", -1, -1, false, "")); }
+        });
         _saveTimer.Tick += (_, _) => FlushPending();
         IsVisibleChanged += (_, _) => UpdateTimers();
         StateChanged += (_, _) => { UpdateTimers(); if (WindowState == WindowState.Minimized) TrimMemory(); };
@@ -94,7 +108,8 @@ public partial class MainWindow : Window
     {
         bool visible = IsVisible && WindowState != WindowState.Minimized;
         bool preview = visible && (PreviewCard.Visibility == Visibility.Visible || OnDeviceOverview);   // Device › Overview shows live bars
-        if (preview) _frameTimer.Start(); else _frameTimer.Stop();
+        _bridge.WatchFrames(preview);                           // v1.10 (D1): the bridge pushes frames only while shown
+        if (visible && !_statusTimer.IsEnabled) _ = RefreshStatus();   // what changed while hidden
         if (visible) _statusTimer.Start(); else _statusTimer.Stop();
         if (!visible && Previewing) EndPreviewIfAway();         // v1.9.6: hidden / minimised = back to the profile's preset
     }
@@ -142,14 +157,25 @@ public partial class MainWindow : Window
 
     async Task RefreshStatus()
     {
-        if (_previewSent && _look is not null) _ = _bridge.CommandAsync("PREVIEW " + _look);   // v1.9.6: keeps the preview alive
         var s = await _bridge.StatusAsync();
-        // v1.9.5 (user: "says unavailable, then immediately comes alive"): a poll that lands while another request (live
-        // preview frame) is in flight, or a reply that is a little late, is not a dead bridge. Keep the last status
-        // until 3 polls in a row get no answer.
+        // v1.9.5 (user: "says unavailable, then immediately comes alive"): an ask that lands while another request is in
+        // flight, or a reply that is a little late, is not a dead bridge. Keep the last status until 3 asks in a row get
+        // no answer (v1.10: a closed pipe says so at once, see ConnectionChanged).
+        if (!s.Reachable && ++_misses < 3 && _last is not null) return;
+        ApplyStatus(s);
+    }
+
+    /// <summary>v1.10 (D1): a status the bridge pushed. While the window is hidden only the battery watch needs it.</summary>
+    void StatusPushed(BridgeStatus s)
+    {
+        if (IsVisible && WindowState != WindowState.Minimized) ApplyStatus(s);
+        else { _last = s; _misses = 0; BatteryWatch(s); }
+    }
+
+    void ApplyStatus(BridgeStatus s)
+    {
         if (s.Reachable) { _last = s; _misses = 0; _bridgeTries = 0; }
-        else if (++_misses < 3 && _last is not null) return;
-        AppLog.Change("bridge", !s.Reachable ? "Bridge not answering on the control port" : s.Connected ? $"Bridge {s.Version}: keyboard connected ({s.Usb})" : $"Bridge {s.Version}: keyboard not found");
+        AppLog.Change("bridge", !s.Reachable ? "Bridge not answering" : s.Connected ? $"Bridge {s.Version}: keyboard connected ({s.Usb})" : $"Bridge {s.Version}: keyboard not found");
         UpdateKeyboardReadback(s);
         UpdateStatusCard(s);
         if (_page == "Home") UpdateHomeDark(s);     // v1.9.18 F1
@@ -193,7 +219,6 @@ public partial class MainWindow : Window
             "off" => "Lights off",
             _ => EffectName(ActiveLookIni().Get("effect", "name") ?? "wave")      // v1.9.17 (U12): which effect
         };
-        if (OnTab("Looks") && SrcFollow.IsChecked == true && !_orgbBusy) _ = RefreshOpenRgbStatus();
         if (_page == "Apps") ShowAppNow(s);
         int lvlNow = BatteryMath.Shown(s);     // v1.9.8: the one battery number
         BatBig.Text = lvlNow >= 0 ? $"{lvlNow}%" : "—";

@@ -10,16 +10,12 @@ Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $AE = [System.Windows.Automation.AutomationElement]
 $exe = "$Dir\ClaymoreIIControl.exe"; $bridgeExe = "$Dir\ClaymoreIIBridge.exe"
 if (-not (Test-Path $bridgeExe)) { $bridgeExe = "$Dir\..\ClaymoreIIBridge.exe" }
-$data = "$env:TEMP\ClaymoreMeasure"; $port = 5581
+$port = 30000 + $PID % 10000; $data = "$env:TEMP\ClaymoreMeasure-$port"      # v1.10: own sandbox id per run
 function Cpu($p, $s) { $p.Refresh(); $a = $p.TotalProcessorTime; Start-Sleep $s; $p.Refresh(); '{0:0.00} %' -f (($p.TotalProcessorTime - $a).TotalMilliseconds / ($s * 10) / [Environment]::ProcessorCount) }
 function MB($p) { $p.Refresh(); '{0:0.0} MB ws / {1:0.0} MB private' -f ($p.WorkingSet64 / 1MB), ($p.PrivateMemorySize64 / 1MB) }
-function Ask($msg) {
-    $u = New-Object System.Net.Sockets.UdpClient(0); $u.Client.ReceiveTimeout = 1500
-    $b = [Text.Encoding]::ASCII.GetBytes((Get-Content "$data\control.key" -Raw).Trim() + " " + $msg)
-    [void]$u.Send($b, $b.Length, (New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, $port)))
-    $r = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
-    try { [Text.Encoding]::ASCII.GetString($u.Receive([ref]$r)) } catch { 'no reply' } finally { $u.Close() }
-}
+# v1.10 (D1): over the bridge's named pipe (tools\bridge-pipe.ps1)
+. "$PSScriptRoot\bridge-pipe.ps1"
+function Ask($msg) { $r = Ask-Bridge $msg -Sandbox $port -TimeoutMs 1500; if ($r) { $r } else { 'no reply' } }
 "cores: $([Environment]::ProcessorCount)"
 # your own running copies (read only)
 $rb = Get-Process ClaymoreIIBridge -ErrorAction SilentlyContinue | Where-Object { (Get-CimInstance Win32_Process -Filter "ProcessId=$($_.Id)").CommandLine -notmatch 'sandbox' } | Select-Object -First 1
@@ -32,7 +28,7 @@ $env:CLAYMORE_DATA = $data; $env:CLAYMORE_PORT = "$port"
 $b = $null; $a = $null
 try {
     $b = Start-Process $bridgeExe -ArgumentList '--sandbox' -PassThru
-    foreach ($i in 1..50) { Start-Sleep -Milliseconds 200; if ((Test-Path "$data\control.key") -and (Ask 'STATUS') -match 'connected=1') { break } }
+    foreach ($i in 1..50) { Start-Sleep -Milliseconds 200; if ((Ask 'STATUS') -match 'connected=1') { break } }
     function Look($fx) {
         $t = "[keyboard]`r`nbase = $(if ($fx -eq 'static') { 'static' } else { 'effect' })`r`n[effect]`r`nname = $fx`r`nfps = 30`r`n"
         for ($i = 0; $i -lt 30; $i++) { try { [IO.File]::WriteAllText("$data\ClaymoreIIBridge.ini", $t); break } catch { Start-Sleep -Milliseconds 100 } }

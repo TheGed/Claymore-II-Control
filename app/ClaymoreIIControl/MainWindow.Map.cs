@@ -410,11 +410,10 @@ public partial class MainWindow
         "scroll" => "Scroll", "hscroll" => "Sideways", "zoom" => "Zoom", "brightness" => "Brightness", "macros" => "Macros", _ => "Volume"
     };
 
-    async Task RefreshFrame()
+    /// <summary>v1.10 (D1): a frame the bridge pushed (only while the preview is shown, see UpdateTimers).</summary>
+    void ShowFrame(string side, byte[] rgb)
     {
-        var f = await _bridge.FrameAsync();
-        if (f is null) return;
-        var (side, rgb) = f.Value;
+        if (!IsVisible) return;
         if (side != _side) BuildKeys(side);
         // v1.9.10: a still frame (static colour, lights off, a paused effect) changes nothing on the screen, and only the
         // keys whose colour changed are touched - every brush change makes WPF draw that key again

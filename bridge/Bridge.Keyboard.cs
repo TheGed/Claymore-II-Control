@@ -177,16 +177,10 @@ static partial class ClaymoreIIBridge
         if (job == "off") job = "stop";
         int j = Array.IndexOf(FOCUS_JOBS, job);
         Interlocked.Increment(ref focusPresses[j < 0 ? 0 : j]);
-        // v1.9.16 (review O1): wake the app, which then reads the counts once (it no longer asks every second)
-        try
-        {
-            if (focusKeyEvent == null)
-                focusKeyEvent = new EventWaitHandle(false, EventResetMode.AutoReset, sandbox ? @"Local\ClaymoreIIControlAppUiTestFocusKey" : @"Local\ClaymoreIIControlFocusKey");
-            focusKeyEvent.Set();
-        }
-        catch { }
+        // v1.9.16 (review O1): wake the app, which then reads the counts once (it no longer asks every second);
+        // v1.10 (D1): pushed over the control pipe instead of a named event
+        PushAll("EVENT FOCUSKEY", false);
     }
-    static EventWaitHandle focusKeyEvent;
 
     static void FocusKeyEdge(int i, string job, bool down)
     {

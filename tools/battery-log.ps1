@@ -4,6 +4,7 @@
 #   powershell -File tools\battery-log.ps1 -Minutes 2 another interval
 # Use: charge on the cable, unplug, use the keyboard on the dongle as usual; the CSV shows how fast the level drops.
 param([double]$Minutes = 1)
+. "$PSScriptRoot\bridge-pipe.ps1"
 $data = if ($env:CLAYMORE_DATA) { $env:CLAYMORE_DATA } else { "$env:LOCALAPPDATA\ClaymoreIIControl" }
 $csv = "$data\battery-log.csv"
 if (-not (Test-Path $csv)) { 'time,battery,charging,connected,usb,saving,idle,raw11,mV_guess,raw' | Set-Content $csv }
@@ -11,11 +12,8 @@ $last = ''
 while ($true) {
     $row = $null; $kv = $null
     try {
-        $key = (Get-Content "$data\control.key" -Raw).Trim()
-        $u = New-Object System.Net.Sockets.UdpClient; $u.Client.ReceiveTimeout = 1500; $u.Connect('127.0.0.1', 5570)
-        $b = [Text.Encoding]::ASCII.GetBytes("$key STATUS"); [void]$u.Send($b, $b.Length)
-        $ep = New-Object System.Net.IPEndPoint([Net.IPAddress]::Any, 0)
-        $r = [Text.Encoding]::ASCII.GetString($u.Receive([ref]$ep)); $u.Close()
+        $r = Ask-Bridge 'STATUS'                    # v1.10: over the named pipe (bridge-pipe.ps1)
+        if (-not $r) { throw 'no reply' }
         $kv = @{}; foreach ($p in $r.Split(' ')) { $x = $p.Split('=', 2); if ($x.Count -eq 2) { $kv[$x[0]] = $x[1] } }
         $row = "$($kv.battery),$($kv.state),$($kv.connected),$($kv.usb),$($kv.saving),$($kv.idle)"
     } catch { $row = ',,bridge-not-answering,,,' }

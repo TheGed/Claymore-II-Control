@@ -11,20 +11,16 @@ public static class MacroSetStore
 {
     public const string Default = "Default";
     public static string Dir => Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "Macros");
-    public static string FileOf(string name) => SafeNames.FileIn(Dir, name);   // v1.9.15 S1
+    /// <summary>v1.10 (D2): numbered files macros-NN.ini, names in index.ini (Services/NamedIndex.cs).</summary>
+    public static readonly NamedIndex Index = new(() => Dir, "macros");
+    public static string FileOf(string name) => Index.PathOf(name);
     public static bool IsDefault(string? name) => string.IsNullOrEmpty(name) || name.Equals(Default, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>"Default" followed by the named sets.</summary>
     public static List<string> List()
     {
         var list = new List<string> { Default };
-        try
-        {
-            if (Directory.Exists(Dir))
-                list.AddRange(Directory.GetFiles(Dir, "*.ini").Select(f => Path.GetFileNameWithoutExtension(f)!)
-                    .Where(n => !IsDefault(n)).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase));
-        }
-        catch { }
+        list.AddRange(Index.Names().Where(n => !IsDefault(n)));
         return list;
     }
 
@@ -33,10 +29,10 @@ public static class MacroSetStore
     public static void Create(string name)
     {
         Directory.CreateDirectory(Dir);
-        File.WriteAllLines(FileOf(name), new[] { "; Claymore II Control macro set — edit it in the app (Macros page)", "[keys]" });
+        File.WriteAllLines(Index.NewPathOf(name), new[] { "; Claymore II Control macro set — edit it in the app (Macros page)", "[keys]" });
     }
 
-    public static void Delete(string name) { try { File.Delete(FileOf(name)); } catch { } }
+    public static void Delete(string name) => Index.Delete(name);
 
     /// <summary>v1.9.3 (user): a copy of a set under a new name. "Default" lives in the main settings' [keys].</summary>
     public static void Duplicate(string from, string to, IniFile main)
@@ -46,15 +42,15 @@ public static class MacroSetStore
         {
             var lines = new List<string> { "; Claymore II Control macro set — edit it in the app (Macros page)", "[keys]" };
             lines.AddRange(main.Entries("keys").Select(kv => kv.Key + " = " + kv.Value));
-            File.WriteAllLines(FileOf(to), lines);
+            File.WriteAllLines(Index.NewPathOf(to), lines);
         }
-        else File.Copy(FileOf(from), FileOf(to));
+        else File.Copy(FileOf(from), Index.NewPathOf(to), true);
     }
 
     /// <summary>v1.9.3 (user): renames the file and every place that names the set (profiles, game profiles, app rules).</summary>
     public static void Rename(string from, string to)
     {
-        File.Move(FileOf(from), FileOf(to));
+        Index.Rename(from, to);
         bool Same(string? s) => s is not null && s.Equals(from, StringComparison.OrdinalIgnoreCase);
         var files = Enumerable.Range(1, SlotStore.Count).Select(SlotStore.FileOf).ToList();
         try { if (Directory.Exists(GameStore.Dir)) files.AddRange(Directory.GetFiles(GameStore.Dir, "*.ini")); } catch { }
@@ -92,8 +88,8 @@ public static class GameStore
         string look = baseName + " preset";
         for (int i = 2; ProfileStore.Exists(look); i++) look = $"{baseName} preset {i}";
         string? from = ini.Get("profile", "look");
-        if (from is { Length: > 0 } && ProfileStore.Exists(from)) File.Copy(ProfileStore.FileOf(from), ProfileStore.FileOf(look));
-        else File.WriteAllText(ProfileStore.FileOf(look), "");
+        if (from is { Length: > 0 } && ProfileStore.Exists(from)) File.Copy(ProfileStore.FileOf(from), ProfileStore.NewFileOf(look), true);
+        else File.WriteAllText(ProfileStore.NewFileOf(look), "");
         ini.Set("profile", "name", baseName);
         ini.Set("profile", "look", look);
         ini.Save();

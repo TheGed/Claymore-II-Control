@@ -10,7 +10,7 @@
 //   ClaymoreIIBridge.exe            run (settings: %LOCALAPPDATA%\ClaymoreIIControl\ClaymoreIIBridge.ini, re-read on change)
 //   ClaymoreIIBridge.exe --test     colour test on the keyboard (writes to the log)
 //   Options: --numpad left|right (force side), --universe N
-// Local ports (127.0.0.1 only): 5568 E1.31 in, 5570 control for the Claymore II Control app.
+// Local port (127.0.0.1 only): 5568 E1.31 in. The Claymore II Control app talks over a named pipe (v1.10, Bridge.Pipe.cs).
 //
 // Keyboard protocol (learned from SignalRGB's public Claymore II plugin, re-implemented):
 //   HID interface 1, usage page 0xFF00, 65-byte output reports:
@@ -40,8 +40,8 @@ static partial class ClaymoreIIBridge
 {
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568;
-    static int CONTROL_PORT = 5570;                      // v1.9.10: the sandbox uses CLAYMORE_PORT (5580)
-    const string VERSION = "1.9.19";
+    static int CONTROL_PORT = 5570;                      // v1.10: only the sandbox id (CLAYMORE_PORT, default 5580) in its pipe name
+    const string VERSION = "1.10";
     static volatile byte[] lastFrame;
 
     // ---- key tables (same order everywhere) -------------------------------------------------
@@ -179,11 +179,10 @@ static partial class ClaymoreIIBridge
     static volatile bool donglePresent;   // v1.9.2: the 2.4 GHz dongle is plugged in (also while the cable is used)
     static string usbKind = "-";   // wired | dongle, from the opened device path (STATUS usb=)
     static readonly object logLock = new object();
-    // The control port listens on 127.0.0.1, which every Windows user on this PC can reach. A fresh random key is
-    // written at every start to control.key in the data folder (readable by this user only); the app and the test
-    // scripts put it in front of every request, and requests without it are ignored.
+    // v1.10 (D1): the app talks over a named pipe for this Windows user only (Bridge.Pipe.cs); the v1.9 control.key
+    // (keyPath) is deleted at start.
     static bool safeStart;                               // v1.9.15 --safe
-    static string keyPath, controlKey, controlPrefix;   // v1.9.15 (review O8): prefix = key + " ", built once
+    static string keyPath;
 
     // ---- v1.9.3 battery history -------------------------------------------------------------------
     // One line a minute while the keyboard is connected: local time, keyboard %, charging state, mV (unverified meaning),
@@ -221,29 +220,6 @@ static partial class ClaymoreIIBridge
         }
         catch (Exception ex) { Log("Battery history: " + ex.Message); }
     }
-    static void WriteControlKey()
-    {
-        var bytes = new byte[16];
-        using (var rng = new System.Security.Cryptography.RNGCryptoServiceProvider()) rng.GetBytes(bytes);
-        string key = BitConverter.ToString(bytes).Replace("-", "");
-        try
-        {
-            var sec = new System.Security.AccessControl.FileSecurity();
-            sec.SetAccessRuleProtection(true, false);                 // no inherited rules: this user only
-            sec.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(
-                System.Security.Principal.WindowsIdentity.GetCurrent().User,
-                System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
-            if (File.Exists(keyPath)) File.Delete(keyPath);
-            using (var f = File.Create(keyPath, 64, FileOptions.None, sec))
-            {
-                var b = System.Text.Encoding.ASCII.GetBytes(key);
-                f.Write(b, 0, b.Length);
-            }
-            controlKey = key; controlPrefix = key + " ";
-        }
-        catch (Exception e) { Log("Could not write control.key (" + e.Message + "); the app can't control the bridge"); }
-    }
-
     static void Log(string msg)
     {
         lock (logLock)
@@ -399,12 +375,13 @@ static partial class ClaymoreIIBridge
         if (test) return Test();
 
         bool created;
-        using (new Mutex(true, sandbox ? "Local\\ClaymoreIIBridgeSandbox" : "Local\\ClaymoreIIBridge", out created))
+        // v1.10: one mutex per sandbox id, so test runs in parallel (other checkouts) don't block each other
+        using (new Mutex(true, sandbox ? "Local\\ClaymoreIIBridgeSandbox-" + CONTROL_PORT : "Local\\ClaymoreIIBridge", out created))
         {
             if (!created) { Log("Another instance is already running; exiting"); return 0; }
             try
             {
-                WriteControlKey();
+                StartPipeServer();          // v1.10 (D1): app control over a named pipe (Bridge.Pipe.cs)
                 LoadSettings();
                 WatchSettings();
                 // key hook in this process (ripples + macros); keyboard/effects loop on a worker thread
@@ -426,7 +403,7 @@ static partial class ClaymoreIIBridge
                 }
                 var worker = new Thread(() => { try { BridgeLoop(); } catch (Exception e) { Log("Fatal: " + e); Environment.Exit(1); } });
                 worker.IsBackground = true; worker.Start();
-                Log(sandbox ? "Started in the sandbox (simulated keyboard, no key hook, port " + CONTROL_PORT + ")" : "Started (keyboard, effects, ripples, macros)");
+                Log(sandbox ? "Started in the sandbox (simulated keyboard, no key hook, sandbox id " + CONTROL_PORT + ")" : "Started (keyboard, effects, ripples, macros)");
                 uiWindow = new PowerWindow();
                 Application.Run(uiWindow);
                 return 0;
