@@ -1850,5 +1850,14 @@
  "New game preset…": "新建游戏预设…",
  "Paste code…": "粘贴代码…",
  "The keys a game uses stay bright, the rest of the keyboard dims": "游戏使用的按键保持明亮，键盘其余部分变暗",
- "This isn't a preset code. Copy it again with Manage… › Copy as code.": "这不是预设代码。请用 管理… › 复制为代码 重新复制。"
+ "This isn't a preset code. Copy it again with Manage… › Copy as code.": "这不是预设代码。请用 管理… › 复制为代码 重新复制。",
+ "Home shows your old cards": "主页已显示您以前的卡片",
+ "Preset: ": "预设：",
+ "Battery - open Device › Battery": "电池 – 打开 设备 › 电池",
+ "Bring back the cards Home showed before it became simpler": "恢复主页简化前显示的卡片",
+ "Keyboard connection - open Device": "键盘连接 – 打开 设备",
+ "My old cards": "我以前的卡片",
+ "Open Device": "打开 设备",
+ "Open Profiles": "打开 配置文件",
+ "Profile - open Profiles": "配置文件 – 打开 配置文件"
 }

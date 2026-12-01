@@ -309,6 +309,15 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | W6 | Paste code… with a broken code (delete a few characters in the middle) | "This isn't a preset code …"; nothing is added |
 | W7 | Copy a code on another PC (or another Windows account) and paste it here | Same look as on the other PC; write down anything that differs |
 
+## X. v1.14 checks (added 2026-12-01) — simpler Home
+
+| # | Check | Expect / write down |
+|---|---|---|
+| X1 | Open the app after the update | Home shows only "At a Glance" (Keyboard, Battery, Profile) and the keyboard map |
+| X2 | Compare At a Glance with the keyboard: cable in / dongle only / keyboard off | Keyboard says Wired / Wireless / Not connected within a few seconds; on the dongle the signal line shows; Battery = the same % as Device › Battery |
+| X3 | Switch the profile with Fn + 1…6, then bring a program with an app rule to the front | Profile follows the keyboard; with the rule's program in front the second line says "App rule: <program>" |
+| X4 | Edit Home › "My old cards", then Undo; later "My old cards" again and Done | Your old 10 cards come back (Undo returns to the simpler Home); after the second time the button is gone |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

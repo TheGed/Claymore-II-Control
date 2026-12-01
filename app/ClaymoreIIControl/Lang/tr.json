@@ -1850,5 +1850,14 @@
  "New game preset…": "Yeni oyun hazır ayarı…",
  "Paste code…": "Kodu yapıştır…",
  "The keys a game uses stay bright, the rest of the keyboard dims": "Oyunun kullandığı tuşlar parlak kalır, klavyenin geri kalanı kısılır",
- "This isn't a preset code. Copy it again with Manage… › Copy as code.": "Bu bir hazır ayar kodu değil. Yönet… › Kod olarak kopyala ile yeniden kopyalayın."
+ "This isn't a preset code. Copy it again with Manage… › Copy as code.": "Bu bir hazır ayar kodu değil. Yönet… › Kod olarak kopyala ile yeniden kopyalayın.",
+ "Home shows your old cards": "Ana sayfa eski kartlarınızı gösteriyor",
+ "Preset: ": "Hazır ayar: ",
+ "Battery - open Device › Battery": "Pil – Cihaz › Pil sayfasını aç",
+ "Bring back the cards Home showed before it became simpler": "Ana sayfa sadeleşmeden önceki kartları geri getir",
+ "Keyboard connection - open Device": "Klavye bağlantısı – Cihaz sayfasını aç",
+ "My old cards": "Eski kartlarım",
+ "Open Device": "Cihaz sayfasını aç",
+ "Open Profiles": "Profilleri aç",
+ "Profile - open Profiles": "Profil – Profilleri aç"
 }

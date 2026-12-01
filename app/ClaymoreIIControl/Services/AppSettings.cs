@@ -58,6 +58,10 @@ public sealed class AppSettings
     public string? HomeCards { get; set; }
     /// <summary>v1.9.3: the map was added to a saved Home layout once (the user may hide it after that)</summary>
     public bool HomeMapCard { get; set; }
+    /// <summary>v1.14 (D9): Home was switched to the simpler standard once (a saved layout moved to HomeCardsOld)</summary>
+    public bool HomeSimple { get; set; }
+    /// <summary>v1.14 (D9): the Home layout from before; "My old cards" (Edit Home) brings it back; null = none</summary>
+    public string? HomeCardsOld { get; set; }
     /// <summary>v1.9.17 (U6): presets named "… look" were renamed to "… preset" once.</summary>
     public bool PresetsRenamed { get; set; }
     /// <summary>v1.9.17 (U20): Home tips the user closed (colour | keys | battery).</summary>

@@ -17,6 +17,8 @@ public partial class HomePage : UserControl
     void HomeEditLook_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeEditLook_Click(sender, e); }
     void HomeDevice_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeDevice_Click(sender, e); }
     void HomeProfiles_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeProfiles_Click(sender, e); }
+    void HomeBattery_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.OpenBatteryTab_Click(sender, e); }   // v1.14 (D9)
+    void HomeOld_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeOld_Click(sender, e); }   // v1.14 (D9)
     void HomeQuickPick_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeQuickPick_Click(sender, e); }
     void HomeMacros_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeMacros_Click(sender, e); }
     void HomeMacrosOn_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready && sender is CheckBox c) MainWindow.Instance.HomeMacrosOn(c.IsChecked == true); }

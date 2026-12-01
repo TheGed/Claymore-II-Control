@@ -9,6 +9,9 @@
                 <Button x:Name="HomeEditBtn" DockPanel.Dock="Right" Content="Edit Home" Click="HomeEdit_Click" ToolTip="Change which cards Home shows, their size and order"/>
                 <Button x:Name="HomeResetBtn" DockPanel.Dock="Right" Content="Reset" Margin="0,0,8,0" Click="HomeReset_Click" Visibility="Collapsed"
                         ToolTip="Back to the standard cards"/>
+                <!-- v1.14 (D9): Home became simpler once; the cards from before stay one click away while editing -->
+                <Button x:Name="HomeOldBtn" DockPanel.Dock="Right" Content="My old cards" Margin="0,0,8,0" Click="HomeOld_Click" Visibility="Collapsed"
+                        ToolTip="Bring back the cards Home showed before it became simpler"/>
                 <Button x:Name="HomeAddBtn" DockPanel.Dock="Right" Content="+ Add card" Margin="0,0,8,0" Click="HomeAdd_Click" Visibility="Collapsed"/>
                 <TextBlock x:Name="HomeEditHint" DockPanel.Dock="Left" Style="{StaticResource Hint}" VerticalAlignment="Center" Visibility="Collapsed"
                            Text="Drag a card to move it, drag its right edge to make it wider or narrower, ✕ = hide. Saved on this PC."/>
@@ -31,6 +34,36 @@
             <!-- v1.9.3 (user): the keyboard map is a Home card too (moved, sized and hidden like the others); the
                  app's one map (PreviewCard) is put inside it while Home is shown (MainWindow.KeyLook.cs PlaceMap) -->
             <Border x:Name="CardMap" Tag="Keyboard Map" Background="Transparent"/>
+            <!-- v1.14 (D9 simpler Home): the three questions at a glance - connected? battery? which profile? Each value
+                 opens its page. MainWindow.Home.cs UpdateGlance fills it; 3 columns when wide, stacked when narrow. -->
+            <Border x:Name="CardGlance" Style="{StaticResource Card}" Tag="At a Glance" Padding="16,14,16,14">
+                <UniformGrid x:Name="HomeGlanceGrid" Columns="3">
+                    <Button x:Name="GlConnBtn" Style="{StaticResource GlanceItem}" Click="HomeDevice_Click" ToolTip="Open Device" AutomationProperties.Name="Keyboard connection - open Device">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Hint}" Text="Keyboard"/>
+                            <TextBlock x:Name="GlConn" FontSize="22" Text="—" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="GlConnSub" Style="{StaticResource Hint}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="GlBatBtn" Style="{StaticResource GlanceItem}" Click="HomeBattery_Click" ToolTip="Open Device › Battery" AutomationProperties.Name="Battery - open Device › Battery">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Hint}" Text="Battery"/>
+                            <TextBlock x:Name="GlBat" FontSize="22" Text="—"/>
+                            <Border Height="5" Margin="0,4,24,0" CornerRadius="3" Background="{DynamicResource LineBrush}">
+                                <ProgressBar x:Name="GlBatBar" Height="5" Maximum="100" Background="Transparent" BorderThickness="0"/>
+                            </Border>
+                            <TextBlock x:Name="GlBatSub" Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="GlProfileBtn" Style="{StaticResource GlanceItem}" Click="HomeProfiles_Click" ToolTip="Open Profiles" AutomationProperties.Name="Profile - open Profiles">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Hint}" Text="Profile"/>
+                            <TextBlock x:Name="GlProfile" FontSize="22" Text="—" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="GlProfileSub" Style="{StaticResource Hint}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+            </Border>
             <Border x:Name="CardStatus" Style="{StaticResource Card}" Tag="Keyboard" Padding="16,16,16,4">
                 <!-- v1.9.11 (user): same gap between every item, not equal-width columns; MainWindow.Home.cs StatusLayout places them -->
                 <Grid x:Name="HomeStatusGrid">

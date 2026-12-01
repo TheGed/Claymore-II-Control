@@ -11,7 +11,9 @@ namespace ClaymoreIIControl;
 /// with "Choose…" (<see cref="AppSettings.QuickSwitches"/>); each writes the setting through TrayWrite.</summary>
 public partial class MainWindow
 {
-    const string HomeStandard = "map:L,status:L,battery:S,look:S,quick:S,control:M,profiles:S";   // v1.9.2 (mockup 1); map v1.9.3
+    // v1.14 (D9, Fable review): Home answers three questions at a glance (connected? battery? which profile?) plus the
+    // live map; every other card is optional ("+ Add card"). Before: "map:L,status:L,battery:S,look:S,quick:S,control:M,profiles:S"
+    const string HomeStandard = "glance:L,map:L";
     // v1.9.17 (U12): the macros switch is only on the Macros card; U19: notification light added
     const string QuickStandard = "ripples,locks,openrgb,notify";
     static readonly (string Id, string Label)[] QuickAll =
@@ -27,7 +29,7 @@ public partial class MainWindow
     {
         ["status"] = HP.CardStatus, ["control"] = HP.CardControl, ["profiles"] = HP.CardProfiles,
         ["look"] = HP.CardLook, ["battery"] = HP.CardBattery, ["quick"] = HP.CardQuick, ["map"] = HP.CardMap, ["focus"] = HP.CardFocus,
-        ["history"] = HP.CardHistory, ["macros"] = HP.CardMacros,
+        ["history"] = HP.CardHistory, ["macros"] = HP.CardMacros, ["glance"] = HP.CardGlance,
     };
 
     bool HomeHasMap => _homeCards.Any(c => c.Id == "map");
@@ -61,6 +63,13 @@ public partial class MainWindow
     {
         HookHomeTitles();
         var map = HomeCardMap();
+        if (!_app.HomeSimple)
+        {   // v1.14 (D9): once, every Home becomes the simpler standard; a saved layout is kept for "My old cards"
+            _app.HomeSimple = true;
+            if (_app.HomeCards is not null) { _app.HomeCardsOld = _app.HomeCards; _app.HomeCards = null; }
+            _app.HomeMapCard = true;
+            _app.Save();
+        }
         if (_homeCards.Count == 0 && _app.HomeCards is not "")
         {
             // v1.9.3: a layout saved before the map became a card gets the map on top, once
@@ -90,6 +99,7 @@ public partial class MainWindow
         HP.HomeAddBtn.Visibility = HP.HomeResetBtn.Visibility = HP.HomeEditHint.Visibility = v;
         HP.HomeIntroHint.Visibility = v == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;   // v1.9.10: one note at a time
         HP.HomeQuickPick.Visibility = Visibility.Collapsed;      // v1.9.5: in the card's edit toolbar (the edit layer covers the card)
+        HP.HomeOldBtn.Visibility = _homeEdit && _app.HomeCardsOld is not null ? Visibility.Visible : Visibility.Collapsed;
         HP.HomeAddBtn.IsEnabled = map.Keys.Any(k => !_homeCards.Any(c => c.Id == k));
         BuildHomeTips();                                          // v1.9.17 (U20)
         UpdateHomeCards();
@@ -197,6 +207,7 @@ public partial class MainWindow
         switch (id)
         {
             case "status": StatusLayout(span == 1 ? 2 : 4); break;
+            case "glance": HP.HomeGlanceGrid.Columns = span == 1 ? 1 : 3; break;
             case "macros": SideBySide(HP.HomeMacroBtn, span > 1); break;
             case "history": HP.HomeHistCanvas.Height = span == 1 ? 70 : span == 2 ? 90 : 110; DrawHomeHistory(); break;
             case "map": if (_page == "Home") MapBox.MaxHeight = HomeMapMax(); break;
@@ -316,6 +327,17 @@ public partial class MainWindow
         OfferUndo(L.T("Home is back to the standard cards"), () => { _homeCards = oldCards; _app.QuickSwitches = oldQuick; SaveHomeCards(); });   // v1.9.17 (F19)
     }
 
+    /// <summary>v1.14 (D9): back to the layout saved before Home became simpler (Undo for 10 s).</summary>
+    internal void HomeOld_Click(object sender, RoutedEventArgs e)
+    {
+        if (_app.HomeCardsOld is not { } old) return;
+        var cur = _homeCards.ToList();
+        _homeCards = ParseCards(old, HomeCardMap().Keys);
+        _app.HomeCardsOld = null;
+        SaveHomeCards(); BuildHome();
+        OfferUndo(L.T("Home shows your old cards"), () => { _homeCards = cur; _app.HomeCardsOld = old; SaveHomeCards(); });
+    }
+
     internal void HomeAdd_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = HP.HomeAddBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
@@ -323,7 +345,7 @@ public partial class MainWindow
         {
             string cid = id;
             var it = new MenuItem { Header = card.Tag as string ?? id };
-            it.Click += (_, _) => { _homeCards.Add((cid, cid == "status" ? "L" : "S")); SaveHomeCards(); BuildHome(); };
+            it.Click += (_, _) => { _homeCards.Add((cid, cid is "status" or "glance" ? "L" : "S")); SaveHomeCards(); BuildHome(); };
             menu.Items.Add(it);
         }
         menu.IsOpen = true;
@@ -378,6 +400,7 @@ public partial class MainWindow
         HP.HomeBatState.Text = s is null || !s.Reachable ? L.T("Service not running") : BatteryMath.State(s) is { Length: > 0 } st ? st : L.T("Not reported");
         HP.HomeBatVolt.Text = s is { Reachable: true } ? (s.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" + (s.BatteryState == 1 ? L.T(" (charging)") : "") : "") : "";
         HP.HomeBatVolt.Visibility = HP.HomeBatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateGlance(s);
 
         // quick switches: read straight from the files (the active look for lighting switches)
         var list = HP.HomeQuickList;
@@ -454,5 +477,30 @@ public partial class MainWindow
                 break;
         }
         UpdateHomeCards();
+    }
+
+    /// <summary>v1.14 (D9): the "At a Glance" card - connection, the one battery number, the profile in use (+ its preset,
+    /// or the app rule in effect). Called from UpdateHomeCards and with every status (RefreshStatus).</summary>
+    void UpdateGlance(BridgeStatus? s)
+    {
+        if (!Ready) return;
+        var sub = HP.GlConnSub;
+        if (s is null || !s.Reachable) { HP.GlConn.Text = L.T("Service not running"); sub.Inlines.Clear(); sub.Text = ""; }
+        else
+        {
+            HP.GlConn.Text = !s.Connected ? L.T("Not connected") : s.Usb == "wired" ? L.T("Wired") : s.Usb == "dongle" ? L.T("Wireless") : L.T("Connected");
+            if (HasSignal(s)) SetSignal(sub, s, false);       // the dongle's signal pill + answer time, as on the Keyboard card
+            else { sub.Inlines.Clear(); sub.Text = !s.Connected ? L.T("Plug in the cable or switch it on") : ConnWords(s); }
+        }
+        HP.GlConnBtn.ToolTip = s is { Reachable: true } ? ConnWords(s) + " · " + L.T("Open Device") : L.T("Open Device");
+        int b = BatteryMath.Shown(s);
+        HP.GlBat.Text = b >= 0 ? $"{b}%" : "—";
+        HP.GlBatBar.Value = Math.Max(0, b);
+        HP.GlBatBar.Foreground = b is >= 0 and <= 20 ? Brushes.IndianRed : b is > 20 and <= 40 ? Brushes.Goldenrod : (Brush)FindResource("AccentBrush");
+        HP.GlBatSub.Text = s is null || !s.Reachable ? "" : s.NoBattery ? L.T("No battery · runs on USB power") : BatteryMath.State(s) is { Length: > 0 } st ? st : L.T("Not reported");
+        HP.GlProfile.Text = SlotStore.Label(_slot);
+        bool rule = s is { Reachable: true } && s.App.Length > 0;
+        string preset = LookStore.LookOf(_slot) is { Length: > 0 } lk ? L.T("Preset: ") + lk : "";
+        HP.GlProfileSub.Text = rule ? L.T("App rule: ") + s!.App : s is { Control: "onboard" } ? L.T("Stored on keyboard") : preset;
     }
 }

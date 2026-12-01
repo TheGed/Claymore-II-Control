@@ -162,8 +162,15 @@ $tests['pages'] = {
 }
 $tests['home-cards'] = {
     Page 'Home'
-    $oi = Until { if ((ById $win 'OnbInfo') -and (ById $win 'CtlAppHome')) { $true } } 3000
-    Check 'home: profiles + control cards' ([bool]$oi) ''
+    # v1.14 (D9): the simpler Home = At a Glance (connection, battery, profile) + map; old layouts moved to HomeCardsOld once
+    $gl = Until { if ((ById $win 'GlConn') -and (ById $win 'GlBat') -and (ById $win 'GlProfile')) { $true } } 3000
+    $aj = AppJson
+    Check 'home: at a glance card' ([bool]$gl -and $aj -match '"HomeSimple":true') "glance=$([bool]$gl)"
+    $p = (ById $win 'GlProfile').Current.Name
+    Check 'home: glance shows the profile' ($p -and $p -ne '—') "profile='$p'"
+    Click (ByName $win 'Edit Home'); MenuPick 'HomeAddBtn' 'Profiles on the Keyboard'
+    Check 'home: optional card added back' ([bool](Until { (ById $win 'OnbInfo') -and (AppJson) -match '"HomeCards":"glance:L,map:L,profiles:S"' } 3000)) ([regex]'"HomeCards":[^,]*,[^,]*,[^,"]*').Match((AppJson)).Value
+    Click (ByName $win 'Reset'); Click (ByName $win 'Done')
 }
 $tests['effects'] = {
     Page 'Lighting'; Tab 'Presets'
@@ -315,7 +322,7 @@ $tests['link'] = {
     # v1.9.6 link quality on Home (measured by the bridge: answer time + lost queries; the sandbox answers in ~3 ms)
     Page 'Home'
     $st = Until { $s = Ask 'STATUS'; if ($s -match 'link_n=([3-9]|\d\d)') { $s } } 12000; if (-not $st) { $st = Ask 'STATUS' }
-    $hc = ById $win 'HomeConn'
+    $hc = ById $win 'GlConn'      # v1.14 (D9): the Keyboard card is optional now; At a Glance shows the connection
     Check 'link quality measured' ($st -match 'link_ms=\d+' -and $hc) "home='$($hc.Current.Name)' $(([regex]'link_\w+=-?\d+').Matches($st) -join ' ')"
 }
 $tests['header-switch'] = {
@@ -424,16 +431,16 @@ $tests['home-edit'] = {
     Page 'Home'
     Click (ByName $win 'Edit Home')
     $tools = @($win.FindAll($TS::Descendants, (And (Cond $AE::NameProperty '↓') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))))
-    Check 'home: edit tools on the cards' ($tools.Count -ge 3 -and (ByName $win 'Done') -ne $null -and (ByName $win '+ Add card') -ne $null) "down arrows=$($tools.Count)"
+    Check 'home: edit tools on the cards' ($tools.Count -ge 2 -and (ByName $win 'Done') -ne $null -and (ByName $win '+ Add card') -ne $null) "down arrows=$($tools.Count)"
     $before = [regex]::Match((AppJson), '"HomeCards":"([^"]*)"').Groups[1].Value
-    if (-not $before) { $before = 'map:L,status:L,battery:S,look:S,quick:S,control:M,profiles:S' }
+    if (-not $before) { $before = 'glance:L,map:L' }      # v1.14 (D9) standard
     $c = $before -split ','; $c[0], $c[1] = $c[1], $c[0]
     Click $tools[0]
     $aj = AppJson
     Check 'home: card order saved' ($aj -match [regex]::Escape('"HomeCards":"' + ($c -join ','))) ([regex]'"HomeCards":"[^"]*"').Match($aj).Value
     Click (ByName $win 'Reset'); Click (ByName $win 'Done')
     $aj = AppJson
-    Check 'home: reset + done' ($aj -match '"HomeCards":null' -and (ByName $win 'Edit Home') -ne $null -and (Visible (ByName $win 'Key ripples'))) "cards=$(([regex]'"HomeCards":[^,]*').Match($aj).Value)"
+    Check 'home: reset + done' ($aj -match '"HomeCards":null' -and (ByName $win 'Edit Home') -ne $null -and (Visible (ById $win 'GlBat'))) "cards=$(([regex]'"HomeCards":[^,]*').Match($aj).Value)"
 }
 $tests['undo-tips'] = {
     # v1.9.17: Home tips close for good (U20); Undo for 10 s after a reset (F19)

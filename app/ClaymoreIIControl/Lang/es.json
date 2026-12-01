@@ -1850,5 +1850,14 @@
  "New game preset…": "Nuevo preajuste de juego…",
  "Paste code…": "Pegar código…",
  "The keys a game uses stay bright, the rest of the keyboard dims": "Las teclas que usa un juego siguen brillantes, el resto del teclado se atenúa",
- "This isn't a preset code. Copy it again with Manage… › Copy as code.": "Esto no es un código de preajuste. Cópialo de nuevo con Administrar… › Copiar como código."
+ "This isn't a preset code. Copy it again with Manage… › Copy as code.": "Esto no es un código de preajuste. Cópialo de nuevo con Administrar… › Copiar como código.",
+ "Home shows your old cards": "Inicio muestra tus tarjetas anteriores",
+ "Preset: ": "Preajuste: ",
+ "Battery - open Device › Battery": "Batería: abrir Dispositivo › Batería",
+ "Bring back the cards Home showed before it became simpler": "Recuperar las tarjetas que Inicio mostraba antes de simplificarse",
+ "Keyboard connection - open Device": "Conexión del teclado: abrir Dispositivo",
+ "My old cards": "Mis tarjetas",
+ "Open Device": "Abrir Dispositivo",
+ "Open Profiles": "Abrir Perfiles",
+ "Profile - open Profiles": "Perfil: abrir Perfiles"
 }

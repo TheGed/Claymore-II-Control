@@ -39,7 +39,7 @@ While a version is being built, the user can do the desk tests of the version be
 | **v1.11** (released 2026-12-01) | Languages | **D8** all texts in resource files, then the language option (most-spoken languages + Turkish, list decided with the user). Comes after v1.9.17 so the texts move once, already in their final words. | fitcheck per language |
 | **v1.12** (released 2026-12-01) | Leftovers + words + two small features | v1.11 leftovers (group names translated, Looks / Home fit in fr / es / pt-BR, `fitcheck -Shots`), **D3** fewer nouns, **F3** typing-language light, **F5** tap / hold keys. | V1-V9 (in v1.15) |
 | **v1.13** (released 2026-12-01) | Presets | **F11** game layout preset, **F13** preset as a short code (both in Lighting › Presets › Manage…). | W1-W7 (in v1.15) |
-| **v1.14** | Home | **D9** simpler Home. | (in v1.15) |
+| **v1.14** (released 2026-12-01) | Home | **D9** simpler Home. | X1-X4 (in v1.15) |
 | **v1.15** | Desk-test release (D6) | No new features: every open desk test in `docs/desk-tests.md` (N1-N11, O-V, no battery tests), combo-lag test, `[performance]` defaults from P2 / P3, F16 travel mode only after the stored key-change test. Fix or remove what fails, drop "unverified" from texts that pass. Then stop for the user (v2.0). | all |
 | **v2.0** | Going public | See "v2.0 = going public" below + **S4** signing (try the free open-source routes: SignPath Foundation or Certum open source; else a signed `SHA256SUMS.txt`), Google Drive out of "Testing", Google token server on Cloudflare Workers if still wanted (user decision 2026-11-30, needs the user's Cloudflare sign-in). | |
 
@@ -123,6 +123,15 @@ the clipboard, then asks for a name ("Shared preset"); the new preset shows as a
 Also fixed: the ripple labels on Presets wrapped / the tab scrolled in ru / fr / es / pt-BR / it / pl with ripples on
 (label column now grows with the text). Left for v1.14 (Home): Home scrolls 11 px at 1360 in es / pt-BR with the
 user's current data (same in v1.12).
+**v1.14 notes (built 2026-12-01, decisions taken alone — please check):** D9 only (user: no battery work in v1.14; the
+F14 branch stays parked). New Home standard = **At a Glance** (one wide card: Keyboard = Wired / Wireless / Not
+connected + cable / dongle / signal line, Battery = the one battery number + bar + state, Profile = the profile in use +
+its preset, or the app rule in effect / "Stored on keyboard") + the **live map**. Every other card (Keyboard details,
+Lighting Control, Profiles, Preset, Battery, Quick Switches, Battery History, Macros, Focus) stays, off by default,
+under Edit Home › + Add card. Each glance item is a button that opens its page (Device, Device › Battery, Profiles).
+**Every existing Home was switched to the new standard once** (also custom layouts — the user's own had 10 cards);
+the old layout is kept in `app.json` `HomeCardsOld`, and Edit Home shows **"My old cards"** (with Undo) until it is used.
+Reset = the new standard. The es / pt-BR scroll on Home at 1360 is gone with the shorter standard Home.
 **Later (no version yet, ask the user when the chain is done):** F16 travel mode (after the stored key-change desk
 test), combo-lag test (Ctrl + arrow with a static colour vs Type heat) — both in v1.15.
 **v1.9.15 note (S11):** "the bridge removes its own startup entries when the app is gone" can't work: the uninstaller

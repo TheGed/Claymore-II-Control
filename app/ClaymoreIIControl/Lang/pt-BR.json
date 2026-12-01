@@ -1850,5 +1850,14 @@
  "New game preset…": "Nova predefinição de jogo…",
  "Paste code…": "Colar código…",
  "The keys a game uses stay bright, the rest of the keyboard dims": "As teclas do jogo ficam acesas, o resto do teclado escurece",
- "This isn't a preset code. Copy it again with Manage… › Copy as code.": "Isto não é um código de predefinição. Copie de novo com Gerenciar… › Copiar como código."
+ "This isn't a preset code. Copy it again with Manage… › Copy as code.": "Isto não é um código de predefinição. Copie de novo com Gerenciar… › Copiar como código.",
+ "Home shows your old cards": "O Início mostra seus cartões antigos",
+ "Preset: ": "Predefinição: ",
+ "Battery - open Device › Battery": "Bateria – abrir Dispositivo › Bateria",
+ "Bring back the cards Home showed before it became simpler": "Trazer de volta os cartões que o Início mostrava antes de ficar mais simples",
+ "Keyboard connection - open Device": "Conexão do teclado – abrir Dispositivo",
+ "My old cards": "Meus cartões",
+ "Open Device": "Abrir Dispositivo",
+ "Open Profiles": "Abrir Perfis",
+ "Profile - open Profiles": "Perfil – abrir Perfis"
 }

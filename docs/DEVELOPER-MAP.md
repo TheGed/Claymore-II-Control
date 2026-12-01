@@ -901,6 +901,20 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   every control command with empty / huge / NaN / path / long arguments (~870 requests); the build fails if it stops.
 
 
+### v1.14 (2026-12-01): simpler Home (D9)
+
+- `HomeStandard` (MainWindow.Home.cs) = `glance:L,map:L`. New card `CardGlance` (Pages/HomePage.xaml, id `glance`):
+  three `GlanceItem` buttons (style in App.xaml: flat, whole area clickable) in `HomeGlanceGrid` (3 columns, 1 when
+  the card is 1 column wide, `ApplyCardSize`). `UpdateGlance(s)` fills `GlConn/GlConnSub` (signal pill via `SetSignal`
+  on the dongle, else `ConnWords`), `GlBat/GlBatBar/GlBatSub` (`BatteryMath.Shown` = the one battery number),
+  `GlProfile/GlProfileSub` (`SlotStore.Label(_slot)`, then app rule / stored on keyboard / preset). Called from
+  `UpdateHomeCards` and from `RefreshStatus` (every status, also when the service is gone).
+- One-time switch: `AppSettings.HomeSimple` false → saved `HomeCards` moves to `HomeCardsOld`, `HomeCards` = null
+  (standard). Edit Home shows `HomeOldBtn` "My old cards" while `HomeCardsOld` is set (`HomeOld_Click`, Undo).
+- The old cards are unchanged and still filled (the Keyboard card's `HomeConn` etc. keep updating while hidden).
+- uitest: `home-cards` checks the glance card + `HomeSimple` + adding "Profiles on the Keyboard" back; `link` reads
+  `GlConn`; `home-edit` / `undo-tips` work with the 2-card standard.
+
 ### v1.13 (2026-12-01): game preset (F11), preset as a short code (F13)
 
 - Both are items of the preset **Manage…** menu (`Pages/LightingPage.xaml` → `MainWindow.Looks.cs` `LookGame_Click`,

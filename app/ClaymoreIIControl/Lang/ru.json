@@ -1850,5 +1850,14 @@
  "New game preset…": "Новый игровой пресет…",
  "Paste code…": "Вставить код…",
  "The keys a game uses stay bright, the rest of the keyboard dims": "Клавиши игры остаются яркими, остальная клавиатура тускнеет",
- "This isn't a preset code. Copy it again with Manage… › Copy as code.": "Это не код пресета. Скопируйте его снова через Управление… › Копировать как код."
+ "This isn't a preset code. Copy it again with Manage… › Copy as code.": "Это не код пресета. Скопируйте его снова через Управление… › Копировать как код.",
+ "Home shows your old cards": "Главная показывает ваши прежние карточки",
+ "Preset: ": "Пресет: ",
+ "Battery - open Device › Battery": "Батарея – открыть Устройство › Батарея",
+ "Bring back the cards Home showed before it became simpler": "Вернуть карточки, которые Главная показывала до упрощения",
+ "Keyboard connection - open Device": "Подключение клавиатуры – открыть Устройство",
+ "My old cards": "Мои прежние карточки",
+ "Open Device": "Открыть Устройство",
+ "Open Profiles": "Открыть Профили",
+ "Profile - open Profiles": "Профиль – открыть Профили"
 }

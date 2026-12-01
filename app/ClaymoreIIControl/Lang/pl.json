@@ -1850,5 +1850,14 @@
  "New game preset…": "Nowy preset do gry…",
  "Paste code…": "Wklej kod…",
  "The keys a game uses stay bright, the rest of the keyboard dims": "Klawisze gry zostają jasne, reszta klawiatury przygasa",
- "This isn't a preset code. Copy it again with Manage… › Copy as code.": "To nie jest kod presetu. Skopiuj go ponownie przez Zarządzaj… › Kopiuj jako kod."
+ "This isn't a preset code. Copy it again with Manage… › Copy as code.": "To nie jest kod presetu. Skopiuj go ponownie przez Zarządzaj… › Kopiuj jako kod.",
+ "Home shows your old cards": "Ekran główny pokazuje Twoje stare karty",
+ "Preset: ": "Preset: ",
+ "Battery - open Device › Battery": "Bateria – otwórz Urządzenie › Bateria",
+ "Bring back the cards Home showed before it became simpler": "Przywróć karty, które Ekran główny pokazywał przed uproszczeniem",
+ "Keyboard connection - open Device": "Połączenie klawiatury – otwórz Urządzenie",
+ "My old cards": "Moje stare karty",
+ "Open Device": "Otwórz Urządzenie",
+ "Open Profiles": "Otwórz Profile",
+ "Profile - open Profiles": "Profil – otwórz Profile"
 }

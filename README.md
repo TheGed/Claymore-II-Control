@@ -152,9 +152,12 @@ at the bottom left always shows the connection (wired or wireless) and the batte
 
 ### Home
 
-What the keyboard is doing right now, in cards: the keyboard map, the active profile with connection (on the dongle
-also how good the wireless link is, for example "Wireless · good (7 ms)", v1.9.6), numpad and battery, the keyboard's six profiles (**All profiles**, **Keyboard check…**), quick switches, the current preset, the
-battery (the keyboard's level and the voltage) and **Lighting control**, which decides who runs the keyboard:
+Three questions at a glance (v1.14): **At a Glance** shows whether the keyboard is connected (wired, wireless with how
+good the link is, or not connected), the battery and the profile in use (with its preset, or the app rule in effect);
+click one to open its page. Under it is the live keyboard map. Everything else is an optional card you add with
+**Edit Home › + Add card**: the keyboard's details (numpad, lighting, app rule), the keyboard's six profiles
+(**All profiles**, **Keyboard check…**), quick switches, the current preset, the battery (level and voltage), battery
+history, macros, the focus timer and **Lighting control**, which decides who runs the keyboard:
 
 - **App control** (default): the app draws the lighting (effects, ripples, OpenRGB sync, per-key colours).
   Fn + 1…5 / Default switch the app's profiles.
@@ -164,7 +167,8 @@ battery (the keyboard's level and the voltage) and **Lighting control**, which d
 **Edit Home** lets you arrange the cards on a three-column board where each card keeps its own height (v1.9.5): drag
 a card to move it, drag its right edge to make it one, two or three columns wide (the map card too), hide it with ✕,
 add cards back with **+ Add card**, choose which **quick switches** you see (ripples, lock-key lights, macros, OpenRGB
-sync, battery level on the indicator bars) or **Reset** to the standard layout.
+sync, battery level on the indicator bars) or **Reset** to the standard layout. When v1.14 made Home simpler, the
+cards you had before were kept: **Edit Home › My old cards** brings them back.
 
 ### Profiles
 

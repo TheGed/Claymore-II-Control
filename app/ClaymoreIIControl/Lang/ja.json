@@ -1850,5 +1850,14 @@
  "New game preset…": "新しいゲーム用プリセット…",
  "Paste code…": "コードを貼り付け…",
  "The keys a game uses stay bright, the rest of the keyboard dims": "ゲームで使うキーは明るいまま、残りのキーは暗くなります",
- "This isn't a preset code. Copy it again with Manage… › Copy as code.": "プリセットコードではありません。管理… › コードとしてコピー でもう一度コピーしてください。"
+ "This isn't a preset code. Copy it again with Manage… › Copy as code.": "プリセットコードではありません。管理… › コードとしてコピー でもう一度コピーしてください。",
+ "Home shows your old cards": "ホームを以前のカードに戻しました",
+ "Preset: ": "プリセット: ",
+ "Battery - open Device › Battery": "バッテリー – デバイス › バッテリーを開く",
+ "Bring back the cards Home showed before it became simpler": "シンプルになる前のホームのカードに戻す",
+ "Keyboard connection - open Device": "キーボードの接続 – デバイスを開く",
+ "My old cards": "以前のカード",
+ "Open Device": "デバイスを開く",
+ "Open Profiles": "プロファイルを開く",
+ "Profile - open Profiles": "プロファイル – プロファイルを開く"
 }

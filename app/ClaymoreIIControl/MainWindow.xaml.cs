@@ -188,7 +188,7 @@ public partial class MainWindow : Window
         {
             BridgeGone();
             StatusText.Text = "";
-            HomeConn.Text = L.T("Service not running"); HomeSide.Text = "—";
+            HomeConn.Text = L.T("Service not running"); HomeSide.Text = "—"; UpdateGlance(s);   // v1.14 (D9)
             return;
         }
         // v1.9.4 (mockup 8): plain words in the sidebar; the service version is under Settings › More
@@ -221,6 +221,7 @@ public partial class MainWindow : Window
             _ => EffectName(ActiveLookIni().Get("effect", "name") ?? "wave")      // v1.9.17 (U12): which effect
         };
         if (_page == "Apps") ShowAppNow(s);
+        UpdateGlance(s);   // v1.14 (D9)
         int lvlNow = BatteryMath.Shown(s);     // v1.9.8: the one battery number
         BatBig.Text = lvlNow >= 0 ? $"{lvlNow}%" : "—";
         BatBar.Value = Math.Max(0, lvlNow);

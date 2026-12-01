@@ -1850,5 +1850,14 @@
  "New game preset…": "새 게임 프리셋…",
  "Paste code…": "코드 붙여넣기…",
  "The keys a game uses stay bright, the rest of the keyboard dims": "게임에서 쓰는 키는 밝게, 나머지 키는 어둡게",
- "This isn't a preset code. Copy it again with Manage… › Copy as code.": "프리셋 코드가 아닙니다. 관리… › 코드로 복사로 다시 복사하세요."
+ "This isn't a preset code. Copy it again with Manage… › Copy as code.": "프리셋 코드가 아닙니다. 관리… › 코드로 복사로 다시 복사하세요.",
+ "Home shows your old cards": "홈에 예전 카드가 표시됩니다",
+ "Preset: ": "프리셋: ",
+ "Battery - open Device › Battery": "배터리 – 장치 › 배터리 열기",
+ "Bring back the cards Home showed before it became simpler": "홈이 간단해지기 전의 카드 되돌리기",
+ "Keyboard connection - open Device": "키보드 연결 – 장치 열기",
+ "My old cards": "예전 카드",
+ "Open Device": "장치 열기",
+ "Open Profiles": "프로필 열기",
+ "Profile - open Profiles": "프로필 – 프로필 열기"
 }
