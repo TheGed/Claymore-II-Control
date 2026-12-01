@@ -115,7 +115,7 @@ public partial class MainWindow
         if (!ForegroundWatch.Alive(back)) back = _lastAllowed = ForegroundWatch.FindWindowOf(_app.LockApps);   // v1.9.9
         bool reopen = !ForegroundWatch.Alive(back);
         _lockBlocked = desktop || _app.LockApps.Contains(exe, StringComparer.OrdinalIgnoreCase) ? "" : exe;
-        ShowLockBanner(_lockBlocked, reopen ? "Your program was closed: opening it again." : desktop ? "Your program was minimised." : null);
+        ShowLockBanner(_lockBlocked, reopen ? L.T("Your program was closed: opening it again.") : desktop ? L.T("Your program was minimised.") : null);
         // our banner is in front now, so this app may hand the front to the allowed program
         if (!reopen) Dispatcher.BeginInvoke(() => ForegroundWatch.Bring(back), DispatcherPriority.Background);
         else if (DateTime.Now >= _lockReopenAt) LockReopen();
@@ -142,7 +142,7 @@ public partial class MainWindow
         {
             _lockBannerText = new TextBlock { FontSize = 14, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 420 };
             _lockBannerText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-            var allow = new Button { Content = "Allow 5 min", Margin = new Thickness(12, 0, 0, 0) };
+            var allow = new Button { Content = L.T("Allow 5 min"), Margin = new Thickness(12, 0, 0, 0) };
             allow.Click += (_, _) => { _lockAllowUntil = DateTime.Now.AddMinutes(5); HideLockBanner(); AppLog.Write("Lock me in: allowed for 5 min"); };
             _lockBannerAdd = new Button { Margin = new Thickness(8, 0, 0, 0) };
             _lockBannerAdd.Click += (_, _) =>
@@ -150,7 +150,7 @@ public partial class MainWindow
                 if (_lockBlocked.Length > 0 && !_app.LockApps.Contains(_lockBlocked, StringComparer.OrdinalIgnoreCase)) { _app.LockApps.Add(_lockBlocked); _app.Save(); ShowLockSettings(); }
                 HideLockBanner();
             };
-            var close = new Button { Content = "✕", Margin = new Thickness(8, 0, 0, 0), ToolTip = "Close" };
+            var close = new Button { Content = "✕", Margin = new Thickness(8, 0, 0, 0), ToolTip = L.T("Close") };
             close.Click += (_, _) => HideLockBanner();
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(new TextBlock { Text = "🔒", FontSize = 18, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
@@ -161,13 +161,13 @@ public partial class MainWindow
             {
                 WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, Topmost = true,
                 ShowInTaskbar = false, ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight,
-                Content = card, Title = "Back to Work", WindowStartupLocation = WindowStartupLocation.Manual
+                Content = card, Title = L.T("Back to Work"), WindowStartupLocation = WindowStartupLocation.Manual
             };
             _lockBanner.SourceInitialized += (_, _) => PlaceLockBanner();
             _lockBanner.SizeChanged += (_, _) => PlaceLockBanner();
         }
-        _lockBannerText!.Text = why is not null ? "Back to work: " + why : $"Back to work: {(exe.Length > 0 ? exe : "that program")} isn't on your Lock me in list.";
-        _lockBannerAdd!.Content = $"Add {(exe.Length > 0 ? exe : "it")}";
+        _lockBannerText!.Text = why is not null ? L.T("Back to work: ") + why : L.F($"Back to work: {(exe.Length > 0 ? exe : L.T("that program"))} isn't on your Lock me in list.");
+        _lockBannerAdd!.Content = L.F($"Add {(exe.Length > 0 ? exe : "it")}");
         _lockBannerAdd.Visibility = exe.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _lockBanner.Show();
         _lockBanner.Activate();
@@ -201,11 +201,11 @@ public partial class MainWindow
     /// <summary>v1.9.9 (user: "Lock me in does nothing"): say plainly whether it is working right now and why not.</summary>
     void ShowLockState()
     {
-        string t = !_app.LockOn ? (_app.LockApps.Count == 0 ? "No programs yet: add the ones you work in." : "Off.")
-                 : _app.LockApps.Count == 0 ? "On, but the list is empty, so nothing is locked: add the programs you work in."
-                 : DateTime.Now < _lockAllowUntil ? $"Allowed for {Math.Max(1, (int)Math.Ceiling((_lockAllowUntil - DateTime.Now).TotalMinutes))} more min."
-                 : LockActive ? "Working now: other programs bring the “back to work” banner."
-                 : "Waiting: it locks only while a focus session runs (not before Start, in breaks or in a pause).";
+        string t = !_app.LockOn ? (_app.LockApps.Count == 0 ? L.T("No programs yet: add the ones you work in.") : "Off.")
+                 : _app.LockApps.Count == 0 ? L.T("On, but the list is empty, so nothing is locked: add the programs you work in.")
+                 : DateTime.Now < _lockAllowUntil ? L.F($"Allowed for {Math.Max(1, (int)Math.Ceiling((_lockAllowUntil - DateTime.Now).TotalMinutes))} more min.")
+                 : LockActive ? L.T("Working now: other programs bring the “back to work” banner.")
+                 : L.T("Waiting: it locks only while a focus session runs (not before Start, in breaks or in a pause).");
         if (FP.LockEmpty.Text != t) FP.LockEmpty.Text = t;
     }
 
@@ -227,10 +227,10 @@ public partial class MainWindow
             item.Click += (_, _) => { _app.LockApps.Add(exe); _app.Save(); ShowLockSettings(); };
             menu.Items.Add(item);
         }
-        var browse = new MenuItem { Header = "Choose a program file…" };
+        var browse = new MenuItem { Header = L.T("Choose a program file…") };
         browse.Click += (_, _) =>
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Programs (*.exe)|*.exe", Title = "Allowed Program" };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Programs (*.exe)|*.exe", Title = L.T("Allowed Program") };
             if (UiTestMode.ShowDialog(dlg, this))
             {
                 string exe = System.IO.Path.GetFileName(dlg.FileName);

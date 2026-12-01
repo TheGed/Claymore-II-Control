@@ -18,10 +18,10 @@ public partial class MainWindow
     // link - a › after it, hand cursor, accent colour + underline on hover, tooltip naming the page. Not while editing Home.
     static readonly Dictionary<string, (string Page, string? Tab, string Name)> HomeTitleTargets = new()
     {
-        ["control"] = ("Profiles", null, "Profiles"), ["profiles"] = ("Profiles", null, "Profiles"),
-        ["look"] = ("Lighting", "Looks", "Lighting › Presets"), ["battery"] = ("Device", "Battery", "Device › Battery"),
-        ["history"] = ("Device", "Battery", "Device › Battery"), ["focus"] = ("Focus", "Timer", "Focus"),
-        ["macros"] = ("Macros", "Keys", "Macros & Wheel"), ["quick"] = ("Lighting", null, "Lighting"),
+        ["control"] = ("Profiles", null, L.T("Profiles")), ["profiles"] = ("Profiles", null, L.T("Profiles")),
+        ["look"] = ("Lighting", "Looks", L.T("Lighting › Presets")), ["battery"] = ("Device", "Battery", L.T("Device › Battery")),
+        ["history"] = ("Device", "Battery", L.T("Device › Battery")), ["focus"] = ("Focus", "Timer", L.T("Focus")),
+        ["macros"] = ("Macros", "Keys", L.T("Macros & Wheel")), ["quick"] = ("Lighting", null, L.T("Lighting")),
     };
     bool _homeTitlesHooked;
     void HookHomeTitles()
@@ -37,8 +37,8 @@ public partial class MainWindow
             var arrow = new System.Windows.Documents.Run("  ›") { Foreground = Brushes.Gray };
             tb.Inlines.Add(arrow);
             tb.Cursor = System.Windows.Input.Cursors.Hand;
-            tb.ToolTip = "Open " + to.Name;
-            AutomationProperties.SetName(tb, tb.Text.Replace("  ›", "") + " - open " + to.Name);
+            tb.ToolTip = L.T("Open ") + to.Name;
+            AutomationProperties.SetName(tb, tb.Text.Replace("  ›", "") + L.T(" - open ") + to.Name);
             tb.MouseEnter += (_, _) => { if (_homeEdit) return; tb.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush"); tb.TextDecorations = TextDecorations.Underline; };
             tb.MouseLeave += (_, _) => { tb.ClearValue(TextBlock.ForegroundProperty); tb.TextDecorations = null; };
             tb.MouseLeftButtonUp += (_, e) => { if (_homeEdit) return; e.Handled = true; Select(to.Page, to.Tab); };
@@ -67,7 +67,7 @@ public partial class MainWindow
         int n = KeysIni().Entries("keys").Count();
         bool on = (_ini.Get("macros", "enabled") ?? "true") is "true" or "1";
         HP.HomeMacroSet.Text = set;
-        HP.HomeMacroCount.Text = (n == 0 ? "No keys changed" : n == 1 ? "1 key changed" : $"{n} keys changed") + (on ? "" : " · off");
+        HP.HomeMacroCount.Text = (n == 0 ? L.T("No keys changed") : n == 1 ? L.T("1 key changed") : L.F($"{n} keys changed")) + (on ? "" : L.T(" · off"));
         HP.HomeMacrosOn.IsChecked = on;
     }
 
@@ -101,7 +101,7 @@ public partial class MainWindow
         if (_homeHist.Count < 2)
         {
             HP.HomeHistNow.Text = "";
-            HP.HomeHistHint.Text = "No readings yet (Device › Battery).";
+            HP.HomeHistHint.Text = L.T("No readings yet (Device › Battery).");
             return;
         }
         var start = DateTime.Now.AddHours(-24);
@@ -123,9 +123,9 @@ public partial class MainWindow
         var first = _homeHist[0]; var now = _homeHist[^1];
         // v1.9.17 (U13): "Now" is the same number as the Battery card (the history may be a minute old)
         int nowPct = _last is { } ls && Services.BatteryMath.Shown(ls) is >= 0 and var live ? live : now.Pct;
-        HP.HomeHistNow.Text = $"Now {nowPct}%";
+        HP.HomeHistNow.Text = L.F($"Now {nowPct}%");
         int drop = first.Pct - now.Pct;
         // v1.9.17 (fitcheck): short line, the gaps note is in the tooltip
-        HP.HomeHistHint.Text = $"From {first.T:HH:mm} at {first.Pct}%" + (drop > 0 ? $" · used {drop}%" : drop < 0 ? $" · charged {-drop}%" : "");
+        HP.HomeHistHint.Text = L.F($"From {first.T:HH:mm} at {first.Pct}%") + (drop > 0 ? L.F($" · used {drop}%") : drop < 0 ? L.F($" · charged {-drop}%") : "");
     }
 }

@@ -87,13 +87,13 @@ public partial class MainWindow
         var lines = _slots.Select((s, i) =>
         {
             string fx = OnboardStore.Effects.FirstOrDefault(e => e.Tag == s.Effect).Label ?? "?";
-            if (s.Effect == "") return $"{SlotStore.Label(i + 1)}: leave unchanged";
-            string col = OnboardStore.HasRandom(s.Effect) && s.Random ? "random colours" : "#" + s.Color1 + (s.Color2 is null ? "" : " + #" + s.Color2);
-            return $"{SlotStore.Label(i + 1)}: {fx}, {col}" + (s.Note is null ? "" : " (closest match)");
+            if (s.Effect == "") return L.F($"{SlotStore.Label(i + 1)}: leave unchanged");
+            string col = OnboardStore.HasRandom(s.Effect) && s.Random ? L.T("random colours") : "#" + s.Color1 + (s.Color2 is null ? "" : " + #" + s.Color2);
+            return $"{SlotStore.Label(i + 1)}: {fx}, {col}" + (s.Note is null ? "" : L.T(" (closest match)"));
         });
         OnbSummary.Text = string.Join("\n", lines);
         // v1.9.4 footer card: one line for all six
-        OnbOverview.Text = string.Join(" · ", _slots.Select((s, i) => (i + 1 == OnboardStore.Slots ? "Default" : (i + 1).ToString()) + " " +
+        OnbOverview.Text = string.Join(" · ", _slots.Select((s, i) => (i + 1 == OnboardStore.Slots ? L.T("Default") : (i + 1).ToString()) + " " +
             (s.Effect == "" ? "unchanged" : OnboardStore.Effects.FirstOrDefault(e => e.Tag == s.Effect).Label ?? "?")));
     }
 
@@ -102,7 +102,7 @@ public partial class MainWindow
     void ShowOnbEditor(bool show)
     {
         OnbEditor.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        OnbEditBtn.Content = show ? "Close the editor" : "Edit stored lighting…";
+        OnbEditBtn.Content = show ? L.T("Close the editor") : L.T("Edit stored lighting…");
         if (show) OnbEditor.BringIntoView();
     }
 
@@ -110,8 +110,8 @@ public partial class MainWindow
     {
         if (_onbLoading) return;
         if (!_keepNote && _slots.Length > 0) CurSlot.Note = null;    // edited by hand: no longer "the closest match"
-        try { OnboardStore.Save(_slots); OnbSyncStatus.Text = "Changed in the app — not synced to the keyboard yet."; }
-        catch (Exception ex) { OnbSyncStatus.Text = "Couldn't save: " + ex.Message; }
+        try { OnboardStore.Save(_slots); OnbSyncStatus.Text = L.T("Changed in the app — not synced to the keyboard yet."); }
+        catch (Exception ex) { OnbSyncStatus.Text = L.T("Couldn't save: ") + ex.Message; }
         UpdateOnbOptions();
         UpdateOnbSummary();
         ShowOnbNote();
@@ -152,7 +152,7 @@ public partial class MainWindow
     {
         if (sender is not Button { Tag: string which } b || _slots.Length == 0) return;
         var cur = (b.Background as SolidColorBrush)?.Color ?? Colors.White;
-        string title = which == "bg" ? "Background colour" : which == "c2" ? "Second colour" : "Colour";
+        string title = which == "bg" ? L.T("Background colour") : which == "c2" ? L.T("Second colour") : L.T("Colour");
         var dlg = new ColorPickerWindow(cur, _app.RecentColors, title) { Owner = this };
         if (dlg.ShowDialog() != true) return;
         string hex = ColorPickerWindow.Hex(dlg.SelectedColor);
@@ -176,7 +176,7 @@ public partial class MainWindow
             double.TryParse(p.Get(sec, key), NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : def;
         bool GetB(string sec, string key, bool def) => p.Get(sec, key) is { } v ? v is "true" or "1" : def;
         string bas = Get("keyboard", "base", "effect"), eff = Get("effect", "name", "wave");
-        if (bas == "follow") { OnbSyncStatus.Text = "This profile uses OpenRGB sync, which can't be stored in the keyboard — pick an effect here instead."; return; }
+        if (bas == "follow") { OnbSyncStatus.Text = L.T("This profile uses OpenRGB sync, which can't be stored in the keyboard — pick an effect here instead."); return; }
         var s = CurSlot;
         string c1 = Get("effect", "color1", "009BFF").TrimStart('#').ToUpperInvariant(), c2 = Get("effect", "color2", "FF008C").TrimStart('#').ToUpperInvariant();
         s.Random = false; s.Color2 = null; s.Background = null;
@@ -192,28 +192,28 @@ public partial class MainWindow
             case "static": s.Effect = "static"; s.Color1 = c1; break;
             case "breathing":                                                                        // v1.9.6: Breathing takes a colour list
                 s.Effect = "breathing"; s.Color1 = c1;
-                if (Get("effect", "colors", "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is { Length: > 1 } bl) { s.Color2 = bl[1].TrimStart('#').ToUpperInvariant(); if (bl.Length > 2) missing = "Breathing with more than two colours (the keyboard takes two)"; }
+                if (Get("effect", "colors", "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is { Length: > 1 } bl) { s.Color2 = bl[1].TrimStart('#').ToUpperInvariant(); if (bl.Length > 2) missing = L.T("Breathing with more than two colours (the keyboard takes two)"); }
                 break;
             case "breathe2": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; break;          // v1.9.5 (keyboard's breathing takes two colours)
-            case "starry": s.Effect = "starry"; s.Color1 = c1; s.Color2 = c2; missing = "Starry night (the keyboard's own Starry looks different)"; break;
-            case "rain": s.Effect = "raindrop"; s.Color1 = c1; s.Color2 = c2; missing = "Rain (the keyboard's own Raindrop looks different)"; break;
-            case "eq": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; missing = "Equalizer bars"; break;
-            case "bass": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; missing = "Bass pulse"; break;
-            case "spot": s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; missing = "Spotlight"; break;
+            case "starry": s.Effect = "starry"; s.Color1 = c1; s.Color2 = c2; missing = L.T("Starry night (the keyboard's own Starry looks different)"); break;
+            case "rain": s.Effect = "raindrop"; s.Color1 = c1; s.Color2 = c2; missing = L.T("Rain (the keyboard's own Raindrop looks different)"); break;
+            case "eq": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; missing = L.T("Equalizer bars"); break;
+            case "bass": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; missing = L.T("Bass pulse"); break;
+            case "spot": s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; missing = L.T("Spotlight"); break;
             case "cycle": s.Effect = "cycle"; s.Random = true; break;
             case "rainbow": s.Effect = "wave"; s.Random = true; break;
             case "wave": s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; break;
-            case "gradient": s.Effect = "static"; s.Color1 = c1; missing = "Gradient"; break;
-            case "heatmap": s.Effect = "reactive"; s.Color1 = c1; s.Color2 = c2; missing = "Typing heatmap"; break;
-            case "fire": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; missing = "Fire"; break;
-            case "audio": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; missing = "Sound meter"; break;
-            case "aurora": s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; missing = "Aurora"; break;
-            default: s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; missing = "Visor"; break;
+            case "gradient": s.Effect = "static"; s.Color1 = c1; missing = L.T("Gradient"); break;
+            case "heatmap": s.Effect = "reactive"; s.Color1 = c1; s.Color2 = c2; missing = L.T("Typing heatmap"); break;
+            case "fire": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; missing = L.T("Fire"); break;
+            case "audio": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; missing = L.T("Sound meter"); break;
+            case "aurora": s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; missing = L.T("Aurora"); break;
+            default: s.Effect = "wave"; s.Color1 = c1; s.Color2 = c2; missing = L.T("Visor"); break;
         }
         var notes = new List<string>();
         string label = OnboardStore.Effects.FirstOrDefault(x => x.Tag == s.Effect).Label ?? s.Effect;
-        if (missing is not null) notes.Add($"Stored as {label}: {missing} isn't possible on the keyboard.");
-        if (Get("ripple", "mode", "off") != "off") notes.Add("Key ripples stay in the app.");
+        if (missing is not null) notes.Add(L.F($"Stored as {label}: {missing} isn't possible on the keyboard."));
+        if (Get("ripple", "mode", "off") != "off") notes.Add(L.T("Key ripples stay in the app."));
         s.Note = notes.Count > 0 ? string.Join(" ", notes) : null;
         _keepNote = true;
         ShowSlot();
@@ -226,20 +226,20 @@ public partial class MainWindow
     {
         Select("Profiles");
         ShowOnbEditor(true);
-        OnbSyncStatus.Text = "After Fn + Esc: press Sync to keyboard to put your 6 profiles back.";
+        OnbSyncStatus.Text = L.T("After Fn + Esc: press Sync to keyboard to put your 6 profiles back.");
     }
 
     internal async void OnbSync_Click(object sender, RoutedEventArgs e)
     {
         if (_syncing) return;
-        if (_slots.All(s => s.Effect == "")) { OnbSyncStatus.Text = "Every profile is set to “Leave unchanged” — nothing to sync."; return; }
-        try { OnboardStore.Save(_slots); } catch (Exception ex) { OnbSyncStatus.Text = "Couldn't save: " + ex.Message; return; }
-        _syncing = true; OnbSyncBtn.IsEnabled = false; OnbSyncStatus.Text = "Writing to the keyboard…";
+        if (_slots.All(s => s.Effect == "")) { OnbSyncStatus.Text = L.T("Every profile is set to “Leave unchanged” — nothing to sync."); return; }
+        try { OnboardStore.Save(_slots); } catch (Exception ex) { OnbSyncStatus.Text = L.T("Couldn't save: ") + ex.Message; return; }
+        _syncing = true; OnbSyncBtn.IsEnabled = false; OnbSyncStatus.Text = L.T("Writing to the keyboard…");
         try
         {
             string? r = await _bridge.OnboardAsync("SYNC");
-            if (r is null) { OnbSyncStatus.Text = "No answer from the background service — is it running?"; return; }
-            if (!r.Contains("started")) { OnbSyncStatus.Text = "Couldn't start: " + r.Replace("ONBOARD", "").Replace('_', ' ').Trim(); return; }
+            if (r is null) { OnbSyncStatus.Text = L.T("No answer from the background service — is it running?"); return; }
+            if (!r.Contains("started")) { OnbSyncStatus.Text = L.T("Couldn't start: ") + r.Replace("ONBOARD", "").Replace('_', ' ').Trim(); return; }
             for (int i = 0; i < 60; i++)
             {
                 await Task.Delay(500);
@@ -247,12 +247,12 @@ public partial class MainWindow
                 if (!s.Reachable || s.Onboard == "syncing") continue;
                 _last = s;
                 OnbSyncStatus.Text = s.Onboard.StartsWith("done")
-                    ? $"✔ Saved on the keyboard ({s.Onboard[5..]} profile(s)) — {DateTime.Now:HH:mm}."
-                    : "Sync failed: " + s.Onboard.Replace("error:", "").Replace('_', ' ');
+                    ? L.F($"✔ Saved on the keyboard ({s.Onboard[5..]} profile(s)) — {DateTime.Now:HH:mm}.")
+                    : L.T("Sync failed: ") + s.Onboard.Replace("error:", "").Replace('_', ' ');
                 UpdateKeyboardReadback(s);
                 return;
             }
-            OnbSyncStatus.Text = "The keyboard did not answer in time — check the log.";
+            OnbSyncStatus.Text = L.T("The keyboard did not answer in time — check the log.");
         }
         finally { _syncing = false; OnbSyncBtn.IsEnabled = true; }
     }
@@ -266,29 +266,29 @@ public partial class MainWindow
     void UpdateKeyboardReadback(BridgeStatus s)
     {
         bool ok = s.Reachable && s.Connected;
-        IndicatorNow.Text = ok && s.Indicator >= 0 ? "Keyboard now: " + (s.Indicator == 1 ? "shows battery level" : "follows the lighting") : "";
+        IndicatorNow.Text = ok && s.Indicator >= 0 ? L.T("Keyboard now: ") + (s.Indicator == 1 ? L.T("shows battery level") : L.T("follows the lighting")) : "";
         if (ok && s.Idle >= 0)
         {
-            string idle = s.Idle switch { 0 => "1 minute", 1 => "2 minutes", 2 => "3 minutes", 3 => "5 minutes", 4 => "10 minutes", 255 => "never", _ => "code " + s.Idle };
-            string saving = s.Saving switch { 0 => "off", 1 => "lights off", 2 => "dim the lights", _ => "code " + s.Saving };
+            string idle = s.Idle switch { 0 => L.T("1 minute"), 1 => L.T("2 minutes"), 2 => L.T("3 minutes"), 3 => L.T("5 minutes"), 4 => L.T("10 minutes"), 255 => "never", _ => L.T("code ") + s.Idle };
+            string saving = s.Saving switch { 0 => "off", 1 => L.T("lights off"), 2 => L.T("dim the lights"), _ => L.T("code ") + s.Saving };
             // v1.9.7: in app mode the keyboard is set to 1 minute on purpose (it sleeps 1 min after our lights go off)
-            KbPowerNow.Text = $"The keyboard reports: {(s.Idle == 255 ? "never sleeps" : "sleeps " + idle + " after the last light change")} · battery saving {saving}" +
-                              (s.LowLevel is > 0 and <= 100 ? $" · low-battery warning at {s.LowLevel}%" : "");
+            KbPowerNow.Text = L.F($"The keyboard reports: {(s.Idle == 255 ? L.T("never sleeps") : L.T("sleeps ") + idle + L.T(" after the last light change"))} · battery saving {saving}") +
+                              (s.LowLevel is > 0 and <= 100 ? L.F($" · low-battery warning at {s.LowLevel}%") : "");
         }
-        else KbPowerNow.Text = ok ? "Waiting for the keyboard to report its settings…" : "";
+        else KbPowerNow.Text = ok ? L.T("Waiting for the keyboard to report its settings…") : "";
 
         if (HomePage.Visibility != Visibility.Visible) return;      // "Profiles on the Keyboard" card lives on Home
         if (!ok || s.Profiles <= 0)
         {
-            OnbInfo.Text = !s.Reachable ? "The background service isn't running." : !s.Connected ? "Keyboard not connected." : "Waiting for the keyboard…";
+            OnbInfo.Text = !s.Reachable ? L.T("The background service isn't running.") : !s.Connected ? L.T("Keyboard not connected.") : L.T("Waiting for the keyboard…");
             OnbSwitchPanel.Children.Clear();
             OnbSyncBtn.IsEnabled = false;
             return;
         }
         if (!_syncing) OnbSyncBtn.IsEnabled = true;
         // v1.9.17 (no scrolling at 1300): one short line, the rest in the tooltip
-        OnbInfo.Text = $"Active: {SlotStore.Label(s.Profile)} · stored effect: {OnboardStore.FxName(s.OnboardFx)}";
-        OnbInfo.ToolTip = $"{s.Profiles} profiles stored on the keyboard" + (s.Firmware.Length > 0 ? $" · firmware {s.Firmware}" : "");
+        OnbInfo.Text = L.F($"Active: {SlotStore.Label(s.Profile)} · stored effect: {OnboardStore.FxName(s.OnboardFx)}");
+        OnbInfo.ToolTip = L.F($"{s.Profiles} profiles stored on the keyboard") + (s.Firmware.Length > 0 ? L.F($" · firmware {s.Firmware}") : "");
         int count = Math.Min(OnboardStore.Slots, s.Profiles);
         if (OnbSwitchPanel.Children.Count != count)
         {
@@ -296,7 +296,7 @@ public partial class MainWindow
             for (int i = 1; i <= count; i++)
             {
                 int n = i;
-                var b = new Button { Content = n.ToString(CultureInfo.InvariantCulture), Width = 44, Height = 32, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Switch to " + SlotStore.Label(n) };
+                var b = new Button { Content = n.ToString(CultureInfo.InvariantCulture), Width = 44, Height = 32, Margin = new Thickness(0, 0, 6, 0), ToolTip = L.T("Switch to ") + SlotStore.Label(n) };
                 b.Click += async (_, _) => await OnbSwitch(n);
                 OnbSwitchPanel.Children.Add(b);
             }

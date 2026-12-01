@@ -12,20 +12,20 @@ public partial class MainWindow
 {
     static readonly (string Tag, string Label)[] WheelModes =
     {
-        ("volume", "Volume"), ("scroll", "Scroll"), ("hscroll", "Scroll sideways"), ("zoom", "Zoom"),
-        ("brightness", "Screen brightness"), ("macros", "Shortcuts / macros"),
+        ("volume", "Volume"), ("scroll", "Scroll"), ("hscroll", L.T("Scroll sideways")), ("zoom", "Zoom"),
+        ("brightness", L.T("Screen brightness")), ("macros", "Shortcuts / macros"),
     };
 
     /// <summary>Ready-made pairs for "Shortcut or macro per direction": (label, turning up, turning down).</summary>
     static readonly (string Label, string Up, string Down)[] WheelPresets =
     {
-        ("Brush size in image editors  ( ] / [ )", "key:RightBracket", "key:LeftBracket"),
-        ("Redo / undo  (Ctrl+Y / Ctrl+Z)", "key:Ctrl+Y", "key:Ctrl+Z"),
-        ("Previous / next tab  (Ctrl+Shift+Tab / Ctrl+Tab)", "key:Ctrl+Shift+Tab", "key:Ctrl+Tab"),
-        ("Arrow keys right / left  (frame by frame)", "key:Right", "key:Left"),
-        ("Arrow keys up / down", "key:Up", "key:Down"),
-        ("Page up / page down", "key:PageUp", "key:PageDown"),
-        ("Zoom keys  (Ctrl+= / Ctrl+-)", "key:Ctrl+Equals", "key:Ctrl+Minus"),
+        ("Brush size in image editors  ( ] / [ )", L.T("key:RightBracket"), L.T("key:LeftBracket")),
+        ("Redo / undo  (Ctrl+Y / Ctrl+Z)", L.T("key:Ctrl+Y"), L.T("key:Ctrl+Z")),
+        ("Previous / next tab  (Ctrl+Shift+Tab / Ctrl+Tab)", L.T("key:Ctrl+Shift+Tab"), L.T("key:Ctrl+Tab")),
+        ("Arrow keys right / left  (frame by frame)", L.T("key:Right"), L.T("key:Left")),
+        ("Arrow keys up / down", L.T("key:Up"), L.T("key:Down")),
+        ("Page up / page down", L.T("key:PageUp"), L.T("key:PageDown")),
+        ("Zoom keys  (Ctrl+= / Ctrl+-)", L.T("key:Ctrl+Equals"), L.T("key:Ctrl+Minus")),
         ("Next / previous track", "media:next", "media:prev"),
     };
 
@@ -33,15 +33,15 @@ public partial class MainWindow
 
     /// <summary>What a key does by itself because it is the profile's next-mode or hold key (null = nothing).</summary>
     string? BuiltInAction(string key) =>
-        key.Equals(WheelKey("cycle_key"), StringComparison.OrdinalIgnoreCase) ? "next wheel mode"
-        : key.Equals(WheelKey("hold_key"), StringComparison.OrdinalIgnoreCase) ? "hold for the second wheel mode"
+        key.Equals(WheelKey("cycle_key"), StringComparison.OrdinalIgnoreCase) ? L.T("next wheel mode")
+        : key.Equals(WheelKey("hold_key"), StringComparison.OrdinalIgnoreCase) ? L.T("hold for the second wheel mode")
         : MKeyMedia(key) is not null ? "nothing"
         : null;
 
     /// <summary>M1–M4's own media function (verified wired 2026-11-13); only used when the key is set to "own".</summary>
     static string? MKeyMedia(string key) => key switch
     {
-        "M1" => "previous track", "M2" => "next track", "M3" => "play / pause", "M4" => "mute", _ => null
+        "M1" => L.T("previous track"), "M2" => L.T("next track"), "M3" => "play / pause", "M4" => "mute", _ => null
     };
 
     bool _wheelUiReady;
@@ -50,7 +50,7 @@ public partial class MainWindow
     {
         if (_wheelUiReady) return;
         _wheelUiReady = true;
-        WheelPreset.Items.Add(new ComboBoxItem { Content = "Ready-made shortcuts…", IsEnabled = false });
+        WheelPreset.Items.Add(new ComboBoxItem { Content = L.T("Ready-made shortcuts…"), IsEnabled = false });
         foreach (var p in WheelPresets) WheelPreset.Items.Add(new ComboBoxItem { Content = p.Label, Tag = p });
         WheelPreset.SelectedIndex = 0;
         foreach (var (tag, label) in WheelModes)
@@ -63,15 +63,15 @@ public partial class MainWindow
         // the keys that can take the jobs: none, the numpad's M keys, then every key with its local label
         foreach (var box in new[] { WheelCycleKeyBox, WheelHoldKeyBox })
         {
-            box.Items.Add(new ComboBoxItem { Content = "None", Tag = "none" });
-            foreach (var m in new[] { "M1", "M2", "M3", "M4" }) box.Items.Add(new ComboBoxItem { Content = m + " (numpad)", Tag = m });
+            box.Items.Add(new ComboBoxItem { Content = L.T("None"), Tag = "none" });
+            foreach (var m in new[] { "M1", "M2", "M3", "M4" }) box.Items.Add(new ComboBoxItem { Content = m + L.T(" (numpad)"), Tag = m });
             foreach (var n in KeyboardLayout.NamesFor(true).Concat(new[] { "Backslash" }).Distinct()
                          .Where(n => n is not ("LogoLeft" or "LogoRight" or "Fn")))
                 box.Items.Add(new ComboBoxItem { Content = KeyboardLayout.DisplayName(n), Tag = n });
         }
-        MacroWheelAct.Items.Add(new ComboBoxItem { Content = "Next wheel mode", Tag = "cycle" });
-        MacroWheelAct.Items.Add(new ComboBoxItem { Content = "Hold for the second wheel mode", Tag = "hold" });
-        foreach (var (tag, label) in WheelModes) MacroWheelAct.Items.Add(new ComboBoxItem { Content = "Wheel: " + label, Tag = tag });
+        MacroWheelAct.Items.Add(new ComboBoxItem { Content = L.T("Next wheel mode"), Tag = "cycle" });
+        MacroWheelAct.Items.Add(new ComboBoxItem { Content = L.T("Hold for the second wheel mode"), Tag = "hold" });
+        foreach (var (tag, label) in WheelModes) MacroWheelAct.Items.Add(new ComboBoxItem { Content = L.T("Wheel: ") + label, Tag = tag });
         MacroWheelAct.SelectedIndex = 0;
     }
 
@@ -79,7 +79,7 @@ public partial class MainWindow
     void LoadWheelExtras()
     {
         InitWheelUi();
-        var cycle = Get("wheel", "cycle", "volume,scroll,zoom").Split(',', StringSplitOptions.TrimEntries);
+        var cycle = Get("wheel", "cycle", L.T("volume,scroll,zoom")).Split(',', StringSplitOptions.TrimEntries);
         foreach (CheckBox cb in WheelCyclePanel.Children) cb.IsChecked = cycle.Contains(cb.Tag as string);
         SelectTag(WheelHoldBox, Get("wheel", "hold", "hscroll"));
         SelectTag(WheelCycleKeyBox, WheelKey("cycle_key"));
@@ -91,7 +91,7 @@ public partial class MainWindow
     {
         if (_loading) return;
         var on = WheelCyclePanel.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
-        if (on.Count < 2) { StatusText.Text = "Pick at least two modes to step through"; return; }
+        if (on.Count < 2) { StatusText.Text = L.T("Pick at least two modes to step through"); return; }
         Set("wheel", "cycle", string.Join(",", on));
         FlushPending();
     }
@@ -117,8 +117,8 @@ public partial class MainWindow
         FlushPending();
         string? own = key == "none" ? null : KeysIni().Get("keys", key);
         StatusText.Text = own is { Length: > 0 }
-            ? $"{key} has its own macro ({own}); remove it in Macros & wheel to use it here"
-            : key == "none" ? "No key for this job" : $"{key}: " + BuiltInAction(key);
+            ? L.F($"{key} has its own macro ({own}); remove it in Macros & wheel to use it here")
+            : key == "none" ? L.T("No key for this job") : $"{key}: " + BuiltInAction(key);
         UpdateKeyTips();
     }
 
@@ -136,7 +136,7 @@ public partial class MainWindow
         ini.Set("keys", "WheelUp", p.Item2); ini.Set("keys", "WheelDown", p.Item3); ini.Save();
         WheelPreset.SelectedIndex = 0;
         RefreshMacroList();
-        StatusText.Text = "Wheel: " + p.Item1.Split("  ")[0];
+        StatusText.Text = L.T("Wheel: ") + p.Item1.Split("  ")[0];
     }
 
     /// <summary>Profiles → Wheel: edit the two directions in the macro editor.</summary>

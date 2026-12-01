@@ -35,14 +35,14 @@ public partial class MainWindow
         foreach (var n in ProfileStore.List())
         {
             var used = LookStore.UsedBy(n);
-            LookBox.Items.Add(new ComboBoxItem { Content = used.Count > 0 ? $"{n}  ·  used by {string.Join(", ", used)}" : n, Tag = n });
+            LookBox.Items.Add(new ComboBoxItem { Content = used.Count > 0 ? L.F($"{n}  ·  used by {string.Join(", ", used)}") : n, Tag = n });
             if (n.Equals(_look, StringComparison.OrdinalIgnoreCase)) LookBox.SelectedIndex = LookBox.Items.Count - 1;
         }
         var u = _look is null ? new List<string>() : LookStore.UsedBy(_look);
         LookDelete.IsEnabled = _look is not null && u.Count == 0;
         LookUse.IsEnabled = _look is not null && !string.Equals(LookStore.LookOf(_slot), _look, StringComparison.OrdinalIgnoreCase);
-        LookInfo.Text = u.Count == 0 ? "No profile uses this preset yet."
-            : $"Changes show in every profile that uses this preset ({string.Join(", ", u)}).";
+        LookInfo.Text = u.Count == 0 ? L.T("No profile uses this preset yet.")
+            : L.F($"Changes show in every profile that uses this preset ({string.Join(", ", u)}).");
         _loading = was;
         UpdatePreview();
     }
@@ -63,8 +63,8 @@ public partial class MainWindow
         {
             string own = LookStore.LookOf(_slot)!;
             var used = LookStore.UsedBy(_look!);
-            lp.PreviewText.Text = $"Preview of “{_look}” on the keyboard, not saved: profile {SlotStore.Label(_slot)} still uses “{own}”. "
-                + $"Changes here are saved to “{_look}”" + (used.Count > 0 ? $" and show in profile {string.Join(", ", used)}." : ".");
+            lp.PreviewText.Text = L.F($"Preview of “{_look}” on the keyboard, not saved: profile {SlotStore.Label(_slot)} still uses “{own}”. ")
+                + L.F($"Changes here are saved to “{_look}”") + (used.Count > 0 ? L.F($" and show in profile {string.Join(", ", used)}.") : ".");
             _ = _bridge.CommandAsync("PREVIEW " + _look);
             _previewSent = true;
         }
@@ -101,44 +101,44 @@ public partial class MainWindow
 
     string? AskLookName(string title, string initial)
     {
-        var d = new InputDialog(title, "Preset name", initial, n => ProfileStore.Validate(n) ?? (ProfileStore.Exists(n) ? "A preset with that name already exists" : null)) { Owner = this };
+        var d = new InputDialog(title, L.T("Preset name"), initial, n => ProfileStore.Validate(n) ?? (ProfileStore.Exists(n) ? L.T("A preset with that name already exists") : null)) { Owner = this };
         return d.ShowDialog() == true ? d.Value : null;
     }
 
     internal void LookNew_Click(object sender, RoutedEventArgs e)
     {
-        if (AskLookName("New preset", "New preset") is not { } n) return;
+        if (AskLookName(L.T("New preset"), L.T("New preset")) is not { } n) return;
         FlushPending();
         LookStore.Create(n, null); EditLook(n); LoadValues();
     }
 
     internal void LookDuplicate_Click(object sender, RoutedEventArgs e)
     {
-        if (_look is null || AskLookName("Duplicate preset", _look + " copy") is not { } n) return;
+        if (_look is null || AskLookName(L.T("Duplicate preset"), _look + " copy") is not { } n) return;
         FlushPending();
         LookStore.Create(n, _look); EditLook(n); LoadValues();
     }
 
     internal void LookRename_Click(object sender, RoutedEventArgs e)
     {
-        if (_look is null || AskLookName("Rename preset", _look) is not { } n) return;
+        if (_look is null || AskLookName(L.T("Rename preset"), _look) is not { } n) return;
         FlushPending();
         try { LookStore.Rename(_look, n); EditLook(n); _slotIni.Load(); }
-        catch (Exception ex) { StatusText.Text = "Couldn't rename: " + ex.Message; }
+        catch (Exception ex) { StatusText.Text = L.T("Couldn't rename: ") + ex.Message; }
         LoadValues();
     }
 
     internal void LookDelete_Click(object sender, RoutedEventArgs e)
     {
         if (_look is null || LookStore.UsedBy(_look).Count > 0) return;
-        if (!Dialog.Confirm(this, $"Delete the preset “{_look}”?", "No profile uses it.", "Delete", danger: true)) return;
+        if (!Dialog.Confirm(this, L.F($"Delete the preset “{_look}”?"), L.T("No profile uses it."), L.T("Delete"), danger: true)) return;
         FlushPending();
         var undo = UndoFiles();
         string gone = _look;
         ProfileStore.Delete(_look);
         EditLook(LookStore.LookOf(_slot));
         LoadValues();
-        OfferUndo($"Preset “{gone}” deleted", undo);
+        OfferUndo(L.F($"Preset “{gone}” deleted"), undo);
     }
 
     /// <summary>The active profile uses the look being edited.</summary>
@@ -172,7 +172,7 @@ public partial class MainWindow
     {
         if (sender is not Button { Tag: string t } b || !int.TryParse(t, out int i)) return;
         var cur = (b.Background as SolidColorBrush)?.Color ?? Colors.White;
-        var dlg = new ColorPickerWindow(cur, _app.RecentColors, $"Colour with {4 - i} bar(s) lit") { Owner = this };
+        var dlg = new ColorPickerWindow(cur, _app.RecentColors, L.F($"Colour with {4 - i} bar(s) lit")) { Owner = this };
         if (dlg.ShowDialog() != true) return;
         var bars = BarColors(); bars[i] = ColorPickerWindow.Hex(dlg.SelectedColor);
         SetSwatch(b, bars[i]);
@@ -195,10 +195,10 @@ public partial class MainWindow
     {
         var st = BarSteps(); var lp = LightingPage;
         lp.BarStep1.Text = st[0].ToString(); lp.BarStep2.Text = st[1].ToString(); lp.BarStep3.Text = st[2].ToString();
-        lp.Bar4Label.Text = $"4 bars · over {st[0]}%";
-        lp.Bar3Label.Text = $"3 bars · {st[0]}–{st[1] + 1}%";
-        lp.Bar2Label.Text = $"2 bars · {st[1]}–{st[2] + 1}%";
-        lp.Bar1Label.Text = $"1 bar · {st[2]}% or less";
+        lp.Bar4Label.Text = L.F($"4 bars · over {st[0]}%");
+        lp.Bar3Label.Text = L.F($"3 bars · {st[0]}–{st[1] + 1}%");
+        lp.Bar2Label.Text = L.F($"2 bars · {st[1]}–{st[2] + 1}%");
+        lp.Bar1Label.Text = L.F($"1 bar · {st[2]}% or less");
         ShowIndicatorParts();
     }
 
@@ -208,7 +208,7 @@ public partial class MainWindow
         var st = new int[3]; bool ok = true;
         var boxes = new[] { lp.BarStep1, lp.BarStep2, lp.BarStep3 };
         for (int i = 0; i < 3; i++) ok &= int.TryParse(boxes[i].Text.Trim().TrimEnd('%'), out st[i]) && st[i] >= 1 && st[i] <= 99 && (i == 0 || st[i] < st[i - 1]);
-        if (!ok) { StatusText.Text = "Steps must go down, between 99 and 1% (for example 75, 50, 25)."; ShowBarSteps(); return; }
+        if (!ok) { StatusText.Text = L.T("Steps must go down, between 99 and 1% (for example 75, 50, 25)."); ShowBarSteps(); return; }
         if (st.SequenceEqual(BarSteps())) { ShowBarSteps(); return; }
         Set("battery", "bar_steps", string.Join(",", st));
         FlushPending();
@@ -238,10 +238,10 @@ public partial class MainWindow
             var b = new Button
             {
                 Content = bar, Padding = new Thickness(3), Margin = new Thickness(0, 0, 6, 6), MinWidth = 0,
-                BorderThickness = new Thickness(on ? 2 : 1), ToolTip = p.Name + ": 4 bars → 1 bar" + (on ? " (in use)" : ""),
+                BorderThickness = new Thickness(on ? 2 : 1), ToolTip = p.Name + L.T(": 4 bars → 1 bar") + (on ? L.T(" (in use)") : ""),
             };
             if (on) b.BorderBrush = accent;
-            System.Windows.Automation.AutomationProperties.SetName(b, "Battery colours " + p.Name);
+            System.Windows.Automation.AutomationProperties.SetName(b, L.T("Battery colours ") + p.Name);
             var cols = p.Colors;
             b.Click += (_, _) =>
             {
@@ -259,7 +259,7 @@ public partial class MainWindow
     {
         LocksOnBox.IsChecked = GetB("locks", "on", false);
         SetSwatch(LockColorBtn, Get("locks", "color", "FFFFFF"));
-        OwnBatteryNote.Text = $"Battery lights are saved per profile. These are for profile {SlotStore.Label(_slot)}.";
+        OwnBatteryNote.Text = L.F($"Battery lights are saved per profile. These are for profile {SlotStore.Label(_slot)}.");
         var bars = BarColors();
         Button[] btn = { Bar4Btn, Bar3Btn, Bar2Btn, Bar1Btn };
         for (int i = 0; i < 4; i++) SetSwatch(btn[i], bars[i]);

@@ -68,9 +68,9 @@ public partial class MainWindow
             try { LoadApps(); } catch { }
             try { RenderGroups(); RenderFixedList(); } catch { }
             if (_page == "Home") BuildHome();
-            ShowStatusNote("Undone");
+            ShowStatusNote(L.T("Undone"));
         }
-        catch (Exception ex) { ShowStatusNote("Couldn't undo: " + ex.Message); }
+        catch (Exception ex) { ShowStatusNote(L.T("Couldn't undo: ") + ex.Message); }
     }
 
     void ShowStatusNote(string text)

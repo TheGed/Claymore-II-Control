@@ -77,8 +77,8 @@ public partial class MainWindow
         {
             string l = raw.TrimEnd('\r');
             if (l.Length == 0 || KeyLine.IsMatch(l)) continue;
-            l = Regex.Replace(l, @"Fn \+ \d+: profile -> (\d+)", "Profile -> $1 (switched on the keyboard)");
-            l = Regex.Replace(l, @"Macro failed:.*$", "Macro failed (details left out)");
+            l = Regex.Replace(l, @"Fn \+ \d+: profile -> (\d+)", L.T("Profile -> $1 (switched on the keyboard)"));
+            l = Regex.Replace(l, @"Macro failed:.*$", L.T("Macro failed (details left out)"));
             l = Regex.Replace(l, @"(hid#vid_[0-9a-f]{4}&pid_[0-9a-f]{4}(&mi_[0-9a-f]{2})?(&col[0-9a-f]{2})?)#\S*", "$1#…", RegexOptions.IgnoreCase);
             sb.Append(s.Clean(l)).Append("\r\n");
         }
@@ -95,7 +95,7 @@ public partial class MainWindow
             if (t.StartsWith('[') && t.Contains(']'))
             {
                 skip = DroppedIniSections.Contains(t[1..t.IndexOf(']')].Trim().ToLowerInvariant());
-                if (skip) { sb.Append(t).Append("\r\n; (left out: keys and macros)\r\n"); continue; }
+                if (skip) { sb.Append(t).Append(L.T("\r\n; (left out: keys and macros)\r\n")); continue; }
             }
             if (!skip) sb.Append(s.Clean(l)).Append("\r\n");
         }
@@ -200,7 +200,7 @@ public partial class MainWindow
     {
         var d = new Microsoft.Win32.SaveFileDialog { Filter = "Zip file (*.zip)|*.zip", FileName = $"ClaymoreIIControl-logs-{DateTime.Now:yyyy-MM-dd}.zip" };
         if (!UiTestMode.ShowDialog(d, this)) return;
-        try { await WriteLogExport(d.FileName); LogsInfo.Text = "Saved " + Path.GetFileName(d.FileName) + ". Attach it to your GitHub issue."; }
-        catch (Exception ex) { LogsInfo.Text = "Couldn't save the logs: " + ex.Message; AppLog.Write("Log export failed: " + ex); }
+        try { await WriteLogExport(d.FileName); LogsInfo.Text = L.T("Saved ") + Path.GetFileName(d.FileName) + L.T(". Attach it to your GitHub issue."); }
+        catch (Exception ex) { LogsInfo.Text = L.T("Couldn't save the logs: ") + ex.Message; AppLog.Write("Log export failed: " + ex); }
     }
 }

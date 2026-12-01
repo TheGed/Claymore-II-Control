@@ -44,9 +44,9 @@ public static class KeyGroups
     /// <summary>Error text for a new group name, or null when it's fine.</summary>
     public static string? CheckName(string name)
     {
-        if (name.Length == 0) return "Enter a name.";
-        if (name.IndexOfAny(new[] { '=', '[', ']', ';', ',' }) >= 0) return "A name can't contain = [ ] ; or a comma.";
-        if (IsBuiltIn(name) || name.Equals("All keys", StringComparison.OrdinalIgnoreCase)) return "That's a built-in group's name.";
+        if (name.Length == 0) return L.T("Enter a name.");
+        if (name.IndexOfAny(new[] { '=', '[', ']', ';', ',' }) >= 0) return L.T("A name can't contain = [ ] ; or a comma.");
+        if (IsBuiltIn(name) || name.Equals("All keys", StringComparison.OrdinalIgnoreCase)) return L.T("That's a built-in group's name.");
         return null;
     }
 

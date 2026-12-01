@@ -119,12 +119,12 @@ public static class L
         }
         if (d.ReadLocalValue(AutomationProperties.NameProperty) is string an && an.Length > 0)
             AutomationProperties.SetName(d, T(an));
-        foreach (var child in LogicalTreeHelper.GetChildren(d)) Walk(child, depth + 1);
+        foreach (var child in LogicalTreeHelper.GetChildren(d).Cast<object>().ToList()) Walk(child, depth + 1);
     }
 
     static void Inlines(InlineCollection list)
     {
-        foreach (var i in list)
+        foreach (var i in list.ToList())   // setting a Run's text changes the collection
         {
             if (i is Run r && r.ReadLocalValue(Run.TextProperty) is string s) r.Text = T(s);
             else if (i is Span sp) Inlines(sp.Inlines);

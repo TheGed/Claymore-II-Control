@@ -51,7 +51,7 @@ public static class Ui
     public static UIElement TitleRow(string title, Action close)
     {
         var g = new DockPanel { LastChildFill = true };
-        var x = new Button { Content = "✕", FontSize = 11, Padding = new Thickness(6, 2, 6, 2), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, ToolTip = "Close (Esc)", VerticalAlignment = VerticalAlignment.Top };
+        var x = new Button { Content = "✕", FontSize = 11, Padding = new Thickness(6, 2, 6, 2), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, ToolTip = L.T("Close (Esc)"), VerticalAlignment = VerticalAlignment.Top };
         x.SetResourceReference(Control.ForegroundProperty, "MutedBrush");
         x.Click += (_, _) => close();
         DockPanel.SetDock(x, Dock.Right);

@@ -18,14 +18,14 @@ public partial class MainWindow
     sealed record BackupPart(string Short, Func<string, bool> Has, Func<int, string> Label);
     static readonly BackupPart[] BackupParts =
     {
-        new("main settings", n => n == "ClaymoreIIBridge.ini", _ => "Main settings (keyboard, power, battery, active profile)"),
-        new("looks", n => n.StartsWith("Profiles/"), c => $"Lighting presets ({c})"),
-        new("profiles", n => n.StartsWith("Slots/"), c => $"Profiles: names, presets, macro sets, wheel ({c})"),
-        new("macro sets", n => n.StartsWith("Macros/"), c => $"Macro sets ({c})"),
-        new("app rules", n => n == "Apps.ini" || n.StartsWith("Games/"), _ => "App and game rules, with their own profiles"),
-        new("key groups", n => n == "Groups.ini", _ => "Key groups"),
-        new("stored keyboard profiles", n => n == "Onboard.ini", _ => "Profiles stored on the keyboard (sent with Sync)"),
-        new("app options", n => n == "app.json", _ => "App options (theme, page list, key style)"),
+        new(L.T("main settings"), n => n == "ClaymoreIIBridge.ini", _ => L.T("Main settings (keyboard, power, battery, active profile)")),
+        new("looks", n => n.StartsWith("Profiles/"), c => L.F($"Lighting presets ({c})")),
+        new("profiles", n => n.StartsWith("Slots/"), c => L.F($"Profiles: names, presets, macro sets, wheel ({c})")),
+        new(L.T("macro sets"), n => n.StartsWith("Macros/"), c => L.F($"Macro sets ({c})")),
+        new(L.T("app rules"), n => n == "Apps.ini" || n.StartsWith("Games/"), _ => L.T("App and game rules, with their own profiles")),
+        new(L.T("key groups"), n => n == "Groups.ini", _ => L.T("Key groups")),
+        new(L.T("stored keyboard profiles"), n => n == "Onboard.ini", _ => L.T("Profiles stored on the keyboard (sent with Sync)")),
+        new(L.T("app options"), n => n == "app.json", _ => L.T("App options (theme, page list, key style)")),
     };
 
     /// <summary>v1.9.14 (security, Kaan's PR #3): no settings file comes near this; a larger entry isn't ours (and could fill the disk).</summary>
@@ -66,8 +66,8 @@ public partial class MainWindow
         FlushPending();
         var d = new Microsoft.Win32.SaveFileDialog { Filter = "Claymore II Control backup (*.zip)|*.zip", FileName = $"ClaymoreIIControl-backup-{DateTime.Now:yyyy-MM-dd}.zip" };
         if (!UiTestMode.ShowDialog(d, this)) return;
-        try { WriteBackup(d.FileName); BackupInfo.Text = "Saved " + Path.GetFileName(d.FileName); }
-        catch (Exception ex) { BackupInfo.Text = "Couldn't save the backup: " + ex.Message; }
+        try { WriteBackup(d.FileName); BackupInfo.Text = L.T("Saved ") + Path.GetFileName(d.FileName); }
+        catch (Exception ex) { BackupInfo.Text = L.T("Couldn't save the backup: ") + ex.Message; }
     }
 
     internal void Restore_Click(object sender, RoutedEventArgs e)
@@ -86,13 +86,13 @@ public partial class MainWindow
             using var z = ZipFile.OpenRead(zipPath);
             // only our own files: no paths outside the settings folder
             var entries = z.Entries.Where(en => IsBackupEntry(en.FullName) && en.Length <= MaxBackupEntryBytes).ToList();
-            if (!entries.Any(en => en.FullName == "ClaymoreIIBridge.ini")) { BackupInfo.Text = "That file isn't a Claymore II Control backup."; return; }
+            if (!entries.Any(en => en.FullName == "ClaymoreIIBridge.ini")) { BackupInfo.Text = L.T("That file isn't a Claymore II Control backup."); return; }
             // v1.9 (user): a backup is always complete; restoring asks which parts to take (all ticked)
             var parts = BackupParts.Where(pt => entries.Any(en => pt.Has(en.FullName))).ToArray();
             static bool IsIndex(string n) => n.EndsWith("/index.ini", StringComparison.OrdinalIgnoreCase);   // v1.10: names, not a preset
             string[] labels = parts.Select(pt => pt.Label(entries.Count(en => pt.Has(en.FullName) && !IsIndex(en.FullName)))).ToArray();
-            var pick = Dialog.Pick(this, "Restore Settings", "Take these from the backup. They replace what you have now; your current settings are saved to the Backups folder first.",
-                                   labels, "Restore");
+            var pick = Dialog.Pick(this, L.T("Restore Settings"), L.T("Take these from the backup. They replace what you have now; your current settings are saved to the Backups folder first."),
+                                   labels, L.T("Restore"));
             if (pick is null) return;
             var chosen = parts.Where((_, i) => pick[i]).ToArray();
             entries = entries.Where(en => chosen.Any(pt => pt.Has(en.FullName))).ToList();
@@ -107,9 +107,9 @@ public partial class MainWindow
             var keepRisky = new HashSet<(string, int)>();
             if (risky.Count > 0)
             {
-                var rp = Dialog.Pick(this, "Macros That Open Programs or Type Text",
-                    "The backup has keys that open a program or link, or type text. Tick only the ones you made yourself; the others are left out.",
-                    risky.Select(r => r.Text).ToArray(), "Restore", risky.Select(_ => false).ToArray(), allowNone: true);
+                var rp = Dialog.Pick(this, L.T("Macros That Open Programs or Type Text"),
+                    L.T("The backup has keys that open a program or link, or type text. Tick only the ones you made yourself; the others are left out."),
+                    risky.Select(r => r.Text).ToArray(), L.T("Restore"), risky.Select(_ => false).ToArray(), allowNone: true);
                 if (rp is null) return;
                 for (int i = 0; i < risky.Count; i++) if (rp[i]) keepRisky.Add((risky[i].Entry, risky[i].Line));
             }
@@ -137,11 +137,11 @@ public partial class MainWindow
             _slotIni = new IniFile(SlotStore.FileOf(_slot));
             EditLook(LookStore.LookOf(_slot));
             LoadValues();
-            BackupInfo.Text = "Restored: " + string.Join(", ", chosen.Select(pt => pt.Short)) +
-                              (chosen.Any(pt => pt.Short == "app options") ? ". Some app options (theme, window) apply after a restart." : ".");
-            OfferUndo("Settings restored", undo);
+            BackupInfo.Text = L.T("Restored: ") + string.Join(", ", chosen.Select(pt => pt.Short)) +
+                              (chosen.Any(pt => pt.Short == "app options") ? L.T(". Some app options (theme, window) apply after a restart.") : ".");
+            OfferUndo(L.T("Settings restored"), undo);
         }
-        catch (Exception ex) { BackupInfo.Text = "Couldn't restore: " + ex.Message; }
+        catch (Exception ex) { BackupInfo.Text = L.T("Couldn't restore: ") + ex.Message; }
     }
 
     static string[] ReadEntryLines(ZipArchiveEntry en)
@@ -168,7 +168,7 @@ public partial class MainWindow
             if (!run && !text) continue;
             string what = v[(v.IndexOf(':') + 1)..].Trim();
             if (what.Length > 60) what = what[..57] + "…";
-            string where = en.FullName == "ClaymoreIIBridge.ini" ? "Default macros" : setNames.TryGetValue(en.FullName, out var sn) ? sn : Path.GetFileNameWithoutExtension(en.FullName);
+            string where = en.FullName == "ClaymoreIIBridge.ini" ? L.T("Default macros") : setNames.TryGetValue(en.FullName, out var sn) ? sn : Path.GetFileNameWithoutExtension(en.FullName);
             yield return (en.FullName, i, $"{key} → {(run ? "opens" : "types")} {what}   ({where})");
         }
     }

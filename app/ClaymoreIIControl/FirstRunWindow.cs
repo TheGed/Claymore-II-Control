@@ -12,11 +12,11 @@ public sealed class FirstRunWindow : Window
 {
     readonly IniFile _ini;
     readonly AppSettings _app;
-    readonly RadioButton _iso = new() { Content = "ISO — tall Enter, short left Shift with an extra key next to it", GroupName = "layout" };
-    readonly RadioButton _ansi = new() { Content = "ANSI — wide Enter, long left Shift", GroupName = "layout", Margin = new Thickness(0, 6, 0, 0) };
+    readonly RadioButton _iso = new() { Content = L.T("ISO — tall Enter, short left Shift with an extra key next to it"), GroupName = "layout" };
+    readonly RadioButton _ansi = new() { Content = L.T("ANSI — wide Enter, long left Shift"), GroupName = "layout", Margin = new Thickness(0, 6, 0, 0) };
     readonly ComboBox _numpad = new() { Width = 220, HorizontalAlignment = HorizontalAlignment.Left };
-    readonly CheckBox _start = new() { Content = "Start keyboard lighting when I sign in", IsChecked = true };
-    readonly CheckBox _tray = new() { Content = "Also put the Claymore II Control icon in the tray (quick switching)", Margin = new Thickness(0, 6, 0, 0) };
+    readonly CheckBox _start = new() { Content = L.T("Start keyboard lighting when I sign in"), IsChecked = true };
+    readonly CheckBox _tray = new() { Content = L.T("Also put the Claymore II Control icon in the tray (quick switching)"), Margin = new Thickness(0, 6, 0, 0) };
     readonly ListBox _looks = new() { Height = 170, Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
 
     /// <summary>True when the chosen look is "Sync with OpenRGB" (the caller then opens the Lighting page).</summary>
@@ -25,7 +25,7 @@ public sealed class FirstRunWindow : Window
     public FirstRunWindow(IniFile ini, AppSettings app)
     {
         _ini = ini; _app = app;
-        Title = "Welcome to Claymore II Control";
+        Title = L.T("Welcome to Claymore II Control");
         Width = 560; SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -37,7 +37,7 @@ public sealed class FirstRunWindow : Window
         bool iso = layout is null || !layout.Equals("ansi", StringComparison.OrdinalIgnoreCase);
         (iso ? _iso : _ansi).IsChecked = true;
 
-        foreach (var (tag, text) in new[] { ("auto", "Detect automatically"), ("left", "Always left"), ("right", "Always right") })
+        foreach (var (tag, text) in new[] { ("auto", L.T("Detect automatically")), ("left", L.T("Always left")), ("right", L.T("Always right")) })
             _numpad.Items.Add(new ComboBoxItem { Tag = tag, Content = text });
         string np = _ini.Get("keyboard", "numpad") ?? "auto";
         _numpad.SelectedItem = _numpad.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == np) ?? _numpad.Items[0];
@@ -45,27 +45,27 @@ public sealed class FirstRunWindow : Window
         _start.IsChecked = StartupManager.GetDelaySeconds() is not null || !_app.FirstRunDone;
         _tray.IsChecked = StartupManager.TrayAtSignIn;          // v1.9.8: on by default (StartupManager.TrayDefault)
 
-        _looks.Items.Add("Keep my current lighting");
+        _looks.Items.Add(L.T("Keep my current lighting"));
         foreach (var n in ProfileStore.List()) _looks.Items.Add(n);
         _looks.SelectedIndex = 0;
 
         var root = new StackPanel { Margin = new Thickness(24) };
-        root.Children.Add(new TextBlock { Text = "Let's set up your Claymore II", FontSize = 22, FontWeight = FontWeights.SemiBold });
-        root.Children.Add(Hint("Everything here can be changed later in the app. Nothing needs admin rights."));
-        root.Children.Add(Section("1.  Keyboard layout"));
+        root.Children.Add(new TextBlock { Text = L.T("Let's set up your Claymore II"), FontSize = 22, FontWeight = FontWeights.SemiBold });
+        root.Children.Add(Hint(L.T("Everything here can be changed later in the app. Nothing needs admin rights.")));
+        root.Children.Add(Section(L.T("1.  Keyboard layout")));
         root.Children.Add(_iso); root.Children.Add(_ansi);
-        root.Children.Add(Section("2.  Numpad side"));
+        root.Children.Add(Section(L.T("2.  Numpad side")));
         root.Children.Add(_numpad);
-        root.Children.Add(Hint("The Claymore II's numpad can be attached on either side; automatic detection works for most people."));
-        root.Children.Add(Section("3.  Start with Windows"));
+        root.Children.Add(Hint(L.T("The Claymore II's numpad can be attached on either side; automatic detection works for most people.")));
+        root.Children.Add(Section(L.T("3.  Start with Windows")));
         root.Children.Add(_start); root.Children.Add(_tray);
-        root.Children.Add(Section("4.  Starting preset"));
+        root.Children.Add(Section(L.T("4.  Starting preset")));
         root.Children.Add(_looks);
-        root.Children.Add(Hint("“Sync with OpenRGB” lets OpenRGB colour the keyboard together with the rest of your PC — you'll be taken to the Lighting page to add the keyboard to OpenRGB."));
+        root.Children.Add(Hint(L.T("“Sync with OpenRGB” lets OpenRGB colour the keyboard together with the rest of your PC — you'll be taken to the Lighting page to add the keyboard to OpenRGB.")));
 
-        var done = new Button { Content = "Done", Width = 110, IsDefault = true, Style = (Style)FindResource("AccentButtonStyle") };
+        var done = new Button { Content = L.T("Done"), Width = 110, IsDefault = true, Style = (Style)FindResource("AccentButtonStyle") };
         done.Click += (_, _) => Finish();
-        var skip = new Button { Content = "Skip", Width = 90, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) };
+        var skip = new Button { Content = L.T("Skip"), Width = 90, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 20, 0, 0) };
         buttons.Children.Add(done); buttons.Children.Add(skip);
         root.Children.Add(buttons);
@@ -99,9 +99,9 @@ public sealed class FirstRunWindow : Window
                 WantsOpenRgb = new IniFile(LookStore.FileOf(look)).Get("keyboard", "base") == "follow";
             }
             _app.Save();
-            if (err is not null) Dialog.Info(this, "Couldn't set up starting with Windows", err);
+            if (err is not null) Dialog.Info(this, L.T("Couldn't set up starting with Windows"), err);
             DialogResult = true;
         }
-        catch (Exception ex) { Dialog.Info(this, "Couldn't save", ex.Message); }
+        catch (Exception ex) { Dialog.Info(this, L.T("Couldn't save"), ex.Message); }
     }
 }

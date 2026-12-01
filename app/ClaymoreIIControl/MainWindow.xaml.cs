@@ -101,7 +101,7 @@ public partial class MainWindow : Window
             InitBridgeWatch();      // v1.9.9 (MainWindow.Shell.cs)
         }
         InitBatteryWatch();
-        AboutText.Text = $"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  settings: {_ini.Path}";
+        AboutText.Text = L.F($"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  settings: {_ini.Path}");
     }
 
     // ---- timers: only work while the window is actually visible --------------------------------
@@ -128,7 +128,7 @@ public partial class MainWindow : Window
             {
                 int slot = n;
                 var b = new System.Windows.Controls.Primitives.ToggleButton { MinWidth = 36, Margin = new Thickness(4, 0, 0, 0), Padding = new Thickness(10, 4, 10, 4) };
-                System.Windows.Automation.AutomationProperties.SetName(b, "Profile " + n);
+                System.Windows.Automation.AutomationProperties.SetName(b, L.T("Profile ") + n);
                 // v1.9.6: Checked / Unchecked instead of Click, so a toggle from UI Automation (screen readers, uitest)
                 // switches too; setting IsChecked from code for the active profile changes nothing (slot == _slot)
                 b.Checked += async (_, _) =>
@@ -147,7 +147,7 @@ public partial class MainWindow : Window
             string label = SlotStore.Label(i);
             b.IsChecked = i == _slot;
             b.Content = i == _slot ? label : SlotStore.Tag(i);
-            b.ToolTip = i == _slot ? label + " — the active profile" : label + " — switch to this profile (the keyboard switches too)";
+            b.ToolTip = i == _slot ? label + L.T(" — the active profile") : label + L.T(" — switch to this profile (the keyboard switches too)");
             i++;
         }
         if (_page == "Profiles") BuildProfileCards();
@@ -188,19 +188,19 @@ public partial class MainWindow : Window
         {
             BridgeGone();
             StatusText.Text = "";
-            HomeConn.Text = "Service not running"; HomeSide.Text = "—";
+            HomeConn.Text = L.T("Service not running"); HomeSide.Text = "—";
             return;
         }
         // v1.9.4 (mockup 8): plain words in the sidebar; the service version is under Settings › More
-        StatusText.Text = s.Connected ? (s.Usb == "wired" ? (s.DonglePresent ? "Wired · dongle on standby" : "Wired") : s.Usb == "dongle" ? "Wireless" : "Connected") : NoKeyboardHint;   // v1.9.5 (user): short, fits the card; v1.9.17 (U1): what to do
-        AboutText.Text = $"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  background service {s.Version}  ·  settings: {_ini.Path}";
+        StatusText.Text = s.Connected ? (s.Usb == "wired" ? (s.DonglePresent ? L.T("Wired · dongle on standby") : L.T("Wired")) : s.Usb == "dongle" ? L.T("Wireless") : L.T("Connected")) : NoKeyboardHint;   // v1.9.5 (user): short, fits the card; v1.9.17 (U1): what to do
+        AboutText.Text = L.F($"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  background service {s.Version}  ·  settings: {_ini.Path}");
         // v1.9.11 (user): the value is one word; under it, on the dongle, the signal pill + ms (or "dongle on standby")
-        HomeConn.Text = !s.Connected ? "Not connected" : s.Usb == "wired" ? "Wired" : s.Usb == "dongle" ? "Wireless" : "Connected";
+        HomeConn.Text = !s.Connected ? L.T("Not connected") : s.Usb == "wired" ? L.T("Wired") : s.Usb == "dongle" ? L.T("Wireless") : L.T("Connected");
         HomeConn.ToolTip = ConnWords(s);
         if (HasSignal(s)) SetSignal(HP.HomeConnSub, s, false);
-        else if (!s.Connected) { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = "Plug in the cable or switch it on"; HP.HomeConnSub.ToolTip = NoKeyboardHint; }   // v1.9.17 (U1)
-        else { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = Cap(s.Usb == "wired" && s.DonglePresent ? "dongle on standby" : s.Usb == "dongle" ? BatteryMath.LinkAsleep(s) : ""); HP.HomeConnSub.ToolTip = null; }
-        HomeSide.Text = s.Side switch { "left" => "Left", "none" => "Not attached", _ => "Right" };
+        else if (!s.Connected) { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = L.T("Plug in the cable or switch it on"); HP.HomeConnSub.ToolTip = NoKeyboardHint; }   // v1.9.17 (U1)
+        else { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = Cap(s.Usb == "wired" && s.DonglePresent ? L.T("dongle on standby") : s.Usb == "dongle" ? BatteryMath.LinkAsleep(s) : ""); HP.HomeConnSub.ToolTip = null; }
+        HomeSide.Text = s.Side switch { "left" => L.T("Left"), "none" => L.T("Not attached"), _ => L.T("Right") };
         // the keyboard's profile was switched (with its own key, or elsewhere): follow it
         if (s.Profile == _switchTarget) { _switchTarget = 0; _switchingUntil = DateTime.MinValue; }   // v1.9.6: the bridge confirmed our switch
         if (s.Connected && s.Profile is >= 1 and <= SlotStore.Count && s.Profile != _slot && s.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil)
@@ -211,13 +211,13 @@ public partial class MainWindow : Window
         }
         // v1.9.11 (user): the Keyboard card shows the app rule in effect (the profile itself is in the header)
         bool ruleOn = s.App.Length > 0;
-        HomeProfile.Text = ruleOn ? s.App : "None";
-        HP.HomeRuleSub.Text = ruleOn ? (s.Slot is >= 1 && s.Slot != _slot ? "Uses profile " + SlotStore.Label(s.Slot) : "Uses its own profile") : "No listed program in front";
-        HomeMode.Text = s.Control == "onboard" ? "Stored on keyboard" : (ActiveLookIni().Get("keyboard", "base") ?? "effect") switch
+        HomeProfile.Text = ruleOn ? s.App : L.T("None");
+        HP.HomeRuleSub.Text = ruleOn ? (s.Slot is >= 1 && s.Slot != _slot ? L.T("Uses profile ") + SlotStore.Label(s.Slot) : L.T("Uses its own profile")) : L.T("No listed program in front");
+        HomeMode.Text = s.Control == "onboard" ? L.T("Stored on keyboard") : (ActiveLookIni().Get("keyboard", "base") ?? "effect") switch
         {
-            "follow" => s.Sync ? "OpenRGB sync" : "OpenRGB sync (waiting)",
-            "static" => "Solid colour",
-            "off" => "Lights off",
+            "follow" => s.Sync ? L.T("OpenRGB sync") : L.T("OpenRGB sync (waiting)"),
+            "static" => L.T("Solid colour"),
+            "off" => L.T("Lights off"),
             _ => EffectName(ActiveLookIni().Get("effect", "name") ?? "wave")      // v1.9.17 (U12): which effect
         };
         if (_page == "Apps") ShowAppNow(s);
@@ -226,15 +226,15 @@ public partial class MainWindow : Window
         BatBar.Value = Math.Max(0, lvlNow);
         BatBar.Foreground = lvlNow is >= 0 and <= 20 ? Brushes.IndianRed : lvlNow is > 20 and <= 40 ? Brushes.Goldenrod : (Brush)FindResource("AccentBrush");
         // v1.9.11 (user: "its own line"): Power / Connection / Signal / Voltage / App estimate rows
-        BatState.Text = s.NoBattery ? "No battery · runs on USB power" : s.Battery < 0 ? "Not reported" : BatteryMath.State(s) is { Length: > 0 } pst ? pst : "—";
+        BatState.Text = s.NoBattery ? L.T("No battery · runs on USB power") : s.Battery < 0 ? L.T("Not reported") : BatteryMath.State(s) is { Length: > 0 } pst ? pst : "—";
         DevicePage.BatConn.Text = ConnWords(s);
         bool sig = HasSignal(s);
         if (sig) SetSignal(DevicePage.BatSignal, s, true);
         DevicePage.BatSignal.Visibility = DevicePage.BatSignalLabel.Visibility = sig ? Visibility.Visible : Visibility.Collapsed;
-        BatVolt.Text = s.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" + (s.BatteryState == 1 ? " (charging)" : "") : "";
+        BatVolt.Text = s.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" + (s.BatteryState == 1 ? L.T(" (charging)") : "") : "";
         BatVolt.Visibility = DevicePage.BatVoltLabel.Visibility = BatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         string est = BatteryMath.EstimateText(s);      // the app's own % (on battery only)
-        BatVoltHint.Text = est.Length > 0 ? est + " (from your usage)" : "";
+        BatVoltHint.Text = est.Length > 0 ? est + L.T(" (from your usage)") : "";
         BatVoltHint.Visibility = DevicePage.BatEstLabel.Visibility = est.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (_page == "Home") UpdateHomeCards();
     }
@@ -356,7 +356,7 @@ public partial class MainWindow : Window
     /// <summary>v1.9.4: "✓ Switched to n · name" next to the header's profiles for 1.5 s.</summary>
     void ShowSwitched()
     {
-        SwitchedNote.Text = "✓ Switched to " + SlotStore.Label(_slot);
+        SwitchedNote.Text = L.T("✓ Switched to ") + SlotStore.Label(_slot);
         SwitchedNote.Visibility = Visibility.Visible;
         _switchedTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _switchedTimer.Stop();
@@ -380,11 +380,11 @@ public partial class MainWindow : Window
         _switchTarget = Math.Clamp(n, 1, SlotStore.Count);
         UseSlot(n);
         try { _ini.Load(); _ini.Set("profiles", "active", _slot.ToString(CultureInfo.InvariantCulture)); _ini.Save(); }
-        catch (Exception ex) { StatusText.Text = "Couldn't save settings: " + ex.Message; }
+        catch (Exception ex) { StatusText.Text = L.T("Couldn't save settings: ") + ex.Message; }
         if (_last is { Connected: true } && (_last.Profile != _slot || switching))
         {
             string? r = await _bridge.OnboardAsync("SWITCH " + _slot);
-            if (r is null || !r.Contains("ok")) StatusText.Text = "Couldn't switch the keyboard's profile (the app's lighting switched anyway)";
+            if (r is null || !r.Contains("ok")) StatusText.Text = L.T("Couldn't switch the keyboard's profile (the app's lighting switched anyway)");
         }
         if (IsVisible) LoadValues();
         await Task.Delay(300);
@@ -415,7 +415,7 @@ public partial class MainWindow : Window
             foreach (var f in touched) f.Save();
             _pending.Clear();
         }
-        catch (Exception ex) { StatusText.Text = "Couldn't save settings: " + ex.Message; }
+        catch (Exception ex) { StatusText.Text = L.T("Couldn't save settings: ") + ex.Message; }
     }
 
     void LoadValues()
@@ -555,14 +555,14 @@ public partial class MainWindow : Window
         bool installed = !reachable && await Task.Run(() => OpenRgbLocator.FindExe(_app) is not null);
         var lp = LightingPage;
         lp.OrgbOpen.Visibility = reachable ? Visibility.Collapsed : Visibility.Visible;
-        lp.OrgbOpen.Content = installed ? "Open OpenRGB" : "Get OpenRGB";
+        lp.OrgbOpen.Content = installed ? L.T("Open OpenRGB") : L.T("Get OpenRGB");
         lp.OrgbAdd.Visibility = lp.OrgbRemove.Visibility = reachable ? Visibility.Visible : Visibility.Collapsed;
         OrgbStatus.Text = !reachable
-            ? (installed ? "OpenRGB isn't running. Open it; in OpenRGB: SDK Server tab › Start Server." : "OpenRGB isn't installed. It's free: get it, install it, then come back here.")
-            : !configured ? "OpenRGB is running. The keyboard isn't added yet."
-            : !visible ? "Keyboard is added — OpenRGB is still detecting it…"
-            : st.Sync ? "✔ Synced: OpenRGB is sending colours to the keyboard right now."
-            : "Keyboard is in OpenRGB. Pick an effect or colour for “ASUS ROG Claymore II” in OpenRGB (nothing is being sent yet).";
+            ? (installed ? L.T("OpenRGB isn't running. Open it; in OpenRGB: SDK Server tab › Start Server.") : L.T("OpenRGB isn't installed. It's free: get it, install it, then come back here."))
+            : !configured ? L.T("OpenRGB is running. The keyboard isn't added yet.")
+            : !visible ? L.T("Keyboard is added — OpenRGB is still detecting it…")
+            : st.Sync ? L.T("✔ Synced: OpenRGB is sending colours to the keyboard right now.")
+            : L.T("Keyboard is in OpenRGB. Pick an effect or colour for “ASUS ROG Claymore II” in OpenRGB (nothing is being sent yet).");
     }
 
     internal async void OrgbOpen_Click(object sender, RoutedEventArgs e)
@@ -579,21 +579,21 @@ public partial class MainWindow : Window
 
     internal async void OrgbAdd_Click(object sender, RoutedEventArgs e)
     {
-        _orgbBusy = true; OrgbAdd.IsEnabled = false; OrgbStatus.Text = "Adding the keyboard to OpenRGB…";
+        _orgbBusy = true; OrgbAdd.IsEnabled = false; OrgbStatus.Text = L.T("Adding the keyboard to OpenRGB…");
         string result = await Task.Run(async () =>
         {
             using (var c6 = await OpenRGBClient.ConnectAsync(6))
             {
-                if (c6 is null) return "Couldn't reach OpenRGB.";
+                if (c6 is null) return L.T("Couldn't reach OpenRGB.");
                 c6.AddDevice();
             }
             for (int i = 0; i < 30; i++)                         // OpenRGB rescans; wait for the device (max ~30 s)
             {
                 await Task.Delay(1000);
                 using var c5 = await OpenRGBClient.ConnectAsync(5);
-                if (c5 is not null && c5.DeviceVisible()) return c5.ConfigureMatrix() ? "" : "Added, but the 21 x 7 grid couldn't be set.";
+                if (c5 is not null && c5.DeviceVisible()) return c5.ConfigureMatrix() ? "" : L.T("Added, but the 21 x 7 grid couldn't be set.");
             }
-            return "Added, but OpenRGB hasn't shown the device yet — check OpenRGB's device list.";
+            return L.T("Added, but OpenRGB hasn't shown the device yet — check OpenRGB's device list.");
         });
         _orgbBusy = false;
         if (result.Length > 0) { OrgbStatus.Text = result; return; }
@@ -602,7 +602,7 @@ public partial class MainWindow : Window
 
     internal async void OrgbRemove_Click(object sender, RoutedEventArgs e)
     {
-        _orgbBusy = true; OrgbRemove.IsEnabled = false; OrgbStatus.Text = "Removing the keyboard from OpenRGB…";
+        _orgbBusy = true; OrgbRemove.IsEnabled = false; OrgbStatus.Text = L.T("Removing the keyboard from OpenRGB…");
         await Task.Run(async () => { using var c = await OpenRGBClient.ConnectAsync(6); c?.RemoveDevice(); });
         await Task.Delay(2000);
         _orgbBusy = false;
@@ -646,7 +646,7 @@ public partial class MainWindow : Window
     {
         bool was = _loading; _loading = true;
         if (int.TryParse(v, out int m) && m > 0 && !CableSleep.Items.Cast<ComboBoxItem>().Any(i => (string)i.Tag == v))
-            CableSleep.Items.Insert(CableSleep.Items.Count - 1, new ComboBoxItem { Tag = v, Content = m == 1 ? "1 minute" : $"{m} minutes" });
+            CableSleep.Items.Insert(CableSleep.Items.Count - 1, new ComboBoxItem { Tag = v, Content = m == 1 ? L.T("1 minute") : L.F($"{m} minutes") });
         SelectTag(CableSleep, v);
         _loading = was;
     }
@@ -656,8 +656,8 @@ public partial class MainWindow : Window
         if (_loading || CableSleep.SelectedItem is not ComboBoxItem { Tag: string t }) return;
         if (t != "custom") { Set("power", "cable_sleep", t); return; }
         string old = Get("power", "cable_sleep", "never");
-        var d = new InputDialog("Plugged in: lights off after", "Minutes without input (1–240):", int.TryParse(old, out _) ? old : "20",
-            n => int.TryParse(n, out int x) && x >= 1 && x <= 240 ? null : "Type a number of minutes from 1 to 240.") { Owner = this };
+        var d = new InputDialog(L.T("Plugged in: lights off after"), L.T("Minutes without input (1–240):"), int.TryParse(old, out _) ? old : "20",
+            n => int.TryParse(n, out int x) && x >= 1 && x <= 240 ? null : L.T("Type a number of minutes from 1 to 240.")) { Owner = this };
         string v = d.ShowDialog() == true ? int.Parse(d.Value).ToString() : old;
         if (v != old) Set("power", "cable_sleep", v);
         ShowCableSleep(v);
@@ -695,13 +695,13 @@ public partial class MainWindow : Window
         var st = BarSteps();
         IndicatorHint.Text = t switch
         {
-            "battery" => "The keyboard shows the charge itself, in its own steps: 4 bars over 75%, 3 bars 75–51%, 2 bars 50–26%, "
-                + "1 bar 25% or less (unverified on the keyboard; can't be changed). Below 25% the ROG logo breathes red (ASUS manual).",
+            "battery" => L.T("The keyboard shows the charge itself, in its own steps: 4 bars over 75%, 3 bars 75–51%, 2 bars 50–26%, ")
+                + L.T("1 bar 25% or less (unverified on the keyboard; can't be changed). Below 25% the ROG logo breathes red (ASUS manual)."),
             "lighting" => charge
-                ? $"The bars show the lighting's colours, and only as many light up as the charge: 4 bars over {st[0]}%, 3 bars {st[0]}–{st[1] + 1}%, 2 bars {st[1]}–{st[2] + 1}%, 1 bar {st[2]}% or less."
-                : "The bars show the lighting's colours, like the rest of the keyboard.",
-            "levels" => "Claymore II Control lights the bars itself, in these colours:",
-            "off" => "The 4 bars stay dark, whatever the lighting shows.",
+                ? L.F($"The bars show the lighting's colours, and only as many light up as the charge: 4 bars over {st[0]}%, 3 bars {st[0]}–{st[1] + 1}%, 2 bars {st[1]}–{st[2] + 1}%, 1 bar {st[2]}% or less.")
+                : L.T("The bars show the lighting's colours, like the rest of the keyboard."),
+            "levels" => L.T("Claymore II Control lights the bars itself, in these colours:"),
+            "off" => L.T("The 4 bars stay dark, whatever the lighting shows."),
             _ => "",
         };
     }
@@ -743,11 +743,11 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: string tag } b) return;
         var cur = (b.Background as SolidColorBrush)?.Color ?? Colors.White;
         var p = tag.Split(':');
-        string what = tag switch { "effect:background" => LightingPage.BgLabel.Text, "ripple:color" => "Ripple colour", "locks:color" => "Lock-key light colour", "mic:color" => "Mic mute colour", _ => "Solid colour" };
+        string what = tag switch { "effect:background" => LightingPage.BgLabel.Text, "ripple:color" => L.T("Ripple colour"), "locks:color" => L.T("Lock-key light colour"), "mic:color" => L.T("Mic mute colour"), _ => L.T("Solid colour") };
         // live preview: the keyboard shows the colour while you pick (cancel puts the old one back)
         string? rec = RecommendFor(tag);                  // v1.9.6: background / ripple colour that goes with the effect
         var dlg = new ColorPickerWindow(cur, _app.RecentColors, what, recommended: rec,
-                                        recommendedWhy: tag == "effect:background" ? "A background your colours glow on" : "Goes with your effect colours")
+                                        recommendedWhy: tag == "effect:background" ? L.T("A background your colours glow on") : L.T("Goes with your effect colours"))
                   { Owner = this, Preview = c => Set(p[0], p[1], ColorPickerWindow.Hex(c)) };
         if (dlg.ShowDialog() != true) { FlushPending(); return; }
         string hex = ColorPickerWindow.Hex(dlg.SelectedColor);
@@ -774,7 +774,7 @@ public partial class MainWindow : Window
         UpdateKeyTips();
     }
 
-    static string KeyWord(string k) => k switch { "WheelUp" => "Wheel up", "WheelDown" => "Wheel down", _ => k };
+    static string KeyWord(string k) => k switch { "WheelUp" => L.T("Wheel up"), "WheelDown" => L.T("Wheel down"), _ => k };
 
     /// <summary>v1.9.11 (user: "use caps when start of the sentence"): first letter upper case, for word fragments
     /// shown on their own line (the same fragments stay lower case inside sentences).</summary>
@@ -783,28 +783,28 @@ public partial class MainWindow : Window
     /// <summary>A [keys] entry in words for the "Changed Keys" list.</summary>
     static string DescribeAction(string a)
     {
-        if (a.TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase)) return DescribeAction(a.Trim()[3..]) + " (on the keyboard)";   // v1.9.11
+        if (a.TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase)) return DescribeAction(a.Trim()[3..]) + L.T(" (on the keyboard)");   // v1.9.11
         string t = MacroTypeOf(a);
         int c = a.IndexOf(':');
         string v = c > 0 ? a[(c + 1)..].Trim() : "";
         static string Cut(string x) => x.Length > 28 ? x[..27] + "…" : x;
         return t switch
         {
-            "key" => "acts as " + (v.Length > 0 ? v : a.Trim()),
-            "other" => $"sends {v.ToUpperInvariant()} (for other programs)",
-            "text" => $"types “{Cut(v)}”",
+            "key" => L.T("acts as ") + (v.Length > 0 ? v : a.Trim()),
+            "other" => L.F($"sends {v.ToUpperInvariant()} (for other programs)"),
+            "text" => L.F($"types “{Cut(v)}”"),
             "seq" => MacroRecorderWindow.Describe(v),
-            "run" => "opens " + Cut(System.IO.Path.GetFileName(v.TrimEnd('/', '\\')) is { Length: > 0 } f ? f : v),
-            "media" => "media: " + v switch
+            "run" => L.T("opens ") + Cut(System.IO.Path.GetFileName(v.TrimEnd('/', '\\')) is { Length: > 0 } f ? f : v),
+            "media" => L.T("media: ") + v switch
             {
-                "playpause" => "play / pause", "next" => "next track", "prev" => "previous track", "stop" => "stop",
-                "mute" => "mute", "volup" => "volume up", "voldown" => "volume down", "micmute" => "microphone mute on / off", _ => v
+                "playpause" => "play / pause", "next" => L.T("next track"), "prev" => L.T("previous track"), "stop" => "stop",
+                "mute" => "mute", "volup" => L.T("volume up"), "voldown" => L.T("volume down"), "micmute" => "microphone mute on / off", _ => v
             },
-            "wheel" => "wheel: " + v,
-            "mouse" => v switch { "left" => "left mouse button", "right" => "right mouse button", "middle" => "middle mouse button", "back" => "mouse back button", "forward" => "mouse forward button", _ => "mouse: " + v },
-            "focus" => "focus timer: " + FocusJobLabel(v).ToLowerInvariant(),
-            "disabled" => "turned off",
-            "own" => "keyboard's own function",
+            "wheel" => L.T("wheel: ") + v,
+            "mouse" => v switch { "left" => L.T("left mouse button"), "right" => L.T("right mouse button"), "middle" => L.T("middle mouse button"), "back" => L.T("mouse back button"), "forward" => L.T("mouse forward button"), _ => L.T("mouse: ") + v },
+            "focus" => L.T("focus timer: ") + FocusJobLabel(v).ToLowerInvariant(),
+            "disabled" => L.T("turned off"),
+            "own" => L.T("keyboard's own function"),
             "default" => "default",
             _ => Cut(a.Trim())
         };
@@ -847,17 +847,17 @@ public partial class MainWindow : Window
         WheelLabel.Visibility = WheelEditPanel.Visibility = wheel ? Visibility.Visible : Visibility.Collapsed;
         WheelDirBox.Visibility = WheelMode == "macros" ? Visibility.Visible : Visibility.Collapsed;
         WheelEditNote.Text = WheelMode == "macros" ? "" :
-            $"The wheel is set to “{(WheelModeBox.SelectedItem as ComboBoxItem)?.Content}” in this profile; pick “Shortcut or macro per direction” to give it your own shortcuts.";
+            L.F($"The wheel is set to “{(WheelModeBox.SelectedItem as ComboBoxItem)?.Content}” in this profile; pick “Shortcut or macro per direction” to give it your own shortcuts.");
         MacroColourLabel.Visibility = MacroColourRow.Visibility = wheel || KeyboardLayout.SpecialKeys.Any(k => k.Name == sel) ? Visibility.Collapsed : Visibility.Visible;
         MacroLightNote.Visibility = lightOnly ? Visibility.Visible : Visibility.Collapsed;
         MacroLightNote.Text = LightNoteText;
-        MacroColourLabel.Text = lightOnly ? "Colour" : "Key colour";
+        MacroColourLabel.Text = lightOnly ? L.T("Colour") : L.T("Key colour");
         // M1–M4: without a macro they do nothing (or their wheel job); "Keyboard's own" gives back their media function
         string? media = MKeyMedia(key);
         MacroTypeOwn.Visibility = media is null ? Visibility.Collapsed : Visibility.Visible;
-        MacroTypeOwn.Content = $"Keyboard's own ({media})";
-        MacroTypeDefault.Content = media is null ? "Default (normal key action)"
-            : BuiltInAction(key) is string job && job != "nothing" ? $"Default ({job})" : "Nothing (no macro)";
+        MacroTypeOwn.Content = L.F($"Keyboard's own ({media})");
+        MacroTypeDefault.Content = media is null ? L.T("Default (normal key action)")
+            : BuiltInAction(key) is string job && job != "nothing" ? L.F($"Default ({job})") : L.T("Nothing (no macro)");
         int c = a.IndexOf(':');
         string type = MacroTypeOf(a);
         if (type == "own" && media is null) type = "default";
@@ -878,7 +878,7 @@ public partial class MainWindow : Window
         if (_specialTiles.TryGetValue(sel, out var st)) { st.BorderBrush = Brushes.White; st.BorderThickness = new Thickness(2); }
     }
 
-    const string LightNoteText = "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Keys & Groups, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).";
+    static string LightNoteText => L.T("This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Keys & Groups, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).");
 
     /// <summary>The editor's action type of a [keys] entry: default (none), own, disabled, key, text, run, media, wheel.</summary>
     static string MacroTypeOf(string a)
@@ -910,8 +910,8 @@ public partial class MainWindow : Window
                 string tag = (string)it.Tag, full = it.Content?.ToString() ?? tag;
                 string label = tag switch
                 {
-                    "default" => full.StartsWith("Nothing") ? "Nothing" : "Default", "own" => "Keyboard's own", "key" => "Key or shortcut",
-                    "text" => "Text", "seq" => "Recorded", "run" => "Open", "media" => "Media", "mouse" => "Mouse", "other" => "For other apps", "wheel" => "Wheel", "focus" => "Focus timer", "disabled" => "Off", _ => full
+                    "default" => full.StartsWith(L.T("Nothing")) ? L.T("Nothing") : L.T("Default"), "own" => L.T("Keyboard's own"), "key" => L.T("Key or shortcut"),
+                    "text" => L.T("Text"), "seq" => L.T("Recorded"), "run" => L.T("Open"), "media" => L.T("Media"), "mouse" => L.T("Mouse"), "other" => L.T("For other apps"), "wheel" => L.T("Wheel"), "focus" => L.T("Focus timer"), "disabled" => L.T("Off"), _ => full
                 };
                 var chip = new ListBoxItem { Content = label, Tag = it, ToolTip = full };
                 System.Windows.Automation.AutomationProperties.SetName(chip, full);
@@ -954,16 +954,16 @@ public partial class MainWindow : Window
         MacroValueHint.Text = Cap(t switch
         {
             "key" => "",
-            "text" => "typed as written; fields are filled in",
-            "seq" => MacroValue.Text.Trim().Length == 0 ? "nothing recorded yet" : MacroRecorderWindow.Describe(MacroValue.Text.Trim()),
+            "text" => L.T("typed as written; fields are filled in"),
+            "seq" => MacroValue.Text.Trim().Length == 0 ? L.T("nothing recorded yet") : MacroRecorderWindow.Describe(MacroValue.Text.Trim()),
             "run" => @"e.g. notepad.exe, C:\Games\game.exe, https://…",
             "default" => EditKey is string k && BuiltInAction(k) is string b
-                ? (b == "nothing" ? "the key does nothing (Save removes a macro)" : $"built in: {b} (Save removes a macro)")
-                : "no macro: the key works normally (Save removes a macro)",
-            "own" => "the keyboard's built-in media function",
-            "focus" => "controls the timer on the Focus page",
-            "other" => "no real key sends these: bind it in a game, OBS, Discord, AutoHotkey…",
-            "mouse" => "held like the mouse button while the key is held",
+                ? (b == "nothing" ? L.T("the key does nothing (Save removes a macro)") : L.F($"built in: {b} (Save removes a macro)"))
+                : L.T("no macro: the key works normally (Save removes a macro)"),
+            "own" => L.T("the keyboard's built-in media function"),
+            "focus" => L.T("controls the timer on the Focus page"),
+            "other" => L.T("no real key sends these: bind it in a game, OBS, Discord, AutoHotkey…"),
+            "mouse" => L.T("held like the mouse button while the key is held"),
             "wheel" => "next mode / hold use the wheel's settings (Key: Wheel)",
             _ => ""
         });
@@ -986,15 +986,15 @@ public partial class MainWindow : Window
     {
         if (WheelHint is null) return;
         WheelShortcutRow.Visibility = WheelMode == "macros" ? Visibility.Visible : Visibility.Collapsed;
-        WheelHint.Text = $"Saved in {SlotStore.Label(_slot)}. " + WheelMode switch
+        WheelHint.Text = L.F($"Saved in {SlotStore.Label(_slot)}. ") + WheelMode switch
         {
-            "volume" => "The keyboard changes the Windows volume itself.",
-            "scroll" => "Turning the wheel scrolls the window under the mouse; the keyboard's own volume change is switched off.",
-            "hscroll" => "Turning the wheel scrolls sideways (up = left, like Shift + mouse wheel) in timelines, spreadsheets and wide pages; the keyboard's volume change is switched off.",
-            "zoom" => "Turning the wheel zooms in and out (Ctrl + mouse wheel) in browsers and most apps; the keyboard's volume change is switched off.",
+            "volume" => L.T("The keyboard changes the Windows volume itself."),
+            "scroll" => L.T("Turning the wheel scrolls the window under the mouse; the keyboard's own volume change is switched off."),
+            "hscroll" => L.T("Turning the wheel scrolls sideways (up = left, like Shift + mouse wheel) in timelines, spreadsheets and wide pages; the keyboard's volume change is switched off."),
+            "zoom" => L.T("Turning the wheel zooms in and out (Ctrl + mouse wheel) in browsers and most apps; the keyboard's volume change is switched off."),
             "brightness" => "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.",
             _ => "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off."
-        } + " Needs \u201cMacros and key changes\u201d.";
+        } + L.T(" Needs \u201cMacros and key changes\u201d.");
     }
 
     // ---- preview tooltips: what each key does -----------------------------------------------------------
@@ -1002,8 +1002,8 @@ public partial class MainWindow : Window
     string KeyDoes(IniFile keys, string name)
     {
         string a = keys.Get("keys", name) ?? "";
-        return a.Equals("own", StringComparison.OrdinalIgnoreCase) && MKeyMedia(name) is string m ? "Keyboard's own: " + m
-            : a.Length > 0 ? "Macro: " + a : BuiltInAction(name) is string b ? (b == "nothing" ? "Does nothing" : "Default: " + b) : "Default";
+        return a.Equals("own", StringComparison.OrdinalIgnoreCase) && MKeyMedia(name) is string m ? L.T("Keyboard's own: ") + m
+            : a.Length > 0 ? L.T("Macro: ") + a : BuiltInAction(name) is string b ? (b == "nothing" ? L.T("Does nothing") : L.T("Default: ") + b) : L.T("Default");
     }
 
     void UpdateKeyTips()
@@ -1016,11 +1016,11 @@ public partial class MainWindow : Window
             if (name == "Wheel")
             {
                 string mode = (WheelModeBox.SelectedItem as ComboBoxItem)?.Content as string ?? "Volume";
-                if (WheelMode != "macros") return $"Numpad wheel\n{mode}\nClick to change";
-                return $"Numpad wheel — own macros\nUp: {keys.Get("keys", "WheelUp") ?? "—"}\nDown: {keys.Get("keys", "WheelDown") ?? "—"}\nClick to edit";
+                if (WheelMode != "macros") return L.F($"Numpad wheel\n{mode}\nClick to change");
+                return L.F($"Numpad wheel — own macros\nUp: {keys.Get("keys", "WheelUp") ?? "—"}\nDown: {keys.Get("keys", "WheelDown") ?? "—"}\nClick to edit");
             }
-            string fix = _fixed.TryGetValue(name, out var hex) ? $"\nPer-key colour #{hex}" : "";
-            return $"{label}\n" + KeyDoes(keys, name) + fix + "\nClick to edit";
+            string fix = _fixed.TryGetValue(name, out var hex) ? L.F($"\nPer-key colour #{hex}") : "";
+            return $"{label}\n" + KeyDoes(keys, name) + fix + L.T("\nClick to edit");
         }
         foreach (var (_, (b, _)) in _keys) if (b.Tag is string n && !KeyboardLayout.LightOnly.Contains(n)) b.ToolTip = Tip(n);
         // an "M" badge on every key with a macro or remap (M1-M4 also for "Keyboard's own"): what is assigned, at a glance
@@ -1047,7 +1047,7 @@ public partial class MainWindow : Window
     void FillMacroPick()
     {
         MacroPick.Items.Clear();
-        MacroPick.Items.Add(new ComboBoxItem { Content = "Pick a key…", IsEnabled = false });
+        MacroPick.Items.Add(new ComboBoxItem { Content = L.T("Pick a key…"), IsEnabled = false });
         string group = "";
         foreach (var (name, _, g) in KeyNames.All)
         {
@@ -1074,7 +1074,7 @@ public partial class MainWindow : Window
     {
         if (_recording) { StopRecording(); return; }
         _recording = true; _recMods.Clear();
-        MacroRecord.Content = "Press keys… (Esc cancels)";
+        MacroRecord.Content = L.T("Press keys… (Esc cancels)");
         MacroValue.Text = "";
         // the bridge would otherwise run an existing macro instead of letting the key through
         await _bridge.CommandAsync("PAUSE 1");
@@ -1085,7 +1085,7 @@ public partial class MainWindow : Window
     {
         if (!_recording) return;
         _recording = false;
-        MacroRecord.Content = "Record";
+        MacroRecord.Content = L.T("Record");
         _ = _bridge.CommandAsync("PAUSE 0");
     }
 
@@ -1130,7 +1130,7 @@ public partial class MainWindow : Window
         if (w.ShowDialog() != true) return;
         MacroValue.Text = w.Value;
         MacroType_Changed(MacroType, null!);          // the hint shows what was recorded
-        MacrosPage.MacroSaved.Text = "Not saved yet: click Save";
+        MacrosPage.MacroSaved.Text = L.T("Not saved yet: click Save");
     }
 
     internal void MacroField_Changed(object sender, SelectionChangedEventArgs e)
@@ -1146,7 +1146,7 @@ public partial class MainWindow : Window
     internal async void MacroSave_Click(object sender, RoutedEventArgs e)
     {
         StopRecording();
-        if (EditKey is not string key) { StatusText.Text = "Pick a key first"; return; }
+        if (EditKey is not string key) { StatusText.Text = L.T("Pick a key first"); return; }
         string t = (MacroType.SelectedItem as ComboBoxItem)?.Tag as string ?? "key";
         if (t == "default") { MacroRemove_Click(sender, e); return; }
         string action = t switch
@@ -1160,8 +1160,8 @@ public partial class MainWindow : Window
             "other" => "key:" + ((MacroOther.SelectedItem as ComboBoxItem)?.Tag as string ?? "F13"),
             _ => $"{t}:{MacroValue.Text.Trim()}"
         };
-        if (t is "key" or "text" or "run" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = "Enter a value"; return; }
-        if (t == "seq" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = "Record the steps first (Record or edit steps…)"; return; }
+        if (t is "key" or "text" or "run" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = L.T("Enter a value"); return; }
+        if (t == "seq" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = L.T("Record the steps first (Record or edit steps…)"); return; }
         var ini = KeysIni();
         bool wasOnKb = (ini.Get("keys", key) ?? "").TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase);
         bool onKb = MacroOnKeyboard.Visibility == Visibility.Visible && MacroOnKeyboard.IsChecked == true;
@@ -1174,19 +1174,19 @@ public partial class MainWindow : Window
                 string why = r?.Replace("HW error=", "") switch
                 {
                     "action_not_supported" => "this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)",
-                    "key_not_supported" => "this key can't be changed on the keyboard",
-                    "not_linked" => "the keyboard is asleep - press a key and try again",
-                    "not_connected" or null => "the keyboard isn't connected",
+                    "key_not_supported" => L.T("this key can't be changed on the keyboard"),
+                    "not_linked" => L.T("the keyboard is asleep - press a key and try again"),
+                    "not_connected" or null => L.T("the keyboard isn't connected"),
                     var x => x.Replace('_', ' ')
                 };
-                StatusText.Text = "Not stored on the keyboard: " + why;
-                ShowSaved("Not saved");
+                StatusText.Text = L.T("Not stored on the keyboard: ") + why;
+                ShowSaved(L.T("Not saved"));
                 return;
             }
         }
         ini.Set("keys", key, onKb ? "hw:" + action : action); ini.Save();
         RefreshMacroList();
-        ShowSaved(onKb ? "Saved on the keyboard ✓" : "Saved ✓");
+        ShowSaved(onKb ? L.T("Saved on the keyboard ✓") : L.T("Saved ✓"));
     }
 
     /// <summary>A short "Saved" next to the Save button, gone after 2 seconds.</summary>
@@ -1207,13 +1207,13 @@ public partial class MainWindow : Window
         if (hw)
         {
             // v1.9.11: give the key its normal job back in the keyboard too
-            if (await _bridge.SlowCommandAsync("HW " + key + " default") != "HW ok") { StatusText.Text = "The keyboard didn't take it back (asleep or not connected); try again"; return; }
+            if (await _bridge.SlowCommandAsync("HW " + key + " default") != "HW ok") { StatusText.Text = L.T("The keyboard didn't take it back (asleep or not connected); try again"); return; }
         }
         var undo = UndoFiles();
         ini.Remove("keys", key); ini.Save();
         RefreshMacroList();
-        ShowSaved("Back to default ✓");
-        if (!hw) OfferUndo($"{KeyWord(key)} is back to normal", undo);   // v1.9.17 (F19); a key stored on the keyboard isn't written back
+        ShowSaved(L.T("Back to default ✓"));
+        if (!hw) OfferUndo(L.F($"{KeyWord(key)} is back to normal"), undo);   // v1.9.17 (F19); a key stored on the keyboard isn't written back
     }
 
     // ---- settings page ---------------------------------------------------------------------------
@@ -1240,8 +1240,8 @@ public partial class MainWindow : Window
                    : int.Parse((StartDelaySecs.SelectedItem as ComboBoxItem)?.Tag as string ?? "10");
         string? err = StartupManager.Set(delay);
         StartupHint.Text = err is null
-            ? (delay is null ? "Keyboard lighting won't start with Windows." : delay == 0 ? "Starts right after you sign in." : $"Starts {delay} s after you sign in.")
-            : "Couldn't change the startup setting: " + err;
+            ? (delay is null ? L.T("Keyboard lighting won't start with Windows.") : delay == 0 ? L.T("Starts right after you sign in.") : L.F($"Starts {delay} s after you sign in."))
+            : L.T("Couldn't change the startup setting: ") + err;
     }
 
     internal void Startup_Changed(object sender, RoutedEventArgs e) => ApplyStartup();
@@ -1254,19 +1254,19 @@ public partial class MainWindow : Window
         try
         {
             string? exe = OpenRgbLocator.FindExe(_app);
-            OrgbPathBox.Text = exe ?? "Not found — use Browse…";
+            OrgbPathBox.Text = exe ?? L.T("Not found — use Browse…");
             var (taskExe, taskProfile, taskName) = OpenRgbLocator.FromTask();
             OrgbProfileBox.Items.Clear();
-            OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = null, Content = taskProfile is null ? "Automatic (none found)" : $"Automatic — same as your sign-in task (“{taskProfile}”)" });
-            OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = "", Content = "No profile" });
+            OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = null, Content = taskProfile is null ? L.T("Automatic (none found)") : L.F($"Automatic — same as your sign-in task (“{taskProfile}”)") });
+            OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = "", Content = L.T("No profile") });
             foreach (var n in OpenRgbLocator.Profiles(exe)) OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = n, Content = n });
             OrgbProfileBox.SelectedItem = OrgbProfileBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, _app.OpenRgbProfile)) ?? OrgbProfileBox.Items[0];
-            string src = _app.OpenRgbPath is not null && exe == _app.OpenRgbPath ? "chosen by you"
-                       : taskExe is not null && exe == taskExe ? $"from your sign-in task “{taskName}”"
-                       : exe is null ? "" : "found automatically";
+            string src = _app.OpenRgbPath is not null && exe == _app.OpenRgbPath ? L.T("chosen by you")
+                       : taskExe is not null && exe == taskExe ? L.F($"from your sign-in task “{taskName}”")
+                       : exe is null ? "" : L.T("found automatically");
             OrgbHint.Text = exe is null
                 ? "OpenRGB wasn't found. Click Browse… and pick OpenRGB.exe."
-                : $"Program {src}. “Open OpenRGB” shows a running OpenRGB, or starts it with the profile above.";
+                : L.F($"Program {src}. “Open OpenRGB” shows a running OpenRGB, or starts it with the profile above.");
         }
         finally { _loading = was; }
     }
@@ -1303,12 +1303,12 @@ public partial class MainWindow : Window
         string? exe = OpenRgbLocator.FindExe(_app);
         if (exe is null)
         {
-            if (!Dialog.Confirm(this, "OpenRGB wasn't found", "Show where OpenRGB.exe is on this PC?", "Find OpenRGB.exe…")) return;
+            if (!Dialog.Confirm(this, L.T("OpenRGB wasn't found"), "Show where OpenRGB.exe is on this PC?", "Find OpenRGB.exe…")) return;
             exe = PickOpenRgb();
             if (exe is null) return;
         }
         if (OpenRgbLocator.Open(exe, OpenRgbLocator.FindProfile(_app)) is { } err)
-            Dialog.Info(this, "Couldn't start OpenRGB", err);
+            Dialog.Info(this, L.T("Couldn't start OpenRGB"), err);
     }
 
     internal void OpenIni_Click(object sender, RoutedEventArgs e) =>
@@ -1323,9 +1323,9 @@ public partial class MainWindow : Window
         FlushPending();
         if (!_app.AskedCloseBehaviour)
         {
-            bool? tray = Dialog.Choose(this, "Keep it in the tray?",
-                "When you close the window, Claymore II Control can stay in the tray or exit. Your lighting keeps running either way.\n\nYou can change this later in Settings.",
-                "Keep in tray", "Exit");
+            bool? tray = Dialog.Choose(this, L.T("Keep it in the tray?"),
+                L.T("When you close the window, Claymore II Control can stay in the tray or exit. Your lighting keeps running either way.\n\nYou can change this later in Settings."),
+                L.T("Keep in tray"), L.T("Exit"));
             if (tray is null) { e.Cancel = true; return; }
             _app.CloseToTray = tray == true; _app.AskedCloseBehaviour = true; _app.Save();
             _loading = true; (_app.CloseToTray ? CloseTray : CloseExit).IsChecked = true; _loading = false;
@@ -1361,7 +1361,7 @@ public partial class MainWindow : Window
         if (_tray is not null || UiTestMode.On) return;
         System.Drawing.Icon? icon = null;
         try { icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!); } catch { }
-        _tray = new WinForms.NotifyIcon { Icon = icon ?? System.Drawing.SystemIcons.Application, Text = "Claymore II Control", Visible = true };
+        _tray = new WinForms.NotifyIcon { Icon = icon ?? System.Drawing.SystemIcons.Application, Text = L.T("Claymore II Control"), Visible = true };
         _tray.DoubleClick += (_, _) => ShowFromTray();
         var menu = new WinForms.ContextMenuStrip();
         menu.Opening += (_, _) => BuildTrayMenu(menu);
@@ -1369,12 +1369,12 @@ public partial class MainWindow : Window
         _tray.ContextMenuStrip = menu;
     }
 
-    const string NoKeyboardHint = "Plug in the USB cable, or switch the keyboard on with the dongle plugged in. Asleep? Press a key.";
+    static string NoKeyboardHint => L.T("Plug in the USB cable, or switch the keyboard on with the dongle plugged in. Asleep? Press a key.");
 
     static readonly (string tag, string name)[] TrayEffects =
-        { ("breathing", "Breathing"), ("cycle", "Colour cycle"), ("rainbow", "Rainbow wave"), ("wave", "Colour wave"),
-          ("visor", "Visor"), ("spot", "Spotlight"), ("gradient", "Gradient"), ("aurora", "Aurora"), ("fire", "Fire"), ("starry", "Starry night"), ("rain", "Rain"),
-          ("heatmap", "Typing heatmap"), ("audio", "Music: sound meter"), ("eq", "Music: equalizer bars"), ("bass", "Music: bass pulse") };   // v1.9.5: same as the Lighting list
+        { ("breathing", L.T("Breathing")), ("cycle", L.T("Colour cycle")), ("rainbow", L.T("Rainbow wave")), ("wave", L.T("Colour wave")),
+          ("visor", L.T("Visor")), ("spot", L.T("Spotlight")), ("gradient", L.T("Gradient")), ("aurora", L.T("Aurora")), ("fire", L.T("Fire")), ("starry", L.T("Starry night")), ("rain", L.T("Rain")),
+          ("heatmap", L.T("Typing heatmap")), ("audio", L.T("Music: sound meter")), ("eq", L.T("Music: equalizer bars")), ("bass", L.T("Music: bass pulse")) };   // v1.9.5: same as the Lighting list
 
     static string EffectName(string tag) => TrayEffects.FirstOrDefault(t => t.tag == tag).name ?? tag;
 
@@ -1389,11 +1389,11 @@ public partial class MainWindow : Window
         if (_last is { Reachable: true, Connected: true } bs && (BatteryMath.Shown(bs) >= 0 || bs.NoBattery))
         {
             string st = BatteryMath.State(bs);
-            menu.Items.Add(new WinForms.ToolStripMenuItem(bs.NoBattery ? "Keyboard: no battery · USB power"
-                : $"Keyboard battery: {BatteryMath.ShownText(bs)}" + (st.Length > 0 && st != "On battery" ? " · " + char.ToLowerInvariant(st[0]) + st[1..] : "")) { Enabled = false });
+            menu.Items.Add(new WinForms.ToolStripMenuItem(bs.NoBattery ? L.T("Keyboard: no battery · USB power")
+                : L.F($"Keyboard battery: {BatteryMath.ShownText(bs)}") + (st.Length > 0 && st != L.T("On battery") ? " · " + char.ToLowerInvariant(st[0]) + st[1..] : "")) { Enabled = false });
             menu.Items.Add(new WinForms.ToolStripSeparator());
         }
-        var open = new WinForms.ToolStripMenuItem("Open Claymore II Control", null, (_, _) => ShowFromTray()) { Font = new System.Drawing.Font(menu.Font, System.Drawing.FontStyle.Bold) };
+        var open = new WinForms.ToolStripMenuItem(L.T("Open Claymore II Control"), null, (_, _) => ShowFromTray()) { Font = new System.Drawing.Font(menu.Font, System.Drawing.FontStyle.Bold) };
         menu.Items.Add(open);
         menu.Items.Add(new WinForms.ToolStripSeparator());
 
@@ -1403,31 +1403,31 @@ public partial class MainWindow : Window
             int n = i;
             menu.Items.Add(new WinForms.ToolStripMenuItem(SlotStore.Label(n), null, async (_, _) => await SelectProfile(n)) { Checked = n == _slot });
         }
-        menu.Items.Add(new WinForms.ToolStripMenuItem("Lights off", null, (_, _) =>
+        menu.Items.Add(new WinForms.ToolStripMenuItem(L.T("Lights off"), null, (_, _) =>
         {
             if (bas != "off") { _app.LastLightBase = bas; _app.Save(); }
             TrayWrite(("keyboard", "base", bas == "off" ? (_app.LastLightBase is "static" or "follow" ? _app.LastLightBase : "effect") : "off"));
         }) { Checked = bas == "off" });
-        menu.Items.Add(new WinForms.ToolStripMenuItem("Why is my keyboard dark?", null, async (_, _) => await AskWhyDark()));   // v1.9.18 F1
+        menu.Items.Add(new WinForms.ToolStripMenuItem(L.T("Why is my keyboard dark?"), null, async (_, _) => await AskWhyDark()));   // v1.9.18 F1
         menu.Items.Add(new WinForms.ToolStripSeparator());
 
-        var looks = new WinForms.ToolStripMenuItem("Lighting preset");
+        var looks = new WinForms.ToolStripMenuItem(L.T("Lighting preset"));
         foreach (var n in ProfileStore.List())
             looks.DropDownItems.Add(new WinForms.ToolStripMenuItem(n, null, (_, _) => ApplyLook(n)));
-        if (looks.DropDownItems.Count == 0) looks.DropDownItems.Add(new WinForms.ToolStripMenuItem("(no presets yet)") { Enabled = false });
+        if (looks.DropDownItems.Count == 0) looks.DropDownItems.Add(new WinForms.ToolStripMenuItem(L.T("(no presets yet)")) { Enabled = false });
         menu.Items.Add(looks);
 
-        var effects = new WinForms.ToolStripMenuItem("Effect");
+        var effects = new WinForms.ToolStripMenuItem(L.T("Effect"));
         foreach (var (tag, name) in TrayEffects)
             effects.DropDownItems.Add(new WinForms.ToolStripMenuItem(name, null, (_, _) => TrayWrite([("keyboard", "base", "effect"), .. EffectSwitch(tag), ("effect", "name", tag)]))
                 { Checked = bas == "effect" && eff == tag });
         menu.Items.Add(effects);
 
         bool onb = Get("keyboard", "control", "app") == "onboard";
-        menu.Items.Add(new WinForms.ToolStripMenuItem("Keyboard's stored lights", null, (_, _) => SetControl(!onb)) { Checked = onb });
-        menu.Items.Add(new WinForms.ToolStripMenuItem("OpenRGB sync", null, (_, _) =>
+        menu.Items.Add(new WinForms.ToolStripMenuItem(L.T("Keyboard's stored lights"), null, (_, _) => SetControl(!onb)) { Checked = onb });
+        menu.Items.Add(new WinForms.ToolStripMenuItem(L.T("OpenRGB sync"), null, (_, _) =>
             TrayWrite(("keyboard", "base", bas == "follow" ? "effect" : "follow"))) { Checked = bas == "follow" });
-        menu.Items.Add(new WinForms.ToolStripMenuItem("Ripples", null, (_, _) =>
+        menu.Items.Add(new WinForms.ToolStripMenuItem(L.T("Ripples"), null, (_, _) =>
         {
             if (rip != "off") { _app.LastRippleMode = rip; _app.Save(); }
             TrayWrite(("ripple", "mode", rip == "off" ? (_app.LastRippleMode is "color" ? "color" : "auto") : "off"));
@@ -1437,7 +1437,7 @@ public partial class MainWindow : Window
         menu.Items.Add(UpdateTrayItem());      // MainWindow.Updates.cs (v1.9.5)
 
         menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add("Exit", null, (_, _) =>
+        menu.Items.Add(L.T("Exit"), null, (_, _) =>
         {
             _exiting = true;
             // v1.9.11 (user): Exit stops the bridge too - nothing keeps running unseen. The keyboard gets its own lighting
@@ -1476,9 +1476,9 @@ public partial class MainWindow : Window
 
     internal void ProfileRename_Click(object sender, RoutedEventArgs e)
     {
-        var d = new InputDialog("Rename profile " + _slot, "Profile name", SlotStore.Name(_slot), ProfileStore.Validate) { Owner = this };
+        var d = new InputDialog(L.T("Rename profile ") + _slot, L.T("Profile name"), SlotStore.Name(_slot), ProfileStore.Validate) { Owner = this };
         if (d.ShowDialog() != true) return;
-        try { SlotStore.SetName(_slot, d.Value); } catch (Exception ex) { StatusText.Text = "Couldn't rename: " + ex.Message; return; }
+        try { SlotStore.SetName(_slot, d.Value); } catch (Exception ex) { StatusText.Text = L.T("Couldn't rename: ") + ex.Message; return; }
         LoadProfiles();
         LoadOnboard();
     }
@@ -1513,7 +1513,7 @@ public partial class MainWindow : Window
     void LoadLabelLayouts()
     {
         LabelsBox.Items.Clear();
-        LabelsBox.Items.Add(new ComboBoxItem { Content = "Same as Windows language", Tag = "auto" });
+        LabelsBox.Items.Add(new ComboBoxItem { Content = L.T("Same as Windows language"), Tag = "auto" });
         foreach (var (h, name) in KeyboardLayout.Installed())
             LabelsBox.Items.Add(new ComboBoxItem { Content = name, Tag = h.ToInt64().ToString("X") });
         SelectTag(LabelsBox, KeyboardLayout.LabelLayout == IntPtr.Zero ? "auto" : KeyboardLayout.LabelLayout.ToInt64().ToString("X"));
@@ -1531,7 +1531,7 @@ public partial class MainWindow : Window
     internal void TrayAtSignIn_Click(object sender, RoutedEventArgs e)
     {
         try { StartupManager.TrayAtSignIn = TrayAtSignIn.IsChecked == true; }
-        catch (Exception ex) { StatusText.Text = "Couldn't change the setting: " + ex.Message; }
+        catch (Exception ex) { StatusText.Text = L.T("Couldn't change the setting: ") + ex.Message; }
     }
 
     internal void FirstRun_Click(object sender, RoutedEventArgs e) => RunFirstRun();

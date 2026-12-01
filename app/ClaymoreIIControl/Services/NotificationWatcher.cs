@@ -108,7 +108,7 @@ public sealed class NotificationWatcher : IDisposable
 
     static string ShortName(string aumid)
     {
-        if (aumid.Length == 0) return "Unknown app";
+        if (aumid.Length == 0) return L.T("Unknown app");
         string s = aumid;
         int bang = s.IndexOf('!'); if (bang > 0) s = s[..bang];
         s = s.Replace('\\', '/'); int slash = s.LastIndexOf('/'); if (slash >= 0) s = s[(slash + 1)..];

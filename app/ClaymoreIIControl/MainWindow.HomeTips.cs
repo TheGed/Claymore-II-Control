@@ -11,9 +11,9 @@ public partial class MainWindow
 {
     static readonly (string Id, string Title, string Text, string Page, string? Tab)[] HomeTipList =
     {
-        ("colour", "Pick a colour", "Lighting › Presets: an effect, a solid colour or OpenRGB sync.", "Lighting", "Looks"),
-        ("keys", "Give a key a job", "Click a key on the map, or open Macros & Wheel: a macro, a shortcut or a program.", "Macros", "Keys"),
-        ("battery", "Battery lights", "Lighting › Battery Lights: what the light bars and the keys show.", "Lighting", "BatteryLights"),
+        ("colour", L.T("Pick a colour"), L.T("Lighting › Presets: an effect, a solid colour or OpenRGB sync."), "Lighting", "Looks"),
+        ("keys", L.T("Give a key a job"), L.T("Click a key on the map, or open Macros & Wheel: a macro, a shortcut or a program."), "Macros", "Keys"),
+        ("battery", L.T("Battery lights"), L.T("Lighting › Battery Lights: what the light bars and the keys show."), "Lighting", "BatteryLights"),
     };
 
     void BuildHomeTips()
@@ -26,17 +26,17 @@ public partial class MainWindow
         if (!_homeEdit) HP.HomeIntroHint.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         foreach (var tip in left)
         {
-            var title = new TextBlock { Text = "Tip: " + tip.Title + "  ›", VerticalAlignment = VerticalAlignment.Center, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = tip.Text };
+            var title = new TextBlock { Text = L.T("Tip: ") + tip.Title + "  ›", VerticalAlignment = VerticalAlignment.Center, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = tip.Text };
             title.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
             string page = tip.Page; string? tab = tip.Tab;
             title.MouseLeftButtonUp += (_, e) => { e.Handled = true; Select(page, tab); };
-            System.Windows.Automation.AutomationProperties.SetName(title, "Tip: " + tip.Title);
+            System.Windows.Automation.AutomationProperties.SetName(title, L.T("Tip: ") + tip.Title);
             var close = new Button
             {
                 Content = "✕", FontSize = 10, Padding = new Thickness(5, 0, 5, 0), MinWidth = 0, MinHeight = 0, Margin = new Thickness(6, 0, 0, 0),
-                ToolTip = "Don't show this tip again", Background = Brushes.Transparent, BorderThickness = new Thickness(0), VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = L.T("Don't show this tip again"), Background = Brushes.Transparent, BorderThickness = new Thickness(0), VerticalAlignment = VerticalAlignment.Center,
             };
-            System.Windows.Automation.AutomationProperties.SetName(close, "Close the tip " + tip.Title);
+            System.Windows.Automation.AutomationProperties.SetName(close, L.T("Close the tip ") + tip.Title);
             string id = tip.Id;
             close.Click += (_, _) => { _app.HomeTipsHidden.Add(id); _app.Save(); BuildHomeTips(); };
             var box = new Border

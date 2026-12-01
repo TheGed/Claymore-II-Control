@@ -224,9 +224,12 @@ def cmd_wrap(plan):
         lits = [l for l in parse(src) if l.start in offs]
         if len(lits) != len(offs):
             print('WARN', rel, 'offsets moved; rescan'); continue
-        for l in sorted(lits, key=lambda l: -l.start):
-            fn = 'L.F' if l.kind.startswith('interp') else 'L.T'
-            src = src[:l.start] + fn + '(' + src[l.start:l.end] + ')' + src[l.end:]
+        ins = []   # (position, order, text): applied from the end so nested literals (inside $"{…}") stay right
+        for l in lits:
+            ins.append((l.start, 1, 'L.F(' if l.kind.startswith('interp') else 'L.T('))
+            ins.append((l.end, 0, ')'))
+        for pos, _, t in sorted(ins, reverse=True):
+            src = src[:pos] + t + src[pos:]
         if 'using ClaymoreIIControl.Services;' not in src and 'namespace ClaymoreIIControl.Services' not in src:
             src = re.sub(r'^(using [^\n]+;\n)(?!using)', r'\1using ClaymoreIIControl.Services;\n', src, count=1, flags=re.M)
         write(p, src, bom)
@@ -274,8 +277,20 @@ def code_keys():
     return keys
 
 
+def name_keys():
+    # names the app translates when it shows them (L.T(name)): themes, palettes / colour sets, link rating
+    keys = {k: 'names' for k in ('Good', 'Fair', 'Weak')}
+    for f, pat in (('Services/ThemeManager.cs', r'new\("([^"]+)",\s*(?:true|false)'), ('Services/ColourLibrary.cs', r'(?:P|new)\(\s*"([^"]+)"')):
+        src, _ = read(os.path.join(APP, f))
+        for m in re.finditer(pat, src):
+            keys.setdefault(m.group(1), os.path.basename(f))
+    return keys
+
+
 def all_keys():
     k = xaml_keys()
+    for a, b in name_keys().items():
+        k.setdefault(a, b)
     for a, b in code_keys().items():
         k.setdefault(a, b)
     return k

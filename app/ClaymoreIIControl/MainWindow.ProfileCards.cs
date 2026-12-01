@@ -13,8 +13,8 @@ public partial class MainWindow
 {
     static string WheelName(string? mode) => mode switch
     {
-        "scroll" => "Scroll", "hscroll" => "Scroll sideways", "zoom" => "Zoom", "brightness" => "Brightness",
-        "macros" => "Shortcuts", _ => "Volume"
+        "scroll" => L.T("Scroll"), "hscroll" => L.T("Scroll sideways"), "zoom" => L.T("Zoom"), "brightness" => L.T("Brightness"),
+        "macros" => L.T("Shortcuts"), _ => L.T("Volume")
     };
 
     void BuildProfileCards()
@@ -38,7 +38,7 @@ public partial class MainWindow
                 var chip = new Border
                 {
                     Background = accent, CornerRadius = new CornerRadius(6), Padding = new Thickness(7, 1, 7, 2), VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock { Text = "Active", FontSize = 11, Foreground = Brushes.White }
+                    Child = new TextBlock { Text = L.T("Active"), FontSize = 11, Foreground = Brushes.White }
                 };
                 DockPanel.SetDock(chip, Dock.Right);
                 head.Children.Add(chip);
@@ -46,17 +46,17 @@ public partial class MainWindow
             head.Children.Add(new TextBlock { Text = SlotStore.Label(n), FontSize = 15, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             var body = new StackPanel();
             body.Children.Add(head);
-            body.Children.Add(new TextBlock { Style = muted, Text = "Preset: " + (LookStore.LookOf(n) ?? "—") });
-            body.Children.Add(new TextBlock { Style = muted, Text = "Macros: " + SlotStore.MacroSet(n) + " · Wheel: " + WheelName(ini.Get("wheel", "mode")) });
-            body.Children.Add(new TextBlock { Style = muted, Text = apps == 0 ? "No app rules" : apps == 1 ? "Used by 1 app rule" : $"Used by {apps} app rules" });
+            body.Children.Add(new TextBlock { Style = muted, Text = L.T("Preset: ") + (LookStore.LookOf(n) ?? "—") });
+            body.Children.Add(new TextBlock { Style = muted, Text = L.T("Macros: ") + SlotStore.MacroSet(n) + L.T(" · Wheel: ") + WheelName(ini.Get("wheel", "mode")) });
+            body.Children.Add(new TextBlock { Style = muted, Text = apps == 0 ? L.T("No app rules") : apps == 1 ? L.T("Used by 1 app rule") : L.F($"Used by {apps} app rules") });
             var card = new Border
             {
                 Style = (Style)FindResource("Card"), Margin = new Thickness(6, 0, 6, 12), Child = body, Cursor = active ? Cursors.Arrow : Cursors.Hand,
                 BorderThickness = new Thickness(active ? 2 : 1), Padding = new Thickness(active ? 15 : 16),
-                ToolTip = active ? "The active profile" : "Switch to this profile (the keyboard switches too)"
+                ToolTip = active ? L.T("The active profile") : L.T("Switch to this profile (the keyboard switches too)")
             };
             if (active) card.BorderBrush = accent;
-            System.Windows.Automation.AutomationProperties.SetName(card, "Profile card " + n);
+            System.Windows.Automation.AutomationProperties.SetName(card, L.T("Profile card ") + n);
             card.MouseLeftButtonUp += async (_, _) =>
             {
                 if (slot == _slot) return;
@@ -90,11 +90,11 @@ public partial class MainWindow
             if (pp.ProfileIndicatorBox.Items.Count == 0)
                 foreach (ComboBoxItem it in IndicatorBox.Items) pp.ProfileIndicatorBox.Items.Add(new ComboBoxItem { Content = it.Content, Tag = it.Tag });
             SelectTag(pp.ProfileIndicatorBox, Get("battery", "indicator", "default") is "lighting_levels" ? "lighting" : Get("battery", "indicator", "default"));
-            pp.ProfileIndicatorBox.ToolTip = "What the 4 bars next to the ROG logo show in this profile";
+            pp.ProfileIndicatorBox.ToolTip = L.T("What the 4 bars next to the ROG logo show in this profile");
 
             var onb = OnboardStore.Load();
             string fx = _slot - 1 < onb.Length ? onb[_slot - 1].Effect : "";
-            pp.ProfileOnbText.Text = OnboardStore.Effects.FirstOrDefault(e => e.Tag == fx).Label ?? "Leave unchanged";
+            pp.ProfileOnbText.Text = OnboardStore.Effects.FirstOrDefault(e => e.Tag == fx).Label ?? L.T("Leave unchanged");
         }
         finally { _loading = was; }
     }

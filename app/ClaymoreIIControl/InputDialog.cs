@@ -23,7 +23,7 @@ public sealed class InputDialog : Window
         };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
         buttons.Children.Add(ok);
-        buttons.Children.Add(new Button { Content = "Cancel", Width = 90, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) });
+        buttons.Children.Add(new Button { Content = L.T("Cancel"), Width = 90, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) });
         var root = new StackPanel();
         root.Children.Add(Ui.Sub(prompt, 0, 6));
         root.Children.Add(_box);

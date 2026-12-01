@@ -1,0 +1,48 @@
+<#
+.SYNOPSIS
+    v1.11: the app's --fitcheck for several languages and widths, in the sandbox (never the user's keyboard or data).
+.DESCRIPTION
+    Copies the user's data folder (or none: -Fresh) to %TEMP%, starts a sandbox bridge with this checkout's own id and
+    runs build\app\ClaymoreIIControl.exe --uitest --lang <code> --fitcheck <file> <width> for every language and width.
+    Prints the lines of each result that are not "fits" (wrapping texts, SCROLL lines) and the texts that had no
+    translation (--langmissing). Results: %TEMP%\ClaymoreFit-<id>\<lang>-<width>.txt.
+.EXAMPLE
+    pwsh -File tools\fitcheck.ps1 -Lang en,de,tr,ru -Width 1300,1360
+#>
+param([string[]]$Lang = @('en'), [string[]]$Width = @('1300'), [switch]$Fresh)
+$ErrorActionPreference = 'Stop'
+$Lang = @($Lang | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+$Width = @($Width | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+$Root = Split-Path $PSScriptRoot -Parent
+$Dir = "$Root\build\app"
+$port = 5600 + (($PSScriptRoot.ToLowerInvariant().ToCharArray() | ForEach-Object { [int]$_ } | Measure-Object -Sum).Sum % 300) + 1
+$out = "$env:TEMP\ClaymoreFit-$port"; $data = "$out\data"
+. "$PSScriptRoot\bridge-pipe.ps1"
+Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $data | Out-Null
+if (-not $Fresh) {
+    Copy-Item "$env:LOCALAPPDATA\ClaymoreIIControl\*" $data -Recurse -Force -Exclude '*.log', 'battery-history.csv', 'Backups'
+}
+$env:CLAYMORE_DATA = $data; $env:CLAYMORE_PORT = "$port"
+$bridge = Start-Process "$Dir\ClaymoreIIBridge.exe" -ArgumentList '--sandbox' -PassThru
+try {
+    $ok = $false
+    foreach ($i in 1..40) { Start-Sleep -Milliseconds 250; if (Ask-Bridge 'STATUS' -Sandbox $port -TimeoutMs 500) { $ok = $true; break } }
+    if (-not $ok) { throw "the sandbox bridge (id $port) didn't answer" }
+    foreach ($l in $Lang) {
+        foreach ($w in $Width) {
+            $file = "$out\$l-$w.txt"; $miss = "$out\$l-missing.txt"
+            $p = Start-Process "$Dir\ClaymoreIIControl.exe" -ArgumentList '--uitest', '--lang', $l, '--langmissing', $miss, '--fitcheck', $file, $w -PassThru
+            if (-not $p.WaitForExit(120000)) { $p.Kill(); "$l $w : timed out" ; continue }
+            $lines = @(if (Test-Path $file) { Get-Content $file } else { '(no result file)' })
+            $bad = @($lines | Select-Object -Skip 1)      # line 1 = window size + widest extra; then one line per wrap / SCROLL
+            "== $l at $w : $($lines[0]) : $($bad.Count) problem lines"
+            $bad | Select-Object -First 40 | ForEach-Object { "   $_" }
+        }
+        if (Test-Path "$out\$l-missing.txt") { $m = @(Get-Content "$out\$l-missing.txt"); if ($l -ne 'en' -and $m.Count) { "   $($m.Count) texts without a translation: $out\$l-missing.txt" } }
+    }
+}
+finally {
+    Stop-Process -Id $bridge.Id -Force -ErrorAction SilentlyContinue
+    Remove-Item Env:CLAYMORE_DATA, Env:CLAYMORE_PORT -ErrorAction SilentlyContinue
+}

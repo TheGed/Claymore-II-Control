@@ -12,10 +12,10 @@ public partial class MainWindow
 {
     static readonly (string Id, string Title, string What)[] ExtraList =
     {
-        ("focus", "Focus Timer", "A Pomodoro timer on the F-row, with focus keys, sounds and a history."),
-        ("lock", "Lock Me In", "During a focus session only your work programs may be in front. Needs the Focus Timer."),
-        ("drive", "Google Drive Backup", "A daily copy of your settings in your own Google Drive."),
-        ("notify", "Notification Light", "The ROG logo lights up when a Windows notification arrives."),
+        ("focus", L.T("Focus Timer"), L.T("A Pomodoro timer on the F-row, with focus keys, sounds and a history.")),
+        ("lock", L.T("Lock Me In"), L.T("During a focus session only your work programs may be in front. Needs the Focus Timer.")),
+        ("drive", L.T("Google Drive Backup"), L.T("A daily copy of your settings in your own Google Drive.")),
+        ("notify", L.T("Notification Light"), L.T("The ROG logo lights up when a Windows notification arrives.")),
     };
 
     internal bool ExtraOn(string id) => _app.Extras is null || _app.Extras.Contains(id);
@@ -43,17 +43,17 @@ public partial class MainWindow
     {
         var (_, title, what) = ExtraList.First(e => e.Id == id);
         var panel = new StackPanel();
-        panel.Children.Add(new TextBlock { Text = title + " is off", Style = (Style)FindResource("SectionTitle"), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = title + L.T(" is off"), Style = (Style)FindResource("SectionTitle"), Margin = new Thickness(0, 0, 0, 4) });
         panel.Children.Add(new TextBlock { Text = what, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Tag = "wrap" });
         panel.Children.Add(new TextBlock
         {
-            Text = id == "lock" && !ExtraOn("focus") ? "Turning it on also turns on the Focus Timer. Settings › Extras has every extra."
-                 : "Nothing of it runs while it is off. Settings › Extras has every extra.",
+            Text = id == "lock" && !ExtraOn("focus") ? L.T("Turning it on also turns on the Focus Timer. Settings › Extras has every extra.")
+                 : L.T("Nothing of it runs while it is off. Settings › Extras has every extra."),
             Style = (Style)FindResource("Hint"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Tag = "wrap", Margin = new Thickness(0, 4, 0, 0)
         });
-        var btn = new Button { Content = "Turn on", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0),
+        var btn = new Button { Content = L.T("Turn on"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0),
                                Style = (Style)FindResource("AccentButtonStyle") };
-        System.Windows.Automation.AutomationProperties.SetName(btn, "Turn on " + title);
+        System.Windows.Automation.AutomationProperties.SetName(btn, L.T("Turn on ") + title);
         btn.Click += (_, _) => SetExtra(id, true);
         panel.Children.Add(btn);
         if (!fill) return panel;
@@ -103,8 +103,8 @@ public partial class MainWindow
         SP.DriveBox.Visibility = V(ExtraOn("drive")); SP.DriveOff.Visibility = V(!ExtraOn("drive"));
         LightingPage.NotifyBox.Visibility = V(ExtraOn("notify")); LightingPage.NotifyOff.Visibility = V(!ExtraOn("notify"));
         if (FP.LockOff.Content is StackPanel { Children.Count: > 2 } lp && lp.Children[2] is TextBlock hint)
-            hint.Text = !ExtraOn("focus") ? "Turning it on also turns on the Focus Timer. Settings › Extras has every extra."
-                                          : "Nothing of it runs while it is off. Settings › Extras has every extra.";
+            hint.Text = !ExtraOn("focus") ? L.T("Turning it on also turns on the Focus Timer. Settings › Extras has every extra.")
+                                          : L.T("Nothing of it runs while it is off. Settings › Extras has every extra.");
         ShowFocus();
     }
 
@@ -166,15 +166,15 @@ public partial class MainWindow
     {
         if (UiTestMode.On) return;
         var chips = new List<(string, string)>();
-        if (onboard) chips.Add(("", "Stored on the keyboard"));
+        if (onboard) chips.Add(("", L.T("Stored on the keyboard")));
         else
         {
             string? look = LookStore.LookOf(slot);
-            chips.Add(("", "Lighting: " + (look ?? "its own")));
+            chips.Add(("", L.T("Lighting: ") + (look ?? L.T("its own"))));
             string set = SlotStore.MacroSet(slot);
-            chips.Add(("", "Macros: " + (MacroSetStore.IsDefault(set) ? "Default set" : set)));
+            chips.Add(("", L.T("Macros: ") + (MacroSetStore.IsDefault(set) ? L.T("Default set") : set)));
         }
-        if (rule.Length > 0) chips.Add(("", "App rule: " + System.IO.Path.GetFileNameWithoutExtension(rule.Replace('_', ' '))));
+        if (rule.Length > 0) chips.Add(("", L.T("App rule: ") + System.IO.Path.GetFileNameWithoutExtension(rule.Replace('_', ' '))));
         _profileToast ??= new ProfileToast();
         _profileToast.Show(SlotStore.Tag(slot) == "Default" ? "D" : SlotStore.Tag(slot), SlotStore.Name(slot),
                            chips.Select(c => (c.Item1, c.Item2)));

@@ -36,7 +36,7 @@ sealed class ProfileToast : Window
     {
         WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; Topmost = true;
         ShowInTaskbar = false; ResizeMode = ResizeMode.NoResize; SizeToContent = SizeToContent.WidthAndHeight;
-        ShowActivated = false; Focusable = false; IsHitTestVisible = false; Title = "Profile";
+        ShowActivated = false; Focusable = false; IsHitTestVisible = false; Title = L.T("Profile");
         WindowStartupLocation = WindowStartupLocation.Manual; Left = -10000; Top = -10000;
 
         var badge = new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(10), Child = _badge, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };

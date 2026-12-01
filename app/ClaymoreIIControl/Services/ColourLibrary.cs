@@ -25,24 +25,24 @@ public static class ColourLibrary
         P("Cyberpunk", "FF008C 00E5FF", "FFE600", "0A0014"), P("Vaporwave", "B000FF FF6EC7", "00E5FF", "12001E"),
         P("Forest", "00C853 B2FF59", "FFD000", "001A08"), P("Ice", "80D8FF FFFFFF", "9D00FF", "001020"),
         P("Lava", "FF0000 FF7A00", "FFE000", "1A0000"), P("Royal", "3D00FF FFC400", "FFFFFF", "08001E"),
-        P("Mint & peach", "3DFFB0 FF9E80", "FF6EC7"), P("Toxic", "39FF14 7A00FF", "FF008C", "040A00"),
+        P(L.T("Mint & peach"), "3DFFB0 FF9E80", "FF6EC7"), P("Toxic", "39FF14 7A00FF", "FF008C", "040A00"),
         // three colours
         P("Synthwave", "FF00A0 7B00FF 00D4FF", "FFE600", "0A0018"), P("Tropical", "FFD000 FF4F79 00E0B0", "FFFFFF"),
-        P("Northern lights", "00FF9C 00B3FF 9D00FF", "FF4FD8", "000A14"), P("Fire", "FFE000 FF6A00 FF0000", "FFFFFF", "140000"),
-        P("Galaxy", "1A00FF B000FF FF4FD8", "00E5FF", "05001A"), P("Deep sea", "003CFF 00C8FF 00FFB4", "FFFFFF", "00081A"),
+        P(L.T("Northern lights"), "00FF9C 00B3FF 9D00FF", "FF4FD8", "000A14"), P("Fire", "FFE000 FF6A00 FF0000", "FFFFFF", "140000"),
+        P("Galaxy", "1A00FF B000FF FF4FD8", "00E5FF", "05001A"), P(L.T("Deep sea"), "003CFF 00C8FF 00FFB4", "FFFFFF", "00081A"),
         P("Candy", "FF6EC7 FFF36E 6EFFF3", "B000FF"), P("Retro", "FF2E63 FFD31D 08D9D6", "3A0CA3"),
-        P("Autumn", "FF9A00 FF3D00 8B0000", "FFE000", "100500"), P("Fire & ice", "00B4FF FFFFFF FF3000", "9D00FF"),
-        P("Synthwave sunset", "FF1493 FF7F11 00F5FF", "7B00FF", "05030F"), P("Laser grid", "FF2E63 08D9D6 F8F3FF", "FFE600", "050816"),
+        P("Autumn", "FF9A00 FF3D00 8B0000", "FFE000", "100500"), P(L.T("Fire & ice"), "00B4FF FFFFFF FF3000", "9D00FF"),
+        P(L.T("Synthwave sunset"), "FF1493 FF7F11 00F5FF", "7B00FF", "05030F"), P(L.T("Laser grid"), "FF2E63 08D9D6 F8F3FF", "FFE600", "050816"),
         P("Halloween", "FF6A00 7B00FF 39FF14", "FFE000", "0A0500"), P("Christmas", "FF0000 00C853 FFFFFF", "FFD700", "001005"),
         // four or more (user: "4 or more coloured palettes")
-        P("Neon boss battle", "FF007F 00F0FF FFE600 40FF8C", "FFFFFF", "0F0F1E"), P("Neon arcade", "00F5FF 7C4DFF FF2DAA F7F7FF", "FFE600", "0B0F1A"),
-        P("Vaporwave grid", "FF5DA2 00E5FF 7CFF6B FDF0D5", "B000FF", "2B193D"), P("Midnight neon", "15FFB5 3D5AFE FF1744 B0BEC5", "FFE600", "0A0B10"),
+        P(L.T("Neon boss battle"), "FF007F 00F0FF FFE600 40FF8C", "FFFFFF", "0F0F1E"), P(L.T("Neon arcade"), "00F5FF 7C4DFF FF2DAA F7F7FF", "FFE600", "0B0F1A"),
+        P(L.T("Vaporwave grid"), "FF5DA2 00E5FF 7CFF6B FDF0D5", "B000FF", "2B193D"), P(L.T("Midnight neon"), "15FFB5 3D5AFE FF1744 B0BEC5", "FFE600", "0A0B10"),
         P("Miami", "FF71CE 01CDFE 05FFA1 B967FF FFFB96", "FF2E63", "10001A"), P("Spring", "FFB7C5 B5EAD7 FFF5BA C7CEEA", "FF6EC7"),
-        P("Kawaii pastel", "BEFCFF FFDAF5 B0E1FF E6C6FF DEFFFA", "FFF3B0"), P("Soft pixel", "FF9ECB 9BE7FF FFF3B0 B4FF9F", "E6C6FF", "16121F"),
-        P("Y2K pastel", "C8B6FF B8C0FF BBD0FF E7C6FF FFD6FF", "FFF3B0"), P("Nord", "88C0D0 81A1C1 5E81AC B48EAD A3BE8C", "EBCB8B", "2E3440"),
+        P(L.T("Kawaii pastel"), "BEFCFF FFDAF5 B0E1FF E6C6FF DEFFFA", "FFF3B0"), P(L.T("Soft pixel"), "FF9ECB 9BE7FF FFF3B0 B4FF9F", "E6C6FF", "16121F"),
+        P(L.T("Y2K pastel"), "C8B6FF B8C0FF BBD0FF E7C6FF FFD6FF", "FFF3B0"), P("Nord", "88C0D0 81A1C1 5E81AC B48EAD A3BE8C", "EBCB8B", "2E3440"),
         P("Dracula", "BD93F9 FF79C6 8BE9FD 50FA7B FFB86C", "F1FA8C", "282A36"), P("Catppuccin", "F5C2E7 CBA6F7 89B4FA 94E2D5 A6E3A1", "F9E2AF", "1E1E2E"),
-        P("Gruvbox", "FB4934 FABD2F B8BB26 83A598 D3869B", "FE8019", "282828"), P("Tokyo Night", "7AA2F7 BB9AF7 7DCFFF 9ECE6A", "F7768E", "1A1B26"),
-        P("Rosé Pine", "EB6F92 F6C177 EBBCBA 9CCFD8 C4A7E7", "31748F", "191724"), P("Rainbow", "E40303 FF8C00 FFED00 008026 004DFF 750787", "FFFFFF"),
+        P("Gruvbox", "FB4934 FABD2F B8BB26 83A598 D3869B", "FE8019", "282828"), P(L.T("Tokyo Night"), "7AA2F7 BB9AF7 7DCFFF 9ECE6A", "F7768E", "1A1B26"),
+        P(L.T("Rosé Pine"), "EB6F92 F6C177 EBBCBA 9CCFD8 C4A7E7", "31748F", "191724"), P("Rainbow", "E40303 FF8C00 FFED00 008026 004DFF 750787", "FFFFFF"),
     };
 
     /// <summary>Single-colour sets for the picker (user: "pastel colours, vibrant colours, matte colours etc.").</summary>
@@ -70,12 +70,12 @@ public static class ColourLibrary
     /// <summary>v1.9.6 (user): colours for the 4 battery bars, 4 bars → 1 bar; the last one always warns (red / orange).</summary>
     public static readonly Palette[] BatteryPresets =
     {
-        new("Traffic light", new[] { "3DDC84", "3DDC84", "F5B942", "FF4D4D" }, "FFFFFF"),
+        new(L.T("Traffic light"), new[] { "3DDC84", "3DDC84", "F5B942", "FF4D4D" }, "FFFFFF"),
         new("Classic", new[] { "00FF00", "9DFF00", "FFA500", "FF0000" }, "FFFFFF"),
-        new("Cool to hot", new[] { "00B4FF", "00FFC8", "FFC800", "FF2800" }, "FFFFFF"),
+        new(L.T("Cool to hot"), new[] { "00B4FF", "00FFC8", "FFC800", "FF2800" }, "FFFFFF"),
         new("Neon", new[] { "00FFA3", "00C2FF", "FF00D4", "FF2E2E" }, "FFFFFF"),
         new("Pastel", new[] { "A8E6CF", "DCEDC1", "FFD3B6", "FF8B94" }, "FFFFFF"),
-        new("Colour-blind safe", new[] { "56B4E9", "0072B2", "E69F00", "D55E00" }, "FFFFFF"),
+        new(L.T("Colour-blind safe"), new[] { "56B4E9", "0072B2", "E69F00", "D55E00" }, "FFFFFF"),
     };
 
     public static bool Same(IList<string> a, IList<string> b) =>

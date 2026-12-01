@@ -28,6 +28,8 @@
     <!-- WinForms is only used for the tray icon; keep its types out of the global usings -->
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
+    <!-- v1.11 (D8): L.T("…") / L.F($"…") everywhere (Services/Loc.cs) -->
+    <Using Include="ClaymoreIIControl.Services.L" Alias="L" />
   </ItemGroup>
 
   <ItemGroup>

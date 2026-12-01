@@ -16,8 +16,8 @@ public partial class MainWindow
     const string QuickStandard = "ripples,locks,openrgb,notify";
     static readonly (string Id, string Label)[] QuickAll =
     {
-        ("ripples", "Key ripples"), ("locks", "Lock-key lights"),
-        ("openrgb", "OpenRGB sync"), ("battery", "Battery lights show the level"), ("notify", "Notification light"),
+        ("ripples", L.T("Key ripples")), ("locks", L.T("Lock-key lights")),
+        ("openrgb", L.T("OpenRGB sync")), ("battery", L.T("Battery lights show the level")), ("notify", L.T("Notification light")),
     };
     bool _homeEdit;
     List<(string Id, string Size)> _homeCards = new();
@@ -64,7 +64,7 @@ public partial class MainWindow
         if (_homeCards.Count == 0 && _app.HomeCards is not "")
         {
             // v1.9.3: a layout saved before the map became a card gets the map on top, once
-            if (_app.HomeCards is { } saved && !_app.HomeMapCard && !saved.Contains("map:")) { _app.HomeCards = "map:L," + saved; }
+            if (_app.HomeCards is { } saved && !_app.HomeMapCard && !saved.Contains("map:")) { _app.HomeCards = L.T("map:L,") + saved; }
             if (!_app.HomeMapCard) { _app.HomeMapCard = true; _app.Save(); }
             _homeCards = ParseCards(_app.HomeCards, map.Keys);
         }
@@ -85,7 +85,7 @@ public partial class MainWindow
             board.Children.Add(cell);
             ApplyCardSize(id, span);
         }
-        HP.HomeEditBtn.Content = _homeEdit ? "Done" : "Edit Home";
+        HP.HomeEditBtn.Content = _homeEdit ? L.T("Done") : L.T("Edit Home");
         var v = _homeEdit ? Visibility.Visible : Visibility.Collapsed;
         HP.HomeAddBtn.Visibility = HP.HomeResetBtn.Visibility = HP.HomeEditHint.Visibility = v;
         HP.HomeIntroHint.Visibility = v == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;   // v1.9.10: one note at a time
@@ -125,7 +125,7 @@ public partial class MainWindow
         {
             Background = new SolidColorBrush(Color.FromArgb(18, 128, 128, 128)), BorderBrush = accent, BorderThickness = new Thickness(1.5),
             CornerRadius = new CornerRadius(12), Cursor = System.Windows.Input.Cursors.SizeAll,
-            ToolTip = "Drag to move this card",
+            ToolTip = L.T("Drag to move this card"),
         };
         layer.MouseLeftButtonDown += (_, e) => { _dragCell = cell; _dragStart = e.GetPosition(HP.HomeGrid); _dragging = false; layer.CaptureMouse(); e.Handled = true; };
         layer.MouseMove += (_, e) => { if (_dragCell == cell && layer.IsMouseCaptured) DragMove(cell, e.GetPosition(HP.HomeGrid)); };
@@ -133,15 +133,15 @@ public partial class MainWindow
         layer.LostMouseCapture += (_, _) => DragEnd(cell);
         cell.Children.Add(layer);
 
-        var label = new TextBlock { Text = size switch { "S" => "1 column", "M" => "2 columns", _ => "3 columns" }, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Opacity = 0.7 };
+        var label = new TextBlock { Text = size switch { "S" => L.T("1 column"), "M" => L.T("2 columns"), _ => L.T("3 columns") }, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Opacity = 0.7 };
         // the right edge: drag sideways for 1, 2 or 3 columns
         var grip = new System.Windows.Controls.Primitives.Thumb
         {
             Width = 14, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, -7, 14), Cursor = System.Windows.Input.Cursors.SizeWE,
-            ToolTip = "Drag to make the card wider or narrower (1, 2 or 3 columns)",
+            ToolTip = L.T("Drag to make the card wider or narrower (1, 2 or 3 columns)"),
             Template = GripTemplate(),
         };
-        System.Windows.Automation.AutomationProperties.SetName(grip, "Card width");
+        System.Windows.Automation.AutomationProperties.SetName(grip, L.T("Card width"));
         // v1.9.5 (user: "it flickers constantly"): the width comes from the mouse position on the board, measured from
         // the card's left edge when the drag started (the edge itself moves with the card, which made it jump back and
         // forth), and only changes once the mouse is 24 px past the middle between two widths
@@ -164,7 +164,7 @@ public partial class MainWindow
                 MasonryPanel.SetSpan(cell, span);
                 _homeCards[idx] = (_homeCards[idx].Id, span == 3 ? "L" : span == 2 ? "M" : "S");
                 ApplyCardSize(_homeCards[idx].Id, span);      // v1.9.11 (user): the inside reflows while dragging, not after
-                if (label is not null) label.Text = span == 3 ? "3 columns" : span == 2 ? "2 columns" : "1 column";
+                if (label is not null) label.Text = span == 3 ? L.T("3 columns") : span == 2 ? L.T("2 columns") : L.T("1 column");
             }
         };
         grip.DragCompleted += (_, _) => { cell.Effect = CardShadow(false); SaveHomeCards(); RebuildHomeSoon(); };
@@ -180,13 +180,13 @@ public partial class MainWindow
         bar.Children.Add(label);
         if (cell.Tag as string == "quick")
         {
-            var pick = new Button { Content = "Choose switches…", Padding = new Thickness(7, 1, 7, 1), Margin = new Thickness(0, 0, 3, 0), FontSize = 12, ToolTip = "Which switches this card shows" };
+            var pick = new Button { Content = L.T("Choose switches…"), Padding = new Thickness(7, 1, 7, 1), Margin = new Thickness(0, 0, 3, 0), FontSize = 12, ToolTip = L.T("Which switches this card shows") };
             pick.Click += (s, e) => HomeQuickPick_Click(s, e);
             bar.Children.Add(pick);
         }
-        bar.Children.Add(Tool("↑", "Earlier", () => (_homeCards[i - 1], _homeCards[i]) = (_homeCards[i], _homeCards[i - 1]), i > 0));
-        bar.Children.Add(Tool("↓", "Later", () => (_homeCards[i + 1], _homeCards[i]) = (_homeCards[i], _homeCards[i + 1]), i < _homeCards.Count - 1));
-        bar.Children.Add(Tool("✕", "Hide this card (+ Add card brings it back)", () => _homeCards.RemoveAt(i)));
+        bar.Children.Add(Tool("↑", L.T("Earlier"), () => (_homeCards[i - 1], _homeCards[i]) = (_homeCards[i], _homeCards[i - 1]), i > 0));
+        bar.Children.Add(Tool("↓", L.T("Later"), () => (_homeCards[i + 1], _homeCards[i]) = (_homeCards[i], _homeCards[i + 1]), i < _homeCards.Count - 1));
+        bar.Children.Add(Tool("✕", L.T("Hide this card (+ Add card brings it back)"), () => _homeCards.RemoveAt(i)));
         cell.Children.Add(bar);
     }
 
@@ -301,7 +301,7 @@ public partial class MainWindow
         _homeCards = ParseCards(HomeStandard, HomeCardMap().Keys);
         _app.QuickSwitches = null;
         SaveHomeCards(); BuildHome();
-        OfferUndo("Home is back to the standard cards", () => { _homeCards = oldCards; _app.QuickSwitches = oldQuick; SaveHomeCards(); });   // v1.9.17 (F19)
+        OfferUndo(L.T("Home is back to the standard cards"), () => { _homeCards = oldCards; _app.QuickSwitches = oldQuick; SaveHomeCards(); });   // v1.9.17 (F19)
     }
 
     internal void HomeAdd_Click(object sender, RoutedEventArgs e)
@@ -324,7 +324,7 @@ public partial class MainWindow
     internal void HomeQuickPick_Click(object sender, RoutedEventArgs e)
     {
         var cur = QuickIds();
-        var pick = Dialog.Pick(this, "Quick Switches", "Which switches the card shows.", QuickAll.Select(q => q.Label).ToArray(), "Show these",
+        var pick = Dialog.Pick(this, L.T("Quick Switches"), L.T("Which switches the card shows."), QuickAll.Select(q => q.Label).ToArray(), L.T("Show these"),
                                QuickAll.Select(q => cur.Contains(q.Id)).ToArray());
         if (pick is null) return;
         _app.QuickSwitches = string.Join(",", QuickAll.Where((_, i) => pick[i]).Select(q => q.Id));
@@ -346,9 +346,9 @@ public partial class MainWindow
         Brush Sw(string hex) { try { return new SolidColorBrush((Color)ColorConverter.ConvertFromString("#" + hex)); } catch { return Brushes.Transparent; } }
         string fxName = bas switch
         {
-            "follow" => "Colours from OpenRGB",
-            "static" => "Solid colour",
-            "off" => "Lights off",
+            "follow" => L.T("Colours from OpenRGB"),
+            "static" => L.T("Solid colour"),
+            "off" => L.T("Lights off"),
             _ => TrayEffects.FirstOrDefault(t => t.Item1 == eff).Item2 ?? eff
         };
         HP.HomeLookFx.Text = fxName;
@@ -363,8 +363,8 @@ public partial class MainWindow
         int hb = BatteryMath.Shown(s);
         HP.HomeBatBar.Value = Math.Max(0, hb);
         HP.HomeBatBar.Foreground = hb is >= 0 and <= 20 ? Brushes.IndianRed : hb is > 20 and <= 40 ? Brushes.Goldenrod : (Brush)FindResource("AccentBrush");
-        HP.HomeBatState.Text = s is null || !s.Reachable ? "Service not running" : BatteryMath.State(s) is { Length: > 0 } st ? st : "Not reported";
-        HP.HomeBatVolt.Text = s is { Reachable: true } ? BatteryMath.Line(s).Replace("Voltage ", "").Replace("estimated about", "about") : "";
+        HP.HomeBatState.Text = s is null || !s.Reachable ? L.T("Service not running") : BatteryMath.State(s) is { Length: > 0 } st ? st : L.T("Not reported");
+        HP.HomeBatVolt.Text = s is { Reachable: true } ? (s.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" + (s.BatteryState == 1 ? L.T(" (charging)") : "") : "") : "";
         HP.HomeBatVolt.Visibility = HP.HomeBatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // quick switches: read straight from the files (the active look for lighting switches)
@@ -388,11 +388,11 @@ public partial class MainWindow
             // v1.9.4 (user picked mockup 3): a switch with a line saying what it does right now
             string status = id switch
             {
-                "ripples" => !on ? "Off" : (look.Get("ripple", "mode") ?? "auto") == "color" ? "Ring from every key, your colour" : "Ring from every key, contrast colour",
-                "locks" => on ? "Lit while Caps, Num or Scroll Lock is on" : "Off",
-                "openrgb" => on ? (_last is { Sync: true } ? "On · OpenRGB is sending" : "On · waiting for OpenRGB") : "Off · showing your " + (bas == "static" ? "static colour" : "effect"),
-                "notify" => on ? "The logo lights up for apps you picked" : "Off",
-                _ => on ? "Light bars show the battery level" : "Light bars follow the lighting",
+                "ripples" => !on ? L.T("Off") : (look.Get("ripple", "mode") ?? "auto") == "color" ? L.T("Ring from every key, your colour") : L.T("Ring from every key, contrast colour"),
+                "locks" => on ? L.T("Lit while Caps, Num or Scroll Lock is on") : L.T("Off"),
+                "openrgb" => on ? (_last is { Sync: true } ? L.T("On · OpenRGB is sending") : L.T("On · waiting for OpenRGB")) : L.T("Off · showing your ") + (bas == "static" ? L.T("static colour") : "effect"),
+                "notify" => on ? L.T("The logo lights up for apps you picked") : L.T("Off"),
+                _ => on ? L.T("Light bars show the battery level") : L.T("Light bars follow the lighting"),
             };
             var t = new CheckBox { IsChecked = on, VerticalAlignment = VerticalAlignment.Center, Style = (Style)FindResource("Switch") };
             System.Windows.Automation.AutomationProperties.SetName(t, label);
@@ -414,7 +414,7 @@ public partial class MainWindow
         }
         UpdateHomeMacros();
         UpdateHomeHistory();
-        if (list.Children.Count == 0) list.Children.Add(new TextBlock { Text = "No switches picked.", Style = TryFindResource("Hint") as Style });
+        if (list.Children.Count == 0) list.Children.Add(new TextBlock { Text = L.T("No switches picked."), Style = TryFindResource("Hint") as Style });
         var qc = _homeCards.FirstOrDefault(c => c.Id == "quick");
         if (qc.Id is not null) ApplyCardSize("quick", qc.Size == "L" ? 3 : qc.Size == "M" ? 2 : 1);
     }

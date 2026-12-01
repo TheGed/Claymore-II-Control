@@ -32,10 +32,10 @@ public partial class MainWindow
     {
         if (_drive is null) return;
         var st = _drive.St;
-        SP.DriveStatus.Text = message ?? (!_drive.SetUp ? "Not available in this copy of the app yet (no Google client set up)."
-            : !_drive.Connected ? "Not connected."
-            : "Connected" + (st.LastUpload > DateTime.MinValue ? $" · last backup {st.LastUpload.ToLocalTime():d MMM HH:mm}" : " · no backup yet")
-              + (st.LastError is { Length: > 0 } err ? " · last try failed: " + err : ""));
+        SP.DriveStatus.Text = message ?? (!_drive.SetUp ? L.T("Not available in this copy of the app yet (no Google client set up).")
+            : !_drive.Connected ? L.T("Not connected.")
+            : L.T("Connected") + (st.LastUpload > DateTime.MinValue ? L.F($" · last backup {st.LastUpload.ToLocalTime():d MMM HH:mm}") : L.T(" · no backup yet"))
+              + (st.LastError is { Length: > 0 } err ? L.T(" · last try failed: ") + err : ""));
         SP.DriveStatus.ToolTip = SP.DriveStatus.Text;
         bool on = _drive.Connected && !_driveBusy;
         SP.DriveConnectBtn.Visibility = _drive.Connected ? Visibility.Collapsed : Visibility.Visible;
@@ -48,7 +48,7 @@ public partial class MainWindow
     internal async void DriveConnect()
     {
         if (_drive is null || _driveBusy) return;
-        _driveBusy = true; ShowDrive("Waiting for Google sign-in in your browser…");
+        _driveBusy = true; ShowDrive(L.T("Waiting for Google sign-in in your browser…"));
         string? err = await _drive.ConnectAsync();
         _driveBusy = false;
         AppLog.Write(err is null ? "Google Drive connected" : "Google Drive connect failed: " + err);
@@ -58,7 +58,7 @@ public partial class MainWindow
     internal async void DriveDisconnect()
     {
         if (_drive is null || _driveBusy) return;
-        if (!Dialog.Confirm(this, "Disconnect Google Drive?", "The app forgets its access on this PC and asks Google to remove it. The backups already in your Drive stay there.", "Disconnect")) return;
+        if (!Dialog.Confirm(this, L.T("Disconnect Google Drive?"), L.T("The app forgets its access on this PC and asks Google to remove it. The backups already in your Drive stay there."), L.T("Disconnect"))) return;
         await _drive.DisconnectAsync();
         AppLog.Write("Google Drive disconnected");
         ShowDrive();
@@ -76,7 +76,7 @@ public partial class MainWindow
         string id = SP.DriveClientId.Text.Trim(), secret = SP.DriveClientSecret.Text.Trim();
         if (id != (_app.DriveClientId ?? "") && _drive?.Connected == true) _ = _drive.DisconnectAsync();     // another client: sign in again
         _app.DriveClientId = id.Length > 0 ? id : null; _app.DriveClientSecret = secret.Length > 0 ? secret : null; _app.Save();
-        ShowDrive(id.Length > 0 ? "Using your own Google client. Connect to sign in with it." : null);
+        ShowDrive(id.Length > 0 ? L.T("Using your own Google client. Connect to sign in with it.") : null);
     }
 
     internal async void DriveNow() => await DriveUpload(manual: true);
@@ -93,7 +93,7 @@ public partial class MainWindow
     async Task DriveUpload(bool manual)
     {
         if (_drive is null || !_drive.Connected || _driveBusy) return;
-        _driveBusy = true; ShowDrive("Backing up to Google Drive…");
+        _driveBusy = true; ShowDrive(L.T("Backing up to Google Drive…"));
         string tmp = Path.Combine(Path.GetTempPath(), $"ClaymoreIIControl-backup-{Guid.NewGuid():N}.zip");
         string? msg = null;
         try
@@ -109,7 +109,7 @@ public partial class MainWindow
         {
             _drive.St.LastError = ex.Message.Length > 80 ? ex.Message[..80] + "…" : ex.Message;
             AppLog.Write("Google Drive backup failed: " + ex.Message);
-            if (manual) msg = "Couldn't back up: " + ex.Message;
+            if (manual) msg = L.T("Couldn't back up: ") + ex.Message;
         }
         finally { try { File.Delete(tmp); } catch { } }
         _drive.SaveState();
@@ -120,22 +120,22 @@ public partial class MainWindow
     internal async void DriveRestore()
     {
         if (_drive is null || !_drive.Connected || _driveBusy) return;
-        _driveBusy = true; ShowDrive("Looking for backups in Google Drive…");
+        _driveBusy = true; ShowDrive(L.T("Looking for backups in Google Drive…"));
         string tmp = Path.Combine(Path.GetTempPath(), $"ClaymoreIIControl-restore-{Guid.NewGuid():N}.zip");
         try
         {
             var list = await _drive.ListAsync();
             _driveBusy = false; ShowDrive();
-            if (list.Count == 0) { ShowDrive("There are no backups in your Google Drive yet."); return; }
-            int pick = Dialog.PickOne(this, "Restore from Google Drive", "Pick a backup. Next you choose which parts to take.",
-                list.Select(f => $"{f.Created:ddd d MMM yyyy, HH:mm}  ·  {Math.Max(1, f.Size / 1024)} KB").ToArray(), "Next");
+            if (list.Count == 0) { ShowDrive(L.T("There are no backups in your Google Drive yet.")); return; }
+            int pick = Dialog.PickOne(this, L.T("Restore from Google Drive"), L.T("Pick a backup. Next you choose which parts to take."),
+                list.Select(f => L.F($"{f.Created:ddd d MMM yyyy, HH:mm}  ·  {Math.Max(1, f.Size / 1024)} KB")).ToArray(), L.T("Next"));
             if (pick < 0) return;
-            _driveBusy = true; ShowDrive("Downloading the backup…");
+            _driveBusy = true; ShowDrive(L.T("Downloading the backup…"));
             await _drive.DownloadAsync(list[pick].Id, tmp);
             _driveBusy = false; ShowDrive();
             RestoreFromZip(tmp);                       // asks which parts, saves the current settings first (MainWindow.Backup.cs)
         }
-        catch (Exception ex) { _driveBusy = false; ShowDrive("Couldn't restore: " + ex.Message); }
+        catch (Exception ex) { _driveBusy = false; ShowDrive(L.T("Couldn't restore: ") + ex.Message); }
         finally { try { File.Delete(tmp); } catch { } }
     }
 

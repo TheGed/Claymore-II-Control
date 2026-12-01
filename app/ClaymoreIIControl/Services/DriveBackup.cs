@@ -58,7 +58,7 @@ sealed partial class DriveBackup
     /// <summary>Opens Google's sign-in page and waits (up to 5 minutes) for the answer. Returns null on success, else why not.</summary>
     public async Task<string?> ConnectAsync(CancellationToken ct = default)
     {
-        if (!SetUp) return "Google Drive backup isn't set up in this copy of the app yet.";
+        if (!SetUp) return L.T("Google Drive backup isn't set up in this copy of the app yet.");
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         try
@@ -68,9 +68,9 @@ sealed partial class DriveBackup
             string verifier = B64Url(RandomNumberGenerator.GetBytes(32)), state = B64Url(RandomNumberGenerator.GetBytes(16));
             string challenge = B64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
             string url = "https://accounts.google.com/o/oauth2/v2/auth?response_type=code&access_type=offline&prompt=consent" +
-                         "&client_id=" + Uri.EscapeDataString(ClientId) + "&redirect_uri=" + Uri.EscapeDataString(redirect) +
+                         L.T("&client_id=") + Uri.EscapeDataString(ClientId) + L.T("&redirect_uri=") + Uri.EscapeDataString(redirect) +
                          "&scope=" + Uri.EscapeDataString("https://www.googleapis.com/auth/drive.file") +
-                         "&code_challenge=" + challenge + "&code_challenge_method=S256&state=" + state;
+                         L.T("&code_challenge=") + challenge + L.T("&code_challenge_method=S256&state=") + state;
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -93,13 +93,13 @@ sealed partial class DriveBackup
                 if (n == 0) continue;
                 string first = Encoding.ASCII.GetString(buf, 0, n).Split('\n')[0];          // GET /?code=...&state=... HTTP/1.1
                 var parts = first.Split(' ');
-                if (parts.Length < 2 || !parts[1].StartsWith("/?")) { await Reply(stream, 404, "Not found"); continue; }   // e.g. /favicon.ico
+                if (parts.Length < 2 || !parts[1].StartsWith("/?")) { await Reply(stream, 404, L.T("Not found")); continue; }   // e.g. /favicon.ico
                 var q = Query(parts[1][2..]);
-                if (q.GetValueOrDefault("state") != state) { await Reply(stream, 400, "This answer wasn't for Claymore II Control. You can close this tab."); continue; }
+                if (q.GetValueOrDefault("state") != state) { await Reply(stream, 400, L.T("This answer wasn't for Claymore II Control. You can close this tab.")); continue; }
                 q.TryGetValue("code", out code);
-                if (code is null) error = q.GetValueOrDefault("error") is "access_denied" ? "You didn't allow access." : "Google didn't sign you in (" + q.GetValueOrDefault("error", "no code") + ").";
-                await Reply(stream, 200, code is not null ? "Claymore II Control is connected to your Google Drive. You can close this tab."
-                                                          : "Not connected. You can close this tab and try again in the app.");
+                if (code is null) error = q.GetValueOrDefault("error") is "access_denied" ? L.T("You didn't allow access.") : L.T("Google didn't sign you in (") + q.GetValueOrDefault("error", L.T("no code")) + ").";
+                await Reply(stream, 200, code is not null ? L.T("Claymore II Control is connected to your Google Drive. You can close this tab.")
+                                                          : L.T("Not connected. You can close this tab and try again in the app."));
             }
             if (error is not null) return error;
 
@@ -108,13 +108,13 @@ sealed partial class DriveBackup
                 ["code"] = code!, ["client_id"] = ClientId, ["client_secret"] = ClientSecret, ["redirect_uri"] = redirect,
                 ["grant_type"] = "authorization_code", ["code_verifier"] = verifier,
             });
-            if (!tok.TryGetProperty("refresh_token", out var rt)) return "Google gave no lasting access; please try again.";
+            if (!tok.TryGetProperty("refresh_token", out var rt)) return L.T("Google gave no lasting access; please try again.");
             SaveToken(rt.GetString()!);
             _access = tok.GetProperty("access_token").GetString(); _accessUntil = DateTime.UtcNow.AddSeconds(tok.GetProperty("expires_in").GetInt32() - 60);
             return null;
         }
-        catch (OperationCanceledException) { return "No answer from Google within 5 minutes."; }
-        catch (Exception ex) { AppLog.Write("Drive connect: " + ex.Message); return "Couldn't connect: " + ex.Message; }
+        catch (OperationCanceledException) { return L.T("No answer from Google within 5 minutes."); }
+        catch (Exception ex) { AppLog.Write("Drive connect: " + ex.Message); return L.T("Couldn't connect: ") + ex.Message; }
         finally { listener.Stop(); }
     }
 
@@ -151,7 +151,7 @@ sealed partial class DriveBackup
     public async Task<List<DriveFile>> ListAsync()
     {
         string folder = await FolderAsync();
-        string q = Uri.EscapeDataString($"'{folder}' in parents and trashed=false");
+        string q = Uri.EscapeDataString(L.F($"'{folder}' in parents and trashed=false"));
         var doc = await Send(HttpMethod.Get, $"https://www.googleapis.com/drive/v3/files?q={q}&orderBy=createdTime%20desc&pageSize=100&fields=files(id,name,createdTime,size)", null);
         var list = new List<DriveFile>();
         foreach (var f in doc.GetProperty("files").EnumerateArray())
@@ -169,14 +169,14 @@ sealed partial class DriveBackup
         res.EnsureSuccessStatusCode();
         // v1.9.15 (review S8): a backup is a few KB; never read more than 20 MB into memory
         const long Max = 20L * 1024 * 1024;
-        if (res.Content.Headers.ContentLength > Max) throw new IOException("That file is too big to be a Claymore II Control backup.");
+        if (res.Content.Headers.ContentLength > Max) throw new IOException(L.T("That file is too big to be a Claymore II Control backup."));
         await using var src = await res.Content.ReadAsStreamAsync();
         using var mem = new MemoryStream();
         var b = new byte[81920];
         for (int r; (r = await src.ReadAsync(b)) > 0;)
         {
             mem.Write(b, 0, r);
-            if (mem.Length > Max) throw new IOException("That file is too big to be a Claymore II Control backup.");
+            if (mem.Length > Max) throw new IOException(L.T("That file is too big to be a Claymore II Control backup."));
         }
         await File.WriteAllBytesAsync(toPath, mem.ToArray());
     }
@@ -203,14 +203,14 @@ sealed partial class DriveBackup
         using var res = await Http.SendAsync(req);
         if (res.StatusCode == HttpStatusCode.NotFound && St.FolderId is not null) { St.FolderId = null; SaveState(); }   // folder deleted in Drive: found / made again next time
         string text = await res.Content.ReadAsStringAsync();
-        if (!res.IsSuccessStatusCode) throw new IOException($"Google Drive said {(int)res.StatusCode}: {Short(text)}");
+        if (!res.IsSuccessStatusCode) throw new IOException(L.F($"Google Drive said {(int)res.StatusCode}: {Short(text)}"));
         return text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone();
     }
 
     async Task<string> AccessAsync()
     {
         if (_access is not null && DateTime.UtcNow < _accessUntil) return _access;
-        string rt = LoadToken() ?? throw new IOException("Not connected to Google Drive.");
+        string rt = LoadToken() ?? throw new IOException(L.T("Not connected to Google Drive."));
         JsonElement tok;
         try
         {
@@ -220,7 +220,7 @@ sealed partial class DriveBackup
         catch (IOException ex) when (ex.Message.Contains("invalid_grant"))
         {
             try { File.Delete(TokenPath); } catch { }                     // revoked in the Google account: connect again
-            throw new IOException("Google Drive access was removed; please connect again.");
+            throw new IOException(L.T("Google Drive access was removed; please connect again."));
         }
         _access = tok.GetProperty("access_token").GetString(); _accessUntil = DateTime.UtcNow.AddSeconds(tok.GetProperty("expires_in").GetInt32() - 60);
         return _access!;
@@ -230,7 +230,7 @@ sealed partial class DriveBackup
     {
         using var res = await Http.PostAsync(url, new FormUrlEncodedContent(form));
         string text = await res.Content.ReadAsStringAsync();
-        if (!res.IsSuccessStatusCode) throw new IOException($"Google said {(int)res.StatusCode}: {Short(text)}");
+        if (!res.IsSuccessStatusCode) throw new IOException(L.F($"Google said {(int)res.StatusCode}: {Short(text)}"));
         return JsonDocument.Parse(text).RootElement.Clone();
     }
 
@@ -282,9 +282,9 @@ sealed partial class DriveBackup
         try
         {
             var input = new Blob { Size = data.Length, Data = h.AddrOfPinnedObject() };
-            bool ok = protect ? CryptProtectData(ref input, "Claymore II Control", IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1 /* UI_FORBIDDEN */, out var output)
+            bool ok = protect ? CryptProtectData(ref input, L.T("Claymore II Control"), IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1 /* UI_FORBIDDEN */, out var output)
                               : CryptUnprotectData(ref input, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1, out output);
-            if (!ok) throw new IOException("Windows couldn't " + (protect ? "encrypt" : "decrypt") + " the Google Drive access.");
+            if (!ok) throw new IOException(L.T("Windows couldn't ") + (protect ? "encrypt" : "decrypt") + L.T(" the Google Drive access."));
             var result = new byte[output.Size];
             Marshal.Copy(output.Data, result, 0, output.Size);
             LocalFree(output.Data);

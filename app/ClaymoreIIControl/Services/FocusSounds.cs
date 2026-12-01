@@ -10,7 +10,7 @@ public static class FocusSounds
 {
     public static readonly (string Id, string Label)[] Calm =
     {
-        ("bowl", "Singing bowl"), ("bell", "Soft bell"), ("chime", "Wind chime"), ("marimba", "Marimba"), ("drop", "Rain drops"),
+        ("bowl", L.T("Singing bowl")), ("bell", L.T("Soft bell")), ("chime", L.T("Wind chime")), ("marimba", L.T("Marimba")), ("drop", L.T("Rain drops")),
     };
 
     /// <summary>Calm Windows sounds that exist on this PC (file name, label).</summary>
@@ -18,20 +18,20 @@ public static class FocusSounds
     {
         var list = new List<(string, string)>();
         string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media");
-        foreach (var (f, l) in new[] { ("chimes.wav", "Chimes"), ("notify.wav", "Notify"), ("tada.wav", "Tada"), ("Windows Notify Calendar.wav", "Calendar"),
-                                      ("Windows Notify Email.wav", "Email"), ("Alarm01.wav", "Alarm 1"), ("Alarm02.wav", "Alarm 2"), ("Alarm03.wav", "Alarm 3"),
-                                      ("Ring01.wav", "Ring 1"), ("Ring02.wav", "Ring 2") })
+        foreach (var (f, l) in new[] { ("chimes.wav", L.T("Chimes")), ("notify.wav", L.T("Notify")), ("tada.wav", L.T("Tada")), ("Windows Notify Calendar.wav", L.T("Calendar")),
+                                      ("Windows Notify Email.wav", L.T("Email")), ("Alarm01.wav", L.T("Alarm 1")), ("Alarm02.wav", L.T("Alarm 2")), ("Alarm03.wav", L.T("Alarm 3")),
+                                      ("Ring01.wav", L.T("Ring 1")), ("Ring02.wav", L.T("Ring 2")) })
             if (File.Exists(Path.Combine(dir, f))) list.Add((f, l));
         return list;
     }
 
     public static string Label(string? choice)
     {
-        if (string.IsNullOrEmpty(choice) || choice == "off") return "Off";
-        if (choice.StartsWith("calm:")) return Calm.FirstOrDefault(c => c.Id == choice[5..]).Label ?? "Soft bell";
-        if (choice.StartsWith("win:")) return "Windows: " + Path.GetFileNameWithoutExtension(choice[4..]);
+        if (string.IsNullOrEmpty(choice) || choice == "off") return L.T("Off");
+        if (choice.StartsWith("calm:")) return Calm.FirstOrDefault(c => c.Id == choice[5..]).Label ?? L.T("Soft bell");
+        if (choice.StartsWith("win:")) return L.T("Windows: ") + Path.GetFileNameWithoutExtension(choice[4..]);
         if (choice.StartsWith("file:")) return Path.GetFileName(choice[5..]);
-        return "Off";
+        return L.T("Off");
     }
 
     static MediaPlayer? _player;
@@ -65,7 +65,7 @@ public static class FocusSounds
         if (choice.StartsWith("calm:"))
         {
             string id = Calm.Any(c => c.Id == choice[5..]) ? choice[5..] : "bell";
-            string dir = Path.Combine(Path.GetTempPath(), "ClaymoreIIControl-sounds");
+            string dir = Path.Combine(Path.GetTempPath(), L.T("ClaymoreIIControl-sounds"));
             string p = Path.Combine(dir, id + "-1.wav");          // -1 = version of the sound; bump when it changes
             if (!File.Exists(p)) { Directory.CreateDirectory(dir); File.WriteAllBytes(p, Wav(Make(id))); }
             return p;

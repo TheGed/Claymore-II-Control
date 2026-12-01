@@ -109,8 +109,8 @@ public partial class MainWindow
     }
 
     static string KeyTitle(string n) =>
-        n.StartsWith("Bar") && n.Length == 4 ? "Battery bar " + n[3]
-        : n == "Wheel" ? "Numpad Wheel"
+        n.StartsWith("Bar") && n.Length == 4 ? L.T("Battery bar ") + n[3]
+        : n == "Wheel" ? L.T("Numpad Wheel")
         : KeyboardLayout.SpecialKeys.FirstOrDefault(k => k.Name == n).Label ?? KeyboardLayout.DisplayName(n);
 
     /// <summary>All groups with the keys that are on this map (ISO / ANSI).</summary>
@@ -118,7 +118,7 @@ public partial class MainWindow
     {
         var list = new List<(string, string[], bool)>();
         foreach (var (n, k) in KeyGroups.BuiltIn) { var on = k.Where(OnMap).ToArray(); if (on.Length > 0) list.Add((n, on, false)); }
-        list.Add(("All keys", KeyGroups.AllKeys(_iso).Where(OnMap).ToArray(), false));
+        list.Add((L.T("All keys"), KeyGroups.AllKeys(_iso).Where(OnMap).ToArray(), false));
         foreach (var (n, k) in KeyGroups.Custom()) { var on = k.Where(OnMap).ToArray(); if (on.Length > 0) list.Add((n, on, true)); }
         return list;
     }
@@ -132,8 +132,8 @@ public partial class MainWindow
         var cols = keys.Select(k => _fixed.TryGetValue(k, out var v) ? v : null).ToList();
         string? same = cols.All(c => c is not null && c == cols[0]) ? cols[0] : null;
         bool anyFixed = cols.Any(c => c is not null);
-        string state = !anyFixed ? (keys.Length == 1 ? "Follows the lighting now. Choose a colour:" : "They follow the lighting now. Choose a colour for all:")
-                     : same is not null ? $"Per-key colour #{same}. Choose another:" : "Mixed colours. Choose one for all:";
+        string state = !anyFixed ? (keys.Length == 1 ? L.T("Follows the lighting now. Choose a colour:") : L.T("They follow the lighting now. Choose a colour for all:"))
+                     : same is not null ? L.F($"Per-key colour #{same}. Choose another:") : L.T("Mixed colours. Choose one for all:");
         p.Children.Add(Ui.Sub(state));
 
         var sw = new WrapPanel();
@@ -148,12 +148,12 @@ public partial class MainWindow
                 BorderThickness = new Thickness(same == hex.ToUpperInvariant() ? 2 : 0)
             };
             if (same == hex.ToUpperInvariant()) b.SetResourceReference(Control.BorderBrushProperty, "AccentBrush");
-            System.Windows.Automation.AutomationProperties.SetName(b, "Colour #" + hex);
+            System.Windows.Automation.AutomationProperties.SetName(b, L.T("Colour #") + hex);
             string h = hex.ToUpperInvariant();
             b.Click += (_, _) => { foreach (var k in keys) SetFixed(k, h); FlushPending(); AddRecentColour(h); RenderKeyPopup(); };
             sw.Children.Add(b);
         }
-        var more = new Button { Content = "More colours…", FontSize = 12, Height = 26, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(0, 0, 0, 6) };
+        var more = new Button { Content = L.T("More colours…"), FontSize = 12, Height = 26, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(0, 0, 0, 6) };
         more.Click += (_, _) =>
         {
             var anchor = _popupAnchor; var picked = keys;
@@ -165,44 +165,44 @@ public partial class MainWindow
         p.Children.Add(sw);
 
         // groups: pick a whole group, save the current pick as a group
-        p.Children.Add(Ui.Sub(keys.Length == 1 ? "Colour more keys at once:" : "Groups:", 8, 6));
+        p.Children.Add(Ui.Sub(keys.Length == 1 ? L.T("Colour more keys at once:") : L.T("Groups:"), 8, 6));
         var chips = new WrapPanel();
         string? cur = GroupOf(keys);
-        if (keys.Length == 1) chips.Children.Add(Chip("Just " + KeyTitle(keys[0]), true, () => { }));
+        if (keys.Length == 1) chips.Children.Add(Chip(L.T("Just ") + KeyTitle(keys[0]), true, () => { }));
         foreach (var (n, gk, _) in Groups())
             chips.Children.Add(Chip(n, n == cur, () => { _sel.Clear(); _sel.AddRange(gk); ResetKeyBorders(); RenderKeyPopup(); }));
         if (keys.Length > 1 && cur is null)
-            chips.Children.Add(Chip("Save as group…", false, () => SaveGroup(keys)));
+            chips.Children.Add(Chip(L.T("Save as group…"), false, () => SaveGroup(keys)));
         p.Children.Add(chips);
-        if (cur is not null && !KeyGroups.IsBuiltIn(cur) && cur != "All keys")
-            p.Children.Add(Ui.Link($"Delete the group “{cur}”", (_, _) =>
+        if (cur is not null && !KeyGroups.IsBuiltIn(cur) && cur != L.T("All keys"))
+            p.Children.Add(Ui.Link(L.F($"Delete the group “{cur}”"), (_, _) =>
             {
                 var anchor = _popupAnchor; var picked = keys;
                 CloseKeyPopup();
-                if (Dialog.Confirm(this, $"Delete the group “{cur}”?", "Only the group goes. The keys keep their colours.", "Delete", danger: true))
+                if (Dialog.Confirm(this, L.F($"Delete the group “{cur}”?"), L.T("Only the group goes. The keys keep their colours."), L.T("Delete"), danger: true))
                 {
                     var undo = UndoFiles();
                     KeyGroups.Delete(cur);
-                    OfferUndo($"Group “{cur}” deleted", undo);
+                    OfferUndo(L.F($"Group “{cur}” deleted"), undo);
                 }
                 if (anchor is not null) { _sel.AddRange(picked); OpenKeyPopup(anchor); }
             }));
         if (_page == "Lighting" && keys.Length == 1)
-            p.Children.Add(Ui.Foot("Ctrl-click or drag over keys to pick several."));
+            p.Children.Add(Ui.Foot(L.T("Ctrl-click or drag over keys to pick several.")));
 
         var row = new DockPanel { Margin = new Thickness(0, 10, 0, 0), LastChildFill = false };
-        var follow = new Button { Content = "Follow lighting", FontSize = 12, IsEnabled = anyFixed, ToolTip = "Give these keys back to the lighting effect" };
+        var follow = new Button { Content = L.T("Follow lighting"), FontSize = 12, IsEnabled = anyFixed, ToolTip = L.T("Give these keys back to the lighting effect") };
         follow.Click += (_, _) => { foreach (var k in keys) SetFixed(k, null); FlushPending(); RenderKeyPopup(); };
         row.Children.Add(follow);
         if (keys.Length == 1 && !KeyboardLayout.LightOnly.Contains(keys[0]))
         {
-            var link = Ui.Link("Macro for this key →", (_, _) => GoToMacro(keys[0]));
+            var link = Ui.Link(L.T("Macro for this key →"), (_, _) => GoToMacro(keys[0]));
             DockPanel.SetDock(link, Dock.Right);
             row.Children.Add(link);
         }
         p.Children.Add(row);
-        p.Children.Add(Ui.Foot(_page == "Lighting" ? $"Saved in the preset “{_look}”."
-                                                   : $"Saved in “{_look}”, the preset of profile {SlotStore.Label(_slot)}."));
+        p.Children.Add(Ui.Foot(_page == "Lighting" ? L.F($"Saved in the preset “{_look}”.")
+                                                   : L.F($"Saved in “{_look}”, the preset of profile {SlotStore.Label(_slot)}.")));
     }
 
     ToggleButton Chip(string text, bool on, Action click)
@@ -216,7 +216,7 @@ public partial class MainWindow
     {
         var anchor = _popupAnchor;
         CloseKeyPopup();
-        var dlg = new InputDialog("Save as group", "A name for these keys, e.g. “Gaming keys”:", "", n => KeyGroups.CheckName(n)) { Owner = this };
+        var dlg = new InputDialog(L.T("Save as group"), L.T("A name for these keys, e.g. “Gaming keys”:"), "", n => KeyGroups.CheckName(n)) { Owner = this };
         if (dlg.ShowDialog() == true) KeyGroups.Save(dlg.Value, keys);
         if (anchor is not null) { _sel.AddRange(keys); OpenKeyPopup(anchor); }
     }
@@ -224,16 +224,16 @@ public partial class MainWindow
     // ---- Home / Profiles: colour or macro --------------------------------------------------------------
     void ChoiceContent(StackPanel p, string key)
     {
-        p.Children.Add(Ui.Sub("What do you want to change?"));
+        p.Children.Add(Ui.Sub(L.T("What do you want to change?")));
         string? fixedHex = LookStore.LookOf(_slot) is { } l && ProfileStore.Exists(l)
             ? new IniFile(LookStore.FileOf(l)).Get("fixed", key) is { Length: 6 } v ? v.ToUpperInvariant() : null : null;
-        string does; try { does = KeyDoes(KeysIni(), key); } catch { does = "Default"; }
+        string does; try { does = KeyDoes(KeysIni(), key); } catch { does = L.T("Default"); }
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(Tile("", "Colour", fixedHex is null ? "Follows the lighting" : "#" + fixedHex, () => { EditActiveLook(); _choice = false; RenderKeyPopup(); }));
+        row.Children.Add(Tile("", L.T("Colour"), fixedHex is null ? L.T("Follows the lighting") : "#" + fixedHex, () => { EditActiveLook(); _choice = false; RenderKeyPopup(); }));
         if (!KeyboardLayout.LightOnly.Contains(key))
-            row.Children.Add(Tile("", "Macro or remap", does, () => GoToMacro(key)));
+            row.Children.Add(Tile("", L.T("Macro or remap"), does, () => GoToMacro(key)));
         p.Children.Add(row);
-        p.Children.Add(Ui.Foot("Colour changes the preset of the active profile. Macro opens Macros & Wheel with this key picked."));
+        p.Children.Add(Ui.Foot(L.T("Colour changes the preset of the active profile. Macro opens Macros & Wheel with this key picked.")));
     }
 
     Button Tile(string glyph, string label, string state, Action click)
@@ -263,9 +263,9 @@ public partial class MainWindow
     // ---- M1–M4 and the wheel: no light -------------------------------------------------------------------
     void NoLightContent(StackPanel p, string key)
     {
-        p.Children.Add(Ui.Sub(key == "Wheel" ? "The wheel has no light. What it does is set in Macros & Wheel › Wheel."
-                                             : $"{key} has no light, so it can't get a colour."));
-        p.Children.Add(Ui.Link(key == "Wheel" ? "Wheel settings →" : "Macro for this key →", (_, _) => GoToMacro(key)));
+        p.Children.Add(Ui.Sub(key == "Wheel" ? L.T("The wheel has no light. What it does is set in Macros & Wheel › Wheel.")
+                                             : L.F($"{key} has no light, so it can't get a colour.")));
+        p.Children.Add(Ui.Link(key == "Wheel" ? L.T("Wheel settings →") : L.T("Macro for this key →"), (_, _) => GoToMacro(key)));
     }
 
     void GoToMacro(string key)

@@ -28,19 +28,19 @@ public partial class MainWindow
         string ind = Get("battery", "indicator", "default") ?? "default";
         DevicePage.BatShowsBars.Text = ind switch
         {
-            "battery" => "The battery level.",
-            "lighting" => "Follow the lighting.",
-            "levels" => "Level in your colours.",
-            "lighting_levels" => "Lit bars = charge.",
-            "off" => "Off (dark).",
-            _ => "The keyboard's own.",
+            "battery" => L.T("The battery level."),
+            "lighting" => L.T("Follow the lighting."),
+            "levels" => L.T("Level in your colours."),
+            "lighting_levels" => L.T("Lit bars = charge."),
+            "off" => L.T("Off (dark)."),
+            _ => L.T("The keyboard's own."),
         };
         string g = Get("battery", "gauge", "low") ?? "low";
         DevicePage.BatShowsKeys.Text = g switch
         {
             "off" => "Nothing.",
-            "always" => "F1–F10 always show the level.",
-            _ => $"Esc pulses red below {Get("battery", "low", "20")}%.",
+            "always" => L.T("F1–F10 always show the level."),
+            _ => L.F($"Esc pulses red below {Get("battery", "low", "20")}%."),
         };
     }
 
@@ -50,20 +50,20 @@ public partial class MainWindow
     internal async void RepairDongle_Click(object sender, RoutedEventArgs e)
     {
         var s = _last;
-        if (s is null || !s.Connected) { Dialog.Info(this, "Re-Pair Dongle", "The keyboard isn't connected. Plug in the USB cable and the dongle, then try again."); return; }
+        if (s is null || !s.Connected) { Dialog.Info(this, L.T("Re-Pair Dongle"), L.T("The keyboard isn't connected. Plug in the USB cable and the dongle, then try again.")); return; }
         if (s.Usb != "wired" || !s.DonglePresent)
         {
-            Dialog.Info(this, "Re-Pair Dongle", "Plug in the USB cable AND the dongle at the same time (the app must show “Wired · dongle on standby”), then try again.");
+            Dialog.Info(this, L.T("Re-Pair Dongle"), L.T("Plug in the USB cable AND the dongle at the same time (the app must show “Wired · dongle on standby”), then try again."));
             return;
         }
-        if (!Dialog.Confirm(this, "Re-pair the keyboard with its dongle?",
-                "Use this when the keyboard no longer links over the 2.4 GHz dongle.\n\n" +
-                "The old pairing is cleared and a new one is written into the keyboard and the dongle (about 3 seconds). " +
-                "Don't unplug anything meanwhile.\n\nIf it fails, the keyboard still works on the cable, and ASUS's Pairing Tool can pair them again.",
-                "Re-pair", danger: true)) return;
+        if (!Dialog.Confirm(this, L.T("Re-pair the keyboard with its dongle?"),
+                L.T("Use this when the keyboard no longer links over the 2.4 GHz dongle.\n\n") +
+                L.T("The old pairing is cleared and a new one is written into the keyboard and the dongle (about 3 seconds). ") +
+                L.T("Don't unplug anything meanwhile.\n\nIf it fails, the keyboard still works on the cable, and ASUS's Pairing Tool can pair them again."),
+                L.T("Re-pair"), danger: true)) return;
         string? r = await _bridge.CommandAsync("PAIR START");
-        if (r != "PAIR started") { Dialog.Info(this, "Re-Pair Dongle", "Couldn't start: " + (r ?? "no answer from the bridge").Replace("PAIR error=", "").Replace('_', ' ')); return; }
-        StatusText.Text = "Pairing the dongle…";
+        if (r != "PAIR started") { Dialog.Info(this, L.T("Re-Pair Dongle"), L.T("Couldn't start: ") + (r ?? L.T("no answer from the bridge")).Replace("PAIR error=", "").Replace('_', ' ')); return; }
+        StatusText.Text = L.T("Pairing the dongle…");
         string state = "running";
         for (int i = 0; i < 40 && state == "running"; i++)
         {
@@ -73,9 +73,9 @@ public partial class MainWindow
         }
         StatusText.Text = "";
         if (state == "done")
-            Dialog.Info(this, "Re-Pair Dongle", "Pairing completed. Unplug the USB cable: the keyboard should now link over the dongle (press a key if it sleeps).");
+            Dialog.Info(this, L.T("Re-Pair Dongle"), L.T("Pairing completed. Unplug the USB cable: the keyboard should now link over the dongle (press a key if it sleeps)."));
         else
-            Dialog.Info(this, "Re-Pair Dongle", "Pairing didn't finish: " + state.Replace("error:", "").Replace("cleared_", "").Replace('_', ' ') +
-                (state.Contains("cleared_") ? "\n\nThe old pairing was already cleared. Try again, or use ASUS's Pairing Tool." : "\n\nNothing was changed."));
+            Dialog.Info(this, L.T("Re-Pair Dongle"), L.T("Pairing didn't finish: ") + state.Replace("error:", "").Replace("cleared_", "").Replace('_', ' ') +
+                (state.Contains("cleared_") ? L.T("\n\nThe old pairing was already cleared. Try again, or use ASUS's Pairing Tool.") : L.T("\n\nNothing was changed.")));
     }
 }

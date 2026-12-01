@@ -151,8 +151,8 @@ public static class KeyboardLayout
     /// re-learn them if a keyboard sends something else. Names match the bridge.</summary>
     public static readonly (string Name, string Label)[] SpecialKeys =
     {
-        ("M1", "M1 (numpad)"), ("M2", "M2 (numpad)"), ("M3", "M3 (numpad)"), ("M4", "M4 (numpad)"),
-        ("WheelUp", "Wheel: turn up"), ("WheelDown", "Wheel: turn down"),
+        ("M1", L.T("M1 (numpad)")), ("M2", L.T("M2 (numpad)")), ("M3", L.T("M3 (numpad)")), ("M4", L.T("M4 (numpad)")),
+        ("WheelUp", L.T("Wheel: turn up")), ("WheelDown", L.T("Wheel: turn down")),
     };
 
     static (string n, double x, double y, double w, double h)[] Build(bool iso)

@@ -34,11 +34,11 @@ public partial class MainWindow
     static void FillSoundBox(ComboBox box, string current)
     {
         box.Items.Clear();
-        box.Items.Add(new ComboBoxItem { Content = "Off", Tag = "off" });
+        box.Items.Add(new ComboBoxItem { Content = L.T("Off"), Tag = "off" });
         foreach (var (id, label) in FocusSounds.Calm) box.Items.Add(new ComboBoxItem { Content = label, Tag = "calm:" + id });
-        foreach (var (file, label) in FocusSounds.WindowsSounds()) box.Items.Add(new ComboBoxItem { Content = "Windows: " + label, Tag = "win:" + file });
+        foreach (var (file, label) in FocusSounds.WindowsSounds()) box.Items.Add(new ComboBoxItem { Content = L.T("Windows: ") + label, Tag = "win:" + file });
         if (current.StartsWith("file:")) box.Items.Add(new ComboBoxItem { Content = FocusSounds.Label(current), Tag = current, ToolTip = current[5..] });
-        box.Items.Add(new ComboBoxItem { Content = "Your own file…", Tag = "pick" });
+        box.Items.Add(new ComboBoxItem { Content = L.T("Your own file…"), Tag = "pick" });
         if (!box.Items.Cast<ComboBoxItem>().Any(i => (string)i.Tag == current)) current = "off";
         box.SelectedItem = box.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == current);
     }
@@ -48,7 +48,7 @@ public partial class MainWindow
         if (_focusExtrasLoading || sender is not ComboBox { Tag: string ev, SelectedItem: ComboBoxItem { Tag: string choice } }) return;
         if (choice == "pick")
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Pick a Sound", Filter = "Sounds (*.wav;*.mp3;*.wma;*.m4a)|*.wav;*.mp3;*.wma;*.m4a" };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Title = L.T("Pick a Sound"), Filter = "Sounds (*.wav;*.mp3;*.wma;*.m4a)|*.wav;*.mp3;*.wma;*.m4a" };
             if (!UiTestMode.ShowDialog(dlg, this)) { LoadFocusExtras(); return; }
             choice = "file:" + dlg.FileName;
         }
@@ -91,8 +91,8 @@ public partial class MainWindow
     internal void FocusSpentColor_Click()
     {
         string rec = Services.ColourLibrary.RecommendSpent(new[] { PhaseColor("focus"), PhaseColor("break"), PhaseColor("long") });
-        var dlg = new ColorPickerWindow(FromHex(Hex6(_app.FocusSpent, rec)), _app.RecentColors, "Used-up keys",
-            recommended: rec, recommendedWhy: "Dim, and a different hue from your focus and break colours") { Owner = this };
+        var dlg = new ColorPickerWindow(FromHex(Hex6(_app.FocusSpent, rec)), _app.RecentColors, L.T("Used-up keys"),
+            recommended: rec, recommendedWhy: L.T("Dim, and a different hue from your focus and break colours")) { Owner = this };
         if (dlg.ShowDialog() == true) { _app.FocusSpent = ColorPickerWindow.Hex(dlg.SelectedColor); _app.Save(); }
         LoadFocusExtras();
         _ = FocusNow();

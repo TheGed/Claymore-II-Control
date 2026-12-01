@@ -18,17 +18,17 @@ public partial class MainWindow
     {
         if (_logoPopup is { IsOpen: true }) { _logoPopup.IsOpen = false; return; }
         var panel = new StackPanel { Margin = new Thickness(14) };
-        panel.Children.Add(Themed(new TextBlock { Text = "ROG logo", FontSize = 15, FontWeight = FontWeights.SemiBold }, TextBlock.ForegroundProperty, "TextBrush"));
-        panel.Children.Add(Themed(new TextBlock { Text = "The logo has two lights. Choose which one to colour:", Margin = new Thickness(0, 2, 0, 10), FontSize = 12 },
+        panel.Children.Add(Themed(new TextBlock { Text = L.T("ROG logo"), FontSize = 15, FontWeight = FontWeights.SemiBold }, TextBlock.ForegroundProperty, "TextBrush"));
+        panel.Children.Add(Themed(new TextBlock { Text = L.T("The logo has two lights. Choose which one to colour:"), Margin = new Thickness(0, 2, 0, 10), FontSize = 12 },
                                   TextBlock.ForegroundProperty, "MutedBrush"));
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(LogoChoice("Left light", new[] { "LogoLeft" }, 0));
-        row.Children.Add(LogoChoice("Right light", new[] { "LogoRight" }, 1));
-        row.Children.Add(LogoChoice("Both", new[] { "LogoLeft", "LogoRight" }, -1));
+        row.Children.Add(LogoChoice(L.T("Left light"), new[] { "LogoLeft" }, 0));
+        row.Children.Add(LogoChoice(L.T("Right light"), new[] { "LogoRight" }, 1));
+        row.Children.Add(LogoChoice(L.T("Both"), new[] { "LogoLeft", "LogoRight" }, -1));
         panel.Children.Add(row);
         panel.Children.Add(Themed(new TextBlock
         {
-            Text = $"Saved in the preset “{_look}”.",
+            Text = L.F($"Saved in the preset “{_look}”."),
             FontSize = 11, TextWrapping = TextWrapping.Wrap, MaxWidth = 330, Margin = new Thickness(0, 10, 0, 0)
         }, TextBlock.ForegroundProperty, "MutedBrush"));
         var card = Ui.Card(panel);
@@ -58,20 +58,20 @@ public partial class MainWindow
             Canvas.SetLeft(clip, j * W / 2); pic.Children.Add(clip);
         }
         bool anyFixed = lights.Any(_fixed.ContainsKey);
-        string state = !anyFixed ? "Follows lighting"
-                     : lights.All(l => _fixed.TryGetValue(l, out var v) && v == _fixed.GetValueOrDefault(lights[0])) ? "#" + _fixed[lights[0]] : "Mixed";
+        string state = !anyFixed ? L.T("Follows lighting")
+                     : lights.All(l => _fixed.TryGetValue(l, out var v) && v == _fixed.GetValueOrDefault(lights[0])) ? "#" + _fixed[lights[0]] : L.T("Mixed");
         var body = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
         body.Children.Add(pic);
         body.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
         body.Children.Add(Themed(new TextBlock { Text = state, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center }, TextBlock.ForegroundProperty, "MutedBrush"));
-        var pick = new Button { Content = body, Width = 104, Padding = new Thickness(6, 8, 6, 8), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = "Choose a colour for the " + label.ToLowerInvariant() };
-        pick.Click += (_, _) => { _logoPopup!.IsOpen = false; PickFixedColour("Logo – " + label.ToLowerInvariant(), lights); };
+        var pick = new Button { Content = body, Width = 104, Padding = new Thickness(6, 8, 6, 8), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = L.T("Choose a colour for the ") + label.ToLowerInvariant() };
+        pick.Click += (_, _) => { _logoPopup!.IsOpen = false; PickFixedColour(L.T("Logo – ") + label.ToLowerInvariant(), lights); };
         var col = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
         col.Children.Add(pick);
         var reset = new Button
         {
-            Content = "Follow lighting", FontSize = 11, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch,
-            IsEnabled = anyFixed, ToolTip = "Give this light back to the lighting effect"
+            Content = L.T("Follow lighting"), FontSize = 11, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch,
+            IsEnabled = anyFixed, ToolTip = L.T("Give this light back to the lighting effect")
         };
         reset.Click += (_, _) => { _logoPopup!.IsOpen = false; foreach (var l in lights) SetFixed(l, null); FlushPending(); };
         col.Children.Add(reset);
@@ -85,7 +85,7 @@ public partial class MainWindow
         var old = lights.ToDictionary(l => l, l => _fixed.TryGetValue(l, out var v) ? v : null);
         string start = old.Values.FirstOrDefault(v => v is not null) ?? _app.PaintColor;
         var dlg = new ColorPickerWindow((Color)ColorConverter.ConvertFromString("#" + start), _app.RecentColors, title,
-                                        recommended: KeyColourRecommendation(), recommendedWhy: "Stands out from your lighting")   // v1.9.6 (user)
+                                        recommended: KeyColourRecommendation(), recommendedWhy: L.T("Stands out from your lighting"))   // v1.9.6 (user)
         {
             Owner = this,
             Preview = c => { foreach (var l in lights) Set("fixed", l, ColorPickerWindow.Hex(c)); }   // live on the keyboard (debounced save)

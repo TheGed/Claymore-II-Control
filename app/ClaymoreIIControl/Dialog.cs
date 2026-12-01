@@ -49,7 +49,7 @@ public sealed class Dialog : Window
 
     /// <summary>True when the user picks <paramref name="action"/>; false on Cancel, Esc or the close button.</summary>
     public static bool Confirm(Window? owner, string title, string text, string action, bool danger = false) =>
-        Show(owner, title, text, new[] { action, "Cancel" }, 0, danger) == 0;
+        Show(owner, title, text, new[] { action, L.T("Cancel") }, 0, danger) == 0;
 
     /// <summary>Just a message with one button.</summary>
     public static void Info(Window? owner, string title, string text) => Show(owner, title, text, new[] { "OK" }, 0, false);
@@ -61,7 +61,7 @@ public sealed class Dialog : Window
         var list = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
         var boxes = items.Select((t, i) => new CheckBox { Content = t, IsChecked = ticked is null || (i < ticked.Length && ticked[i]), Margin = new Thickness(0, 2, 0, 2) }).ToArray();
         foreach (var b in boxes) list.Children.Add(b);
-        var d = new Dialog(owner, title, text, new[] { action, "Cancel" }, 0, false, list);
+        var d = new Dialog(owner, title, text, new[] { action, L.T("Cancel") }, 0, false, list);
         void Update(object? s, RoutedEventArgs e)
         {
             bool any = boxes.Any(b => b.IsChecked == true);
@@ -80,7 +80,7 @@ public sealed class Dialog : Window
         var list = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
         var radios = items.Select((t, i) => new RadioButton { Content = t, IsChecked = i == 0, GroupName = "pickone", Margin = new Thickness(0, 2, 0, 2) }).ToArray();
         foreach (var r in radios) list.Children.Add(r);
-        var d = new Dialog(owner, title, text, new[] { action, "Cancel" }, 0, false, list);
+        var d = new Dialog(owner, title, text, new[] { action, L.T("Cancel") }, 0, false, list);
         d.ShowDialog();
         return d._result == 0 ? Array.FindIndex(radios, r => r.IsChecked == true) : -1;
     }
@@ -90,7 +90,7 @@ public sealed class Dialog : Window
     public static int PickSearch(Window? owner, string title, string text, string[] items, string action)
     {
         var search = new TextBox { Margin = new Thickness(0, 12, 0, 8) };
-        System.Windows.Automation.AutomationProperties.SetName(search, "Search");
+        System.Windows.Automation.AutomationProperties.SetName(search, L.T("Search"));
         var list = new ListBox { Height = 300, Width = 420 };
         void Fill()
         {
@@ -105,7 +105,7 @@ public sealed class Dialog : Window
         Fill();
         var box = new StackPanel();
         box.Children.Add(search); box.Children.Add(list);
-        var d = new Dialog(owner, title, text, new[] { action, "Cancel" }, 0, false, box);
+        var d = new Dialog(owner, title, text, new[] { action, L.T("Cancel") }, 0, false, box);
         list.MouseDoubleClick += (_, _) => { if (list.SelectedItem is not null) { d._result = 0; d.Close(); } };
         list.SelectionChanged += (_, _) => { if (d._primaryBtn is not null) d._primaryBtn.IsEnabled = list.SelectedItem is not null; };
         d.Loaded += (_, _) => search.Focus();
@@ -115,5 +115,5 @@ public sealed class Dialog : Window
 
     /// <summary>Two choices plus Cancel: true = <paramref name="first"/>, false = <paramref name="second"/>, null = Cancel / Esc / close.</summary>
     public static bool? Choose(Window? owner, string title, string text, string first, string second) =>
-        Show(owner, title, text, new[] { first, second, "Cancel" }, 0, false) switch { 0 => true, 1 => false, _ => null };
+        Show(owner, title, text, new[] { first, second, L.T("Cancel") }, 0, false) switch { 0 => true, 1 => false, _ => null };
 }

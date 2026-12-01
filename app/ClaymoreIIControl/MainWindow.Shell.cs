@@ -58,14 +58,14 @@ public partial class MainWindow
 
     static string SubtitleOf(string page) => page switch
     {
-        "Home" => "What the keyboard is doing right now",
-        "Profiles" => "Each profile picks a lighting preset, a macro set and a wheel mode",
-        "Lighting" => "Lighting presets, per-key colours and battery lights",
-        "Macros" => "What the keys do",
-        "Apps" => "Profiles that switch with the program in front",
-        "Focus" => "A Pomodoro timer on the F-row: focus, short breaks, long breaks",
-        "Device" => "ROG Claymore II: status, power, battery and layout",
-        "Settings" => "The app itself: startup, backup and appearance",
+        "Home" => L.T("What the keyboard is doing right now"),
+        "Profiles" => L.T("Each profile picks a lighting preset, a macro set and a wheel mode"),
+        "Lighting" => L.T("Lighting presets, per-key colours and battery lights"),
+        "Macros" => L.T("What the keys do"),
+        "Apps" => L.T("Profiles that switch with the program in front"),
+        "Focus" => L.T("A Pomodoro timer on the F-row: focus, short breaks, long breaks"),
+        "Device" => L.T("ROG Claymore II: status, power, battery and layout"),
+        "Settings" => L.T("The app itself: startup, backup and appearance"),
         _ => ""
     };
 
@@ -111,17 +111,17 @@ public partial class MainWindow
         var ok = (Brush)FindResource("AccentBrush");
         if (!s.Reachable)
         {
-            StatusConn.Text = _bridgeStarting ? "Starting the service…" : "Service not running"; StatusDot.Fill = Brushes.IndianRed;
+            StatusConn.Text = _bridgeStarting ? L.T("Starting the service…") : L.T("Service not running"); StatusDot.Fill = Brushes.IndianRed;
             StatusRestart.Visibility = _bridgeStarting ? Visibility.Collapsed : Visibility.Visible;
             StatusBatteryRow.Visibility = Visibility.Collapsed; return;
         }
         StatusRestart.Visibility = Visibility.Collapsed;
-        StatusConn.Text = s.Connected ? "ROG Claymore II" : "Keyboard not connected";
+        StatusConn.Text = s.Connected ? L.T("ROG Claymore II") : L.T("Keyboard not connected");
         StatusDot.Fill = s.Connected ? ok : Brushes.Goldenrod;
         StatusBatteryRow.Visibility = s.Connected && (s.Battery >= 0 || s.NoBattery) ? Visibility.Visible : Visibility.Collapsed;   // v1.9.4: no cut-off "not reported"
         StatusBatteryBar.Visibility = s.NoBattery ? Visibility.Collapsed : Visibility.Visible;   // v1.9.5: no bar for a missing battery
         int shown = BatteryMath.Shown(s);      // v1.9.8: one number everywhere (voltage estimate on battery)
-        StatusBattery.Text = s.NoBattery ? "No battery · USB power" : shown >= 0 ? $"{BatteryMath.ShownText(s)}{(BatteryMath.Charging(s) ? " · charging" : s.Battery >= 100 && s.Usb == "wired" ? " · charged" : "")}" : "Battery not reported";
+        StatusBattery.Text = s.NoBattery ? L.T("No battery · USB power") : shown >= 0 ? $"{BatteryMath.ShownText(s)}{(BatteryMath.Charging(s) ? L.T(" · charging") : s.Battery >= 100 && s.Usb == "wired" ? L.T(" · charged") : "")}" : L.T("Battery not reported");
         StatusBatteryFill.Width = 56 * Math.Clamp(shown, 0, 100) / 100.0;
         StatusBatteryFill.Background = shown is >= 0 and <= 20 ? Brushes.IndianRed : ok;
     }
@@ -167,7 +167,7 @@ public partial class MainWindow
     {
         if (_bridgeStarting) return;
         _bridgeStarting = true; _bridgeTry = DateTime.Now; _bridgeTries++;
-        StatusConn.Text = "Starting the service…"; StatusRestart.Visibility = Visibility.Collapsed;
+        StatusConn.Text = L.T("Starting the service…"); StatusRestart.Visibility = Visibility.Collapsed;
         string? err = await Task.Run(StartupManager.StartBridge);
         AppLog.Write(err is null ? $"Bridge started again ({(byUser ? "button" : "by itself")})" : "Couldn't start the bridge: " + err);
         for (int i = 0; i < 20 && err is null; i++)
@@ -177,7 +177,7 @@ public partial class MainWindow
         }
         _bridgeStarting = false;
         await RefreshStatus();
-        if (err is not null && byUser) MessageBox.Show(this, "The background service couldn't be started: " + err, "Claymore II Control", MessageBoxButton.OK, MessageBoxImage.Warning);
+        if (err is not null && byUser) MessageBox.Show(this, L.T("The background service couldn't be started: ") + err, L.T("Claymore II Control"), MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     // ---- developer check: "--fitcheck <file> [width]" lists every wrapping text on every page / tab and exits ----
@@ -316,7 +316,7 @@ public partial class MainWindow
             }
         // v1.9.6: the colour picker too (recommended row, colour sets, palettes), opened off-screen
         var list = EffColours(ShownEffect);
-        var dlg = new ColorPickerWindow(Colors.Red, _app.RecentColors, "Colour 1", palettes: true,
+        var dlg = new ColorPickerWindow(Colors.Red, _app.RecentColors, L.T("Colour 1"), palettes: true,
                                         recommended: Services.ColourLibrary.Recommend(list), currentList: list)
                   { WindowStartupLocation = WindowStartupLocation.Manual, Left = -5000, Top = 0, ShowActivated = false };
         dlg.Show();
@@ -369,10 +369,10 @@ public partial class MainWindow
             var b = new RadioButton
             {
                 GroupName = "theme", Tag = id, Margin = new Thickness(0, 0, 8, 8), IsChecked = _app.Theme == id, Cursor = Cursors.Hand,
-                Content = new StackPanel { Children = { swatch, new TextBlock { Text = p.Name, Margin = new Thickness(2, 6, 0, 0) } } }
+                Content = new StackPanel { Children = { swatch, new TextBlock { Text = L.T(p.Name), Margin = new Thickness(2, 6, 0, 0) } } }
             };
             b.Template = ThemeTileTemplate();
-            System.Windows.Automation.AutomationProperties.SetName(b, "Theme " + p.Name);
+            System.Windows.Automation.AutomationProperties.SetName(b, L.T("Theme ") + L.T(p.Name));
             b.Checked += (_, _) =>
             {
                 if (_app.Theme == id) return;

@@ -15,9 +15,9 @@ public partial class MainWindow
     static bool HasSignal(BridgeStatus s) => s.Connected && s.Usb == "dongle" && BatteryMath.LinkQuality(s).Length > 0 && BatteryMath.LinkAsleep(s).Length == 0;
 
     /// <summary>"2.4 GHz dongle" / "2.4 GHz dongle · keyboard asleep" / "USB cable · dongle on standby" / "USB cable" / "".</summary>
-    static string ConnWords(BridgeStatus s) => !s.Connected ? "Not connected"
-        : s.Usb == "wired" ? (s.DonglePresent ? "USB cable · dongle on standby" : "USB cable")
-        : s.Usb == "dongle" ? "2.4 GHz dongle" + (BatteryMath.LinkAsleep(s) is { Length: > 0 } z ? " · " + z : "") : "Connected";
+    static string ConnWords(BridgeStatus s) => !s.Connected ? L.T("Not connected")
+        : s.Usb == "wired" ? (s.DonglePresent ? L.T("USB cable · dongle on standby") : L.T("USB cable"))
+        : s.Usb == "dongle" ? L.T("2.4 GHz dongle") + (BatteryMath.LinkAsleep(s) is { Length: > 0 } z ? " · " + z : "") : L.T("Connected");
 
     /// <summary>Fills tb with the rating pill, an ⓘ and "7 ms" (+ " · 25% lost" when long and something was lost).</summary>
     static void SetSignal(TextBlock tb, BridgeStatus s, bool longForm)
@@ -32,11 +32,11 @@ public partial class MainWindow
             Background = new SolidColorBrush(Color.FromArgb(0x38, c.R, c.G, c.B)),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(7, 0, 7, 1),
-            Child = new TextBlock { Text = q, Foreground = new SolidColorBrush(c), FontSize = fs },
+            Child = new TextBlock { Text = L.T(q), Foreground = new SolidColorBrush(c), FontSize = fs },
         };
         tb.Inlines.Add(new InlineUIContainer(pill) { BaselineAlignment = BaselineAlignment.Center });
         tb.Inlines.Add(new Run(" ⓘ ") { FontSize = fs, Foreground = Brushes.Gray });
-        tb.Inlines.Add(new Run((longForm ? "Answers in " : "") + s.LinkMs + " ms" + (longForm && s.LinkLost > 0 ? $" · {s.LinkLost}% lost" : "")));
+        tb.Inlines.Add(new Run((longForm ? L.T("Answers in ") : "") + s.LinkMs + " ms" + (longForm && s.LinkLost > 0 ? L.F($" · {s.LinkLost}% lost") : "")));
         tb.ToolTip = BatteryMath.LinkDetail(s);
     }
 }

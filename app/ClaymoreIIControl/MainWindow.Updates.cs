@@ -19,7 +19,7 @@ public partial class MainWindow
     {
         if (UiTestMode.On) return;                 // v1.9.10: the UI test's copy looks for nothing online
         SP.UpdateAuto.IsChecked = _app.UpdateCheck;
-        SP.UpdateStatus.Text = $"This is version {Updater.Current.ToString(3)}." + (_app.LastUpdateCheck is { } t ? $" Last check {t.ToLocalTime():d MMM HH:mm}." : "");
+        SP.UpdateStatus.Text = L.F($"This is version {Updater.Current.ToString(3)}.") + (_app.LastUpdateCheck is { } t ? L.F($" Last check {t.ToLocalTime():d MMM HH:mm}.") : "");
         // first look a minute after the start (the "at start" check), then hourly: a check runs when 23.5 h have passed
         _updateTimer.Tick += async (_, _) =>
         {
@@ -42,38 +42,38 @@ public partial class MainWindow
         if (_updateBusy) return;
         _updateBusy = true;
         SP.UpdateCheckBtn.IsEnabled = false;
-        if (manual) SP.UpdateStatus.Text = "Checking…";
+        if (manual) SP.UpdateStatus.Text = L.T("Checking…");
         try
         {
             var (rel, err) = await Updater.LatestAsync();
             _app.LastUpdateCheck = DateTime.UtcNow; _app.Save();
-            if (rel is null) { SP.UpdateStatus.Text = err ?? "Couldn't read the latest release."; return; }
+            if (rel is null) { SP.UpdateStatus.Text = err ?? L.T("Couldn't read the latest release."); return; }
             bool newer = rel.Version > Updater.Current;
             _update = newer ? rel : null;
-            SP.UpdateStatus.Text = newer ? $"Version {rel.Version.ToString(3)} is available (you have {Updater.Current.ToString(3)})."
-                                         : $"You have the latest version ({Updater.Current.ToString(3)}). Checked {DateTime.Now:HH:mm}.";
-            SP.UpdateInstallBtn.Content = newer ? $"Install {rel.Version.ToString(3)}" : "Install";
+            SP.UpdateStatus.Text = newer ? L.F($"Version {rel.Version.ToString(3)} is available (you have {Updater.Current.ToString(3)}).")
+                                         : L.F($"You have the latest version ({Updater.Current.ToString(3)}). Checked {DateTime.Now:HH:mm}.");
+            SP.UpdateInstallBtn.Content = newer ? L.F($"Install {rel.Version.ToString(3)}") : L.T("Install");
             SP.UpdateInstallBtn.Visibility = newer ? Visibility.Visible : Visibility.Collapsed;
-            if (newer && !manual) Notify("Update available", $"Claymore II Control {rel.Version.ToString(3)} is ready. Settings › Updates (or the tray) installs it.", WinForms.ToolTipIcon.Info);
+            if (newer && !manual) Notify(L.T("Update available"), L.F($"Claymore II Control {rel.Version.ToString(3)} is ready. Settings › Updates (or the tray) installs it."), WinForms.ToolTipIcon.Info);
             if (newer) AppLog.Write($"Update {rel.Version.ToString(3)} available");
         }
-        catch (Exception ex) { SP.UpdateStatus.Text = "Couldn't check: " + ex.Message; }
+        catch (Exception ex) { SP.UpdateStatus.Text = L.T("Couldn't check: ") + ex.Message; }
         finally { _updateBusy = false; SP.UpdateCheckBtn.IsEnabled = true; }
     }
 
     internal async Task InstallUpdate()
     {
         if (_update is not { } rel || _updateBusy) return;
-        if (!Dialog.Confirm(this, $"Install version {rel.Version.ToString(3)}?",
-                "The setup is downloaded, its checksum is checked, then the installer opens. The app and the keyboard driver close while it installs; your settings stay.",
-                "Download and install")) return;
+        if (!Dialog.Confirm(this, L.F($"Install version {rel.Version.ToString(3)}?"),
+                L.T("The setup is downloaded, its checksum is checked, then the installer opens. The app and the keyboard driver close while it installs; your settings stay."),
+                L.T("Download and install"))) return;
         _updateBusy = true;
         SP.UpdateInstallBtn.IsEnabled = false;
-        SP.UpdateStatus.Text = "Downloading…";
+        SP.UpdateStatus.Text = L.T("Downloading…");
         try
         {
             string setup = await Updater.DownloadAsync(rel);
-            SP.UpdateStatus.Text = "Checksum OK. Starting the installer…";
+            SP.UpdateStatus.Text = L.T("Checksum OK. Starting the installer…");
             AppLog.Write($"Installing update {rel.Version.ToString(3)}");
             await _bridge.CommandAsync("APP EXIT");          // v1.9.11: don't let the bridge restart the app during the update
             Process.Start(new ProcessStartInfo(setup) { UseShellExecute = true });
@@ -81,11 +81,11 @@ public partial class MainWindow
             FlushPending();
             Application.Current.Shutdown();
         }
-        catch (Exception ex) { SP.UpdateStatus.Text = "Update not installed: " + ex.Message; AppLog.Write("Update failed: " + ex.Message); }
+        catch (Exception ex) { SP.UpdateStatus.Text = L.T("Update not installed: ") + ex.Message; AppLog.Write("Update failed: " + ex.Message); }
         finally { _updateBusy = false; SP.UpdateInstallBtn.IsEnabled = true; }
     }
 
     WinForms.ToolStripMenuItem UpdateTrayItem() => _update is { } rel
-        ? new WinForms.ToolStripMenuItem($"Install update {rel.Version.ToString(3)}…", null, (_, _) => Dispatcher.Invoke(async () => { ShowFromTray(); Select("Settings"); await InstallUpdate(); }))
-        : new WinForms.ToolStripMenuItem("Check for updates", null, (_, _) => Dispatcher.Invoke(async () => { ShowFromTray(); Select("Settings"); await CheckUpdates(true); }));
+        ? new WinForms.ToolStripMenuItem(L.F($"Install update {rel.Version.ToString(3)}…"), null, (_, _) => Dispatcher.Invoke(async () => { ShowFromTray(); Select("Settings"); await InstallUpdate(); }))
+        : new WinForms.ToolStripMenuItem(L.T("Check for updates"), null, (_, _) => Dispatcher.Invoke(async () => { ShowFromTray(); Select("Settings"); await CheckUpdates(true); }));
 }

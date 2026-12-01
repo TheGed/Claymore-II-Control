@@ -89,20 +89,20 @@ public partial class MainWindow
             if (_app.VoltageWarn && high && !_highTold)
             {
                 _highTold = true;
-                Notify("Charging voltage is high", $"The battery reads {s.Mv / 1000.0:0.00} V while charging (normal: up to 4.35 V). Unplug the USB cable. If the keyboard's back looks swollen, stop using it.", WinForms.ToolTipIcon.Warning);
+                Notify(L.T("Charging voltage is high"), L.F($"The battery reads {s.Mv / 1000.0:0.00} V while charging (normal: up to 4.35 V). Unplug the USB cable. If the keyboard's back looks swollen, stop using it."), WinForms.ToolTipIcon.Warning);
             }
             else if (_app.UnplugAt > 0 && full && !_fullTold)
             {
                 _fullTold = true;
-                Notify(_app.UnplugAt == 100 || !charging ? "Keyboard charged" : $"Keyboard at about {_app.UnplugAt}%", "Unplug the USB cable: staying on the charger all the time wears out the battery." +
-                       (s.DonglePresent ? " The keyboard keeps working on the dongle." : ""), WinForms.ToolTipIcon.Info);
+                Notify(_app.UnplugAt == 100 || !charging ? L.T("Keyboard charged") : L.F($"Keyboard at about {_app.UnplugAt}%"), L.T("Unplug the USB cable: staying on the charger all the time wears out the battery.") +
+                       (s.DonglePresent ? L.T(" The keyboard keeps working on the dongle.") : ""), WinForms.ToolTipIcon.Info);
             }
             else if (_app.LowNotify == true && low && LowSteps.Where(t => lowLevel <= t).DefaultIfEmpty(int.MaxValue).Min() is int step
                      && step < _lowToldAt)
             {
                 _lowToldAt = step;
-                Notify(step <= 5 ? "Keyboard battery almost empty" : "Keyboard battery low",
-                       $"About {Math.Max(lowLevel, 0)}% left (estimated from the voltage). Connect the USB cable to charge.", WinForms.ToolTipIcon.Warning);
+                Notify(step <= 5 ? L.T("Keyboard battery almost empty") : L.T("Keyboard battery low"),
+                       L.F($"About {Math.Max(lowLevel, 0)}% left (estimated from the voltage). Connect the USB cable to charge."), WinForms.ToolTipIcon.Warning);
             }
         }
 
@@ -110,11 +110,11 @@ public partial class MainWindow
         string badge = !_app.TrayBatteryIcon || !known ? "" : high ? "high" : charging && !full ? "charging" : full ? "full" : low ? "low" : "";
         if (_tray is not null)
         {
-            string tip = "Claymore II Control";
+            string tip = L.T("Claymore II Control");
             string st = BatteryMath.State(s);       // v1.9.5: same words as the app ("charging", "charged · on the cable", …)
             if (known) tip += $" · {BatteryMath.ShownText(s)}" + (st.Length > 0 ? " · " + char.ToLowerInvariant(st[0]) + st[1..] : "");
-            if (s.NoBattery && s.Reachable && s.Connected) tip += " · no battery · USB power";
-            if (s.Audio) tip += " · reacting to sound";      // v1.9.4: the sound meter effect is on
+            if (s.NoBattery && s.Reachable && s.Connected) tip += L.T(" · no battery · USB power");
+            if (s.Audio) tip += L.T(" · reacting to sound");      // v1.9.4: the sound meter effect is on
             _tray.Text = tip.Length > 63 ? tip[..63] : tip;
             // v1.9.8 (user decision 2026-11-24): a ring round the icon filled to the battery % (green > 50, yellow 20-50,
             // red < 20) on battery and while charging; none when charged on the cable / no battery / the option is off

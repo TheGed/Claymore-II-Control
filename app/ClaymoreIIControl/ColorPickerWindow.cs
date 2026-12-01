@@ -50,9 +50,10 @@ public sealed class ColorPickerWindow : Window
     /// <param name="recommended">A colour that goes with the rest (hex), shown at the top and marked when in use.</param>
     /// <param name="palettes">Show palettes (effect colours): a click sets the whole list.</param>
     /// <param name="currentList">The effect's colour list, so its palette is outlined.</param>
-    public ColorPickerWindow(Color initial, IEnumerable<string> recent, string title = "Pick a Colour", bool palettes = false,
-                             string? recommended = null, string recommendedWhy = "Goes with your colours", IList<string>? currentList = null)
+    public ColorPickerWindow(Color initial, IEnumerable<string> recent, string? title = null, bool palettes = false,
+                             string? recommended = null, string? recommendedWhy = null, IList<string>? currentList = null)
     {
+        title ??= L.T("Pick a Colour"); recommendedWhy ??= L.T("Goes with your colours");
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         _original = SelectedColor = initial;
@@ -78,7 +79,7 @@ public sealed class ColorPickerWindow : Window
         Hook(_hueCanvas, p => { _h = Clamp(p.Y / SqH) * 359.999; Update(true); });
 
         // right column: before/after, hex, R G B
-        var oldSwatch = new Border { Height = 44, CornerRadius = new CornerRadius(6, 0, 0, 6), Background = new SolidColorBrush(initial), Cursor = Cursors.Hand, ToolTip = "Before: click to go back to it" };
+        var oldSwatch = new Border { Height = 44, CornerRadius = new CornerRadius(6, 0, 0, 6), Background = new SolidColorBrush(initial), Cursor = Cursors.Hand, ToolTip = L.T("Before: click to go back to it") };
         oldSwatch.MouseLeftButtonUp += (_, _) => SetColor(_original);
         var swatches = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
         swatches.Children.Add(oldSwatch); swatches.Children.Add(_newSwatch);
@@ -95,9 +96,9 @@ public sealed class ColorPickerWindow : Window
             rgbRow.Children.Add(col);
         }
         var right = new StackPanel { Margin = new Thickness(16, 0, 0, 0), Width = BodyW - SqW - HueW - 12 - 16 };
-        right.Children.Add(Ui.Sub("Before  ·  After", 0, 4));
+        right.Children.Add(Ui.Sub(L.T("Before  ·  After"), 0, 4));
         right.Children.Add(swatches);
-        right.Children.Add(Ui.Sub("Hex", 12, 4));
+        right.Children.Add(Ui.Sub(L.T("Hex"), 12, 4));
         right.Children.Add(_hex);
         right.Children.Add(rgbRow);
 
@@ -115,11 +116,11 @@ public sealed class ColorPickerWindow : Window
             var line = new StackPanel { Orientation = Orientation.Horizontal };
             line.Children.Add(sw);
             var txt = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            txt.Children.Add(new TextBlock { Text = "★ Recommended", FontWeight = FontWeights.SemiBold });
+            txt.Children.Add(new TextBlock { Text = L.T("★ Recommended"), FontWeight = FontWeights.SemiBold });
             txt.Children.Add(Ui.Sub(recommendedWhy + "  ·  #" + _rec, 0, 0));
             line.Children.Add(txt);
             line.Children.Add(_recState);
-            _use = new Button { Content = "Use it", Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            _use = new Button { Content = L.T("Use it"), Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             _use.Click += (_, _) => SetColor(rc);
             line.Children.Add(_use);
             line.Margin = new Thickness(0, 14, 0, 0);
@@ -129,28 +130,28 @@ public sealed class ColorPickerWindow : Window
         var rec = recent.Where(x => TryHex(x, out _)).Take(16).ToList();
         if (rec.Count > 0)
         {
-            root.Children.Add(Section("Recent", 12));
+            root.Children.Add(Section(L.T("Recent"), 12));
             root.Children.Add(SwatchRow(rec));
         }
 
         // colour sets as tabs
-        root.Children.Add(Section("Colour sets", 12));
+        root.Children.Add(Section(L.T("Colour sets"), 12));
         root.Children.Add(_setTabs);
         root.Children.Add(_setPanel);
         ShowSet(_lastSet);
 
         if (palettes)
         {
-            root.Children.Add(Section("Palettes: one click sets all the effect's colours", 12));
+            root.Children.Add(Section(L.T("Palettes: one click sets all the effect's colours"), 12));
             root.Children.Add(_palTabs);
             root.Children.Add(_palPanel);
             if (_currentList is not null && ColourLibrary.Find(_currentList) is { } cur) _lastPal = Group(cur);
             ShowPalettes(_lastPal);
         }
 
-        root.Children.Add(Ui.Sub("Tip: double-click a colour to pick it at once. LEDs make pale colours look whiter and dark colours dimmer than on screen.", 12, 0));
+        root.Children.Add(Ui.Sub(L.T("Tip: double-click a colour to pick it at once. LEDs make pale colours look whiter and dark colours dimmer than on screen."), 12, 0));
         var ok = new Button { Content = "OK", Width = 90, IsDefault = true, Style = (Style)FindResource("AccentButtonStyle") };
-        var cancel = new Button { Content = "Cancel", Width = 90, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) };
+        var cancel = new Button { Content = L.T("Cancel"), Width = 90, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) };
         ok.Click += (_, _) => { DialogResult = true; };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
         buttons.Children.Add(ok); buttons.Children.Add(cancel);
@@ -178,7 +179,7 @@ public sealed class ColorPickerWindow : Window
     {
         _lastSet = name;
         _setTabs.Children.Clear();
-        foreach (var (n, _) in ColourLibrary.Sets) _setTabs.Children.Add(Tab(n, n == name, () => ShowSet(n)));
+        foreach (var (n, _) in ColourLibrary.Sets) _setTabs.Children.Add(Tab(L.T(n), n == name, () => ShowSet(n)));
         _setPanel.Children.Clear();
         _swatches.RemoveAll(s => s.b.Tag as string == "set");
         foreach (var h in ColourLibrary.Sets.First(s => s.Name == name).Colors) { var sw = Swatch(h, 30, "set"); _setPanel.Children.Add(sw); }
@@ -192,7 +193,7 @@ public sealed class ColorPickerWindow : Window
         _lastPal = group;
         _palTabs.Children.Clear();
         foreach (var g in new[] { "2", "3", "4+" })
-            _palTabs.Children.Add(Tab(g + " colours", g == group, () => ShowPalettes(g)));
+            _palTabs.Children.Add(Tab(g + L.T(" colours"), g == group, () => ShowPalettes(g)));
         _palPanel.Children.Clear();
         foreach (var p in ColourLibrary.Palettes.Where(p => Group(p) == group))
         {
@@ -205,9 +206,9 @@ public sealed class ColorPickerWindow : Window
                 Child = bar, CornerRadius = new CornerRadius(5), ClipToBounds = true, HorizontalAlignment = HorizontalAlignment.Left,
                 BorderBrush = current ? Accent() : new SolidColorBrush(Color.FromArgb(90, 128, 128, 128)), BorderThickness = new Thickness(current ? 2 : 1),
             };
-            var cell = new StackPanel { Margin = new Thickness(0, 0, 10, 8), Cursor = Cursors.Hand, Width = 96, ToolTip = p.Name + (current ? " (in use)" : "") + ": " + string.Join(" ", p.Colors.Select(c => "#" + c)) };
+            var cell = new StackPanel { Margin = new Thickness(0, 0, 10, 8), Cursor = Cursors.Hand, Width = 96, ToolTip = L.T(p.Name) + (current ? L.T(" (in use)") : "") + ": " + string.Join(" ", p.Colors.Select(c => "#" + c)) };
             cell.Children.Add(frame);
-            cell.Children.Add(new TextBlock { Text = p.Name + (current ? " ✓" : ""), FontSize = 11, Margin = new Thickness(1, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
+            cell.Children.Add(new TextBlock { Text = L.T(p.Name) + (current ? " ✓" : ""), FontSize = 11, Margin = new Thickness(1, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
             var cols = p.Colors;
             cell.MouseLeftButtonUp += (_, _) => { SelectedPalette = cols; DialogResult = true; };
             _palPanel.Children.Add(cell);
@@ -249,7 +250,7 @@ public sealed class ColorPickerWindow : Window
         }
         if (_rec is not null)
         {
-            _recState.Text = _rec == cur ? "✓ in use" : "";
+            _recState.Text = _rec == cur ? L.T("✓ in use") : "";
             if (_use is not null) _use.Visibility = _rec == cur ? Visibility.Collapsed : Visibility.Visible;   // user: no button once it's used
         }
     }

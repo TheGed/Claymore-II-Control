@@ -22,7 +22,7 @@ public static class Updater
     static HttpClient MakeHttp()
     {
         var h = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        h.DefaultRequestHeaders.UserAgent.ParseAdd("ClaymoreIIControl-updater");     // GitHub needs a user agent
+        h.DefaultRequestHeaders.UserAgent.ParseAdd(L.T("ClaymoreIIControl-updater"));     // GitHub needs a user agent
         h.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return h;
     }
@@ -34,14 +34,14 @@ public static class Updater
         {
             using var resp = await Http.GetAsync($"https://api.github.com/repos/{Repo}/releases/latest");
             if (resp.IsSuccessStatusCode) return (Parse(await resp.Content.ReadAsStringAsync(), false), null);
-            if ((int)resp.StatusCode != 404) return (null, $"GitHub answered {(int)resp.StatusCode}");
+            if ((int)resp.StatusCode != 404) return (null, L.F($"GitHub answered {(int)resp.StatusCode}"));
         }
         catch (Exception ex) { AppLog.Write("Update check (direct): " + ex.Message); }
         // 404 = private repo (until v2.0): ask the GitHub CLI signed in on this PC
         string? gh = GhPath();
-        if (gh is null) return (null, "Can't check yet: the app's GitHub page is private until v2.0 (or there's no internet).");
-        var (code, json) = await RunGh(gh, $"release view --repo {Repo} --json tagName,name,body,assets");
-        if (code != 0) return (null, "The GitHub CLI couldn't read the releases (signed in? `gh auth status`).");
+        if (gh is null) return (null, L.T("Can't check yet: the app's GitHub page is private until v2.0 (or there's no internet)."));
+        var (code, json) = await RunGh(gh, L.F($"release view --repo {Repo} --json tagName,name,body,assets"));
+        if (code != 0) return (null, L.T("The GitHub CLI couldn't read the releases (signed in? `gh auth status`)."));
         return (Parse(json, true), null);
     }
 
@@ -74,20 +74,20 @@ public static class Updater
     /// <summary>Downloads the Setup into %TEMP%, checks its SHA-256 against SHA256SUMS.txt and returns its path.</summary>
     public static async Task<string> DownloadAsync(Release rel)
     {
-        string dir = Path.Combine(Path.GetTempPath(), "ClaymoreIIControl-update", rel.Tag);
+        string dir = Path.Combine(Path.GetTempPath(), L.T("ClaymoreIIControl-update"), rel.Tag);
         if (Directory.Exists(dir)) Directory.Delete(dir, true);
         Directory.CreateDirectory(dir);
         string setup = Path.Combine(dir, rel.SetupAsset), sums = Path.Combine(dir, "SHA256SUMS.txt");
         if (rel.ViaGh)
         {
-            string gh = GhPath() ?? throw new InvalidOperationException("The GitHub CLI is gone.");
+            string gh = GhPath() ?? throw new InvalidOperationException(L.T("The GitHub CLI is gone."));
             var (code, _) = await RunGh(gh, $"release download {rel.Tag} --repo {Repo} --dir \"{dir}\" --pattern \"{rel.SetupAsset}\" --pattern SHA256SUMS.txt");
-            if (code != 0) throw new InvalidOperationException("The download through the GitHub CLI failed.");
+            if (code != 0) throw new InvalidOperationException(L.T("The download through the GitHub CLI failed."));
         }
         else
         {
-            if (rel.SetupUrl is null || rel.SumsUrl is null) throw new InvalidOperationException("The release has no checksum file.");
-            if (!IsGitHubUrl(rel.SetupUrl) || !IsGitHubUrl(rel.SumsUrl)) throw new InvalidOperationException("The release points to a download outside GitHub, so it isn't installed.");
+            if (rel.SetupUrl is null || rel.SumsUrl is null) throw new InvalidOperationException(L.T("The release has no checksum file."));
+            if (!IsGitHubUrl(rel.SetupUrl) || !IsGitHubUrl(rel.SumsUrl)) throw new InvalidOperationException(L.T("The release points to a download outside GitHub, so it isn't installed."));
             await File.WriteAllBytesAsync(setup, await Http.GetByteArrayAsync(rel.SetupUrl));
             await File.WriteAllBytesAsync(sums, await Http.GetByteArrayAsync(rel.SumsUrl));
         }
@@ -100,7 +100,7 @@ public static class Updater
         if (want.Length != 64 || !got.Equals(want, StringComparison.OrdinalIgnoreCase))
         {
             try { File.Delete(setup); } catch { }
-            throw new InvalidOperationException("The download doesn't match its checksum, so it isn't installed.");
+            throw new InvalidOperationException(L.T("The download doesn't match its checksum, so it isn't installed."));
         }
         return setup;
     }
@@ -109,8 +109,8 @@ public static class Updater
     static string? GhPath()
     {
         var dirs = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries).ToList();
-        dirs.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "GitHub CLI"));
-        dirs.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "GitHub CLI"));
+        dirs.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), L.T("GitHub CLI")));
+        dirs.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", L.T("GitHub CLI")));
         foreach (var d in dirs)
         {
             try { string p = Path.Combine(d.Trim(), "gh.exe"); if (File.Exists(p)) return p; } catch { }

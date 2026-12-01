@@ -16,9 +16,9 @@ public partial class MainWindow
 {
     static readonly (string Tag, string Label)[] NotifyStyles =
     {
-        ("double", "Double blink"), ("flash", "Flash"), ("breathe", "Breathe"), ("heartbeat", "Heartbeat"),
-        ("alternate", "Left, then right"), ("wave", "Colour wave"), ("rainbow", "Rainbow"),
-        ("static", "Solid colour"), ("split", "Split colours"),
+        ("double", L.T("Double blink")), ("flash", L.T("Flash")), ("breathe", L.T("Breathe")), ("heartbeat", L.T("Heartbeat")),
+        ("alternate", L.T("Left, then right")), ("wave", L.T("Colour wave")), ("rainbow", L.T("Rainbow")),
+        ("static", L.T("Solid colour")), ("split", L.T("Split colours")),
     };
     static readonly int[] NotifySecondsList = { 2, 3, 5, 10, 20, 30, 60 };
 
@@ -41,8 +41,8 @@ public partial class MainWindow
             LPn.NotifyRemindStyleBox.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
             LPn.LogoStyleBox.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
         }
-        LPn.LogoStyleBox.Items.Add(new ComboBoxItem { Content = "Off (dark)", Tag = "off" });
-        foreach (int s in NotifySecondsList) LPn.NotifySecondsBox.Items.Add(new ComboBoxItem { Content = s == 1 ? "1 second" : $"{s} seconds", Tag = s.ToString(CultureInfo.InvariantCulture) });
+        LPn.LogoStyleBox.Items.Add(new ComboBoxItem { Content = L.T("Off (dark)"), Tag = "off" });
+        foreach (int s in NotifySecondsList) LPn.NotifySecondsBox.Items.Add(new ComboBoxItem { Content = s == 1 ? L.T("1 second") : L.F($"{s} seconds"), Tag = s.ToString(CultureInfo.InvariantCulture) });
         LoadNotify();
         _notifyLoading = false;
         _notes.Arrived += OnNotification;
@@ -110,9 +110,9 @@ public partial class MainWindow
         var b2 = logo ? LPn.LogoColor2Btn : LPn.NotifyColor2Btn;
         var presets = logo ? LPn.LogoPresets : LPn.NotifyPresets;
         label.Visibility = panel.Visibility = k == 0 ? Visibility.Collapsed : Visibility.Visible;
-        label.Text = k == 2 ? "Colours" : "Colour";
+        label.Text = k == 2 ? L.T("Colours") : L.T("Colour");
         bool lr = style is "split" or "alternate";
-        l1.Text = lr ? "Left" : "1"; l2.Text = lr ? "Right" : "2";
+        l1.Text = lr ? L.T("Left") : "1"; l2.Text = lr ? L.T("Right") : "2";
         l1.Visibility = k == 2 ? Visibility.Visible : Visibility.Collapsed;
         l2.Visibility = b2.Visibility = presets.Visibility = k == 2 ? Visibility.Visible : Visibility.Collapsed;
         if (k == 2) BuildPairPresets(logo);
@@ -136,10 +136,10 @@ public partial class MainWindow
             var b = new Button
             {
                 Content = pair, Padding = new Thickness(3), Margin = new Thickness(0, 0, 5, 4), MinWidth = 0, MinHeight = 0,
-                BorderThickness = new Thickness(on ? 2 : 1), ToolTip = p.Name + (on ? " (in use)" : ""),
+                BorderThickness = new Thickness(on ? 2 : 1), ToolTip = p.Name + (on ? L.T(" (in use)") : ""),
             };
             if (on) b.BorderBrush = accent;
-            System.Windows.Automation.AutomationProperties.SetName(b, (logo ? "Logo colours " : "Notification colours ") + p.Name);
+            System.Windows.Automation.AutomationProperties.SetName(b, (logo ? L.T("Logo colours ") : L.T("Notification colours ")) + p.Name);
             var cols = p.Colors;
             b.Click += (_, _) => SetPair(logo, cols[0], cols[1]);
             panel.Children.Add(b);
@@ -184,7 +184,7 @@ public partial class MainWindow
 
     internal void NotifyColor_Click(Button b)
     {
-        if (PickColour(b, "Notification light colour") is not { } hex) return;
+        if (PickColour(b, L.T("Notification light colour")) is not { } hex) return;
         switch (b.Tag as string)
         {
             case "n1": _app.NotifyColor = hex; _app.Save(); break;
@@ -230,10 +230,10 @@ public partial class MainWindow
     {
         bool denied = _notes.Access is "denied" or "error";
         LPn.NotifyAccessBtn.Visibility = denied ? Visibility.Visible : Visibility.Collapsed;
-        LPn.NotifyAccess.Text = !_app.NotifyOn ? "Off. When on, the app only sees which app sent a notification, never what it says."
-            : denied ? "Windows doesn't let the app see notifications. Allow it in Settings › Privacy › Notifications."
-            : _notes.Running ? "On: watching for new notifications." + _notifyLast + (Get("keyboard", "control", "app") == "onboard" ? " The keyboard shows its stored lighting now, so the logo light only works when this app controls the lights." : "")
-            : "Starting…";
+        LPn.NotifyAccess.Text = !_app.NotifyOn ? L.T("Off. When on, the app only sees which app sent a notification, never what it says.")
+            : denied ? L.T("Windows doesn't let the app see notifications. Allow it in Settings › Privacy › Notifications.")
+            : _notes.Running ? L.T("On: watching for new notifications.") + _notifyLast + (Get("keyboard", "control", "app") == "onboard" ? L.T(" The keyboard shows its stored lighting now, so the logo light only works when this app controls the lights.") : "")
+            : L.T("Starting…");
     }
 
     /// <summary>v1.9.17 (U19): the Home quick switch turns the notification light on / off like the tab's switch.</summary>
@@ -262,7 +262,7 @@ public partial class MainWindow
         // v1.9.14 (user): opt-in - only apps turned on by hand in the Per App list light the logo
         var rule = _app.NotifyApps.FirstOrDefault(r => string.Equals(r.Id, n.AppId, StringComparison.OrdinalIgnoreCase));
         bool on = rule is { Mode: "normal" or "own" };
-        _notifyLast = $" Last: {n.AppName}, {DateTime.Now:HH:mm}" + (on ? "." : " (not turned on below)."); ShowNotifyAccess();
+        _notifyLast = L.F($" Last: {n.AppName}, {DateTime.Now:HH:mm}") + (on ? "." : L.T(" (not turned on below).")); ShowNotifyAccess();
         if (LightingPage.IsVisible) BuildNotifyApps();
         if (!on) return;
         if (_app.NotifyQuiet && NotificationWatcher.Quiet()) return;
@@ -334,7 +334,7 @@ public partial class MainWindow
             host.Children.Add(new TextBlock
             {
                 Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap,
-                Text = "No app yet: they appear after a notification, or use Add App."
+                Text = L.T("No app yet: they appear after a notification, or use Add App.")
             });
             return;
         }
@@ -344,19 +344,19 @@ public partial class MainWindow
             var rule = _app.NotifyApps.FirstOrDefault(r => string.Equals(r.Id, id, StringComparison.OrdinalIgnoreCase));
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
             var mode = new ComboBox { Width = 135, Margin = new Thickness(0, 0, 8, 0) };
-            AutomationPropertiesName(mode, name + " notification light");
-            foreach (var (t, l) in new[] { ("off", "No light"), ("normal", "Normal colours"), ("own", "Own colours") })
+            AutomationPropertiesName(mode, name + L.T(" notification light"));
+            foreach (var (t, l) in new[] { ("off", L.T("No light")), ("normal", L.T("Normal colours")), ("own", L.T("Own colours")) })
                 mode.Items.Add(new ComboBoxItem { Content = l, Tag = t });
             SelectByTag(mode, rule?.Mode is "normal" or "own" ? rule.Mode : "off");   // v1.9.14: off unless turned on
             var style = new ComboBox { Width = 135, Margin = new Thickness(0, 0, 8, 0) };
             foreach (var (t, l) in NotifyStyles) style.Items.Add(new ComboBoxItem { Content = l, Tag = t });
             SelectByTag(style, rule?.Style ?? _app.NotifyStyle);
             var c1 = new Button { Width = 40, Height = 26, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Colour (left for left / right effects)" };
-            var c2 = new Button { Width = 40, Height = 26, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Second colour (right)" };
+            var c2 = new Button { Width = 40, Height = 26, Margin = new Thickness(0, 0, 6, 0), ToolTip = L.T("Second colour (right)") };
             SetSwatch(c1, rule?.Color ?? _app.NotifyColor); SetSwatch(c2, rule?.Color2 ?? _app.NotifyColor2);
             // v1.9.14 (user): an app with its own look gets its own Try it
-            var tryIt = new Button { Content = "Try", Margin = new Thickness(0, 0, 8, 0), ToolTip = "Shows this app's colours on the logo" };
-            AutomationPropertiesName(tryIt, "Try " + name + " colours");
+            var tryIt = new Button { Content = L.T("Try"), Margin = new Thickness(0, 0, 8, 0), ToolTip = L.T("Shows this app's colours on the logo") };
+            AutomationPropertiesName(tryIt, L.T("Try ") + name + L.T(" colours"));
             var own = new StackPanel { Orientation = Orientation.Horizontal, Visibility = rule?.Mode == "own" ? Visibility.Visible : Visibility.Collapsed };
             own.Children.Add(style); own.Children.Add(c1); own.Children.Add(c2); own.Children.Add(tryIt);
             void ShowRowColours()
@@ -389,8 +389,8 @@ public partial class MainWindow
                 _app.Save();
             };
             style.SelectionChanged += (_, _) => { Rule().Style = SelTag(style) ?? "double"; _app.Save(); ShowRowColours(); };
-            c1.Click += (_, _) => { if (PickColour(c1, name + " colour") is { } h) { Rule().Color = h; _app.Save(); } };
-            c2.Click += (_, _) => { if (PickColour(c2, name + " second colour") is { } h) { Rule().Color2 = h; _app.Save(); } };
+            c1.Click += (_, _) => { if (PickColour(c1, name + L.T(" colour")) is { } h) { Rule().Color = h; _app.Save(); } };
+            c2.Click += (_, _) => { if (PickColour(c2, name + L.T(" second colour")) is { } h) { Rule().Color2 = h; _app.Save(); } };
             tryIt.Click += (_, _) =>
             {
                 var r = Rule();
@@ -411,7 +411,7 @@ public partial class MainWindow
         try
         {
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!)!;
-            dynamic folder = shell.NameSpace("shell:AppsFolder");
+            dynamic folder = shell.NameSpace(L.T("shell:AppsFolder"));
             foreach (dynamic item in folder.Items())
             {
                 string name = item.Name ?? "", id = item.Path ?? "";
@@ -422,8 +422,8 @@ public partial class MainWindow
         var list = found.Where(a => !_app.NotifyApps.Any(r => string.Equals(r.Id, a.Id, StringComparison.OrdinalIgnoreCase)))
                         .GroupBy(a => a.Id, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
                         .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-        if (list.Count == 0) { Dialog.Info(this, "Add App", "Couldn't find more apps in the Start menu."); return; }
-        int i = Dialog.PickSearch(this, "Add App", "Pick the app whose notifications should light the logo.", list.Select(a => a.Name).ToArray(), "Add");
+        if (list.Count == 0) { Dialog.Info(this, L.T("Add App"), L.T("Couldn't find more apps in the Start menu.")); return; }
+        int i = Dialog.PickSearch(this, L.T("Add App"), L.T("Pick the app whose notifications should light the logo."), list.Select(a => a.Name).ToArray(), L.T("Add"));
         if (i < 0) return;
         var (aid, aname) = list[i];
         _app.NotifySeen[aid] = aname;

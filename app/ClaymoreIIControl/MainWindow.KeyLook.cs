@@ -13,7 +13,7 @@ namespace ClaymoreIIControl;
 public partial class MainWindow
 {
     static readonly (string Tag, string Name)[] KeyStyles =
-        { ("glow", "Glow"), ("3d", "3D"), ("3dsoft", "3D soft"), ("real", "Real"), ("fill", "Fill"), ("outline", "Outline"), ("minimal", "Minimal") };
+        { ("glow", L.T("Glow")), ("3d", "3D"), ("3dsoft", L.T("3D soft")), ("real", L.T("Real")), ("fill", L.T("Fill")), ("outline", L.T("Outline")), ("minimal", L.T("Minimal")) };
 
     readonly Dictionary<string, RadioButton> _skinButtons = new();
 
@@ -29,7 +29,7 @@ public partial class MainWindow
                 MinWidth = 0, MinHeight = 0, Padding = new Thickness(0),     // the Fluent radio style sets a wide MinWidth
                 Template = SegmentTemplate()
             };
-            System.Windows.Automation.AutomationProperties.SetName(rb, "Keyboard skin " + name);
+            System.Windows.Automation.AutomationProperties.SetName(rb, L.T("Keyboard skin ") + name);
             rb.Checked += (_, _) =>
             {
                 if (_app.KeyStyle == tag) return;

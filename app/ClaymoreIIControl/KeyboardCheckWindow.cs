@@ -21,9 +21,9 @@ public sealed class KeyboardCheckWindow : Window
     readonly TextBlock _profile = new() { FontSize = 22, FontWeight = FontWeights.SemiBold };
     readonly TextBlock _profileHint = new() { Opacity = 0.7, TextWrapping = TextWrapping.Wrap };
     readonly Dictionary<string, (Border tile, TextBlock text, int count, DateTime lit)> _tiles = new();
-    readonly CheckBox _raw = new() { Content = "3. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on", Margin = new Thickness(0, 16, 0, 0) };
+    readonly CheckBox _raw = new() { Content = L.T("3. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on"), Margin = new Thickness(0, 16, 0, 0) };
     readonly ListBox _events = new() { Height = 150, Margin = new Thickness(0, 6, 0, 0), FontFamily = new FontFamily("Consolas") };
-    readonly Button _save = new() { Content = "Save the list to a file", Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
+    readonly Button _save = new() { Content = L.T("Save the list to a file"), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
     readonly TextBlock _msg = new() { Opacity = 0.7, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
     readonly List<string> _log = new();
     int _lastProfile = -2, _rawN = -1;
@@ -32,15 +32,15 @@ public sealed class KeyboardCheckWindow : Window
     public KeyboardCheckWindow(BridgeClient bridge, Func<string, string?> actionOf)
     {
         _bridge = bridge; _actionOf = actionOf;
-        Title = "Keyboard Check";
+        Title = L.T("Keyboard Check");
         Width = 620; SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
 
         var root = new StackPanel { Margin = new Thickness(24) };
-        root.Children.Add(Title2("1. Profiles: Fn + 1 … Fn + 6"));
-        root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Press Fn + 1, then Fn + 2 … Fn + 6. A tile lights up when Claymore II Control sees the keys; the line below shows the profile the keyboard is on now (it should follow within a second)." });
+        root.Children.Add(Title2(L.T("1. Profiles: Fn + 1 … Fn + 6")));
+        root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("Press Fn + 1, then Fn + 2 … Fn + 6. A tile lights up when Claymore II Control sees the keys; the line below shows the profile the keyboard is on now (it should follow within a second).") });
         var fnTiles = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         for (int i = 1; i <= 6; i++)
         {
@@ -54,8 +54,8 @@ public sealed class KeyboardCheckWindow : Window
         root.Children.Add(_profile);
         root.Children.Add(_profileHint);
 
-        root.Children.Add(Title2("2. Numpad keys"));
-        root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Press M1–M4 and turn the wheel. A tile lights up when the key is recognised and shows the macro it runs (from the macro set of the profile in use)." });
+        root.Children.Add(Title2(L.T("2. Numpad keys")));
+        root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("Press M1–M4 and turn the wheel. A tile lights up when the key is recognised and shows the macro it runs (from the macro set of the profile in use).") });
         var tiles = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         foreach (var (name, label) in KeyboardLayout.SpecialKeys)
         {
@@ -71,12 +71,12 @@ public sealed class KeyboardCheckWindow : Window
         root.Children.Add(_events);
         root.Children.Add(_save);
         root.Children.Add(_msg);
-        var close = new Button { Content = "Close", Width = 90, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+        var close = new Button { Content = L.T("Close"), Width = 90, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
         close.Click += (_, _) => Close();
         root.Children.Add(close);
         Content = root;
 
-        _raw.Checked += async (_, _) => { _rawN = -1; await _bridge.CommandAsync("LEARN ON"); Add("— started —"); };
+        _raw.Checked += async (_, _) => { _rawN = -1; await _bridge.CommandAsync("LEARN ON"); Add(L.T("— started —")); };
         _raw.Unchecked += async (_, _) => await _bridge.CommandAsync("LEARN OFF");
         _save.Click += (_, _) => Save();
         _poll.Tick += async (_, _) => await Poll();
@@ -92,7 +92,7 @@ public sealed class KeyboardCheckWindow : Window
         {
             var (b, t, count, lit) = _tiles["Fn" + i];
             b.Background = (DateTime.UtcNow - lit).TotalMilliseconds < 900 ? new SolidColorBrush(Color.FromRgb(30, 140, 70)) : Brushes.Transparent;
-            t.Text = $"Fn + {i}\n" + (count > 0 ? $"Seen {count}×" : "Not yet");
+            t.Text = L.F($"Fn + {i}\n") + (count > 0 ? L.F($"Seen {count}×") : L.T("Not yet"));
         }
         foreach (var (name, label) in KeyboardLayout.SpecialKeys)
         {
@@ -100,7 +100,7 @@ public sealed class KeyboardCheckWindow : Window
             string? a = _actionOf(name);
             bool on = (DateTime.UtcNow - lit).TotalMilliseconds < 700;
             b.Background = on ? new SolidColorBrush(Color.FromRgb(30, 140, 70)) : Brushes.Transparent;
-            t.Text = $"{label}\n" + (count > 0 ? $"Pressed {count}× " : "Not pressed yet ") + (a is { Length: > 0 } ? $"→ {a}" : "(no macro)");
+            t.Text = $"{label}\n" + (count > 0 ? L.F($"Pressed {count}× ") : L.T("Not pressed yet ")) + (a is { Length: > 0 } ? $"→ {a}" : L.T("(no macro)"));
         }
     }
 
@@ -120,33 +120,33 @@ public sealed class KeyboardCheckWindow : Window
         try
         {
             string? r = await _bridge.CommandAsync("KEYS");
-            if (r is null || !r.StartsWith("KEYS")) { _profile.Text = "The background service isn't running"; return; }
+            if (r is null || !r.StartsWith("KEYS")) { _profile.Text = L.T("The background service isn't running"); return; }
             var kv = r.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(p => p.Split('=', 2)).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
             int prof = int.TryParse(kv.GetValueOrDefault("profile"), out int p) ? p : -1;
             int slot = int.TryParse(kv.GetValueOrDefault("slot"), out int sl) ? sl : 0;
-            _profile.Text = prof is >= 1 and <= SlotStore.Count ? $"Keyboard reports: profile {prof}  ({SlotStore.Name(prof)})" : "Keyboard reports: —";
+            _profile.Text = prof is >= 1 and <= SlotStore.Count ? L.F($"Keyboard reports: profile {prof}  ({SlotStore.Name(prof)})") : L.T("Keyboard reports: —");
             bool onboard = kv.GetValueOrDefault("control") == "onboard";
-            _profileHint.Text = (onboard ? "Stored lighting: the keyboard switches its own profiles." : "This app controls the lights: it switches the profile when it sees Fn + number.")
-                              + (slot > 0 && slot != prof && !onboard ? $" In use right now: profile {slot} (an app rule)." : "");
+            _profileHint.Text = (onboard ? L.T("Stored lighting: the keyboard switches its own profiles.") : L.T("This app controls the lights: it switches the profile when it sees Fn + number."))
+                              + (slot > 0 && slot != prof && !onboard ? L.F($" In use right now: profile {slot} (an app rule).") : "");
             var fn = (kv.GetValueOrDefault("fn") ?? "").Split(',');
             for (int i = 0; i < 6 && i < fn.Length; i++)
             {
                 if (!int.TryParse(fn[i], out int c)) continue;
                 var tile = _tiles["Fn" + (i + 1)];
-                if (tile.count >= 0 && c > tile.count) { tile.lit = DateTime.UtcNow; Add($"Fn + {i + 1} seen"); }
+                if (tile.count >= 0 && c > tile.count) { tile.lit = DateTime.UtcNow; Add(L.F($"Fn + {i + 1} seen")); }
                 tile.count = c;
                 _tiles["Fn" + (i + 1)] = tile;
             }
             if (prof != _lastProfile)
             {
-                if (_lastProfile != -2) Add($"Keyboard reports profile {prof}");
+                if (_lastProfile != -2) Add(L.F($"Keyboard reports profile {prof}"));
                 _lastProfile = prof;
             }
             foreach (var part in (kv.GetValueOrDefault("counts") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
             {
                 var nc = part.Split(':');
                 if (nc.Length != 2 || !_tiles.TryGetValue(nc[0], out var tile) || !int.TryParse(nc[1], out int c)) continue;
-                if (tile.count >= 0 && c > tile.count) { tile.lit = DateTime.UtcNow; Add($"{nc[0]} pressed"); }
+                if (tile.count >= 0 && c > tile.count) { tile.lit = DateTime.UtcNow; Add(L.F($"{nc[0]} pressed")); }
                 tile.count = c;
                 _tiles[nc[0]] = tile;
             }
@@ -172,9 +172,9 @@ public sealed class KeyboardCheckWindow : Window
         try
         {
             string path = Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "keyboard-check.txt");
-            File.WriteAllLines(path, new[] { $"Claymore II Control keyboard check, {DateTime.Now:yyyy-MM-dd HH:mm}" }.Concat(_log));
-            _msg.Text = "Saved to " + path + ".";
+            File.WriteAllLines(path, new[] { L.F($"Claymore II Control keyboard check, {DateTime.Now:yyyy-MM-dd HH:mm}") }.Concat(_log));
+            _msg.Text = L.T("Saved to ") + path + ".";
         }
-        catch (Exception ex) { _msg.Text = "Couldn't save: " + ex.Message; }
+        catch (Exception ex) { _msg.Text = L.T("Couldn't save: ") + ex.Message; }
     }
 }

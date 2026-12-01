@@ -29,8 +29,8 @@ public static class RogFile
         string json;
         try { json = Uri.UnescapeDataString(Encoding.UTF8.GetString(Convert.FromBase64String(text))); }
         catch (FormatException) { json = text; }                       // a plain JSON file works too
-        var j = JsonNode.Parse(json) as JsonObject ?? throw new InvalidDataException("not an Armoury profile");
-        if (S(j["modelName"]) is { Length: > 0 } model && model != "MA02") throw new InvalidDataException($"this profile is for another device ({model}), not the Claymore II");
+        var j = JsonNode.Parse(json) as JsonObject ?? throw new InvalidDataException(L.T("not an Armoury profile"));
+        if (S(j["modelName"]) is { Length: > 0 } model && model != "MA02") throw new InvalidDataException(L.F($"this profile is for another device ({model}), not the Claymore II"));
 
         var slot = new OnboardSlot();
         var d = j["lighting"]?["deviceSetting"] as JsonObject;
@@ -39,7 +39,7 @@ public static class RogFile
         {
             int id = I(d["effectID"], 0);
             string fx = id >= 0 && id < Fx.Length ? Fx[id] : "static";
-            if (fx == "quicksand") { fx = "current"; slot.Note = "Armoury's Quicksand is stored as Current (closest the app offers)"; }
+            if (fx == "quicksand") { fx = "current"; slot.Note = L.T("Armoury's Quicksand is stored as Current (closest the app offers)"); }
             slot.Effect = fx;
             var colors = d["pattern"]?["colors"] as JsonArray;
             string? C(int i) => colors is not null && colors.Count > i ? Rgb(colors[i]) : null;

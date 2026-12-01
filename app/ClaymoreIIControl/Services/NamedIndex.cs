@@ -117,7 +117,7 @@ public sealed class NamedIndex
             if (!Read().Any(e => e.Name.Equals(from, StringComparison.OrdinalIgnoreCase))) MoveOld(from);
             var list = Read();
             if (list.Any(e => e.Name.Equals(to, StringComparison.OrdinalIgnoreCase) && !e.Name.Equals(from, StringComparison.OrdinalIgnoreCase)))
-                throw new IOException("A file with that name already exists.");
+                throw new IOException(L.T("A file with that name already exists."));
             int i = list.FindIndex(e => e.Name.Equals(from, StringComparison.OrdinalIgnoreCase));
             if (i < 0) throw new FileNotFoundException(from);
             list[i] = (list[i].Id, to);

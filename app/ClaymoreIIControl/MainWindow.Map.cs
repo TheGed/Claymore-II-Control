@@ -21,7 +21,7 @@ public partial class MainWindow
     /// <summary>Glow strip / Minimal dot per key (first piece only), moved aside for the lock badge.</summary>
     readonly Dictionary<string, FrameworkElement> _lightMarks = new();
     TextBlock? _wheelBadge;
-    static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    static readonly FontFamily IconFont = new(L.T("Segoe Fluent Icons, Segoe MDL2 Assets"));
     // map colours follow the theme (ThemeManager: Map*Brush); read when the keys are built
     Brush KeyCap => (Brush)FindResource("MapCapBrush");
     Brush KeyLabel => (Brush)FindResource("MapInkBrush");
@@ -316,7 +316,7 @@ public partial class MainWindow
         var logo = new Border { Child = logoCanvas, Background = Brushes.Transparent, Tag = "Logo", CornerRadius = new CornerRadius(6) };
         if (live)
         {
-            logo.Cursor = Cursors.Hand; logo.ToolTip = "ROG logo (2 lights) - click to choose its colours";
+            logo.Cursor = Cursors.Hand; logo.ToolTip = L.T("ROG logo (2 lights) - click to choose its colours");
             logo.MouseEnter += (_, _) => logo.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 };
             logo.MouseLeave += (_, _) => logo.Effect = null;
             logo.MouseLeftButtonUp += (_, e) => { e.Handled = true; ShowLogoPopup(logo); };
@@ -335,7 +335,7 @@ public partial class MainWindow
             if (live)
             {
                 b.Cursor = Cursors.Hand;
-                b.ToolTip = $"Battery bar {bar} of 4 ({(bar == 1 ? "bottom" : bar == 4 ? "top" : "middle")}) — click to set its colour";
+                b.ToolTip = L.F($"Battery bar {bar} of 4 ({(bar == 1 ? "bottom" : bar == 4 ? "top" : "middle")}) — click to set its colour");
                 b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter; b.MouseLeftButtonUp += Key_Click; b.MouseEnter += Key_LayerEnter;
                 _keys[idx] = (b, brush);
             }
@@ -405,9 +405,9 @@ public partial class MainWindow
         _wheelBadge.Text = WheelBadgeText();
     }
 
-    string WheelBadgeText() => WheelModeBox is null ? "Volume" : WheelMode switch
+    string WheelBadgeText() => WheelModeBox is null ? L.T("Volume") : WheelMode switch
     {
-        "scroll" => "Scroll", "hscroll" => "Sideways", "zoom" => "Zoom", "brightness" => "Brightness", "macros" => "Macros", _ => "Volume"
+        "scroll" => L.T("Scroll"), "hscroll" => L.T("Sideways"), "zoom" => L.T("Zoom"), "brightness" => L.T("Brightness"), "macros" => L.T("Macros"), _ => L.T("Volume")
     };
 
     /// <summary>v1.10 (D1): a frame the bridge pushed (only while the preview is shown, see UpdateTimers).</summary>

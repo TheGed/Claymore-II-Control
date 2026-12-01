@@ -9,20 +9,20 @@ public partial class MainWindow
 {
     internal void RogImport_Click(object sender, RoutedEventArgs e)
     {
-        var d = new Microsoft.Win32.OpenFileDialog { Title = "Import an Armoury Crate Profile", Filter = "Armoury Crate profile (*.rog)|*.rog|All files (*.*)|*.*" };
+        var d = new Microsoft.Win32.OpenFileDialog { Title = L.T("Import an Armoury Crate Profile"), Filter = "Armoury Crate profile (*.rog)|*.rog|All files (*.*)|*.*" };
         if (!UiTestMode.ShowDialog(d, this)) return;
         RogFile.Profile p;
         try { p = RogFile.Read(d.FileName); }
-        catch (Exception ex) { Dialog.Info(this, "Import Armoury Profile", "Couldn't read that file: " + ex.Message); return; }
+        catch (Exception ex) { Dialog.Info(this, L.T("Import Armoury Profile"), L.T("Couldn't read that file: ") + ex.Message); return; }
         int n = _slot;
         string fx = OnboardStore.Effects.FirstOrDefault(x => x.Tag == p.Lighting.Effect).Label ?? p.Lighting.Effect;
-        if (!Dialog.Confirm(this, $"Import “{p.Name}” into profile {SlotStore.Label(n)}?",
-                $"Stored lighting of this profile: {fx}, brightness {p.Lighting.Brightness}%.\n" +
-                $"Battery lights: {(p.Indicator == "battery" ? "shows the battery" : "follows the lighting")}. " +
-                $"Gaming mode: Alt + Tab {(p.BlockAltTab ? "blocked" : "allowed")}, Alt + F4 {(p.BlockAltF4 ? "blocked" : "allowed")}.\n" +
-                $"Keyboard power (all profiles): sleep {p.Sleep}, battery saving {p.Saving.Replace('_', ' ')}, low-battery warning {p.LowAlert}.\n\n" +
-                "Armoury's key functions and macros are not taken over. Press “Sync to keyboard” afterwards to store the lighting in the keyboard.",
-                "Import")) return;
+        if (!Dialog.Confirm(this, L.F($"Import “{p.Name}” into profile {SlotStore.Label(n)}?"),
+                L.F($"Stored lighting of this profile: {fx}, brightness {p.Lighting.Brightness}%.\n") +
+                L.F($"Battery lights: {(p.Indicator == "battery" ? L.T("shows the battery") : L.T("follows the lighting"))}. ") +
+                L.F($"Gaming mode: Alt + Tab {(p.BlockAltTab ? "blocked" : "allowed")}, Alt + F4 {(p.BlockAltF4 ? "blocked" : "allowed")}.\n") +
+                L.F($"Keyboard power (all profiles): sleep {p.Sleep}, battery saving {p.Saving.Replace('_', ' ')}, low-battery warning {p.LowAlert}.\n\n") +
+                L.T("Armoury's key functions and macros are not taken over. Press “Sync to keyboard” afterwards to store the lighting in the keyboard."),
+                L.T("Import"))) return;
         FlushPending();
         var slots = OnboardStore.Load();
         if (n - 1 < slots.Length) { slots[n - 1] = p.Lighting; OnboardStore.Save(slots); }
@@ -39,14 +39,14 @@ public partial class MainWindow
         _slotIni = new IniFile(SlotStore.FileOf(_slot));
         LoadValues();
         BuildProfileCards();
-        StatusText.Text = $"Imported “{p.Name}” — press Sync to keyboard to store its lighting";
+        StatusText.Text = L.F($"Imported “{p.Name}” — press Sync to keyboard to store its lighting");
     }
 
     internal void RogExport_Click(object sender, RoutedEventArgs e)
     {
         FlushPending();
         int n = _slot;
-        var d = new Microsoft.Win32.SaveFileDialog { Title = "Export for Armoury Crate", Filter = "Armoury Crate profile (*.rog)|*.rog", FileName = SlotStore.Name(n) + ".rog" };
+        var d = new Microsoft.Win32.SaveFileDialog { Title = L.T("Export for Armoury Crate"), Filter = "Armoury Crate profile (*.rog)|*.rog", FileName = SlotStore.Name(n) + ".rog" };
         if (!UiTestMode.ShowDialog(d, this)) return;
         var slots = OnboardStore.Load();
         var si = new IniFile(SlotStore.FileOf(n));
@@ -55,7 +55,7 @@ public partial class MainWindow
             si.Get("battery", "indicator") == "battery" ? "battery" : "lighting",
             Get("power", "keyboard_sleep", "default"), Get("power", "low_alert", "default"), Get("power", "power_saving", "default"),
             B("block_alt_tab"), B("block_alt_f4"));
-        try { RogFile.Write(d.FileName, p); StatusText.Text = "Exported " + Path.GetFileName(d.FileName) + " (onboard lighting, indicator, power; no key functions)"; }
-        catch (Exception ex) { Dialog.Info(this, "Export for Armoury", "Couldn't save: " + ex.Message); }
+        try { RogFile.Write(d.FileName, p); StatusText.Text = L.T("Exported ") + Path.GetFileName(d.FileName) + L.T(" (onboard lighting, indicator, power; no key functions)"); }
+        catch (Exception ex) { Dialog.Info(this, L.T("Export for Armoury"), L.T("Couldn't save: ") + ex.Message); }
     }
 }

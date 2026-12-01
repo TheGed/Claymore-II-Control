@@ -43,6 +43,13 @@ public partial class App : Application
             { Shutdown(2); return; }                       // never on the user's own settings
             Services.UiTestMode.Start();
         }
+        // v1.11 (D8): the language is chosen once, before any window is made. UI tests run in English (they find some
+        // controls by their English names) unless "--lang <code>" asks for another one (fitcheck per language);
+        // "--langmissing <file>" writes the texts that had no translation when the app exits.
+        int lg = Array.FindIndex(args, a => a.Equals("--lang", StringComparison.OrdinalIgnoreCase));
+        int lm = Array.FindIndex(args, a => a.Equals("--langmissing", StringComparison.OrdinalIgnoreCase));
+        _missingFile = lm >= 0 && lm + 1 < args.Length ? args[lm + 1] : null;
+        Services.L.Init(lg >= 0 && lg + 1 < args.Length ? args[lg + 1] : uitest ? "en" : Services.AppSettings.Load().Language, _missingFile is not null);
         // single instance: a second launch just brings the existing window to the front
         // v1.10: the UI-test copy is single per sandbox id (CLAYMORE_PORT), so test runs of other checkouts can run beside it
         string box = uitest ? "UiTest-" + Environment.GetEnvironmentVariable("CLAYMORE_PORT") : "";
@@ -91,13 +98,6 @@ public partial class App : Application
         }) { IsBackground = true };
         t.Start();
         base.OnStartup(e);
-        // v1.11 (D8): the language is chosen once, before any window is made. UI tests run in English (they find some
-        // controls by their English names) unless "--lang <code>" asks for another one (fitcheck per language);
-        // "--langmissing <file>" writes the texts that had no translation when the app exits.
-        int lg = Array.FindIndex(args, a => a.Equals("--lang", StringComparison.OrdinalIgnoreCase));
-        int lm = Array.FindIndex(args, a => a.Equals("--langmissing", StringComparison.OrdinalIgnoreCase));
-        _missingFile = lm >= 0 && lm + 1 < args.Length ? args[lm + 1] : null;
-        Services.L.Init(lg >= 0 && lg + 1 < args.Length ? args[lg + 1] : uitest ? "en" : Services.AppSettings.Load().Language, _missingFile is not null);
         // "--tray" (sign-in entry): only the tray icon, the window opens when you click it
         var w = new MainWindow();
         MainWindow = w;

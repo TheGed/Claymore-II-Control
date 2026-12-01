@@ -39,8 +39,8 @@ public static class ProfileStore
     public static string? Validate(string name)
     {
         name = name.Trim();
-        if (name.Length == 0) return "Enter a name.";
-        if (name.Length > 40) return "Use 40 characters or fewer.";
+        if (name.Length == 0) return L.T("Enter a name.");
+        if (name.Length > 40) return L.T("Use 40 characters or fewer.");
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.EndsWith('.')) return "Don't use \\ / : * ? \" < > | in the name.";
         return null;
     }
@@ -75,12 +75,12 @@ public static class ProfileStore
     {
         if (Directory.Exists(Dir)) return;
         Directory.CreateDirectory(Dir);
-        Starter("Ocean wave", ("effect", "name", "wave"), ("effect", "color1", "009BFF"), ("effect", "color2", "00FFC8"));
+        Starter(L.T("Ocean wave"), ("effect", "name", "wave"), ("effect", "color1", "009BFF"), ("effect", "color2", "00FFC8"));
         Starter("Rainbow", ("effect", "name", "rainbow"));
         Starter("Visor", ("effect", "name", "visor"), ("effect", "color1", "FF0040"), ("effect", "color2", "140008"), ("ripple", "mode", "color"), ("ripple", "color", "FF6080"));
-        Starter("Warm white", ("keyboard", "base", "static"), ("keyboard", "base_color", "FFD8A8"), ("ripple", "mode", "color"), ("ripple", "color", "FF8000"));
-        Starter("Lights off", ("keyboard", "base", "static"), ("keyboard", "base_color", "000000"), ("ripple", "mode", "off"));
-        Starter("Sync with OpenRGB", ("keyboard", "base", "follow"));
+        Starter(L.T("Warm white"), ("keyboard", "base", "static"), ("keyboard", "base_color", "FFD8A8"), ("ripple", "mode", "color"), ("ripple", "color", "FF8000"));
+        Starter(L.T("Lights off"), ("keyboard", "base", "static"), ("keyboard", "base_color", "000000"), ("ripple", "mode", "off"));
+        Starter(L.T("Sync with OpenRGB"), ("keyboard", "base", "follow"));
     }
 
     static void Starter(string name, params (string s, string k, string v)[] values)

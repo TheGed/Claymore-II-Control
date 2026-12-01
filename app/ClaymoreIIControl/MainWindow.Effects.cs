@@ -20,26 +20,26 @@ public partial class MainWindow
 
     static readonly Dictionary<string, FxInfo> Fx = new()
     {
-        ["breathing"] = new("Breathes in each colour in turn.", null, false, "How fast it fades in and out.", null, null, null),
-        ["cycle"] = new("The whole keyboard moves through your colours together.", null, true, "How fast the colours change.", null, null, null),
-        ["rainbow"] = new("Your colours flow across the keyboard.", null, true, "How fast the colours move.", null, null, "The colours move the other way."),
-        ["wave"] = new("The colours flow across the keyboard in order.", null, false, "How fast the waves flow.", null, null, "The waves flow the other way."),
-        ["visor"] = new("The beam takes the next colour on each sweep.", "Background", false, "How fast the beam sweeps.", "Beam width", "How wide the moving beam is.", null),
-        ["spot"] = new("The spot slowly changes through your colours.", "Background", false, "How fast the spot wanders.", "Spot size", "How big the spot is.", null),
-        ["gradient"] = new("A still blend: the first colour on the left, the last on the right.", null, false, null, null, null, "Swaps left and right.",
-            "A still picture; it uses no CPU."),
-        ["aurora"] = new("Soft bands of your colours drift across the keyboard.", null, false, "How fast the bands drift.", null, null, null),
-        ["fire"] = new("The first colour is the hot core, the last the flame's edge.", null, false, "How fast the flames flicker.", null, null, null),
-        ["starry"] = new("Each star twinkles in one of your colours.", "Sky", false, "How fast the stars twinkle.", "Stars", "How many keys twinkle.", null),
-        ["rain"] = new("Each column's drops take one of your colours.", "Background", false, "How fast the drops fall.", "Trail length", "How long the fading trail behind each drop is.", "Drops rise instead of falling."),
-        ["heatmap"] = new("Most-used keys glow in the first colour, less-used ones in the later colours.", "Idle keys", false, "How fast typed keys cool down again.", null, null, null,
-            "Keys you use often glow warmer and cool down again. The counts stay in memory only while this effect is on; nothing is saved."),
-        ["audio"] = new("The first colour in the middle, the last at the loud edges.", null, false, "How fast the lights fall back after a loud sound.", null, null, null,
-            "Follows how loud your speakers play, left and right. Reads only the volume meter Windows shows: nothing is recorded, the microphone is never used."),
-        ["eq"] = new("The first colour at the bottom, the last at the top and on the peaks.", null, false, "How fast the bars fall back.", null, null, "Treble on the left, bass on the right.",
-            "One bar per column: bass on the left, treble on the right. Listens to what your speakers play (never the microphone); nothing is recorded or saved."),
-        ["bass"] = new("The first colour in the middle, the last at the edges.", null, false, "How fast the pulse fades after a beat.", null, null, null,
-            "A glow from the middle that grows with the bass. Listens to what your speakers play (never the microphone); nothing is recorded or saved."),
+        ["breathing"] = new(L.T("Breathes in each colour in turn."), null, false, L.T("How fast it fades in and out."), null, null, null),
+        ["cycle"] = new(L.T("The whole keyboard moves through your colours together."), null, true, L.T("How fast the colours change."), null, null, null),
+        ["rainbow"] = new(L.T("Your colours flow across the keyboard."), null, true, L.T("How fast the colours move."), null, null, L.T("The colours move the other way.")),
+        ["wave"] = new(L.T("The colours flow across the keyboard in order."), null, false, L.T("How fast the waves flow."), null, null, L.T("The waves flow the other way.")),
+        ["visor"] = new(L.T("The beam takes the next colour on each sweep."), L.T("Background"), false, L.T("How fast the beam sweeps."), L.T("Beam width"), L.T("How wide the moving beam is."), null),
+        ["spot"] = new(L.T("The spot slowly changes through your colours."), L.T("Background"), false, L.T("How fast the spot wanders."), L.T("Spot size"), L.T("How big the spot is."), null),
+        ["gradient"] = new(L.T("A still blend: the first colour on the left, the last on the right."), null, false, null, null, null, L.T("Swaps left and right."),
+            L.T("A still picture; it uses no CPU.")),
+        ["aurora"] = new(L.T("Soft bands of your colours drift across the keyboard."), null, false, L.T("How fast the bands drift."), null, null, null),
+        ["fire"] = new(L.T("The first colour is the hot core, the last the flame's edge."), null, false, L.T("How fast the flames flicker."), null, null, null),
+        ["starry"] = new(L.T("Each star twinkles in one of your colours."), L.T("Sky"), false, L.T("How fast the stars twinkle."), L.T("Stars"), L.T("How many keys twinkle."), null),
+        ["rain"] = new(L.T("Each column's drops take one of your colours."), L.T("Background"), false, L.T("How fast the drops fall."), L.T("Trail length"), L.T("How long the fading trail behind each drop is."), L.T("Drops rise instead of falling.")),
+        ["heatmap"] = new(L.T("Most-used keys glow in the first colour, less-used ones in the later colours."), L.T("Idle keys"), false, L.T("How fast typed keys cool down again."), null, null, null,
+            L.T("Keys you use often glow warmer and cool down again. The counts stay in memory only while this effect is on; nothing is saved.")),
+        ["audio"] = new(L.T("The first colour in the middle, the last at the loud edges."), null, false, L.T("How fast the lights fall back after a loud sound."), null, null, null,
+            L.T("Follows how loud your speakers play, left and right. Reads only the volume meter Windows shows: nothing is recorded, the microphone is never used.")),
+        ["eq"] = new(L.T("The first colour at the bottom, the last at the top and on the peaks."), null, false, L.T("How fast the bars fall back."), null, null, L.T("Treble on the left, bass on the right."),
+            L.T("One bar per column: bass on the left, treble on the right. Listens to what your speakers play (never the microphone); nothing is recorded or saved.")),
+        ["bass"] = new(L.T("The first colour in the middle, the last at the edges."), null, false, L.T("How fast the pulse fades after a beat."), null, null, null,
+            L.T("A glow from the middle that grows with the bass. Listens to what your speakers play (never the microphone); nothing is recorded or saved.")),
     };
 
     /// <summary>Effects that used only colour 1 (+ colour 2 as background) before v1.9.6 — same list as the bridge's.</summary>
@@ -135,22 +135,22 @@ public partial class MainWindow
             bool all = Fx.TryGetValue(eff, out var fx) && fx.All && Current("all_colours", "true") != "false";
             lp.EffAllColours.IsChecked = all;
             lp.ColorsPanel.Visibility = all ? Visibility.Collapsed : Visibility.Visible;
-            lp.ColorsHint.Text = all ? "The full rainbow. Untick to use your own colours." : fx?.Colours ?? "";
+            lp.ColorsHint.Text = all ? L.T("The full rainbow. Untick to use your own colours.") : fx?.Colours ?? "";
             var list = EffColours(eff);
             ColorChips.Items.Clear();
             for (int i = 0; i < list.Count; i++)
             {
                 var b = new Button { Width = 40, Height = 28, Margin = new Thickness(0, 0, 6, 0), Tag = i };
                 SetSwatch(b, list[i]);
-                b.ToolTip = $"Colour {i + 1}: #{list[i]} (click to change, or pick a palette)";
+                b.ToolTip = L.F($"Colour {i + 1}: #{list[i]} (click to change, or pick a palette)");
                 b.Click += ColourChip_Click;
                 ColorChips.Items.Add(b);
             }
             lp.AddColorBtn.IsEnabled = list.Count < MaxColours;
             lp.RemoveColorBtn.IsEnabled = list.Count > MinColours(eff);
-            lp.RemoveColorBtn.ToolTip = list.Count > MinColours(eff) ? "Remove the last colour" : $"This effect needs at least {MinColours(eff)} colour(s)";
+            lp.RemoveColorBtn.ToolTip = list.Count > MinColours(eff) ? L.T("Remove the last colour") : L.F($"This effect needs at least {MinColours(eff)} colour(s)");
             string rec = ColourLibrary.Recommend(list);
-            lp.AddColorBtn.ToolTip = list.Count < MaxColours ? $"Add a colour that goes with these (#{rec}); up to {MaxColours}" : $"Up to {MaxColours} colours";
+            lp.AddColorBtn.ToolTip = list.Count < MaxColours ? L.F($"Add a colour that goes with these (#{rec}); up to {MaxColours}") : L.F($"Up to {MaxColours} colours");
             SetSwatch(BgColorBtn, EffBackground(eff));
             // v1.9.6 (user): recommended background, like the ripple colour
             _bgRec = ColourLibrary.RecommendBackground(list);
@@ -170,7 +170,7 @@ public partial class MainWindow
         if (i >= list.Count) return;
         var cur = (b.Background as SolidColorBrush)?.Color ?? Colors.White;
         var others = list.Where((_, k) => k != i).ToList();
-        var dlg = new ColorPickerWindow(cur, _app.RecentColors, $"Colour {i + 1} of {list.Count}", palettes: true,
+        var dlg = new ColorPickerWindow(cur, _app.RecentColors, L.F($"Colour {i + 1} of {list.Count}"), palettes: true,
                                         recommended: ColourLibrary.Recommend(others.Count > 0 ? others : list), currentList: list)
         {
             Owner = this,
