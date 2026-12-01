@@ -41,8 +41,10 @@ public partial class MainWindow
         var u = _look is null ? new List<string>() : LookStore.UsedBy(_look);
         LookDelete.IsEnabled = _look is not null && u.Count == 0;
         LookUse.IsEnabled = _look is not null && !string.Equals(LookStore.LookOf(_slot), _look, StringComparison.OrdinalIgnoreCase);
+        // v1.12 (D3): say "shared" only when more than the active profile uses it
         LookInfo.Text = u.Count == 0 ? L.T("No profile uses this preset yet.")
-            : L.F($"Changes show in every profile that uses this preset ({string.Join(", ", u)}).");
+            : u.Count == 1 ? L.F($"The lighting of {u[0]}.")
+            : L.F($"Shared by {string.Join(", ", u)}: changes show in each.");
         _loading = was;
         UpdatePreview();
     }

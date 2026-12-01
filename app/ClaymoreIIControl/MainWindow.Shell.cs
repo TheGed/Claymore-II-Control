@@ -59,7 +59,7 @@ public partial class MainWindow
     static string SubtitleOf(string page) => page switch
     {
         "Home" => L.T("What the keyboard is doing right now"),
-        "Profiles" => L.T("Each profile picks a lighting preset, a macro set and a wheel mode"),
+        "Profiles" => L.T("Each profile has its lighting, its keys and a wheel mode"),
         "Lighting" => L.T("Lighting presets, per-key colours and battery lights"),
         "Macros" => L.T("What the keys do"),
         "Apps" => L.T("Profiles that switch with the program in front"),

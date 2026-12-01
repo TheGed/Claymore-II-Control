@@ -17,16 +17,20 @@
                         <Button Content="Export for Armoury Crate…" Click="RogExport_Click" Margin="0,0,8,8" ToolTip="Save this profile as an Armoury Crate profile file (.rog): stored lighting, battery lights, gaming mode, power"/>
                     </WrapPanel>
                     <WrapPanel>
-                        <TextBlock Text="Preset" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
-                        <ComboBox x:Name="ProfileLookBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileLook_Changed" ToolTip="The lighting preset this profile uses"/>
-                        <Button Content="Edit preset" Click="ProfileEditLook_Click" Margin="0,0,8,8"/>
+                        <!-- v1.12 (D3 fewer nouns): "Lighting" / "Keys" of the profile; the preset / macro set names stay in the lists -->
+                        <TextBlock Text="Lighting" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <ComboBox x:Name="ProfileLookBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileLook_Changed"
+                                  ToolTip="This profile's lighting. Pick another profile's to share it: a change then shows in both."/>
+                        <Button Content="Edit lighting" Click="ProfileEditLook_Click" Margin="0,0,8,8"/>
+                        <TextBlock x:Name="ProfileLookShare" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     </WrapPanel>
                     <!-- v1.9.2 (user): every setting that belongs to a profile, in one place -->
                     <WrapPanel>
-                        <TextBlock Text="Macro set" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock Text="Keys" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <ComboBox x:Name="ProfileMacroBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileMacro_Changed"
-                                  ToolTip="The key assignments this profile uses. Several profiles can share a set."/>
-                        <Button Content="Edit macros" Click="ProfileEditKeys_Click" Margin="0,0,8,8" ToolTip="Change this set's keys on Macros &amp; Wheel"/>
+                                  ToolTip="This profile's macros and key changes. Pick another profile's to share them: a change then works in both."/>
+                        <Button Content="Edit keys" Click="ProfileEditKeys_Click" Margin="0,0,8,8" ToolTip="Change this profile's keys on Macros &amp; Wheel"/>
+                        <TextBlock x:Name="ProfileKeysShare" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     </WrapPanel>
                     <WrapPanel>
                         <TextBlock Text="Wheel" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
@@ -47,7 +51,7 @@
                         <Button Content="Edit stored lighting…" Click="ProfileEditOnboard_Click" Margin="0,0,8,8"/>
                     </WrapPanel>
                     <TextBlock x:Name="ProfileHint" Style="{StaticResource Hint}" TextWrapping="Wrap"
-                               Text="Everything here belongs to this profile only. Default is the keyboard's sixth profile."/>
+                               Text="Each profile has its own lighting, keys and wheel. Default is the keyboard's sixth profile."/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">

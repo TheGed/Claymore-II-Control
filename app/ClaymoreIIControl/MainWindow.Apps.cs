@@ -164,7 +164,10 @@ public partial class MainWindow
     {
         _setIni = MacroSetStore.IsDefault(name) ? null : new IniFile(MacroSetStore.FileOf(name));
         MacroSetDelete.IsEnabled = MacroSetRename.IsEnabled = _setIni is not null;
-        MacroSetFor.Text = L.F($"{SlotStore.Label(_slot)} uses the macro set “{name}”. Keys you change belong to this set.");
+        // v1.12 (D3): the keys belong to the profile; sharing is named only when it happens
+        var others = SharedWith(_slot, name, false);
+        MacroSetFor.Text = others.Count == 0 ? L.F($"Keys you change here belong to {SlotStore.Label(_slot)}.")
+            : L.F($"These keys are shared with {string.Join(", ", others)}: a change works there too.");
         if (_page == "Macros") RefreshMacroList();
     }
 

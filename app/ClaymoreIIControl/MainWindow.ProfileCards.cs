@@ -11,6 +11,19 @@ namespace ClaymoreIIControl;
 /// (keyboard, lighting and macros follow, as with the header buttons). Editing stays in the card below.</summary>
 public partial class MainWindow
 {
+    /// <summary>v1.12 (D3): the other profiles (labels) that use the same preset (look = true) or macro set as profile n.</summary>
+    static List<string> SharedWith(int n, string name, bool look)
+    {
+        var list = new List<string>();
+        for (int i = 1; i <= SlotStore.Count; i++)
+        {
+            if (i == n) continue;
+            string? other = look ? LookStore.LookOf(i) : SlotStore.MacroSet(i);
+            if (other is not null && other.Equals(name, StringComparison.OrdinalIgnoreCase)) list.Add(SlotStore.Label(i));
+        }
+        return list;
+    }
+
     static string WheelName(string? mode) => mode switch
     {
         "scroll" => L.T("Scroll"), "hscroll" => L.T("Scroll sideways"), "zoom" => L.T("Zoom"), "brightness" => L.T("Brightness"),
@@ -46,8 +59,11 @@ public partial class MainWindow
             head.Children.Add(new TextBlock { Text = SlotStore.Label(n), FontSize = 15, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             var body = new StackPanel();
             body.Children.Add(head);
-            body.Children.Add(new TextBlock { Style = muted, Text = L.T("Preset: ") + (LookStore.LookOf(n) ?? "—") });
-            body.Children.Add(new TextBlock { Style = muted, Text = L.T("Macros: ") + SlotStore.MacroSet(n) + L.T(" · Wheel: ") + WheelName(ini.Get("wheel", "mode")) });
+            // v1.12 (D3): "Lighting" / "Keys" of the profile; "shared" when another profile uses the same
+            string? look = LookStore.LookOf(n); string set = SlotStore.MacroSet(n);
+            bool lookShared = look is not null && SharedWith(n, look, true).Count > 0, keysShared = SharedWith(n, set, false).Count > 0;
+            body.Children.Add(new TextBlock { Style = muted, Text = L.T("Lighting: ") + (look ?? "—") + (lookShared ? L.T(" (shared)") : "") });
+            body.Children.Add(new TextBlock { Style = muted, Text = L.T("Keys: ") + (MacroSetStore.IsDefault(set) ? L.T("Default set") : set) + (keysShared ? L.T(" (shared)") : "") + L.T(" · Wheel: ") + WheelName(ini.Get("wheel", "mode")) });
             body.Children.Add(new TextBlock { Style = muted, Text = apps == 0 ? L.T("No app rules") : apps == 1 ? L.T("Used by 1 app rule") : L.F($"Used by {apps} app rules") });
             var card = new Border
             {
@@ -82,6 +98,12 @@ public partial class MainWindow
             foreach (var n in MacroSetStore.List()) pp.ProfileMacroBox.Items.Add(new ComboBoxItem { Content = n, Tag = n });
             SelectTag(pp.ProfileMacroBox, MacroSetStore.Exists(set) ? set : MacroSetStore.Default);
             if (pp.ProfileMacroBox.SelectedItem is null && pp.ProfileMacroBox.Items.Count > 0) pp.ProfileMacroBox.SelectedIndex = 0;
+            // v1.12 (D3): sharing is named next to the list, only when another profile uses the same
+            var ks = SharedWith(_slot, set, false);
+            pp.ProfileKeysShare.Text = ks.Count == 0 ? "" : L.F($"Shared with {string.Join(", ", ks)}");
+            var lk = LookStore.LookOf(_slot);
+            var ls = lk is null ? new List<string>() : SharedWith(_slot, lk, true);
+            pp.ProfileLookShare.Text = ls.Count == 0 ? "" : L.F($"Shared with {string.Join(", ", ls)}");
 
             if (pp.ProfileWheelBox.Items.Count == 0)
                 foreach (ComboBoxItem it in WheelModeBox.Items) pp.ProfileWheelBox.Items.Add(new ComboBoxItem { Content = it.Content, Tag = it.Tag });
