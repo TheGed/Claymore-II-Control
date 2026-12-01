@@ -34,10 +34,13 @@ While a version is being built, the user can do the desk tests of the version be
 | **v1.9.17** (released 2026-12-01) | Words and small UI fixes | U1 no-keyboard hint, U2 OpenRGB missing / not running, U3 notification access re-check, U4 "Battery lights", U5 "stored on keyboard", U6 no "look" (default presets renamed once), U7 switches, U8 cut-off texts, U9 "Manage…", U10, U11 "Edit …" buttons, U12 (macros switch only on the Macros card, "OpenRGB sync", effect name in the status), U13 one battery number, U14, U15 Sleep and Power labels, U16, U18, U22 fixed colour only on Keys & Groups, U19 Home switch "Notification light", U21 tray profiles + Lights off, **F19** Undo for 10 s, then **U20** three Home tips last (they use the final words). Fitcheck 1300 + no-scroll 1360 x 1000. | none (wording); U21 tray profile switch on the keyboard |
 | **v1.9.18** (released 2026-12-01) | New lights — all are layers in the bridge's drawing | **F12** evening dimming, **F2** wheel level bar on the number row, **F4** mic-mute light + `mic:toggle`, then **D4** Layers card on Lighting (lists every layer in priority order incl. the new ones, hover a key = which layer colours it), then **F1** "Why is my keyboard dark?" (tray + Home; reads the same layer / state list). | F2, F4, F12, D4 hover names |
 | **v1.9.19** (released 2026-12-01) | Macros | **F8** `text:` fields {date} {time} {clipboard}, **F7** macro recorder + step editor (records only in the app's own window). | F7 playback in a few programs |
-| **after v1.12** (was v1.9.20, then v1.11.1) | Battery (after the user's full run-down) | Voltage decision A / B / C from `battery-history.csv`, then **F14** time left + evening reminder. | the run-down itself |
+| **after v1.15** (was v1.9.20, then v1.11.1) | Battery (after the user's full run-down) | Voltage decision A / B / C from `battery-history.csv`, then **F14** time left + evening reminder. | the run-down itself |
 | **v1.10** (released 2026-12-01) | Before going public: the base | **D1** named pipe + push instead of UDP + key file + polling (public protocol is hard to change later), suggested together with **D2** fixed-id file names (also a format change; ask the user). | full selftest + uitest |
-| **v1.11** | Languages | **D8** all texts in resource files, then the language option (most-spoken languages + Turkish, list decided with the user). Comes after v1.9.17 so the texts move once, already in their final words. | fitcheck per language |
-| **v1.12** | Desk-test release (D6) | No new features: every open desk test in `docs/desk-tests.md` (N1-N11 and the ones above), fix or remove what fails, drop "unverified" from texts that pass. | all |
+| **v1.11** (released 2026-12-01) | Languages | **D8** all texts in resource files, then the language option (most-spoken languages + Turkish, list decided with the user). Comes after v1.9.17 so the texts move once, already in their final words. | fitcheck per language |
+| **v1.12** (released 2026-12-01) | Leftovers + words + two small features | v1.11 leftovers (group names translated, Looks / Home fit in fr / es / pt-BR, `fitcheck -Shots`), **D3** fewer nouns, **F3** typing-language light, **F5** tap / hold keys. | V1-V9 (in v1.15) |
+| **v1.13** | Presets | **F11** game layout preset, **F13** preset as a short code. | (in v1.15) |
+| **v1.14** | Home | **D9** simpler Home. | (in v1.15) |
+| **v1.15** | Desk-test release (D6) | No new features: every open desk test in `docs/desk-tests.md` (N1-N11, O-V, no battery tests), combo-lag test, `[performance]` defaults from P2 / P3, F16 travel mode only after the stored key-change test. Fix or remove what fails, drop "unverified" from texts that pass. Then stop for the user (v2.0). | all |
 | **v2.0** | Going public | See "v2.0 = going public" below + **S4** signing (try the free open-source routes: SignPath Foundation or Certum open source; else a signed `SHA256SUMS.txt`), Google Drive out of "Testing", Google token server on Cloudflare Workers if still wanted (user decision 2026-11-30, needs the user's Cloudflare sign-in). | |
 
 **v1.9.16 notes:** O6 FileSystemWatcher tested and not usable (events only when Windows closes the store file,
@@ -93,10 +96,21 @@ and no scroll at 1360 for en / de / tr / ru; fr / es / pt-BR still scroll 4–11
 for v1.12). Home's Keyboard card falls back to 2 columns when its last column gets narrower than 150 px (long
 translations). Release checks: uitest passed (English); the selftest found the keyboard asleep (only status / version
 ran) → rerun in the v1.15 desk tests.
-**Later (no version yet, ask the user when the list above is done):** D3 fewer nouns (best before v1.11 so texts move
-once — ask), D9 simpler Home, F3 typing-language light, F5 tap / hold, F11 game layout preset, F13 preset as a short
-code, F16 travel mode (after the stored key-change desk test), combo-lag test (Ctrl + arrow with a static colour vs
-Type heat).
+**Chain plan (user, 2026-12-01):** v1.11 → v1.15 one after another, each its own chat with a handoff; every desk
+test moves to v1.15, which stops for the user. No battery work or tests in v1.11-v1.15.
+**v1.12 notes (built 2026-12-01, decisions taken alone):** D3 = a profile *has* its lighting and its keys (Profiles:
+"Lighting" / "Keys", "Edit lighting" / "Edit keys"; cards "Lighting: X", "Keys: X"); the preset / key-set names stay
+in the lists, and "shared" / "Shared with …" appears only when another profile really uses the same; Macros ›
+Keys says "Key set" instead of "Macro set". F3 = a layer (`[langlight]` on / target logo or a key name /
+`<culture> = RRGGBB`), the bridge reads only the keyboard layout of the window in front (no typing), checked after
+every key-up and by a short poll; colours default to one per installed input language when switched on; the logo
+target gives way to the notification light while it plays. F5 = `[hold]` in the macro set (`<key> = <action>`),
+"When held" on Macros › Keys (Same as a tap / Ctrl / Shift / Alt / Win / Esc / Play-pause / Mic toggle / any key or
+shortcut); held = longer than 200 ms (`[macros] hold_ms`, ini only, 100-1000) **or** another key pressed meanwhile
+(the other key is then sent after the hold key goes down, so Caps-as-Ctrl + C works). Keys typed by other programs
+are never treated as holds. Not testable automatically (injected keys are skipped) → desk tests V5-V7.
+**Later (no version yet, ask the user when the chain is done):** F16 travel mode (after the stored key-change desk
+test), combo-lag test (Ctrl + arrow with a static colour vs Type heat) — both in v1.15.
 **v1.9.15 note (S11):** "the bridge removes its own startup entries when the app is gone" can't work: the uninstaller
 deletes the bridge too, so nothing is left to clean up. Built instead: a README "Known limits" line (turn off Start
 with Windows in each account first; a leftover entry points to a missing file and does nothing). The "all users"

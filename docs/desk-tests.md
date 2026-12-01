@@ -283,6 +283,20 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | U4 | Run the v1.11 Setup and pick Türkçe on its first page | The wizard and the app's own setup texts (startup, tray) are in Turkish |
 | U5 | Right-click in a text box (e.g. a preset name) in Turkish | Kes / Kopyala / Yapıştır |
 
+## V. v1.12 checks (added 2026-12-01) — typing-language light, tap / hold keys, words
+
+| # | Check | Expect / write down |
+|---|---|---|
+| V1 | Lighting › More Lights › Typing Language Light on, target Logo; switch the input language (Win + Space) in Notepad | The logo changes to the colour of the new language within about a quarter of a second; "Language in front now" follows |
+| V2 | Same with the target set to a key (e.g. CapsLock) | Only that key changes colour; the rest shows the lighting |
+| V3 | Click into a console window (Windows Terminal / cmd) and switch the language there | Write down whether the colour follows (console windows may report the language late or not at all — unverified) |
+| V4 | Typing Language Light off | Logo / key show the lighting again; Lighting › Layers has no "Typing language" owner |
+| V5 | Macros › Keys: CapsLock = Esc, When held = Ctrl. Tap CapsLock; hold CapsLock + C in Notepad | Tap = Esc; hold + C = Ctrl+C (copies). Nothing typed twice, no stuck Ctrl afterwards |
+| V6 | A key with only "When held" = Shift (tap = same as a tap): type fast with it | Fast taps type the key normally; a hold of more than ~0.2 s gives Shift. Write down if fast typing ever gives a wrong letter |
+| V7 | Hold a tap / hold key, then press panic keys (both Ctrl + Esc 2 s) | Macros go off and nothing stays held |
+| V8 | Read Profiles, Macros › Keys and Lighting › Presets (English and Türkçe) | "Lighting" / "Keys" of a profile; "shared" shown only when two profiles use the same; note any wording that is unclear |
+| V9 | Lighting › Keys & groups in Türkçe / Deutsch | Built-in group names (Letters, Arrows, …) are translated, and they still work |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

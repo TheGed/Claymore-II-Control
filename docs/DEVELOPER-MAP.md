@@ -901,6 +901,27 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   every control command with empty / huge / NaN / path / long arguments (~870 requests); the build fails if it stops.
 
 
+### v1.12 (2026-12-01): typing-language light (F3), tap / hold keys (F5), fewer nouns (D3)
+
+- **F3 (`bridge/Bridge.Layers.cs`):** layer `lang` (`L_LANG`), drawn after the logo in `Render`. `PollLang` (worker loop,
+  and `LangKeyUp` from the hook asks for a check after every key-up) reads `GetKeyboardLayout` of the foreground
+  window's thread only → culture name (`langNow`, STATUS ` lang=`). `[langlight] on / target (logo | key name) /
+  <culture> = RRGGBB` (full name first, then the 2-letter prefix). Logo target gives way while the notification light
+  plays. App: Lighting › More Lights card (`MainWindow.Layers.cs`: `InputLanguages()`, `BuildLangRows`,
+  `SaveLangDefaults` on switch-on), Layers row "lang".
+- **F5 (`bridge/Bridge.Macros.cs` + `Bridge.Hook.cs`):** `[hold] <key> = <action>` in the macro set (`Settings.Hold`,
+  `[macros] hold_ms` 100-1000, default 200). The hook (before the macro lookup) holds back a new press of a `[hold]`
+  key (`TapHoldDown`); key-up before the time = tap (`RunTap`: the `[macros]` action or the key itself); the time
+  running out or another key going down = hold (`FireHold`; that other key is re-sent after it when it is a plain
+  key). Injected keys are skipped, so uitest / selftest can't test it (desk tests V5-V7). App: "When held" on
+  Macros › Keys (`MacroHold`, `HoldJob` / `HoldPicked` / `ShowHold` in `MainWindow.xaml.cs`); a hold-only key is saved
+  as `[hold]` only. Backups count `hold` as risky like `macros`; the bug-report export drops it.
+- **D3 words:** a profile *has* its lighting and keys; `SharedWith(n, name, look)` (`MainWindow.ProfileCards.cs`)
+  names the other profiles using the same preset / key set — "shared" is shown only then.
+- **Built-in key-group names** are translated where shown (`L.T(g.Name)`); `KeyGroups.IsBuiltIn` / `CheckName` match
+  both the id and the translation. `tools/i18n.py` collects them (`name_keys`).
+- `tools/fitcheck.ps1 -Shots` saves page pictures per language (`%TEMP%ClaymoreFit-<id>shots-<lang>`).
+
 ### v1.11 (2026-12-01): languages (review D8)
 
 - **Rule for every new text:** the English text is the key. Code: `L.T("Save")`, with values `L.F($"{n} keys")`
