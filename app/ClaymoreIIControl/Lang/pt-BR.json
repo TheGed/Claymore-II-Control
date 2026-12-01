@@ -679,7 +679,7 @@
  " after the last light change": " após a última mudança de luz",
  " · firmware {0}": " · firmware {0}",
  " · low-battery warning at {0}%": " · aviso de bateria fraca em {0}%",
- "Active: {0} · stored effect: {1}": "Ativo: {0} · efeito armazenado: {1}",
+ "Active: {0} · stored effect: {1}": "Ativo: {0} · no teclado: {1}",
  "After Fn + Esc: press Sync to keyboard to put your 6 profiles back.": "Após Fn + Esc: pressione Sincronizar com o teclado para recolocar seus 6 perfis.",
  "Background colour": "Cor de fundo",
  "Bass pulse": "Pulso de graves",
