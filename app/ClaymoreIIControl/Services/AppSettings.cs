@@ -42,6 +42,8 @@ public sealed class AppSettings
     // ---- appearance (v1.6, Settings → Appearance) ----
     /// <summary>windows | graphite | midnight | ember | aurora | paper | mono</summary>
     public string Theme { get; set; } = "windows";
+    /// <summary>v1.11 (D8): app language code (Services/L.Languages); null = the Windows display language</summary>
+    public string? Language { get; set; }
     /// <summary>theme | windows | lighting</summary>
     string _accent = "theme";
     /// <summary>theme | windows ("lighting" from v1.6–1.8 is read as theme)</summary>

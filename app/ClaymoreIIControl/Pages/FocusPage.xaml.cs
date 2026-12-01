@@ -6,7 +6,7 @@ namespace ClaymoreIIControl.Pages;
 /// <summary>v1.9.4 focus timer page; its logic lives in MainWindow.Focus.cs (handlers forward there).</summary>
 public partial class FocusPage : UserControl
 {
-    public FocusPage() { InitializeComponent(); }
+    public FocusPage() { InitializeComponent(); Services.L.Apply(this); }
 
     void FocusStart_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusToggle(); }
     void FocusSkip_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSkip(); }

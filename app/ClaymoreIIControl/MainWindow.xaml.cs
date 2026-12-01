@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -38,6 +38,7 @@ public partial class MainWindow : Window
     {
         Instance = this;
         InitializeComponent();
+        L.Apply(this);   // v1.11: XAML texts in the chosen language (pages do their own)
         // v1.8 (user): the window opens big enough that no text wraps, and can't shrink below that (MinWidth = the
         // narrowest width without wraps, checked with --fitcheck) — except on screens smaller than that
         var work = SystemParameters.WorkArea;

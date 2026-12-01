@@ -30,6 +30,11 @@
     <Using Remove="System.Drawing" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- v1.11 (D8): translations, English text -> translation (Services/L.cs); keys.json is only for tools/i18n.py -->
+    <EmbeddedResource Include="Lang\*.json" Exclude="Lang\keys.json" LogicalName="ClaymoreIIControl.Lang.%(Filename).json" />
+  </ItemGroup>
+
   <ItemGroup Condition="Exists('app.ico')">
     <Resource Include="app.ico" />
     <!-- key font for the keyboard map: Oxanium (SIL Open Font License, Fonts\OFL.txt) -->

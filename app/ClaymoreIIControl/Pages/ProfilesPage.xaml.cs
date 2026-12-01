@@ -6,7 +6,7 @@ namespace ClaymoreIIControl.Pages;
 /// <summary>v1.6 step 1: the page's controls; its logic still lives in MainWindow (handlers forward there).</summary>
 public partial class ProfilesPage : UserControl
 {
-    public ProfilesPage() { InitializeComponent(); }
+    public ProfilesPage() { InitializeComponent(); Services.L.Apply(this); }
 
     void ProfileIndicator_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ProfileIndicator_Changed(sender, e); }
     void ProfileEditBattery_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BatteryLights_Click(sender, e); }

@@ -5,6 +5,9 @@ namespace ClaymoreIIControl;
 
 public partial class App : Application
 {
+    /// <summary>v1.11: start the app again after it has closed (Settings › Appearance › Language › Restart now).</summary>
+    public static bool RestartOnExit;
+    string? _missingFile;
     Mutex? _single;
     EventWaitHandle? _show;
 
@@ -88,6 +91,13 @@ public partial class App : Application
         }) { IsBackground = true };
         t.Start();
         base.OnStartup(e);
+        // v1.11 (D8): the language is chosen once, before any window is made. UI tests run in English (they find some
+        // controls by their English names) unless "--lang <code>" asks for another one (fitcheck per language);
+        // "--langmissing <file>" writes the texts that had no translation when the app exits.
+        int lg = Array.FindIndex(args, a => a.Equals("--lang", StringComparison.OrdinalIgnoreCase));
+        int lm = Array.FindIndex(args, a => a.Equals("--langmissing", StringComparison.OrdinalIgnoreCase));
+        _missingFile = lm >= 0 && lm + 1 < args.Length ? args[lm + 1] : null;
+        Services.L.Init(lg >= 0 && lg + 1 < args.Length ? args[lg + 1] : uitest ? "en" : Services.AppSettings.Load().Language, _missingFile is not null);
         // "--tray" (sign-in entry): only the tray icon, the window opens when you click it
         var w = new MainWindow();
         MainWindow = w;
@@ -116,5 +126,17 @@ public partial class App : Application
         }
         else if (!args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)) && link is null) w.Show();
         else Dispatcher.BeginInvoke(new Action(ClaymoreIIControl.MainWindow.TrimMemory), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        if (_missingFile is not null) Services.L.SaveMissing(_missingFile);
+        if (RestartOnExit)
+        {
+            // let go of the single-instance mutex first, or the new copy would only wake this one
+            try { _single?.ReleaseMutex(); _single?.Dispose(); _single = null; } catch { }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false }); } catch { }
+        }
+        base.OnExit(e);
     }
 }

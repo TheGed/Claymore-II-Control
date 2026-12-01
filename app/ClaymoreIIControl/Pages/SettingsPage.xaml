@@ -1,4 +1,4 @@
-<UserControl x:Class="ClaymoreIIControl.Pages.SettingsPage"
+﻿<UserControl x:Class="ClaymoreIIControl.Pages.SettingsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
       <!-- v1.9.3 (user): Appearance on its own tab -->
@@ -228,7 +228,7 @@
                         </TextBlock>
                         <Grid Margin="0,4,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <TextBlock Style="{StaticResource RowLabel}" Text="Accent colour"/>
                             <ComboBox x:Name="AccentBox" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Appearance_Changed" Tag="accent">
                                 <ComboBoxItem Tag="theme">From the theme</ComboBoxItem>
@@ -245,6 +245,12 @@
                                 <ComboBoxItem Tag="pills">Pills</ComboBoxItem>
                                 <ComboBoxItem Tag="segmented">Segmented</ComboBoxItem>
                             </ComboBox>
+                            <!-- v1.11 (D8): app language; "auto" = the Windows display language; applies after a restart -->
+                            <TextBlock Grid.Row="3" Style="{StaticResource RowLabel}" Text="Language"/>
+                            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ComboBox x:Name="LanguageBox" Width="240" VerticalAlignment="Center" SelectionChanged="Language_Changed" AutomationProperties.AutomationId="LanguageBox"/>
+                                <Button x:Name="LanguageRestart" Content="Restart now" Margin="8,0,0,0" Visibility="Collapsed" Click="LanguageRestart_Click" Style="{StaticResource AccentButtonStyle}"/>
+                            </StackPanel>
                         </Grid>
                     </StackPanel>
                 </Border>

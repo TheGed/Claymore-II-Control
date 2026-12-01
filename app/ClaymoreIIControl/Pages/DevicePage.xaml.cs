@@ -6,7 +6,7 @@ namespace ClaymoreIIControl.Pages;
 /// <summary>v1.6 step 1: the page's controls; its logic still lives in MainWindow (handlers forward there).</summary>
 public partial class DevicePage : UserControl
 {
-    public DevicePage() { InitializeComponent(); }
+    public DevicePage() { InitializeComponent(); Services.L.Apply(this); }
 
     void Check_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Check_Click(sender, e); }
     void BatteryGuide_Click(object sender, RoutedEventArgs e)

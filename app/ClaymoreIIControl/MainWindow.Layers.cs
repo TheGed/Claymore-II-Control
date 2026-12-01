@@ -156,17 +156,17 @@ public partial class MainWindow
     {
         var host = LPl.LayersHost;
         host.Children.Clear();
-        var L = _layers;
-        if (L is null)
+        var ly = _layers;
+        if (ly is null)
         {
             host.Children.Add(new TextBlock { Style = (Style)FindResource("Hint"), Text = "The background service isn't answering, so the layers can't be shown now." });
             return;
         }
         foreach (var (id, name, page, tab, idle) in LayerList)
         {
-            int count = L.Owner.Count(c => OwnerId(c) == id);
-            bool on = L.On.Contains(id);
-            string state = id == "base" ? BaseWords(L.Base) + (count > 0 ? $" · {LightsWord(count)}" : "")
+            int count = ly.Owner.Count(c => OwnerId(c) == id);
+            bool on = ly.On.Contains(id);
+            string state = id == "base" ? BaseWords(ly.Base) + (count > 0 ? $" · {LightsWord(count)}" : "")
                          : count > 0 ? $"Colours {LightsWord(count)} now"
                          : on ? idle
                          : id is "flash" or "focus" ? idle
@@ -188,8 +188,8 @@ public partial class MainWindow
         }
         // over everything: evening dimming, then the sleep timer
         var over = new TextBlock { Style = (Style)FindResource("Hint"), Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
-        over.Text = "Over all layers: " + (L.Idle ? "the sleep timer has the lights off until you press a key."
-                  : L.Evening < 100 ? $"evening dimming, {L.Evening}% now."
+        over.Text = "Over all layers: " + (ly.Idle ? "the sleep timer has the lights off until you press a key."
+                  : ly.Evening < 100 ? $"evening dimming, {ly.Evening}% now."
                   : GetB("evening", "on", false) ? "evening dimming (not in its hours now)." : "nothing (evening dimming is off).");
         host.Children.Add(over);
     }
@@ -216,17 +216,17 @@ public partial class MainWindow
             _keyIndex = new(StringComparer.OrdinalIgnoreCase);
             foreach (var k in KeyboardLayout.Keys(_side, _iso)) if (k.Index >= 0) _keyIndex.TryAdd(k.Name, k.Index);
         }
-        var L = _layers;
-        string o = L?.Owner ?? "";
+        var ly = _layers;
+        string o = ly?.Owner ?? "";
         int idx = _keyIndex.TryGetValue(_hoverKey, out int i) ? i
                 : _hoverKey.Length == 4 && _hoverKey.StartsWith("Bar") && char.IsDigit(_hoverKey[3]) && o.Length >= 4 ? o.Length - 4 + (_hoverKey[3] - '1') : -1;
         string label = _hoverKey;
-        if (L is null) { LPl.LayerHover.Text = label; LPl.LayerHoverSub.Text = "The background service isn't answering."; return; }
+        if (ly is null) { LPl.LayerHover.Text = label; LPl.LayerHoverSub.Text = "The background service isn't answering."; return; }
         if (idx < 0 || idx >= o.Length) { LPl.LayerHover.Text = label; LPl.LayerHoverSub.Text = o.Length == 0 ? "Reading the keyboard's layers…" : "This one has no light."; return; }
         string id = OwnerId(o[idx]);
         LPl.LayerHover.Text = $"{label}: {LayerName(id)}";
-        LPl.LayerHoverSub.Text = L.Idle ? "The sleep timer has the lights off now."
-                               : L.Evening < 100 ? $"Evening dimming makes it {L.Evening}% as bright."
+        LPl.LayerHoverSub.Text = ly.Idle ? "The sleep timer has the lights off now."
+                               : ly.Evening < 100 ? $"Evening dimming makes it {ly.Evening}% as bright."
                                : id == "none" ? "No layer lights this key now." : "";
     }
 

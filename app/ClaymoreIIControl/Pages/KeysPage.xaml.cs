@@ -6,7 +6,7 @@ namespace ClaymoreIIControl.Pages;
 /// <summary>v1.6 step 1: the page's controls; its logic still lives in MainWindow (handlers forward there).</summary>
 public partial class KeysPage : UserControl
 {
-    public KeysPage() { InitializeComponent(); }
+    public KeysPage() { InitializeComponent(); Services.L.Apply(this); }
 
     void MacroColourLink_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Select("Lighting", "Fixed"); }
     void MacroKey_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroKey_Changed(sender, e); }

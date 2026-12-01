@@ -6,7 +6,7 @@ namespace ClaymoreIIControl.Pages;
 /// <summary>v1.6 step 1: the page's controls; its logic still lives in MainWindow (handlers forward there).</summary>
 public partial class LightingPage : UserControl
 {
-    public LightingPage() { InitializeComponent(); }
+    public LightingPage() { InitializeComponent(); Services.L.Apply(this); }
 
     void Check_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Check_Click(sender, e); }
     void Combo_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Combo_Changed(sender, e); }

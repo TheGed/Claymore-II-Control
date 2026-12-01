@@ -139,16 +139,16 @@ public partial class MainWindow
         // downsample to about one point per 2 px
         int step = Math.Max(1, pts.Count / Math.Max(1, (int)(w / 2)));
         if (step > 1) pts = pts.Where((_, i) => i % step == 0).ToList();
-        const double L = 46, B = 20, T = 6, vmin = 3500, vmax = 4400;
-        double X(DateTime t) => L + (t - from).TotalMinutes / (to - from).TotalMinutes * (w - L - 4);
+        const double PadL = 46, B = 20, T = 6, vmin = 3500, vmax = 4400;
+        double X(DateTime t) => PadL + (t - from).TotalMinutes / (to - from).TotalMinutes * (w - PadL - 4);
         double Y(double v) => T + (vmax - Math.Clamp(v, vmin, vmax)) / (vmax - vmin) * (h - T - B);
         void Text(string s, double x, double y) { var tb = new TextBlock { Text = s, FontSize = 11, Foreground = muted }; Canvas.SetLeft(tb, x); Canvas.SetTop(tb, y); c.Children.Add(tb); }
         for (int v = 3500; v <= 4400; v += 100)
         {
-            c.Children.Add(new Line { X1 = L, X2 = w - 4, Y1 = Y(v), Y2 = Y(v), Stroke = line, StrokeThickness = 1 });
+            c.Children.Add(new Line { X1 = PadL, X2 = w - 4, Y1 = Y(v), Y2 = Y(v), Stroke = line, StrokeThickness = 1 });
             if (v % 200 == 0 || v == 4300) Text($"{v / 1000.0:0.0} V", 0, Y(v) - 8);
         }
-        var full = new Line { X1 = L, X2 = w - 4, Y1 = Y(4350), Y2 = Y(4350), Stroke = green, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 4 } };
+        var full = new Line { X1 = PadL, X2 = w - 4, Y1 = Y(4350), Y2 = Y(4350), Stroke = green, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 4 } };
         c.Children.Add(full);
         // time ticks: every 4 h (24 h), every day (7 days), every 5 days (30 days)
         DateTime tick = BhDays == 1 ? from.Date.AddHours((from.Hour / 4 + 1) * 4) : from.Date.AddDays(1);

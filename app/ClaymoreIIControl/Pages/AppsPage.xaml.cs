@@ -6,7 +6,7 @@ namespace ClaymoreIIControl.Pages;
 /// <summary>v1.6 step 1: the page's controls; its logic still lives in MainWindow (handlers forward there).</summary>
 public partial class AppsPage : UserControl
 {
-    public AppsPage() { InitializeComponent(); }
+    public AppsPage() { InitializeComponent(); Services.L.Apply(this); }
 
     void AppBrowse_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.AppBrowse_Click(sender, e); }
     void AppExe_DropDownOpened(object sender, EventArgs e) { if (MainWindow.Ready) MainWindow.Instance.AppExe_DropDownOpened(sender, e); }

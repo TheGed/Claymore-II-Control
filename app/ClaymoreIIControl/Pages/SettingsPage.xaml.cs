@@ -6,7 +6,10 @@ namespace ClaymoreIIControl.Pages;
 /// <summary>v1.6 step 1: the page's controls; its logic still lives in MainWindow (handlers forward there).</summary>
 public partial class SettingsPage : UserControl
 {
-    public SettingsPage() { InitializeComponent(); }
+    public SettingsPage() { InitializeComponent(); Services.L.Apply(this); }
+
+    void Language_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Language_Changed(); }
+    void LanguageRestart_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LanguageRestart_Click(); }
 
     void Appearance_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Appearance_Changed(sender, e); }
     void Close_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Close_Changed(sender, e); }

@@ -23,6 +23,7 @@ public partial class MainWindow
         SelectByTag(AccentBox, _app.Accent);
         SelectByTag(NavSideBox, _app.Nav);
         SelectByTag(TabStyleBox, _app.TabStyle);
+        FillLanguages();
         _appearanceLoading = false;
         PageSubtitle.Text = SubtitleOf("Home");
         // the Windows theme follows Windows' light / dark mode and accent while the app runs
@@ -412,5 +413,35 @@ public partial class MainWindow
             case "tabs": _app.TabStyle = v; ApplyTabStyle(); break;
         }
         _app.Save();
+    }
+
+    // ---- v1.11 (D8) language: "auto" = the Windows display language; the app restarts to use another one ----------
+    void FillLanguages()
+    {
+        var box = SettingsPage.LanguageBox;
+        box.Items.Clear();
+        string win = L.Languages.First(l => l.Code == L.Resolve("auto")).Name;
+        box.Items.Add(new ComboBoxItem { Content = L.F($"Windows language ({win})"), Tag = "auto" });
+        foreach (var (code, name) in L.Languages) box.Items.Add(new ComboBoxItem { Content = name, Tag = code });
+        SelectByTag(box, string.IsNullOrEmpty(_app.Language) ? "auto" : _app.Language);
+    }
+
+    internal void Language_Changed()
+    {
+        if (_appearanceLoading || SettingsPage.LanguageBox.SelectedItem is not ComboBoxItem { Tag: string v }) return;
+        _app.Language = v == "auto" ? null : v;
+        _app.Save();
+        // the texts are translated when the windows are made: show "Restart now" while the choice differs from the one in use
+        SettingsPage.LanguageRestart.Visibility = L.Resolve(_app.Language) != L.Code ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    internal void LanguageRestart_Click()
+    {
+        App.RestartOnExit = true;
+        _exiting = true;
+        FlushPending();
+        _tray?.Dispose();
+        _bridge.Dispose();
+        Application.Current.Shutdown();
     }
 }
