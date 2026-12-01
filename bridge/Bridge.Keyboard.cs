@@ -649,9 +649,14 @@ static partial class ClaymoreIIBridge
     static volatile int linkDownWhy;
     // v1.15 (user: "asleep, but the app said off or out of range"): the log showed two such cases, both with a sleeping
     // keyboard: a mouse move brought our lights back ("Input again") while the keyboard slept on (only its own keys wake
-    // it, G3), and a bridge start while it slept. In app mode the keyboard is set to sleep after 1 min, so it can only be
-    // asleep when none of its keys was pressed for a minute; a drop right after typing still means off / out of range.
-    static bool KbMaySleep() { return SleepLimit() > 0 && DateTime.UtcNow.Ticks - Interlocked.Read(ref lastNormalKey) >= 60 * TimeSpan.TicksPerSecond; }
+    // it, G3), and a bridge start while it slept. In app mode the keyboard sleeps only after our sleep timer (the user's
+    // "Sleep after" setting, no input) turned the lights off, plus its own 1 min. So it can only be asleep when none of
+    // its keys was pressed for that long (user: tied to the setting); a drop sooner still means off / out of range.
+    static bool KbMaySleep()
+    {
+        double limit = SleepLimit();
+        return limit > 0 && DateTime.UtcNow.Ticks - Interlocked.Read(ref lastNormalKey) >= (long)((limit + 60) * TimeSpan.TicksPerSecond);
+    }
     static bool KbReady() { return LinkUpFor(LINK_SETTLE_S); }
     /// <summary>Lighting frames may go out (dongle linked for FRAME_SETTLE_S); also the HidWrite gate.</summary>
     static bool FramesReady() { return LinkUpFor(FRAME_SETTLE_S); }
@@ -688,7 +693,7 @@ static partial class ClaymoreIIBridge
             linkDownAt = now;
             ReleaseHeld("dongle link down");
             linkDownWhy = onboardMode ? 2 : (kbIdlePaused || blackout || KbMaySleep()) ? 0 : 1;
-            Log("Dongle link down (" + src + "): " + (linkDownWhy == 0 ? "the keyboard sleeps (lights were off or no key pressed for 1 min)" : linkDownWhy == 1 ? "a key was pressed less than 1 min ago, so the keyboard was probably switched off or is out of range" : "the keyboard sleeps or is off") + "; sending nothing until it links up");
+            Log("Dongle link down (" + src + "): " + (linkDownWhy == 0 ? "the keyboard sleeps (lights were off, or no key pressed for the sleep time + 1 min)" : linkDownWhy == 1 ? "a key was pressed within the sleep time + 1 min, so the keyboard was probably switched off or is out of range" : "the keyboard sleeps or is off") + "; sending nothing until it links up");
         }
         Wake();
     }
