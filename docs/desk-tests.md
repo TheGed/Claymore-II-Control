@@ -273,6 +273,16 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | T6 | Settings › Restore a backup made before v1.10 | Presets and macro sets come back under their names (the old file names are numbered at once) |
 | T7 | Close the bridge (tray › Exit / Task Manager), wait, start it again | The app shows "not connected", then connects again by itself within ~2 s |
 
+## U. v1.11 checks (added 2026-12-01) — languages
+
+| # | Check | Expect / write down |
+|---|---|---|
+| U1 | Run `tools\selftest.ps1` once with the keyboard awake (press a key first) | All groups pass (on 2026-12-01 the keyboard was asleep: only status / version ran) |
+| U2 | Settings › Appearance › Language: pick Türkçe, press Restart now; then back to "Windows language" | The app restarts in Turkish, every page translated; back in English after the second restart |
+| U3 | Read the Turkish pages (Home, Lighting, Macros, Focus, Device, Settings) | Note any wording that sounds wrong or too long (translations are by Claude) |
+| U4 | Run the v1.11 Setup and pick Türkçe on its first page | The wizard and the app's own setup texts (startup, tray) are in Turkish |
+| U5 | Right-click in a text box (e.g. a preset name) in Turkish | Kes / Kopyala / Yapıştır |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).
