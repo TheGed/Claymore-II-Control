@@ -489,13 +489,8 @@
  "Lighting › Battery Lights: what the light bars and the keys show.": "灯光 › 电量灯：灯条和按键显示的内容。",
  "Lighting › Presets: an effect, a solid colour or OpenRGB sync.": "灯光 › 预设：灯效、纯色或 OpenRGB 同步。",
  "Tip: ": "提示： ",
- "3D soft": "3D 柔和",
- "Fill": "填充",
- "Glow": "发光",
  "Keyboard skin ": "键盘外观 ",
  "Minimal": "极简",
- "Outline": "轮廓",
- "Real": "真实",
  "All keys": "所有按键",
  "Battery bar ": "电量条 ",
  "Colour #": "颜色 #",
@@ -1859,5 +1854,8 @@
  "My old cards": "我以前的卡片",
  "Open Device": "打开 设备",
  "Open Profiles": "打开 配置文件",
- "Profile - open Profiles": "配置文件 – 打开 配置文件"
+ "Profile - open Profiles": "配置文件 – 打开 配置文件",
+ "Neon line": "霓虹线",
+ "Glass": "玻璃",
+ "Ink": "墨水"
 }

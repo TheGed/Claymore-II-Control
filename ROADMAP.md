@@ -132,6 +132,14 @@ under Edit Home › + Add card. Each glance item is a button that opens its page
 **Every existing Home was switched to the new standard once** (also custom layouts — the user's own had 10 cards);
 the old layout is kept in `app.json` `HomeCardsOld`, and Edit Home shows **"My old cards"** (with Undo) until it is used.
 Reset = the new standard. The es / pt-BR scroll on Home at 1360 is gone with the shorter standard Home.
+**v1.15 notes (2026-12-01):** before the desk tests the user asked for the keyboard map to be redone (approved draft:
+5 looks **3D, Neon line, Glass, Ink, Minimal** instead of 7; legends centred, shifted sign small above; font **Chakra
+Petch**; M1-M4 never lit; logo, battery bars, wheel unchanged; lock / M badges flush in the bottom corners, bigger,
+never overlapping). Built without waiting (user order), every look and every badge checked one by one with the new
+`--mapshots` pictures in 3 themes. Fixed on the way: Neon / 3D legends vanished on dark keys and on light caps, deep
+blue legends too dark, Glass colours muddy, numpad second lines and two-line legends too close to the badges, Minimal
+badges over the colour bar. Old saved style names move to the nearest new look (glow / 3d soft / real → 3D, outline →
+Neon line, fill → Glass).
 **Later (no version yet, ask the user when the chain is done):** F16 travel mode (after the stored key-change desk
 test), combo-lag test (Ctrl + arrow with a static colour vs Type heat) — both in v1.15.
 **v1.9.15 note (S11):** "the bridge removes its own startup entries when the app is gone" can't work: the uninstaller
@@ -407,7 +415,7 @@ leftovers above.
   "Profile 6"), it shows "Default" (user, 2026-11-13). Reason: the keyboard's own legend for slot 6 reads
   **"Default", not "6"** — so the app never labels slot 6 as "6": slot tags are 1–5 and "Default" (e.g. "2 · Work",
   "Default · Movie"; just "Default" while its name is still Default).
-- Fresh-install defaults: theme **Windows** (dark/light + Windows accent), page list **side**, key style **Glow**.
+- Fresh-install defaults: theme **Windows** (dark/light + Windows accent), page list **side**, key style **3D** (v1.15; was Glow).
 - Sync to keyboard with a look the keyboard can't store (Aurora, Fire, ripples, …): the slot gets the **closest
   built-in effect + colours**, and Stored on keyboard says so ("stored as Wave — Aurora isn't possible on the keyboard").
 - First v1.6 start: each profile's current lighting becomes a look named **"<profile name> look"**; profiles with

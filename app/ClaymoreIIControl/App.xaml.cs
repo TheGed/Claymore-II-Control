@@ -111,6 +111,14 @@ public partial class App : Application
             w.Show();
             _ = w.SaveShots(args[shots + 1], themes);
         }
+        else if (Array.FindIndex(args, a => a.Equals("--mapshots", StringComparison.OrdinalIgnoreCase)) is int ms and >= 0 && ms + 1 < args.Length)
+        {
+            // v1.15 developer check: the keyboard map in every key look with demo badges ("--mapshots <folder> [theme,…]")
+            string[] themes = ms + 2 < args.Length ? args[ms + 2].Split(',') : new[] { w.CurrentTheme };
+            w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = -6000; w.Top = 0; w.ShowActivated = false; w.ShowInTaskbar = false;
+            w.Show();
+            _ = w.SaveMapShots(args[ms + 1], themes);
+        }
         else if (Array.FindIndex(args, a => a.Equals("--fitcheck", StringComparison.OrdinalIgnoreCase)) is int fc and >= 0 && fc + 1 < args.Length)
         {
             // developer check: which texts wrap on which page at a window width ("--fitcheck <file> [width]")

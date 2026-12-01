@@ -489,13 +489,8 @@
  "Lighting › Battery Lights: what the light bars and the keys show.": "Aydınlatma › Pil ışıkları: ışık çubuklarının ve tuşların ne gösterdiği.",
  "Lighting › Presets: an effect, a solid colour or OpenRGB sync.": "Aydınlatma › Hazır ayarlar: bir efekt, düz renk veya OpenRGB eşitleme.",
  "Tip: ": "İpucu: ",
- "3D soft": "3B yumuşak",
- "Fill": "Dolgu",
- "Glow": "Parıltı",
  "Keyboard skin ": "Klavye görünümü ",
  "Minimal": "Minimal",
- "Outline": "Çerçeve",
- "Real": "Gerçek",
  "All keys": "Tüm tuşlar",
  "Battery bar ": "Pil çubuğu ",
  "Colour #": "Renk #",
@@ -1859,5 +1854,8 @@
  "My old cards": "Eski kartlarım",
  "Open Device": "Cihaz sayfasını aç",
  "Open Profiles": "Profilleri aç",
- "Profile - open Profiles": "Profil – Profilleri aç"
+ "Profile - open Profiles": "Profil – Profilleri aç",
+ "Neon line": "Neon çizgi",
+ "Glass": "Cam",
+ "Ink": "Mürekkep"
 }

@@ -489,13 +489,8 @@
  "Lighting › Battery Lights: what the light bars and the keys show.": "ライティング › バッテリーライト: ライトバーとキーの表示内容。",
  "Lighting › Presets: an effect, a solid colour or OpenRGB sync.": "ライティング › プリセット: エフェクト、単色、OpenRGB 同期。",
  "Tip: ": "ヒント: ",
- "3D soft": "3D (やわらかめ)",
- "Fill": "塗りつぶし",
- "Glow": "グロー",
  "Keyboard skin ": "キーボードのスキン ",
  "Minimal": "ミニマル",
- "Outline": "アウトライン",
- "Real": "リアル",
  "All keys": "すべてのキー",
  "Battery bar ": "バッテリーバー ",
  "Colour #": "色 #",
@@ -1859,5 +1854,8 @@
  "My old cards": "以前のカード",
  "Open Device": "デバイスを開く",
  "Open Profiles": "プロファイルを開く",
- "Profile - open Profiles": "プロファイル – プロファイルを開く"
+ "Profile - open Profiles": "プロファイル – プロファイルを開く",
+ "Neon line": "ネオンライン",
+ "Glass": "ガラス",
+ "Ink": "インク"
 }

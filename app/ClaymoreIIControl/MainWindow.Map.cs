@@ -8,18 +8,19 @@ using ClaymoreIIControl.Services;
 
 namespace ClaymoreIIControl;
 
-// v1.6 keyboard map: five key styles (Settings › Appearance › Keyboard skin), the ROG logo in two halves (one per logo
-// LED), the 4 stacked battery bars, M1–M4 and the numpad wheel as a knurled roller with a mode badge.
+// v1.15 keyboard map (user, 2026-12-01): five key looks - 3D (one realistic style; replaced 3D, 3D soft, Real and Glow),
+// Neon line, Glass, Ink (a light board) and Minimal (colour as a bar on the key). Legends centred on the cap (the
+// shifted sign small above), Chakra Petch. The ROG logo in two halves (one per logo LED), the 4 stacked battery bars,
+// M1-M4 (never lit: they have no light) and the numpad wheel as a knurled roller with a mode badge.
 public partial class MainWindow
 {
     const double PreviewTop = 40;                 // strip above the keys for the logo, the bars and the wheel
     readonly Dictionary<string, Border> _specialTiles = new();
-    /// <summary>Corner badges per key (v1.8, user choice "key colour + neutral M"): a lock badge bottom-right filled
-    /// with the key's fixed colour (ResetKeyBorders) and a neutral "M" badge top-right for a macro or remap
-    /// (UpdateKeyTips). They sit on the map canvas above every key, so no key skin can hide them; not clickable.</summary>
+    /// <summary>Corner badges per key (v1.15, user: "flush in the corners, a bit bigger, never overlapping"): a lock tab
+    /// flush in the cap's bottom-left corner filled with the key's fixed colour (ResetKeyBorders) and an "M" tab flush in
+    /// the bottom-right corner for a macro or remap (UpdateKeyTips). Each follows the cap's corner radius; the legend
+    /// sits above them. On the map canvas above every key, so no look can hide them; not clickable.</summary>
     readonly Dictionary<string, (Border fix, Border mac)> _badges = new();
-    /// <summary>Glow strip / Minimal dot per key (first piece only), moved aside for the lock badge.</summary>
-    readonly Dictionary<string, FrameworkElement> _lightMarks = new();
     TextBlock? _wheelBadge;
     static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
     // map colours follow the theme (ThemeManager: Map*Brush); read when the keys are built
@@ -28,16 +29,63 @@ public partial class MainWindow
     Brush CapEdge => (Brush)FindResource("MapEdgeBrush");
     internal Brush MapEdge => CapEdge;
     static Brush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
-    /// <summary>Keycap font: Oxanium (bundled, OFL; closest free match to the keycaps), Bahnschrift as a fallback.</summary>
-    static readonly FontFamily KeyFont = new(new Uri("pack://application:,,,/"), "./Fonts/#Oxanium, Bahnschrift, Segoe UI");
-    string KeyStyle => _app.KeyStyle;
+    static Color Rgb(uint v, byte a = 255) => Color.FromArgb(a, (byte)(v >> 16), (byte)(v >> 8), (byte)v);
+    /// <summary>Keycap font: Chakra Petch (bundled, OFL; user pick 2026-12-01 - angled like the ROG legends; the real
+    /// legend font is ASUS's own drawing), Bahnschrift as a fallback.</summary>
+    static readonly FontFamily KeyFont = new(new Uri("pack://application:,,,/"), "./Fonts/#Chakra Petch, Bahnschrift, Segoe UI");
+
+    /// <summary>The five looks; older saved names map onto them (glow / 3dsoft / real -> 3d, outline -> neon, fill -> glass).</summary>
+    internal static string NormLook(string? s) => s switch
+    {
+        "neon" or "glass" or "ink" or "minimal" => s, "outline" => "neon", "fill" => "glass", _ => "3d"
+    };
+    string KeyStyle => NormLook(_app.KeyStyle);
+    static bool Lt => ThemeManager.IsLight;
+
+    // ---- per look: cap shape, edge, legend and the unlit (M1-M4) caps -------------------------------------------------
+    double CapRadius => KeyStyle switch { "glass" => 7, "ink" => 3, "minimal" => 5, _ => 6 };
+    double EdgeWidth => KeyStyle == "neon" ? 1.5 : 1;
+    /// <summary>The cap's outline: the light itself for Neon, nothing for Ink and dark Minimal.</summary>
+    Brush KeyEdge(SolidColorBrush light) => KeyStyle switch
+    {
+        "neon" => light,
+        "glass" => Frozen(Rgb(0xFFFFFF, 60)),
+        "ink" => Brushes.Transparent,
+        "minimal" => Lt ? Frozen(Rgb(0xD3D7DD)) : Brushes.Transparent,
+        _ => Lt ? Frozen(Rgb(0x9AA0A8)) : Frozen(Rgb(0x050506))
+    };
+    Brush UnlitCap => KeyStyle switch
+    {
+        "neon" => Frozen(Rgb(0x0A0B0E)),
+        "glass" => Frozen(Rgb(0xFFFFFF, 22)),
+        "ink" => Frozen(Rgb(0xC9C7C0)),
+        "minimal" => Lt ? Brushes.White : Frozen(Rgb(0x1C1D22)),
+        _ => Lt ? Grad(Rgb(0xF4F5F7), Rgb(0xD5D9DE), 90) : Grad(Rgb(0x2A2C31), Rgb(0x16171A), 90)
+    };
+    Brush UnlitEdge => KeyStyle switch
+    {
+        "neon" => Frozen(Rgb(0x4A4E57)),
+        "glass" => Frozen(Rgb(0xFFFFFF, 50)),
+        "ink" => Brushes.Transparent,
+        "minimal" => Lt ? Frozen(Rgb(0xD3D7DD)) : Brushes.Transparent,
+        _ => Lt ? Frozen(Rgb(0x9AA0A8)) : Frozen(Rgb(0x050506))
+    };
+    Brush UnlitInk => KeyStyle switch
+    {
+        "ink" => Frozen(Rgb(0x3A3C42)),
+        "glass" => Frozen(Rgb(0xC8CCD4)),
+        "minimal" => MinimalInk,
+        _ => Lt ? Frozen(Rgb(0x5B6068)) : Frozen(Rgb(0x9A9EA6))
+    };
+    static Brush MinimalInk => Lt ? Frozen(Rgb(0x2A2D33)) : Frozen(Rgb(0xD4D7DD));
+    static readonly Brush InkDark = Frozen(Rgb(0x0A0A0E, 210)), InkLight = Frozen(Rgb(0xFFFFFF, 235));
 
     void BuildKeys(string side)
     {
         _side = side; _lastFrame = null;           // new key brushes: the next frame paints them all
         NoNumpadChip.Visibility = side == "none" ? Visibility.Visible : Visibility.Collapsed;
         KeyCanvas.Children.Clear();
-        _keys.Clear(); _badges.Clear(); _pending3dBrush.Clear(); _lightMarks.Clear(); _hasFix.Clear();
+        _keys.Clear(); _badges.Clear(); _pending3dBrush.Clear(); _inkLegends.Clear();
         DrawMap(KeyCanvas, side);
         ResetKeyBorders();
         UpdateKeyTips();
@@ -51,7 +99,7 @@ public partial class MainWindow
     {
         var badges = new List<UIElement>();
         var all = KeyboardLayout.Keys(side, _iso);
-        if (KeyStyle is "3d" or "3dsoft") Draw3dUnder(c, all, KeyStyle == "3dsoft");
+        DrawUnder(c, all);
         foreach (var k in all)
         {
             // a key drawn in two pieces (ISO Enter) shares one brush
@@ -59,11 +107,10 @@ public partial class MainWindow
                       : k.Index >= 0 && _pending3dBrush.Remove(k.Index, out var pb) ? pb : new SolidColorBrush(Color.FromRgb(40, 40, 46));
             var b = new Border
             {
-                Width = k.W * Unit - 4, Height = k.H * Unit - 4, CornerRadius = new CornerRadius(KeyStyle is "real" or "3d" or "3dsoft" ? 6 : 5),
-                Background = CapBackground(brush), BorderThickness = new Thickness(1), BorderBrush = CapEdge,
-                Tag = k.Name, Child = KeyFace(k.Name, k.Label, brush)
+                Width = k.W * Unit - 4, Height = k.H * Unit - 4, CornerRadius = new CornerRadius(CapRadius),
+                Background = CapBackground(brush), BorderThickness = new Thickness(EdgeWidth), BorderBrush = KeyEdge(brush),
+                Tag = k.Name, Child = KeyFace(k.Index, k.Name, k.Label, brush)
             };
-            if (KeyStyle == "real") b.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 10, ShadowDepth = 0, Opacity = 0.0 };
             {
                 b.Cursor = Cursors.Hand; b.ToolTip = k.Name;
                 b.MouseLeftButtonUp += Key_Click;
@@ -85,26 +132,25 @@ public partial class MainWindow
     SolidColorBrush LightBrush(int i, bool live) =>
         !live && _keys.TryGetValue(i, out var k) ? k.brush : new SolidColorBrush(Color.FromRgb(40, 40, 46));
 
-    /// <summary>The keycap's own fill per style: dark caps (glow, real), the light itself (fill), nothing (outline, minimal).</summary>
+    /// <summary>The keycap's own fill per look (the light tints Neon and Glass in KeyFace).</summary>
     Brush CapBackground(SolidColorBrush light) => KeyStyle switch
     {
-        "fill" => light,
-        "outline" or "minimal" => Brushes.Transparent,
-        "3d" or "3dsoft" => Skirt3d,
-        "real" => ThemeManager.IsLight ? new LinearGradientBrush(Color.FromRgb(0xF7, 0xF8, 0xFA), Color.FromRgb(0xD9, 0xDC, 0xE1), 90)
-                                       : new LinearGradientBrush(Color.FromRgb(0x2A, 0x2E, 0x36), Color.FromRgb(0x15, 0x17, 0x1C), 90),
-        _ => KeyCap
+        "ink" => light,
+        "neon" => Frozen(Rgb(0x101217)),       // dark cap, so a key that is off keeps its shape
+        "glass" => Brushes.Transparent,
+        "minimal" => Lt ? Brushes.White : Frozen(Rgb(0x1C1D22)),
+        _ => Skirt3d
     };
 
-    // ---- v1.9.2 "3D" skin (research: brushed-aluminium plate on a black body, matte black caps with an inset top,
-    // light from the top-left, RGB glow at the cap base) ----------------------------------------------------------
+    // ---- 3D (research: brushed-aluminium plate on a black body, matte black caps with an inset top, light from the
+    // top-left, RGB light leaking out at the cap base) -------------------------------------------------------------------
     static Brush Grad(Color a, Color b, double angle) { var g = new LinearGradientBrush(a, b, angle); g.Freeze(); return g; }
-    static Brush Skirt3d => ThemeManager.IsLight
+    static Brush Skirt3d => Lt
         ? Grad(Color.FromRgb(0xFB, 0xFB, 0xFC), Color.FromRgb(0xB9, 0xBE, 0xC6), 90)
-        : Grad(Color.FromRgb(0x3B, 0x3F, 0x47), Color.FromRgb(0x0E, 0x10, 0x13), 90);
-    static Brush Top3d => ThemeManager.IsLight
+        : Grad(Color.FromRgb(0x17, 0x18, 0x1B), Color.FromRgb(0x08, 0x09, 0x0B), 90);
+    static Brush Top3d => Lt
         ? Grad(Color.FromRgb(0xF4, 0xF5, 0xF7), Color.FromRgb(0xE2, 0xE5, 0xE9), 90)
-        : Grad(Color.FromRgb(0x27, 0x2A, 0x31), Color.FromRgb(0x1C, 0x1E, 0x23), 90);
+        : new LinearGradientBrush(new GradientStopCollection { new(Rgb(0x2A2C31), 0), new(Rgb(0x1D1F23), 0.55), new(Rgb(0x191A1E), 1) }, 90);
 
     /// <summary>Brushed metal: a soft left-to-right sheen (dark gunmetal, or silver in light themes).</summary>
     static Brush PlateSheen(bool light)
@@ -130,161 +176,251 @@ public partial class MainWindow
         return b;
     }
 
-    /// <summary>Under the 3D keys: the case plates (main keyboard and numpad module, each from the top strip with the
-    /// logo / M keys down to its lowest key), then per key a drop shadow down-right and the RGB light leaking out
-    /// around the cap (the key's own live brush, so it follows every frame).</summary>
-    void Draw3dUnder(Canvas c, IReadOnlyList<KeyRect> keys, bool soft)
+    /// <summary>Glass: a frosted board with two soft colour clouds (violet top-left, teal bottom-right).</summary>
+    static UIElement GlassClouds()
     {
-        bool lt = ThemeManager.IsLight;
+        RadialGradientBrush Cloud(uint c, double x, double y, double r)
+        {
+            var g = new RadialGradientBrush(Rgb(c, 150), Rgb(c, 0)) { Center = new Point(x, y), GradientOrigin = new Point(x, y), RadiusX = r, RadiusY = r * 1.9 };
+            g.Freeze(); return g;
+        }
+        var grid = new Grid();
+        grid.Children.Add(new Border { CornerRadius = new CornerRadius(9), Background = Cloud(0x5B3A9E, 0.2, 0.2, 0.45) });
+        grid.Children.Add(new Border { CornerRadius = new CornerRadius(9), Background = Cloud(0x167A78, 0.8, 0.7, 0.5) });
+        return grid;
+    }
+
+    /// <summary>Under the keys: the case plates (main keyboard and numpad module, each from the top strip with the logo /
+    /// M keys down to its lowest key) in the look's own colours, then per key what shows around the cap - for 3D a drop
+    /// shadow and the RGB light leaking out, for Neon a soft halo (the key's own live brush, so it follows every frame).</summary>
+    void DrawUnder(Canvas c, IReadOnlyList<KeyRect> keys)
+    {
+        string look = KeyStyle;
         foreach (var grp in keys.GroupBy(k => k.Name.StartsWith("Num")))
         {
             double x0 = grp.Min(k => k.X) * Unit, x1 = grp.Max(k => k.X + k.W) * Unit, y1 = grp.Max(k => k.Y + k.H) * Unit + PreviewTop;
-            var plate = new Border
+            var plate = new Border { Width = x1 - x0 + 16, Height = y1 + 6, CornerRadius = new CornerRadius(10), IsHitTestVisible = false, BorderThickness = new Thickness(1) };
+            switch (look)
             {
-                Width = x1 - x0 + 16, Height = y1 + 6, CornerRadius = new CornerRadius(10), Background = PlateSheen(lt), IsHitTestVisible = false,
-                BorderThickness = new Thickness(1.2),
-                BorderBrush = Grad(lt ? Color.FromRgb(0xF7, 0xF8, 0xFA) : Color.FromRgb(0x50, 0x55, 0x5E), lt ? Color.FromRgb(0x8E, 0x94, 0x9C) : Color.FromRgb(0x08, 0x09, 0x0B), 90),
-                Child = new Border { CornerRadius = new CornerRadius(9), Background = PlateStreaks(lt) }
-            };
+                case "neon": plate.Background = Frozen(Rgb(0x0A0B0E)); plate.BorderBrush = Frozen(Rgb(0x1C1E24)); break;
+                case "glass": plate.Background = Frozen(Rgb(0x14151A)); plate.BorderBrush = Frozen(Rgb(0xFFFFFF, 28)); plate.Child = GlassClouds(); break;
+                case "ink": plate.Background = Frozen(Rgb(0xE9E7E1)); plate.BorderBrush = Frozen(Rgb(0xD3D0C8)); break;
+                case "minimal": plate.Background = Frozen(Lt ? Rgb(0xF1F2F4) : Rgb(0x121317)); plate.BorderBrush = Frozen(Lt ? Rgb(0xDADDE2) : Rgb(0x1F2126)); break;
+                default:
+                    plate.Background = PlateSheen(Lt); plate.BorderThickness = new Thickness(1.2);
+                    plate.BorderBrush = Grad(Lt ? Color.FromRgb(0xF7, 0xF8, 0xFA) : Color.FromRgb(0x50, 0x55, 0x5E), Lt ? Color.FromRgb(0x8E, 0x94, 0x9C) : Color.FromRgb(0x08, 0x09, 0x0B), 90);
+                    plate.Child = new Border { CornerRadius = new CornerRadius(9), Background = PlateStreaks(Lt) };
+                    break;
+            }
             Canvas.SetLeft(plate, x0 - 8); Canvas.SetTop(plate, 2);
             c.Children.Add(plate);
         }
-        var shadow = Frozen(Color.FromArgb((byte)(lt ? 70 : 160), 0, 0, 0));
+        if (look is not ("3d" or "neon")) return;
+        var shadow = Frozen(Color.FromArgb((byte)(Lt ? 70 : 170), 0, 0, 0));
         foreach (var k in keys)
         {
             double x = k.X * Unit + 2, y = k.Y * Unit + 2 + PreviewTop, w = k.W * Unit - 4, h = k.H * Unit - 4;
-            var sh = new Border { Width = w, Height = h, CornerRadius = new CornerRadius(6), Background = shadow, IsHitTestVisible = false };
-            Canvas.SetLeft(sh, x + 1); Canvas.SetTop(sh, y + 2.5);
-            c.Children.Add(sh);
+            if (look == "3d")
+            {
+                var sh = new Border { Width = w, Height = h, CornerRadius = new CornerRadius(6), Background = shadow, IsHitTestVisible = false };
+                Canvas.SetLeft(sh, x + 1); Canvas.SetTop(sh, y + 2.5);
+                c.Children.Add(sh);
+            }
             if (k.Index < 0) continue;
             if (!_pending3dBrush.TryGetValue(k.Index, out var brush)) _pending3dBrush[k.Index] = brush = new SolidColorBrush(Color.FromRgb(40, 40, 46));
-            if (soft)
+            // 3D: the light leaks out around the cap, strongest at the base; Neon: a faint halo round the line
+            foreach (var (grow, op, dy) in look == "3d" ? new[] { (3.0, 0.16, 1.5), (1.5, 0.32, 1.0) } : new[] { (2.5, 0.16, 0.0) })
             {
-                // "3D soft": only the light that leaks out under the cap onto the plate, below the key
-                var leak = new Border { Width = w - 4, Height = 7, CornerRadius = new CornerRadius(3.5), Background = brush, Opacity = 0.55, IsHitTestVisible = false,
-                                        Effect = null };
-                Canvas.SetLeft(leak, x + 2); Canvas.SetTop(leak, y + h - 3);
-                c.Children.Add(leak);
-                var halo = new Border { Width = w + 2, Height = 10, CornerRadius = new CornerRadius(5), Background = brush, Opacity = 0.18, IsHitTestVisible = false };
-                Canvas.SetLeft(halo, x - 1); Canvas.SetTop(halo, y + h - 4);
-                c.Children.Add(halo);
-                continue;
-            }
-            foreach (var (grow, op) in new[] { (3.0, 0.16), (1.5, 0.30) })
-            {
-                var glow = new Border { Width = w + 2 * grow, Height = h + 2 * grow, CornerRadius = new CornerRadius(6 + grow), Background = brush, Opacity = op, IsHitTestVisible = false };
-                Canvas.SetLeft(glow, x - grow); Canvas.SetTop(glow, y - grow + 1);
+                var glow = new Border { Width = w + 2 * grow, Height = h + 2 * grow, CornerRadius = new CornerRadius(CapRadius + grow), Background = brush, Opacity = op, IsHitTestVisible = false };
+                Canvas.SetLeft(glow, x - grow); Canvas.SetTop(glow, y - grow + dy);
                 c.Children.Add(glow);
             }
         }
     }
     readonly Dictionary<int, SolidColorBrush> _pending3dBrush = new();
 
-    UIElement KeyFace(string name, string text, SolidColorBrush light)
+    // ---- legends -------------------------------------------------------------------------------------------------------
+    /// <summary>Map-only symbols for the wide keys and arrows (the key lists keep their names).</summary>
+    static readonly Dictionary<string, string> MapIcons = new()
+    {
+        ["Tab"] = "⇥", ["LeftShift"] = "⇧", ["RightShift"] = "⇧", ["Backspace"] = "⟵", ["Enter"] = "↵", ["NumEnter"] = "↵",
+        ["LeftWin"] = "⊞", ["NumMultiply"] = "∗", ["Up"] = "▲", ["Down"] = "▼", ["Left"] = "◀", ["Right"] = "▶"
+    };
+    /// <summary>The numpad's second function, small under the number (as printed on the keycaps).</summary>
+    static readonly Dictionary<string, string> NumSubs = new()
+    {
+        ["Num7"] = "Home", ["Num8"] = "▲", ["Num9"] = "PgUp", ["Num4"] = "◀", ["Num6"] = "▶",
+        ["Num1"] = "End", ["Num2"] = "▼", ["Num3"] = "PgDn", ["Num0"] = "Ins", ["NumDecimal"] = "Del"
+    };
+
+    static TextBlock LegendLine(string s, double size, Brush fg, double lead = 1.08) => new()
+    {
+        Text = s, FontSize = size, FontFamily = KeyFont, FontWeight = FontWeights.SemiBold, Foreground = fg,
+        HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center,
+        LineStackingStrategy = LineStackingStrategy.BlockLineHeight, LineHeight = Math.Ceiling(size * lead)
+    };
+
+    /// <summary>The legend, centred on the cap: one line (size by length), or the shifted sign small above the main one,
+    /// or on the numpad the number with its second function small below. Every line is also kept for Ink's contrast.</summary>
+    FrameworkElement Legend(int index, string name, string text, Brush fg, double opacity = 1)
+    {
+        // centred in the cap above the badge band (LegendLift), so a legend never runs under a corner badge
+        var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Opacity = opacity, IsHitTestVisible = false,
+                                  Margin = new Thickness(0, 0, 0, LegendLift) };
+        if (text.Length == 0) return sp;
+        string main = MapIcons.GetValueOrDefault(name) ?? text;
+        string? above = KeyboardLayout.ShiftLabel(name), below = NumSubs.GetValueOrDefault(name);
+        var lines = new List<TextBlock>();
+        if (above is not null) lines.Add(LegendLine(above, 7, fg, 1.0));
+        double size = above is not null ? 10.5 : below is not null ? 10.5 : main.Length <= 1 ? 13 : main.Length == 2 ? 11 : main.Length <= 4 ? 9 : 8;
+        lines.Add(LegendLine(main, size, fg, lines.Count > 0 || below is not null ? 1.0 : 1.08));
+        if (below is not null) sp.Margin = new Thickness(0, 0, 0, LegendLift + 2);     // a numpad key's second line: a bit more room
+        if (below is not null) lines.Add(LegendLine(below, 6, fg, 1.0));
+        if (lines.Count > 1) lines[0].Opacity = above is not null ? 0.85 : 1;
+        if (below is not null) lines[^1].Opacity = 0.85;
+        foreach (var l in lines) sp.Children.Add(l);
+        if (index >= 0)
+        {
+            if (!_inkLegends.TryGetValue(index, out var list)) _inkLegends[index] = list = new List<TextBlock>();
+            list.AddRange(lines);
+        }
+        return sp;
+    }
+    /// <summary>The lit legend lines of each key (ShowFrame keeps them readable: LegendFor).</summary>
+    readonly Dictionary<int, List<TextBlock>> _inkLegends = new();
+    static double Luma(Color c) => (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255;
+    static bool IsBright(Color c) => Luma(c) > 0.45;
+    /// <summary>Off or nearly off (by the strongest channel, so a deep blue still counts as lit).</summary>
+    static bool IsOff(Color c) => Math.Max(c.R, Math.Max(c.G, c.B)) < 70;
+    static readonly Brush LegendGreyDark = Frozen(Rgb(0x8A8F99)), LegendGreyLight = Frozen(Rgb(0x5B6068));
+    static readonly Brush GlassInk = Frozen(Rgb(0xFFFFFF, 240)), GlassInkDark = Frozen(Rgb(0x1A1C22, 220));
+    /// <summary>The legend colour for a key colour: Ink flips dark / white by the key's brightness; a legend lit in the
+    /// key's colour (3D, Neon) turns neutral grey when that colour would vanish on the cap (a key that is off on a dark
+    /// cap, a very light colour on 3D's light caps); Glass is white, dark on a near-white key. Minimal keeps its own (null).</summary>
+    Brush? LegendFor(Color c, SolidColorBrush light) => KeyStyle switch
+    {
+        "ink" => IsBright(c) ? InkDark : InkLight,
+        "neon" => IsOff(c) ? LegendGreyDark : light,
+        "glass" => Luma(c) > 0.8 ? GlassInkDark : GlassInk,
+        "3d" => Lt ? (Luma(c) > 0.72 ? LegendGreyLight : light) : (IsOff(c) ? LegendGreyDark : light),
+        _ => null
+    };
+    /// <summary>Space kept free under the legend for the badge tabs (3D: inside the top face, which already ends 5 px up).</summary>
+    double LegendLift => KeyStyle == "3d" ? 3 : 7;
+
+    UIElement KeyFace(int index, string name, string text, SolidColorBrush light)
     {
         var g = new Grid();
-        var label = new TextBlock { Text = text, FontSize = 10, FontFamily = KeyFont, Foreground = KeyLabel, Margin = new Thickness(5, 3, 0, 0) };
+        double r = CapRadius - 1;
         switch (KeyStyle)
         {
-            case "fill":
-                label.FontWeight = FontWeights.SemiBold; label.Foreground = Brushes.White;      // white in every theme (user, v1.8)
-                label.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 3, ShadowDepth = 0, Opacity = 0.9 };
+            case "neon":
+                // a line in the key's colour (the Border's edge), a faint tint inside, the legend lit in the colour
+                // (a faint grey copy under the lit legend keeps a dark / unlit key readable)
+                g.Children.Add(new Rectangle { Fill = light, Opacity = 0.08, RadiusX = r, RadiusY = r });
+                g.Children.Add(Legend(index, name, text, LegendFor(light.Color, light) ?? light));
+                g.Children.Add(Legend(-1, name, text, Frozen(Rgb(0xFFFFFF)), 0.28));   // a white core: deep blues stay readable
                 break;
-            case "outline":
-                g.Children.Add(new Rectangle { Stroke = light, StrokeThickness = 1.6, RadiusX = 4, RadiusY = 4 });
+            case "glass":
+                // frosted tinted glass: the colour, a gloss from the top-left, white legends
+                g.Children.Add(new Rectangle { Fill = light, OpacityMask = GlassFade, RadiusX = r, RadiusY = r });
+                g.Children.Add(new Rectangle { Fill = GlassGloss, RadiusX = r, RadiusY = r });
+                g.Children.Add(Legend(index, name, text, LegendFor(light.Color, light)!));
+                break;
+            case "ink":
+                // the cap is the light itself; the legend is dark on bright colours and white on dark ones (ShowFrame)
+                g.Children.Add(Legend(index, name, text, LegendFor(light.Color, light)!));
                 break;
             case "minimal":
-                var dot = new Ellipse { Fill = light, Width = 6, Height = 6, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(6, 0, 0, 6) };
-                g.Children.Add(dot);
-                _lightMarks.TryAdd(name, dot);
+                // a neutral cap and legend; the colour is a bar along the bottom edge
+                g.Children.Add(new Border { Height = 3, VerticalAlignment = VerticalAlignment.Bottom, Background = light, CornerRadius = new CornerRadius(0, 0, r, r) });
+                g.Children.Add(Legend(index, name, text, MinimalInk));
                 break;
-            case "3d" or "3dsoft":
+            default:
                 {
-                    // v1.9.2 "3D" skin: the Border itself is the cap's side wall (Skirt3d, lit from above); the top face is
-                    // inset more at the bottom (seen slightly from the front). The legend is lit in the key's colour
-                    // (shine-through) over a faint grey copy, so unlit keys stay readable.
+                    // 3D: the Border is the cap's side wall (dark, lit from above); the top face is inset more at the bottom
+                    // (seen slightly from the front). The legend shines through in the key's colour over a faint grey copy,
+                    // so unlit keys stay readable.
                     var top = new Border
                     {
                         Margin = new Thickness(3, 1.5, 3, 5), CornerRadius = new CornerRadius(4), Background = Top3d,
-                        BorderBrush = Frozen(ThemeManager.IsLight ? Color.FromArgb(220, 255, 255, 255) : Color.FromArgb(34, 255, 255, 255)),
+                        BorderBrush = Frozen(Lt ? Color.FromArgb(220, 255, 255, 255) : Color.FromArgb(26, 255, 255, 255)),
                         BorderThickness = new Thickness(0, 1, 0, 0)
                     };
                     var tg = new Grid();
-                    tg.Children.Add(new TextBlock { Text = text, FontSize = 9.5, FontFamily = KeyFont, FontWeight = FontWeights.SemiBold, Foreground = KeyLabel, Opacity = 0.45, Margin = new Thickness(3, 1, 0, 0) });
-                    tg.Children.Add(new TextBlock { Text = text, FontSize = 9.5, FontFamily = KeyFont, FontWeight = FontWeights.SemiBold, Foreground = light, Margin = new Thickness(3, 1, 0, 0) });
+                    tg.Children.Add(Legend(index, name, text, LegendFor(light.Color, light) ?? light));
+                    if (!Lt) tg.Children.Add(Legend(-1, name, text, Frozen(Rgb(0xFFFFFF)), 0.22));     // shine-through: a lighter core
                     top.Child = tg;
                     g.Children.Add(top);
-                    return g;
+                    break;
                 }
-            case "real":
-                // the light shines through the legend and leaks out under the cap (a glow band at the bottom edge)
-                label.Foreground = light; label.FontWeight = FontWeights.SemiBold;
-                g.Children.Add(new Rectangle { Fill = light, Opacity = 0.55, Height = 3, RadiusX = 1.5, RadiusY = 1.5, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(1, 0, 1, -1),
-                                               Effect = new BlurEffect { Radius = 3 } });
-                g.Children.Add(new Border { BorderBrush = Frozen(Color.FromArgb(40, 255, 255, 255)), BorderThickness = new Thickness(0, 1, 0, 0), CornerRadius = new CornerRadius(4), Margin = new Thickness(2, 1, 2, 4) });
-                break;
-            default:      // glow: a tint plus a bright strip along the bottom edge, so the lettering stays readable
-                g.Children.Add(new Rectangle { Fill = light, Opacity = 0.30, RadiusX = 4, RadiusY = 4 });
-                var strip = new Rectangle { Fill = light, Height = 4, RadiusX = 2, RadiusY = 2, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(3, 0, 3, 2) };
-                g.Children.Add(strip);
-                _lightMarks.TryAdd(name, strip);
-                break;
         }
-        g.Children.Add(label);
         return g;
     }
+    static readonly Brush GlassGloss = MakeGlassGloss();
+    /// <summary>Glass: the colour strongest at the top-left, thinner towards the bottom-right (as tinted glass).</summary>
+    static readonly Brush GlassFade = MakeGlassFade();
+    static Brush MakeGlassFade()
+    {
+        var b = new LinearGradientBrush(Color.FromArgb(175, 0, 0, 0), Color.FromArgb(80, 0, 0, 0), new Point(0.2, 0), new Point(0.8, 1));
+        b.Freeze();
+        return b;
+    }
+    static Brush MakeGlassGloss()
+    {
+        var b = new LinearGradientBrush(new GradientStopCollection { new(Rgb(0xFFFFFF, 70), 0), new(Rgb(0xFFFFFF, 14), 0.45), new(Rgb(0xFFFFFF, 0), 1) }, new Point(0, 0), new Point(0.6, 1));
+        b.Freeze();
+        return b;
+    }
 
-    /// <summary>Creates the (hidden) badge pair for a key whose cap is at (x, y) with size w x h, inside the cap on
-    /// opposite bottom corners (user, v1.8): fixed colour bottom-left, macro bottom-right. The label (top-left) stays
-    /// free; the skins' light dot / strip make room while a badge shows (MakeRoomForBadge). Inside the cap, so badges of
-    /// neighbouring keys never touch.</summary>
+    // ---- badges --------------------------------------------------------------------------------------------------------
+    const double BadgeW = 15, BadgeH = 13;
+
+    /// <summary>Creates the (hidden) badge pair for a key whose cap is at (x, y) with size w x h: tabs flush in the cap's
+    /// bottom corners, following its corner radius (user, 2026-12-01) - fixed colour (lock) bottom-left, macro (M)
+    /// bottom-right. Two tabs are 30 px wide on a 36 px cap, so they never touch; the legend sits above them. Minimal:
+    /// the tabs stand on the colour bar (the lock tab has the bar's colour, so it grows out of it).</summary>
     void AddBadges(List<UIElement> into, string name, double x, double y, double w, double h)
     {
-        var bed = (Brush)FindResource("MapBedBrush");
-        Border Badge(UIElement child, double left, double top)
+        double r = CapRadius;
+        Border Badge(UIElement child, double left, CornerRadius cr)
         {
-            var b = new Border
-            {
-                Width = 14, Height = 14, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1.5),
-                BorderBrush = bed, Child = child, IsHitTestVisible = false, Visibility = Visibility.Collapsed
-            };
-            Canvas.SetLeft(b, left); Canvas.SetTop(b, top);
+            var b = new Border { Width = BadgeW, Height = BadgeH, CornerRadius = cr, Child = child, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+            Canvas.SetLeft(b, left); Canvas.SetTop(b, y + h - BadgeH);
             into.Add(b);
             return b;
         }
-        var ink = ((SolidColorBrush)KeyLabel).Color;
-        var fix = Badge(new TextBlock { Text = "\uE72E", FontFamily = IconFont, FontSize = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
-                        x + 2, y + h - 16);
-        var mac = Badge(new TextBlock { Text = "M", FontFamily = KeyFont, FontSize = 8.5, FontWeight = FontWeights.Bold, Foreground = bed,
-                                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -1, 0, 0) },
-                        x + w - 16, y + h - 16);
-        mac.Background = Frozen(Color.FromRgb(ink.R, ink.G, ink.B));      // opaque ink (the dark theme's ink is slightly see-through)
+        var fix = Badge(new TextBlock { Text = "", FontFamily = IconFont, FontSize = 8.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                        x, new CornerRadius(0, 5, 0, r));
+        bool ink = KeyStyle == "ink";
+        var mac = Badge(new TextBlock { Text = "M", FontFamily = KeyFont, FontSize = 9.5, FontWeight = FontWeights.Bold, Foreground = ink ? Brushes.White : Frozen(Rgb(0x0B0B0D)),
+                                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                        x + w - BadgeW, new CornerRadius(5, 0, r, 0));
+        mac.Background = ink ? Frozen(Rgb(0x16171B)) : Frozen(Rgb(0xE9EAED));
         _badges[name] = (fix, mac);
     }
 
-    /// <summary>Shows the lock badge in the key's fixed colour (lock glyph black or white, whichever reads) or hides it.</summary>
+    /// <summary>Shows the lock badge in the key's fixed colour (lock glyph black or white, whichever reads) or hides it.
+    /// Ink: a dark tab with a white lock (the cap itself already shows the colour). A very dark colour gets a grey rim
+    /// so the tab still shows on a dark cap.</summary>
     void ShowFixedBadge(string name, string? hex)
     {
         if (!_badges.TryGetValue(name, out var bd)) return;
-        _hasFix[name] = hex is { Length: 6 };
-        MakeRoomForBadge(name);
         if (hex is null || hex.Length != 6) { bd.fix.Visibility = Visibility.Collapsed; return; }
         var c = Color.FromRgb(Convert.ToByte(hex[..2], 16), Convert.ToByte(hex[2..4], 16), Convert.ToByte(hex[4..], 16));
-        bd.fix.Background = Frozen(c);
-        ((TextBlock)bd.fix.Child).Foreground = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255 > 0.6 ? Frozen(Color.FromRgb(0x11, 0x11, 0x11)) : Brushes.White;
+        var glyph = (TextBlock)bd.fix.Child;
+        double lum = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255;
+        if (KeyStyle == "ink") { bd.fix.Background = Frozen(Rgb(0x16171B)); glyph.Foreground = Brushes.White; }
+        else
+        {
+            bd.fix.Background = Frozen(c);
+            glyph.Foreground = lum > 0.6 ? Frozen(Color.FromRgb(0x11, 0x11, 0x11)) : Brushes.White;
+            bool rim = lum < 0.18;
+            bd.fix.BorderBrush = rim ? Frozen(Rgb(0x8A8F99)) : null;
+            bd.fix.BorderThickness = new Thickness(rim ? 1 : 0);
+        }
         bd.fix.Visibility = Visibility.Visible;
     }
-
-    /// <summary>The skin's own light mark (Glow strip, Minimal dot) gives way to the badges: the strip runs between
-    /// them, the dot (bottom-left) hides under a lock badge (the badge shows the colour instead).</summary>
-    void MakeRoomForBadge(string name)
-    {
-        if (!_lightMarks.TryGetValue(name, out var m)) return;
-        bool fix = _hasFix.GetValueOrDefault(name), mac = _badges.TryGetValue(name, out var bd) && bd.mac.Visibility == Visibility.Visible;
-        if (m is Ellipse) m.Visibility = fix ? Visibility.Hidden : Visibility.Visible;
-        else m.Margin = new Thickness(fix ? 19 : 3, 0, mac ? 19 : 3, 2);
-    }
-    readonly Dictionary<string, bool> _hasFix = new();
 
     /// <summary>Top-left of the main keyboard: the ROG logo (key-table entries 0 = LogoLeft and 1 = LogoRight, drawn as
     /// the left and right half of the logo — which LED lights which half is unverified) and the 4 battery-indicator
@@ -352,14 +488,14 @@ public partial class MainWindow
         _specialTiles.Clear();
         if (side == "none") return;                    // M1–M4 and the wheel are on the numpad
         double x0 = (side == "left" ? 0 : 18.5) * Unit;
-        var fill = KeyCap;
-        var label = KeyLabel;
+        var fill = UnlitCap;            // v1.15: M1-M4 have no light - the look's unlit cap, never a colour
+        var label = Frozen(Rgb(0xFFFFFF, 0xE6));   // wheel badge text (on its own dark pill)
         Border Tile(string name, UIElement child, double x, double y, double w, double h, double r)
         {
             var b = new Border
             {
                 Width = w, Height = h, CornerRadius = new CornerRadius(r), Background = fill, Tag = name,
-                BorderThickness = new Thickness(1), BorderBrush = CapEdge, Child = child
+                BorderThickness = new Thickness(EdgeWidth), BorderBrush = UnlitEdge, Child = child
             };
             { b.Cursor = Cursors.Hand; b.MouseLeftButtonUp += Key_Click; _specialTiles[name] = b; }
             Canvas.SetLeft(b, x); Canvas.SetTop(b, y);
@@ -394,8 +530,8 @@ public partial class MainWindow
         wheel.MouseEnter += (_, _) => { wheel.BorderBrush = (Brush)FindResource("AccentBrush"); wheel.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.9 }; };
         wheel.MouseLeave += (_, _) => { wheel.Effect = null; ResetKeyBorders(); };
         for (int i = 0; i < 4; i++)
-            Tile("M" + (i + 1), new TextBlock { Text = "M" + (i + 1), FontSize = 10, FontFamily = KeyFont, Foreground = label, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
-                 x0 + i * Unit + 2, 38, Unit - 4, 54, 4);
+            Tile("M" + (i + 1), new TextBlock { Text = "M" + (i + 1), FontSize = 11, FontFamily = KeyFont, FontWeight = FontWeights.SemiBold, Foreground = UnlitInk, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                 x0 + i * Unit + 2, 38, Unit - 4, 54, CapRadius);
         UpdateWheelBadge();
     }
 
@@ -424,6 +560,9 @@ public partial class MainWindow
             if (i * 3 + 2 >= rgb.Length) continue;
             var c = Color.FromRgb(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]);
             if (brush.Color != c) brush.Color = c;
+            // keep the legend readable on its cap (LegendFor); only touched when the choice changes
+            if (_inkLegends.TryGetValue(i, out var lines) && lines.Count > 0 && LegendFor(c, brush) is Brush want && lines[0].Foreground != want)
+                foreach (var l in lines) l.Foreground = want;
         }
     }
     byte[]? _lastFrame;

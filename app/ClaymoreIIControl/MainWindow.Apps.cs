@@ -36,14 +36,15 @@ public partial class MainWindow
     /// bars and the logo show their colour themselves and get no badge).</summary>
     void ResetKeyBorders()
     {
-        foreach (var (_, (b, _)) in _keys)
+        foreach (var (_, (b, brush)) in _keys)
         {
             if (b.Tag is "LogoLeft" or "LogoRight") { b.BorderBrush = Brushes.Transparent; continue; }    // the logo never gets a box
-            b.BorderBrush = MapEdge;
-            b.BorderThickness = new Thickness(1);
+            bool bar = b.Tag is string t && t.StartsWith("Bar");
+            b.BorderBrush = bar ? MapEdge : KeyEdge(brush);          // v1.15: each key look has its own cap edge
+            b.BorderThickness = new Thickness(bar ? 0.6 : EdgeWidth);
         }
         foreach (var n in _badges.Keys) ShowFixedBadge(n, _fixed.GetValueOrDefault(n));
-        foreach (var b in _specialTiles.Values) { b.BorderBrush = MapEdge; b.BorderThickness = new Thickness(1); }
+        foreach (var (n, b) in _specialTiles) { b.BorderBrush = n == "Wheel" ? MapEdge : UnlitEdge; b.BorderThickness = new Thickness(n == "Wheel" ? 1 : EdgeWidth); }
         // keys picked for the key popup: an accent outline over everything else
         foreach (var n in _sel)
         {

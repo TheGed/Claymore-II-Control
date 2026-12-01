@@ -1041,7 +1041,6 @@ public partial class MainWindow : Window
         foreach (var (n, bd) in _badges)
         {
             bd.mac.Visibility = (keys.Get("keys", n) ?? "").Length > 0 || (keys.Get("hold", n) ?? "").Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-            MakeRoomForBadge(n);
         }
         foreach (var (n, b) in _specialTiles) b.ToolTip = Tip(n);
         UpdateWheelBadge();

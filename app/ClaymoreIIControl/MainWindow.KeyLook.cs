@@ -13,7 +13,7 @@ namespace ClaymoreIIControl;
 public partial class MainWindow
 {
     static readonly (string Tag, string Name)[] KeyStyles =
-        { ("glow", L.T("Glow")), ("3d", "3D"), ("3dsoft", L.T("3D soft")), ("real", L.T("Real")), ("fill", L.T("Fill")), ("outline", L.T("Outline")), ("minimal", L.T("Minimal")) };
+        { ("3d", "3D"), ("neon", L.T("Neon line")), ("glass", L.T("Glass")), ("ink", L.T("Ink")), ("minimal", L.T("Minimal")) };   // v1.15: 5 looks (user)
 
     readonly Dictionary<string, RadioButton> _skinButtons = new();
 
@@ -25,14 +25,14 @@ public partial class MainWindow
         {
             var rb = new RadioButton
             {
-                GroupName = "keyskin", Tag = tag, Content = name, IsChecked = _app.KeyStyle == tag, Cursor = Cursors.Hand,
+                GroupName = "keyskin", Tag = tag, Content = name, IsChecked = KeyStyle == tag, Cursor = Cursors.Hand,
                 MinWidth = 0, MinHeight = 0, Padding = new Thickness(0),     // the Fluent radio style sets a wide MinWidth
                 Template = SegmentTemplate()
             };
             System.Windows.Automation.AutomationProperties.SetName(rb, L.T("Keyboard skin ") + name);
             rb.Checked += (_, _) =>
             {
-                if (_app.KeyStyle == tag) return;
+                if (KeyStyle == tag && _app.KeyStyle == tag) return;
                 _app.KeyStyle = tag; _app.Save();
                 var colours = _keys.ToDictionary(k => k.Key, k => k.Value.brush.Color);   // no dark flash until the next frame
                 BuildKeys(_side.Length > 0 ? _side : "right");
@@ -70,7 +70,7 @@ public partial class MainWindow
     /// <summary>Called after the real map was rebuilt: keeps the picked skin name in step.</summary>
     void KeySkinsChanged()
     {
-        foreach (var (tag, rb) in _skinButtons) rb.IsChecked = _app.KeyStyle == tag;
+        foreach (var (tag, rb) in _skinButtons) rb.IsChecked = KeyStyle == tag;
     }
 
     Panel? _mapHome;

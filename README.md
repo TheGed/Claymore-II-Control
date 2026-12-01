@@ -431,8 +431,8 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
     Windows, tray icon, starting preset) and **Show the app tour** (a short walk through every page; it also opens
     once after the first-time setup).
 - **Appearance:** seven **window themes** (Windows, which follows dark/light mode and your accent colour; Graphite,
-  Midnight, Ember, Aurora, Paper, Mono) and seven **keyboard styles** for the map (Glow, 3D, 3D soft, Real, Fill,
-  Outline, Minimal), shown on your real map with its live lighting. Also the accent colour, the page list (side or
+  Midnight, Ember, Aurora, Paper, Mono) and five **keyboard styles** for the map (3D, Neon line, Glass, Ink,
+  Minimal), shown on your real map with its live lighting. Also the accent colour, the page list (side or
   top) and the tab style.
 - **Language** (new in 1.11, Settings › Appearance): English, Türkçe, Deutsch, Français, Español, Português (Brasil),
   Русский, 中文（简体）, 日本語, 한국어, Polski, Italiano. By default the app follows the Windows display language (English
@@ -689,7 +689,7 @@ folder as `%USERPROFILE%`. You can open the zip and read every file before you s
 - [Asus-pairing-utility-tool](https://github.com/GG-GhostGaming/Asus-pairing-utility-tool) by GG-GhostGaming, which
   shares ASUS's pairing utility. Watching it pair the Claymore II with its dongle showed us the pairing steps behind
   **Re-pair dongle…** (re-implemented from our own notes; no ASUS code is copied).
-- Keycap font: [Oxanium](https://fonts.google.com/specimen/Oxanium) (SIL Open Font License).
+- Keycap font: [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch) (SIL Open Font License).
 
 ## License
 

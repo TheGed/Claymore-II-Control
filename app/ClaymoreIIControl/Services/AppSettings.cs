@@ -53,7 +53,7 @@ public sealed class AppSettings
     /// <summary>underline | pills | segmented</summary>
     public string TabStyle { get; set; } = "underline";
     /// <summary>glow | 3d | 3dsoft | real | fill | outline | minimal (keyboard map; 3d/3dsoft v1.9.2)</summary>
-    public string KeyStyle { get; set; } = "glow";
+    public string KeyStyle { get; set; } = "3d";       // v1.15: 3d | neon | glass | ink | minimal (older names: MainWindow.NormLook)
     /// <summary>v1.9 Home cards in order, "id:S|M|L" (ids: status, control, profiles, look, battery, quick); null = standard</summary>
     public string? HomeCards { get; set; }
     /// <summary>v1.9.3: the map was added to a saved Home layout once (the user may hide it after that)</summary>

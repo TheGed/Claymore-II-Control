@@ -489,13 +489,8 @@
  "Lighting › Battery Lights: what the light bars and the keys show.": "조명 › 배터리 조명: 라이트 바와 키가 표시하는 내용.",
  "Lighting › Presets: an effect, a solid colour or OpenRGB sync.": "조명 › 프리셋: 효과, 단색 또는 OpenRGB 동기화.",
  "Tip: ": "팁: ",
- "3D soft": "3D 소프트",
- "Fill": "채우기",
- "Glow": "글로우",
  "Keyboard skin ": "키보드 스킨 ",
  "Minimal": "미니멀",
- "Outline": "윤곽선",
- "Real": "실제",
  "All keys": "모든 키",
  "Battery bar ": "배터리 바 ",
  "Colour #": "색 #",
@@ -1859,5 +1854,8 @@
  "My old cards": "예전 카드",
  "Open Device": "장치 열기",
  "Open Profiles": "프로필 열기",
- "Profile - open Profiles": "프로필 – 프로필 열기"
+ "Profile - open Profiles": "프로필 – 프로필 열기",
+ "Neon line": "네온 라인",
+ "Glass": "유리",
+ "Ink": "잉크"
 }

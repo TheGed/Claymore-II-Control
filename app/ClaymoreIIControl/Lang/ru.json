@@ -489,13 +489,8 @@
  "Lighting › Battery Lights: what the light bars and the keys show.": "Подсветка › Индикаторы батареи: что показывают световые полосы и клавиши.",
  "Lighting › Presets: an effect, a solid colour or OpenRGB sync.": "Подсветка › Пресеты: эффект, один цвет или синхронизация с OpenRGB.",
  "Tip: ": "Совет: ",
- "3D soft": "Мягкий 3D",
- "Fill": "Заливка",
- "Glow": "Свечение",
  "Keyboard skin ": "Вид клавиатуры ",
  "Minimal": "Минимализм",
- "Outline": "Контур",
- "Real": "Реальный",
  "All keys": "Все клавиши",
  "Battery bar ": "Полоса батареи ",
  "Colour #": "Цвет #",
@@ -1859,5 +1854,8 @@
  "My old cards": "Мои прежние карточки",
  "Open Device": "Открыть Устройство",
  "Open Profiles": "Открыть Профили",
- "Profile - open Profiles": "Профиль – открыть Профили"
+ "Profile - open Profiles": "Профиль – открыть Профили",
+ "Neon line": "Неоновая линия",
+ "Glass": "Стекло",
+ "Ink": "Чернила"
 }

@@ -268,8 +268,8 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 
 ## 5f. v1.6 steps 2–3 + extras: keyboard map, looks, backup (2026-11-13, branch `v1.6`)
 
-- **Map** (`MainWindow.Map.cs`): key styles glow / real / fill / outline / minimal (`AppSettings.KeyStyle`), key font
-  Oxanium (`Fonts/`, SIL OFL), map brushes `MapBedBrush, MapCapBrush, MapInkBrush, MapEdgeBrush` (light grey in light
+- **Map** (`MainWindow.Map.cs`): key styles — since v1.15 see "v1.15" below (`AppSettings.KeyStyle`), key font
+  Chakra Petch since v1.15 (`Fonts/`, SIL OFL), map brushes `MapBedBrush, MapCapBrush, MapInkBrush, MapEdgeBrush` (light grey in light
   themes). Logo from `asus-rog-1-logo.svg` (`Services/RogLogo.cs`) drawn as two clipped halves = LogoLeft / LogoRight
   (**which half is which LED: unverified**), no border. The logo is ONE click target (`MainWindow.Logo.cs`): a popup offers
   Left light / Right light / Both (logo pictures, live colours), colour picker live on the keyboard, "Follow lighting" resets;
@@ -900,6 +900,29 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **D7:** `tools/fuzz-bridge.ps1` (called by `build.ps1`): a sandbox bridge (own temp data folder, port 5581) gets
   every control command with empty / huge / NaN / path / long arguments (~870 requests); the build fails if it stops.
 
+
+### v1.15 (2026-12-01): keyboard map redone (user, before the desk tests)
+
+- **Five key looks** (`MainWindow.Map.cs`, picker `MainWindow.KeyLook.cs`): `3d` (one realistic style; replaced
+  glow / 3d / 3dsoft / real), `neon` (Neon line; was outline), `glass` (was fill), `ink` (light board, the cap is the
+  light) and `minimal` (neutral cap, colour as a bar). `NormLook` maps old saved names; default `3d`. Per look:
+  `CapRadius`, `EdgeWidth`, `KeyEdge(brush)` (used by `ResetKeyBorders` too), `CapBackground`, `UnlitCap/UnlitEdge/
+  UnlitInk` (M1-M4: **never lit**, they have no light). `DrawUnder` draws the plates in the look's colours (3D brushed
+  metal, Glass with two colour clouds `GlassClouds`) and per key the 3D shadow + light leak / Neon halo.
+- **Legends centred** (`Legend`): one line sized by length, the shifted sign small above (`KeyboardLayout.ShiftLabel`,
+  read from the label layout with Shift down), numpad second functions small below (`NumSubs`), map-only symbols for
+  wide keys and arrows (`MapIcons`). `LegendLift` keeps them above the badge band. Font **Chakra Petch** SemiBold/Bold
+  (`Fonts/`, OFL; user: the real legend font is ASUS's own drawing).
+- **Legend readability per frame:** `_inkLegends` (every key's lit legend lines) + `LegendFor(colour)` in `ShowFrame`:
+  Ink flips dark/white; 3D and Neon go grey when the key is off (`IsOff`, strongest channel < 70) or too light on 3D's
+  light caps; Glass turns dark on a near-white key. A white core copy (opacity .22-.28) sits over lit legends in Neon
+  and dark 3D so deep blues read.
+- **Badges** (`AddBadges`): 15 x 13 tabs flush in the cap's bottom corners following its radius — lock bottom-left
+  (fixed colour; a grey rim when the colour is near black; Ink: dark tab), M bottom-right (#E9EAED, Ink: dark). Two
+  tabs = 30 px on a 36 px cap: they never touch. `_lightMarks` / `MakeRoomForBadge` / `_hasFix` are gone.
+- **`--mapshots <folder> [themes]`** (with `--uitest` + `CLAYMORE_DATA`): `MainWindow.MapShots.cs` renders every look
+  with a rainbow and demo badges (fixed, macro, both, black fixed, two-piece Enter, numpad, M keys) to
+  `<theme>-<look>.png` (2x) + 4x crops `-badges`, `-numpad`, `-right`. Nothing is saved.
 
 ### v1.14 (2026-12-01): simpler Home (D9)
 

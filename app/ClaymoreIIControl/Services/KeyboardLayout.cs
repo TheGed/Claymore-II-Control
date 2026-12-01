@@ -133,6 +133,31 @@ public static class KeyboardLayout
         catch { return null; }
     }
 
+    /// <summary>v1.15: the shifted character of a number / sign key on the current label layout (e.g. "!" over 1), drawn
+    /// small above the main legend; null for letters (shift only makes them capitals) and keys without one.</summary>
+    public static string? ShiftLabel(string name)
+    {
+        if (!Scan.TryGetValue(name, out uint sc)) return null;
+        string? plain = LocalLabel(name);
+        if (plain is null || char.IsLetter(plain[0])) return null;
+        try
+        {
+            IntPtr hkl = Hkl;
+            uint vk = MapVirtualKeyEx(sc, 3 /* MAPVK_VSC_TO_VK_EX */, hkl);
+            if (vk == 0) return null;
+            var state = new byte[256];
+            state[0x10] = 0x80;                                    // VK_SHIFT down
+            var sb = new StringBuilder(8);
+            int n = ToUnicodeEx(vk, sc, state, sb, sb.Capacity, 4, hkl);
+            if (n == 0 || sb.Length == 0) return null;
+            string s = sb.ToString(0, 1);
+            if (char.IsControl(s[0]) || char.IsWhiteSpace(s[0])) return null;
+            s = s.ToUpper(System.Globalization.CultureInfo.CurrentCulture);
+            return string.Equals(s, plain, StringComparison.OrdinalIgnoreCase) ? null : s;
+        }
+        catch { return null; }
+    }
+
     public const double Width = 22.5, Height = 6.5;
 
     /// <summary>Indicator light bars next to the logo. The bridge renders them right after the key table

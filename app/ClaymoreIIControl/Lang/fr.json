@@ -489,13 +489,8 @@
  "Lighting › Battery Lights: what the light bars and the keys show.": "Éclairage › Voyants de batterie : ce qu'indiquent les barres lumineuses et les touches.",
  "Lighting › Presets: an effect, a solid colour or OpenRGB sync.": "Éclairage › Préréglages : un effet, une couleur unie ou la synchronisation OpenRGB.",
  "Tip: ": "Astuce : ",
- "3D soft": "3D doux",
- "Fill": "Plein",
- "Glow": "Halo",
  "Keyboard skin ": "Style du clavier ",
  "Minimal": "Minimal",
- "Outline": "Contour",
- "Real": "Réaliste",
  "All keys": "Toutes les touches",
  "Battery bar ": "Barre de batterie ",
  "Colour #": "Couleur #",
@@ -1859,5 +1854,8 @@
  "My old cards": "Mes anciennes cartes",
  "Open Device": "Ouvrir Appareil",
  "Open Profiles": "Ouvrir Profils",
- "Profile - open Profiles": "Profil – ouvrir Profils"
+ "Profile - open Profiles": "Profil – ouvrir Profils",
+ "Neon line": "Ligne néon",
+ "Glass": "Verre",
+ "Ink": "Encre"
 }
