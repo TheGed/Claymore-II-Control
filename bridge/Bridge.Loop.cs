@@ -167,7 +167,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                                 " indicator=" + indicatorMode + " onboard=" + onboardState + " show=" + (onboardShow ? 1 : 0) +
                                 " paused=" + ((sessionLocked || displayOff) && cfg.PauseLocked ? 1 : 0) +
                                 " app=" + (cfg.RuleExe.Length > 0 ? cfg.RuleExe.Replace(' ', '_') : "-") + " slot=" + cfg.Slot + " control=" + (onboardMode ? "onboard" : "app") + " usb=" + usbKind + " link=" + LinkWord() + " pair=" + pairState.Replace(' ', '_') + " dongle=" + (donglePresent ? 1 : 0) + " released=" + (releasedUntil != DateTime.MinValue ? 1 : 0) + " audio=" + (SoundMeterInUse ? 1 : 0) +
-                                " idlepause=" + (kbIdlePaused ? 1 : 0) + " evening=" + (int)Math.Round(EveningFactor(cfg) * 100) + " lit=" + LitPercent() + " mic=" + micState +
+                                " idlepause=" + (kbIdlePaused ? 1 : 0) + " evening=" + (int)Math.Round(EveningFactor(cfg) * 100) + " lit=" + LitPercent() + " mic=" + micState + " lang=" + (langNow.Length > 0 ? langNow : "-") +
                                 " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString()))) + LinkStatus();
     }
 
@@ -309,6 +309,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             if ((now - lastLightSample).TotalSeconds >= 1) { lastLightSample = now; SampleLight(sentFrame, ctrl != null && !onboardMode && !onboardShow); }
             KeepAppRunning(now);                               // v1.9.11: bridge runs -> the app's tray icon runs
             if (ctrl != null && !kbIdlePaused) PollMic(now);   // v1.9.18 F4: mute flag once a second while a mic key is set
+            if (ctrl != null && !kbIdlePaused) PollLang(now);  // v1.12 F3: input language in front, ~1 s (250 ms after a key-up)
 
             list.Clear(); list.Add(e131); list.Add(control);
             // Wait: one frame time while animating. Otherwise until the next once-a-second frame is due - other threads
@@ -318,7 +319,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             else
             {
                 bool pending = settingsTouched || settingsFailed || activeExe.Length > 0 || pendingExe != activeExe || onboardShow || indTest != null || handBackPending || dirty ||
-                               DateTime.UtcNow < watchdogUntil || activeProfile != loadedKbSlot || cfg.LocksOn ||
+                               DateTime.UtcNow < watchdogUntil || activeProfile != loadedKbSlot || cfg.LocksOn || LangChecking ||
                                (ctrl != null && usbKind == "dongle" && linkState == 1 && !readyNow);        // v1.9.11: link settling
                 // no frames go out while the keyboard shows its own lighting or isn't connected: nothing is "due" then
                 bool sending = ctrl != null && !((onboardShow || onboardMode) && !(blackout && !blackShown));

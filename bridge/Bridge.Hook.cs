@@ -259,6 +259,7 @@ static partial class ClaymoreIIBridge
             else if (k.vkCode == 0x90) scan = 0x145;      // NumLock
             else if (k.vkCode == 0x2C) scan = 0x137;      // PrintScreen
             bool down = msg == 0x100 || msg == 0x104, up = msg == 0x101 || msg == 0x105;
+            if (up) LangKeyUp();                         // v1.12 F3: Win + Space / Alt + Shift may have switched the language
             // v1.9.11 gaming mode (per profile): Alt + Tab / Alt + F4 swallowed (LLKHF_ALTDOWN = 0x20). Only the Tab / F4
             // press is dropped; Alt itself goes through. Paused while the app records a key.
             var gm = cfg;

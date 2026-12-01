@@ -743,7 +743,8 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: string tag } b) return;
         var cur = (b.Background as SolidColorBrush)?.Color ?? Colors.White;
         var p = tag.Split(':');
-        string what = tag switch { "effect:background" => LightingPage.BgLabel.Text, "ripple:color" => L.T("Ripple colour"), "locks:color" => L.T("Lock-key light colour"), "mic:color" => L.T("Mic mute colour"), _ => L.T("Solid colour") };
+        string what = tag switch { "effect:background" => LightingPage.BgLabel.Text, "ripple:color" => L.T("Ripple colour"), "locks:color" => L.T("Lock-key light colour"), "mic:color" => L.T("Mic mute colour"),
+                                   _ when tag.StartsWith("langlight:") => L.T("Typing language colour"), _ => L.T("Solid colour") };
         // live preview: the keyboard shows the colour while you pick (cancel puts the old one back)
         string? rec = RecommendFor(tag);                  // v1.9.6: background / ripple colour that goes with the effect
         var dlg = new ColorPickerWindow(cur, _app.RecentColors, what, recommended: rec,

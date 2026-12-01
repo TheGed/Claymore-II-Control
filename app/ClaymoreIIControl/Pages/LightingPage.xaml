@@ -448,6 +448,7 @@
         <TabItem Header="More Lights" Tag="MoreLights">
           <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Border Style="{StaticResource Card}" Margin="0" VerticalAlignment="Top">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Evening Dimming"/>
@@ -490,6 +491,21 @@
                               AutomationProperties.Name="Mic key toggles mute" ToolTip="Off: the key keeps its normal job and only shows the light"/>
                     <TextBlock x:Name="MicNow" Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap" Tag="wrap"/>
                     <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap" Tag="wrap" Text="Reads only whether the default microphone is muted, never sound."/>
+                </StackPanel>
+            </Border>
+            <!-- v1.12 (F3): a colour per Windows input language on the logo or a key ([langlight], bridge Bridge.Layers.cs) -->
+            <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,12,0,0" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Typing Language Light"/>
+                    <CheckBox x:Name="LangOnBox" Style="{StaticResource SwitchRow}" Content="A colour for each input language" Checked="NewLights_Click" Unchecked="NewLights_Click"
+                              AutomationProperties.Name="Typing language light on"/>
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock Text="Show on" Width="80" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="LangTargetBox" SelectionChanged="NewLightsCombo_Changed" AutomationProperties.Name="Typing language light shows on"/>
+                    </DockPanel>
+                    <StackPanel x:Name="LangRows" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="LangNowText" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap" Tag="wrap"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap" Tag="wrap" Text="Reads only which input language the program in front uses, never what you type."/>
                 </StackPanel>
             </Border>
           </Grid>

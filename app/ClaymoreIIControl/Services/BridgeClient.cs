@@ -41,6 +41,7 @@ public sealed record BridgeStatus(bool Reachable, bool Connected, string Side, i
     public int Evening { get; init; } = 100;
     public int Lit { get; init; } = -1;
     public int Mic { get; init; } = -1;
+    public string Lang { get; init; } = "";              // v1.12 F3: culture name of the input language in front ("" = off / unknown)
 }
 
 /// <summary>v1.10 (review D1): talks to ClaymoreIIBridge over its named pipe (this Windows user only; CurrentUserOnly
@@ -201,7 +202,7 @@ public sealed class BridgeClient : IDisposable
             Usb = kv.GetValueOrDefault("usb", "-"), Mv = I("mv"), NoBattery = I("nobat") == 1, DonglePresent = I("dongle") == 1,
             Slot = I("slot"), Control = kv.GetValueOrDefault("control", "app"), Released = I("released") == 1, Audio = I("audio") == 1,
             App = kv.GetValueOrDefault("app", "-") is var app && app != "-" ? app : "",
-            IdlePause = I("idlepause") == 1, Evening = kv.ContainsKey("evening") ? I("evening") : 100, Lit = I("lit"), Mic = I("mic"),
+            IdlePause = I("idlepause") == 1, Evening = kv.ContainsKey("evening") ? I("evening") : 100, Lit = I("lit"), Mic = I("mic"), Lang = kv.GetValueOrDefault("lang", "-") is var lg && lg != "-" ? lg : "",
             LinkMs = I("link_ms"), LinkLost = I("link_lost"), LinkN = I("link_n"), LinkState = kv.GetValueOrDefault("link", "")
         };
     }

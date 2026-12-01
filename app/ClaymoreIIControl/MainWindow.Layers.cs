@@ -12,6 +12,7 @@ namespace ClaymoreIIControl;
 //  - Lighting › Layers (D4): every layer in the bridge's drawing order, top wins, with what it does now; pointing at a
 //    key on the map names the layer that colours it (bridge LAYERS: one owner per light, recorded while asked)
 //  - F1 "Why is my keyboard dark?": tray item, a button on Layers, and a line on Home only while the keyboard is dark
+//  - v1.12 F3 typing-language light ([langlight]): a colour per Windows input language on the logo or a key
 public partial class MainWindow
 {
     Pages.LightingPage LPl => LightingPage;
@@ -35,6 +36,10 @@ public partial class MainWindow
             SelectTag(LPl.MicKeyBox, Get("mic", "key", "none"));
             LPl.MicToggleBox.IsChecked = GetB("mic", "toggle", true);
             SetSwatch(LPl.MicColorBtn, Get("mic", "color", "FF0000"));
+            LPl.LangOnBox.IsChecked = GetB("langlight", "on", false);
+            FillLangTargets();
+            SelectTag(LPl.LangTargetBox, Get("langlight", "target", "logo"));
+            BuildLangRows();
             ShowNewLightsState();
         }
         finally { _loading = was; }
@@ -60,6 +65,61 @@ public partial class MainWindow
             LPl.MicKeyBox.Items.Add(new ComboBoxItem { Content = k.Label.Length > 0 && k.Label != k.Name ? $"{k.Name} ({k.Label})" : k.Name, Tag = k.Name });
     }
 
+    // ---- v1.12 F3 typing-language light -------------------------------------------------------------------------
+    static readonly string[] LangDefaults = { "2F7BFF", "FF3B30", "34C759", "FFCC00", "AF52DE", "00C7BE" };
+
+    /// <summary>The input languages Windows offers (Settings › Time and language), in its order.</summary>
+    static List<CultureInfo> InputLanguages()
+    {
+        var list = new List<CultureInfo>();
+        try { foreach (var o in InputLanguageManager.Current.AvailableInputLanguages ?? Array.Empty<object>()) if (o is CultureInfo c && !list.Any(x => x.Name == c.Name)) list.Add(c); }
+        catch { }
+        return list;
+    }
+
+    string LangColourOf(string name, int i) => Raw("langlight", name) is { Length: 6 } v ? v.ToUpperInvariant() : LangDefaults[i % LangDefaults.Length];
+
+    string _langTargetsSide = "";
+    void FillLangTargets()
+    {
+        string sig = _side + _iso;
+        if (_langTargetsSide == sig && LPl.LangTargetBox.Items.Count > 0) return;
+        _langTargetsSide = sig;
+        LPl.LangTargetBox.Items.Clear();
+        LPl.LangTargetBox.Items.Add(new ComboBoxItem { Content = L.T("ROG logo"), Tag = "logo" });
+        foreach (var k in KeyboardLayout.Keys(_side, _iso).Where(k => k.Index >= 0 && !k.Name.StartsWith("Logo") && !k.Name.StartsWith("Bar")).GroupBy(k => k.Name).Select(g => g.First()))
+            LPl.LangTargetBox.Items.Add(new ComboBoxItem { Content = k.Label.Length > 0 && k.Label != k.Name ? $"{k.Name} ({k.Label})" : k.Name, Tag = k.Name });
+    }
+
+    void BuildLangRows()
+    {
+        var host = LPl.LangRows;
+        host.Children.Clear();
+        var langs = InputLanguages();
+        if (langs.Count == 0) { host.Children.Add(Ui.Sub(L.T("Windows lists no input languages."), 0, 0)); return; }
+        for (int i = 0; i < langs.Count; i++)
+        {
+            var c = langs[i];
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+            var sw = new Button { Width = 56, Height = 28, Margin = new Thickness(8, 0, 0, 0), Tag = "langlight:" + c.Name, ToolTip = L.T("Colour while this language is in use") };
+            System.Windows.Automation.AutomationProperties.SetName(sw, L.T("Colour for ") + c.NativeName);
+            sw.Click += (s, e) => PickColor_Click(s, e);
+            SetSwatch(sw, LangColourOf(c.Name, i));
+            DockPanel.SetDock(sw, Dock.Right); row.Children.Add(sw);
+            row.Children.Add(Ui.Themed(new TextBlock { Text = c.NativeName, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = c.Name },
+                TextBlock.ForegroundProperty, "TextBrush"));
+            host.Children.Add(row);
+        }
+    }
+
+    /// <summary>Turning the light on writes the shown colours of languages that have none yet, so the bridge knows them.</summary>
+    void SaveLangDefaults()
+    {
+        var langs = InputLanguages();
+        for (int i = 0; i < langs.Count; i++)
+            if (Raw("langlight", langs[i].Name) is null) Set("langlight", langs[i].Name, LangDefaults[i % LangDefaults.Length]);
+    }
+
     internal void NewLights_Changed(object sender)
     {
         if (_loading) return;
@@ -69,6 +129,8 @@ public partial class MainWindow
         else if (sender == LPl.LevelBarBox) Set("levelbar", "on", LPl.LevelBarBox.IsChecked == true ? "true" : "false");
         else if (sender == LPl.MicKeyBox && LPl.MicKeyBox.SelectedItem is ComboBoxItem { Tag: string k }) Set("mic", "key", k);
         else if (sender == LPl.MicToggleBox) Set("mic", "toggle", LPl.MicToggleBox.IsChecked == true ? "true" : "false");
+        else if (sender == LPl.LangOnBox) { bool on = LPl.LangOnBox.IsChecked == true; Set("langlight", "on", on ? "true" : "false"); if (on) SaveLangDefaults(); }
+        else if (sender == LPl.LangTargetBox && LPl.LangTargetBox.SelectedItem is ComboBoxItem { Tag: string lt }) Set("langlight", "target", lt);
         ShowNewLightsState();
     }
 
@@ -84,6 +146,13 @@ public partial class MainWindow
         bool mic = LPl.MicKeyBox.SelectedItem is ComboBoxItem { Tag: string k } && k != "none";
         LPl.MicToggleBox.IsEnabled = LPl.MicColorBtn.IsEnabled = mic;
         int m = _last is { Reachable: true } st ? st.Mic : -1;
+        bool lang = LPl.LangOnBox.IsChecked == true;
+        LPl.LangTargetBox.IsEnabled = LPl.LangRows.IsEnabled = lang;
+        string ln = _last is { Reachable: true } ls ? ls.Lang : "";
+        string lnName = ln.Length == 0 ? "" : InputLanguages().FirstOrDefault(c => c.Name.Equals(ln, StringComparison.OrdinalIgnoreCase))?.NativeName ?? ln;
+        LPl.LangNowText.Text = !lang ? L.T("Off: the logo and keys show the lighting.")
+            : ln.Length == 0 ? L.T("Language in front: not known yet (the keyboard isn't connected, or nothing is in front).")
+            : L.F($"Language in front now: {lnName}.");
         LPl.MicNow.Text = !mic ? L.T("Pick a key to use the light.") : m == 1 ? L.T("Microphone: muted (the key is lit).") : m == 0 ? L.T("Microphone: on.") : L.T("Microphone: not found yet (no default microphone, or the keyboard isn't connected).");
     }
 
@@ -92,6 +161,7 @@ public partial class MainWindow
     static readonly (string id, string name, string page, string? tab, string idle)[] LayerList =
     {
         ("flash", L.T("Focus flash"), "Focus", null, L.T("Only when a focus phase ends")),
+        ("lang", L.T("Typing language light"), "Lighting", "MoreLights", L.T("On · colours the input language in front")),
         ("logo", "ROG logo / notification light", "Lighting", "NotifyLight", L.T("Follows the lighting")),
         ("focus", L.T("Focus timer on F1–F12"), "Focus", null, L.T("Only during a focus session")),
         ("mic", L.T("Mic mute light"), "Lighting", "MoreLights", L.T("On · lit while the microphone is muted")),
@@ -103,7 +173,7 @@ public partial class MainWindow
         ("ripple", "Ripples", "Lighting", "Looks", L.T("On · when you type")),
         ("base", L.T("Lighting"), "Lighting", "Looks", ""),
     };
-    static readonly string[] LayerIds = { "none", "base", "ripple", "gauge", "bars", "fixed", "locks", "level", "mic", "focus", "logo", "flash" };
+    static readonly string[] LayerIds = { "none", "base", "ripple", "gauge", "bars", "fixed", "locks", "level", "mic", "focus", "logo", "flash", "lang" };
 
     readonly DispatcherTimer _layersTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     bool _layersHooked;
@@ -128,7 +198,7 @@ public partial class MainWindow
         if (!_layersHooked) { _layersHooked = true; _layersTimer.Tick += async (_, _) => await RefreshLayers(); }
         bool show = _page == "Lighting" && OnTab("Layers") && IsVisible;
         if (show) { _layersTimer.Start(); _ = RefreshLayers(); } else _layersTimer.Stop();
-        if (_page == "Lighting" && OnTab("MoreLights")) { FillMicKeys(); ShowNewLightsState(); }
+        if (_page == "Lighting" && OnTab("MoreLights")) { FillMicKeys(); FillLangTargets(); SelectTag(LPl.LangTargetBox, Get("langlight", "target", "logo")); BuildLangRows(); ShowNewLightsState(); }
     }
 
     async Task RefreshLayers()

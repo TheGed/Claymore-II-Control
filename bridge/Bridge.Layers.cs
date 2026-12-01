@@ -1,6 +1,6 @@
 // Claymore II Control bridge — v1.9.18 "new lights": evening dimming (F12), the wheel's level bar on the number row
 // (F2), the microphone mute light + mic:toggle (F4), and the layer list the app shows on Lighting › Layers (D4) and
-// uses for "Why is my keyboard dark?" (F1).
+// uses for "Why is my keyboard dark?" (F1). v1.12: the typing-language light (F3).
 // Part of the ClaymoreIIBridge class (see ClaymoreIIBridge.cs).
 
 using System;
@@ -15,8 +15,8 @@ static partial class ClaymoreIIBridge
     // the last 5 s (comparing the frame before / after each layer costs a little, so nobody pays for it otherwise).
     // A layer that paints a key in the colour it already had isn't seen as its owner (rare, harmless).
     const byte L_NONE = 0, L_BASE = 1, L_RIPPLE = 2, L_GAUGE = 3, L_BARS = 4, L_FIXED = 5, L_LOCKS = 6, L_LEVEL = 7,
-               L_MIC = 8, L_FOCUS = 9, L_LOGO = 10, L_FLASH = 11;
-    static readonly string[] LAYER_IDS = { "none", "base", "ripple", "gauge", "bars", "fixed", "locks", "level", "mic", "focus", "logo", "flash" };
+               L_MIC = 8, L_FOCUS = 9, L_LOGO = 10, L_FLASH = 11, L_LANG = 12;
+    static readonly string[] LAYER_IDS = { "none", "base", "ripple", "gauge", "bars", "fixed", "locks", "level", "mic", "focus", "logo", "flash", "lang" };
     static byte[] layerOwner = new byte[0], layerSnap = new byte[0];
     static long layersAskedTicks;
     static bool layerTrack;                              // this frame records owners
@@ -59,6 +59,7 @@ static partial class ClaymoreIIBridge
         if (s.LocksOn) on.Add("locks");
         if (s.LevelBar) on.Add("level");
         if (s.MicIdx >= 0) on.Add("mic");
+        if (s.LangOn) on.Add("lang");
         if (focusPhase.Length > 0 && now < focusUntil) on.Add("focus");
         if (s.LogoOwn || notifyStyle.Length > 0 || remindStyle.Length > 0) on.Add("logo");
         if (flashTarget.Length > 0) on.Add("flash");
@@ -66,6 +67,7 @@ static partial class ClaymoreIIBridge
         sb.Append(" base=" + (s.BaseId == BASE_EFFECT ? "effect:" + s.Effect : s.Base));
         sb.Append(" evening=" + (int)Math.Round(EveningFactor(s) * 100));
         sb.Append(" mic=" + micState);
+        sb.Append(" lang=" + (langNow.Length > 0 ? langNow : "-"));
         sb.Append(" idle=" + (kbIdlePaused ? 1 : 0));
         sb.Append(" owner=");
         var o = layerOwner;
@@ -263,6 +265,72 @@ static partial class ClaymoreIIBridge
         return false;
     }
 
+    // ---- v1.12 F3 typing-language light ---------------------------------------------------------------------------
+    // [langlight] on, target = logo | a key name, then one line per input language: <culture name> = RRGGBB
+    // (tr-TR = FF2020; a bare "tr" matches every tr-*). Reads only the keyboard-layout id of the program in front
+    // (GetKeyboardLayout of its thread), never what is typed. Checked about once a second, and every loop round
+    // (250 ms) for 1.5 s after a key is let go - Win + Space / Alt + Shift switch the language with a key press.
+    // Drawn above the mic light and the logo's own look; a notification on the logo still wins (target = logo).
+    static volatile string langNow = "";                 // culture name of the language in front, "" = unknown / off
+    static IntPtr langHkl = IntPtr.Zero;
+    static DateTime langReadAt = DateTime.MinValue;
+    static long langCheckUntil;                          // UTC ticks: check every round until then
+
+    [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint thread);
+
+    /// <summary>Called by the key hook on every key-up (cheap: one tick write + Wake).</summary>
+    static void LangKeyUp()
+    {
+        if (!cfg.LangOn) return;
+        Interlocked.Exchange(ref langCheckUntil, DateTime.UtcNow.AddSeconds(1.5).Ticks);
+        Wake();
+    }
+    static bool LangChecking { get { return DateTime.UtcNow.Ticks < Interlocked.Read(ref langCheckUntil); } }
+
+    static void PollLang(DateTime now)
+    {
+        if (!cfg.LangOn) { if (langNow.Length > 0) { langNow = ""; langHkl = IntPtr.Zero; } return; }
+        if (!LangChecking && (now - langReadAt).TotalMilliseconds < 900) return;
+        langReadAt = now;
+        IntPtr hkl = IntPtr.Zero;
+        try
+        {
+            IntPtr w = GetForegroundWindow(); uint pid;
+            if (w != IntPtr.Zero) { uint tid = GetWindowThreadProcessId(w, out pid); if (tid != 0) hkl = GetKeyboardLayout(tid); }
+        }
+        catch { }
+        if (hkl == IntPtr.Zero || (hkl == langHkl && langNow.Length > 0)) return;   // nothing in front (lock screen): keep the last
+        langHkl = hkl;
+        int id = (int)((long)hkl & 0xFFFF);
+        string name;
+        try { name = new CultureInfo(id).Name; } catch { name = id.ToString("X4"); }
+        if (name != langNow) { langNow = name; dirty = true; Wake(); }
+    }
+
+    static byte[] LangColor(Settings s, string name)
+    {
+        if (name.Length == 0) return null;
+        byte[] c;
+        if (s.LangColors.TryGetValue(name, out c)) return c;
+        int dash = name.IndexOf('-');
+        return dash > 0 && s.LangColors.TryGetValue(name.Substring(0, dash), out c) ? c : null;
+    }
+
+    static void DrawLang(byte[] rgb, Settings s, int n)
+    {
+        if (!s.LangOn) return;
+        byte[] c = LangColor(s, langNow);
+        if (c == null) return;
+        if (s.LangTarget == "logo")
+        {
+            if (notifyStyle.Length > 0 || remindStyle.Length > 0) return;   // the notification light wins
+            int l = KeyIdx("LogoLeft"), r = KeyIdx("LogoRight");
+            Put(rgb, l, n, c[0], c[1], c[2]); Put(rgb, r, n, c[0], c[1], c[2]);
+            LayerOwnIf(true, l, L_LANG); LayerOwnIf(true, r, L_LANG);
+        }
+        else if (s.LangIdx >= 0) { Put(rgb, s.LangIdx, n, c[0], c[1], c[2]); LayerOwnIf(true, s.LangIdx, L_LANG); }
+    }
+
     // ---- F1 how lit the keyboard is (STATUS lit=) ----------------------------------------------------------------
     /// <summary>Average of each light's brightest channel in the last frame we sent, 0..100; -1 = nothing sent yet.</summary>
     static int LitPercent()
@@ -274,7 +342,7 @@ static partial class ClaymoreIIBridge
         return (int)(sum * 100 / (255L * n));
     }
 
-    /// <summary>[evening] / [levelbar] / [mic] (main settings only). True when the line was one of them.</summary>
+    /// <summary>[evening] / [levelbar] / [mic] / [langlight] (main settings only). True when the line was one of them.</summary>
     static bool ParseNewLights(Settings s, string section, string k, string v)
     {
         bool on = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1";
@@ -288,6 +356,17 @@ static partial class ClaymoreIIBridge
             return true;
         }
         if (section == "levelbar") { if (k == "on") s.LevelBar = on; return true; }
+        if (section == "langlight")
+        {
+            if (k == "on") s.LangOn = on;
+            else if (k == "target")
+            {
+                string name = v.Equals("logo", StringComparison.OrdinalIgnoreCase) ? null : KeyNameOf(v);
+                s.LangTarget = name ?? "logo"; s.LangIdx = name == null ? -1 : KeyIdx(name);
+            }
+            else { byte[] c = Hex(v, null); if (c != null && k.Length >= 2 && k.Length <= 16) s.LangColors[k] = c; }
+            return true;
+        }
         if (section == "mic")
         {
             if (k == "key") { string name = v.Length == 0 || v.Equals("none", StringComparison.OrdinalIgnoreCase) ? null : KeyNameOf(v); s.MicKey = name ?? "none"; s.MicIdx = name == null ? -1 : KeyIdx(name); }

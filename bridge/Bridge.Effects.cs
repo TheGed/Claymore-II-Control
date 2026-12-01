@@ -189,6 +189,7 @@ static partial class ClaymoreIIBridge
         DrawMic(keyRgb, s, n); LayerOwnIf(s.MicIdx >= 0 && micState == 1, s.MicIdx, L_MIC);
         LayerSnap(keyRgb); bool focusMoves = DrawFocus(keyRgb, n, now); LayerMark(keyRgb, L_FOCUS);
         LayerSnap(keyRgb); bool logoMoves = DrawLogo(keyRgb, s, n, now); LayerMark(keyRgb, L_LOGO);
+        DrawLang(keyRgb, s, n);                          // v1.12 F3: over the logo's own look, under a notification
         LayerSnap(keyRgb); bool flashing = DrawFlash(keyRgb, n, now); LayerMark(keyRgb, L_FLASH);
         ApplyEvening(keyRgb, s);                         // v1.9.18 F12: every layer, last
         bool effectAnimates = effect && (s.FxId == FX_HEATMAP ? heatLeft : s.FxId != FX_STATIC && s.FxId != FX_GRADIENT);
