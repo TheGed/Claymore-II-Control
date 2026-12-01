@@ -152,10 +152,15 @@
                 </Grid>
             </Border>
             <Border x:Name="StaticCard" Style="{StaticResource Card}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Solid colour" VerticalAlignment="Center" Width="110"/>
-                    <Button x:Name="BaseColorBtn" Width="64" Height="28" Click="PickColor_Click" Tag="keyboard:base_color"/>
-                </StackPanel>
+                <!-- v1.17 (user: "looks awkward"): laid out like the Effect card (label column 130, top-aligned) -->
+                <Grid VerticalAlignment="Top">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <TextBlock Text="Colour" VerticalAlignment="Center"/>
+                    <Button x:Name="BaseColorBtn" Grid.Column="1" Width="64" Height="28" HorizontalAlignment="Left" Click="PickColor_Click" Tag="keyboard:base_color"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap" Tag="wrap"
+                               Text="The whole keyboard in this one colour. Click it to choose another."/>
+                </Grid>
             </Border>
             <Border x:Name="FollowHint" Style="{StaticResource Card}" Visibility="Collapsed">
                 <StackPanel>

@@ -1860,5 +1860,6 @@
  "Lighting › Battery: what the light bars and the keys show.": "Iluminación › Batería: lo que muestran las barras de luz y las teclas.",
  "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).": "Es una luz sin tecla, así que no tiene macro. Dale un color por tecla en Iluminación › Colores de teclas, o déjala para que siga la iluminación (las barras de luz lo hacen cuando las luces de batería están en “Sigue la iluminación”).",
  "Windows notifications: Lighting › ROG Logo": "Notificaciones de Windows: Iluminación › Logotipo ROG",
- "Lighting › Key Colours": "Iluminación › Colores de teclas"
+ "Lighting › Key Colours": "Iluminación › Colores de teclas",
+ "The whole keyboard in this one colour. Click it to choose another.": "Todo el teclado en este único color. Haz clic para elegir otro."
 }

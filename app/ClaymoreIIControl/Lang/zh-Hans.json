@@ -1860,5 +1860,6 @@
  "Lighting › Battery: what the light bars and the keys show.": "灯光 › 电池：灯条和按键显示的内容。",
  "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).": "这是一个没有按键的灯，所以没有宏。可在“灯光 › 按键颜色”中为它设置单键颜色，或保持让它跟随灯光（电量灯设为“跟随灯光”时，灯条就是这样）。",
  "Windows notifications: Lighting › ROG Logo": "Windows 通知：灯光 › ROG 徽标",
- "Lighting › Key Colours": "灯光 › 按键颜色"
+ "Lighting › Key Colours": "灯光 › 按键颜色",
+ "The whole keyboard in this one colour. Click it to choose another.": "整个键盘使用这一种颜色。点击可选择其他颜色。"
 }

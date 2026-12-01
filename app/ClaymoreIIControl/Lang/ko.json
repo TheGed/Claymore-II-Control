@@ -1860,5 +1860,6 @@
  "Lighting › Battery: what the light bars and the keys show.": "조명 › 배터리: 라이트 바와 키가 표시하는 내용.",
  "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).": "키가 없는 조명이므로 매크로가 없습니다. 조명 › 키 색상에서 키별 색을 지정하거나 조명을 따르도록 그대로 두세요(배터리 조명이 “조명을 따름”으로 설정되면 라이트 바가 그렇게 동작합니다).",
  "Windows notifications: Lighting › ROG Logo": "Windows 알림: 조명 › ROG 로고",
- "Lighting › Key Colours": "조명 › 키 색상"
+ "Lighting › Key Colours": "조명 › 키 색상",
+ "The whole keyboard in this one colour. Click it to choose another.": "키보드 전체를 이 한 가지 색으로 표시합니다. 클릭하면 다른 색을 고를 수 있습니다."
 }

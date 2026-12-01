@@ -1860,5 +1860,6 @@
  "Lighting › Battery: what the light bars and the keys show.": "Подсветка › Батарея: что показывают световые полосы и клавиши.",
  "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).": "Это индикатор без клавиши, поэтому макроса у него нет. Задайте ему цвет в «Подсветка › Цвета клавиш» или оставьте, чтобы он следовал подсветке (так делают световые полосы, когда индикаторы батареи следуют подсветке).",
  "Windows notifications: Lighting › ROG Logo": "Уведомления Windows: Подсветка › Логотип ROG",
- "Lighting › Key Colours": "Подсветка › Цвета клавиш"
+ "Lighting › Key Colours": "Подсветка › Цвета клавиш",
+ "The whole keyboard in this one colour. Click it to choose another.": "Вся клавиатура в этом одном цвете. Нажмите, чтобы выбрать другой."
 }

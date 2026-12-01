@@ -1860,5 +1860,6 @@
  "Lighting › Battery: what the light bars and the keys show.": "Aydınlatma › Pil: ışık çubuklarının ve tuşların ne gösterdiği.",
  "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).": "Bu, tuşu olmayan bir ışık, bu yüzden makrosu yok. Aydınlatma › Tuş renkleri bölümünden ona tuşa özel renk verin veya aydınlatmayı izlemesi için olduğu gibi bırakın (pil ışıkları “Aydınlatmayı izler” olarak ayarlıyken ışık çubukları böyle davranır).",
  "Windows notifications: Lighting › ROG Logo": "Windows bildirimleri: Aydınlatma › ROG logosu",
- "Lighting › Key Colours": "Aydınlatma › Tuş renkleri"
+ "Lighting › Key Colours": "Aydınlatma › Tuş renkleri",
+ "The whole keyboard in this one colour. Click it to choose another.": "Tüm klavye bu tek renkte. Başka bir renk seçmek için tıklayın."
 }
