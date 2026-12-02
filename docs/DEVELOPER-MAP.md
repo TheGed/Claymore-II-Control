@@ -1212,7 +1212,7 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   none for rainbow / off; per-app rows hide their second (or both) buttons the same way. Reminder has its own Try it
   (`NotifyTryRemind`: REMIND for 8 s, then OFF unless real reminders wait).
 
-### v1.17 (in progress, 2026-12-01): fixed text size, more columns on wide windows
+### v1.17 (released 2026-12-02): fixed text size, more columns, v2.0 decisions, C II logo and icon
 - User: "full screen must not make texts or cards bigger; texts stay the same size and more fits". The v1.16 window
   scaling is gone (`MainWindow.Zoom.cs` → `MainWindow.Wide.cs`: only `PageMapMax` = map gets the height above 1000 px,
   and `ShowPathEnd`). `PageColumn` has no MaxWidth any more.
