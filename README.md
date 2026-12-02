@@ -475,6 +475,11 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
 
 ## What's new
 
+- **1.19:** the project is public, with a home page and privacy policy; Google Drive backup can be connected by any
+  Google account (no longer only invited testers); on Macros › Keys a key you picked lets go when you change tab or
+  page; every dialog has the same card look in light and dark themes; the numpad wheel's Screen brightness also works
+  on a laptop's own screen (not yet tested); shorter texts where some languages wrapped; a guide for adapting the app
+  to other ASUS keyboards.
 - **1.18.1:** clicking the logo on the map opens the left / right / both chooser again (with Follow lighting), and the
   C and the II paint and erase like keys; the II is as thick as the C everywhere (map, app icon, installer); the
   **Static colour** picker sits right in its card; the tray icon is drawn for the tray's size, with a battery bar

@@ -1246,7 +1246,7 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
-### v1.19 (2026-12-02, in progress): Macros selection, one dialog look, map / dialog checks
+### v1.19 (released 2026-12-02): Macros selection, one dialog look, map / dialog checks
 - **Map size (measured, owner: settled in the v1.18.1 chat):** `--fitcheck <file> [width] [height]` now also writes a
   `MAP` line per page / tab (`MapBox` and `PreviewCard` size, MaxHeight, viewport); `tools/fitcheck.ps1 -Width 1570x1050`
   takes width x height. With `CLAYMORE_FITSHOTS=<folder>` it saves a picture of every page / tab that shows the map. At
