@@ -1650,7 +1650,6 @@
  "Traffic light": "Sygnalizacja świetlna",
  "Vaporwave grid": "Vaporwave grid",
  "Y2K pastel": "Pastele Y2K",
- "Claymore II Control is connected to your Google Drive. You can close this tab.": "Claymore II Control jest połączony z Twoim Google Drive. Możesz zamknąć tę kartę.",
  "Couldn't connect: ": "Nie udało się połączyć: ",
  "Google Drive access was removed; please connect again.": "Dostęp do Google Drive został usunięty; połącz ponownie.",
  "Google Drive backup isn't set up in this copy of the app yet.": "Kopia w Google Drive nie jest jeszcze skonfigurowana w tej kopii aplikacji.",
@@ -1660,7 +1659,6 @@
  "Google said {0}: {1}": "Google odpowiedziało {0}: {1}",
  "No answer from Google within 5 minutes.": "Brak odpowiedzi od Google w ciągu 5 minut.",
  "Not connected to Google Drive.": "Niepołączono z Google Drive.",
- "Not connected. You can close this tab and try again in the app.": "Niepołączono. Możesz zamknąć tę kartę i spróbować ponownie w aplikacji.",
  "Not found": "Nie znaleziono",
  "That file is too big to be a Claymore II Control backup.": "Ten plik jest za duży, by być kopią zapasową Claymore II Control.",
  "This answer wasn't for Claymore II Control. You can close this tab.": "Ta odpowiedź nie była dla Claymore II Control. Możesz zamknąć tę kartę.",
@@ -1709,7 +1707,7 @@
  "Armoury's Quicksand is stored as Current (closest the app offers)": "Ruchome piaski z Armoury są zapisane jako Bieżący (najbliższy dostępny w aplikacji)",
  "not an Armoury profile": "to nie jest profil Armoury",
  "this profile is for another device ({0}), not the Claymore II": "ten profil jest dla innego urządzenia ({0}), nie dla Claymore II",
- "Can't check yet: the app's GitHub page is private until v2.0 (or there's no internet).": "Nie można jeszcze sprawdzić: strona GitHub aplikacji jest prywatna do wersji v2.0 (lub brak internetu).",
+ "Can't check right now: no internet, or GitHub didn't answer.": "Nie można teraz sprawdzić: brak internetu lub GitHub nie odpowiada.",
  "GitHub answered {0}": "GitHub odpowiedział {0}",
  "The GitHub CLI couldn't read the releases (signed in? `gh auth status`).": "GitHub CLI nie mógł odczytać wydań (zalogowano? `gh auth status`).",
  "The GitHub CLI is gone.": "GitHub CLI zniknął.",
@@ -1896,5 +1894,10 @@
  "never": "nigdy",
  "off": "wył.",
  "Keyboard logo (2 lights) - click to choose its colours": "Logo klawiatury (2 światła) – kliknij, aby wybrać kolory",
- "Show the battery on the tray icon (a bar under the logo)": "Pokazuj baterię na ikonie w zasobniku (pasek pod logo)"
+ "Show the battery on the tray icon (a bar under the logo)": "Pokazuj baterię na ikonie w zasobniku (pasek pod logo)",
+ "Connected to Google Drive": "Połączono z Dyskiem Google",
+ "You can go back to Claymore II Control.": "Możesz wrócić do Claymore II Control.",
+ "You can close this tab and try again in the app.": "Możesz zamknąć tę kartę i spróbować ponownie w aplikacji.",
+ "This tab closes by itself.": "Ta karta zamknie się sama.",
+ "You can close this tab.": "Możesz zamknąć tę kartę."
 }

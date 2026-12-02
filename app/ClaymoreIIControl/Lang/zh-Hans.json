@@ -1650,7 +1650,6 @@
  "Traffic light": "红绿灯",
  "Vaporwave grid": "蒸汽波网格",
  "Y2K pastel": "Y2K 粉彩",
- "Claymore II Control is connected to your Google Drive. You can close this tab.": "Claymore II Control 已连接到你的 Google Drive。你可以关闭此标签页。",
  "Couldn't connect: ": "无法连接： ",
  "Google Drive access was removed; please connect again.": "Google Drive 访问权限已被移除，请重新连接。",
  "Google Drive backup isn't set up in this copy of the app yet.": "此版本应用尚未设置 Google Drive 备份。",
@@ -1660,7 +1659,6 @@
  "Google said {0}: {1}": "Google 返回 {0}：{1}",
  "No answer from Google within 5 minutes.": "5 分钟内未收到 Google 的响应。",
  "Not connected to Google Drive.": "未连接到 Google Drive。",
- "Not connected. You can close this tab and try again in the app.": "未连接。你可以关闭此标签页并在应用中重试。",
  "Not found": "未找到",
  "That file is too big to be a Claymore II Control backup.": "该文件太大，不可能是 Claymore II Control 备份。",
  "This answer wasn't for Claymore II Control. You can close this tab.": "此响应不是给 Claymore II Control 的。你可以关闭此标签页。",
@@ -1709,7 +1707,7 @@
  "Armoury's Quicksand is stored as Current (closest the app offers)": "Armoury 的“流沙”存为“当前”（应用提供的最接近效果）",
  "not an Armoury profile": "不是 Armoury 配置文件",
  "this profile is for another device ({0}), not the Claymore II": "此配置文件适用于另一设备（{0}），不是 Claymore II",
- "Can't check yet: the app's GitHub page is private until v2.0 (or there's no internet).": "暂时无法检查：应用的 GitHub 页面在 v2.0 之前是私有的（或没有网络）。",
+ "Can't check right now: no internet, or GitHub didn't answer.": "暂时无法检查：没有网络，或 GitHub 没有响应。",
  "GitHub answered {0}": "GitHub 返回 {0}",
  "The GitHub CLI couldn't read the releases (signed in? `gh auth status`).": "GitHub CLI 无法读取发布版本（已登录吗？`gh auth status`）。",
  "The GitHub CLI is gone.": "GitHub CLI 已不存在。",
@@ -1896,5 +1894,10 @@
  "never": "从不",
  "off": "关闭",
  "Keyboard logo (2 lights) - click to choose its colours": "键盘徽标（2 个灯）– 点击选择颜色",
- "Show the battery on the tray icon (a bar under the logo)": "在托盘图标上显示电量（徽标下方的条）"
+ "Show the battery on the tray icon (a bar under the logo)": "在托盘图标上显示电量（徽标下方的条）",
+ "Connected to Google Drive": "已连接到 Google 云端硬盘",
+ "You can go back to Claymore II Control.": "现在可以返回 Claymore II Control。",
+ "You can close this tab and try again in the app.": "可以关闭此标签页，然后在应用中重试。",
+ "This tab closes by itself.": "此标签页会自动关闭。",
+ "You can close this tab.": "可以关闭此标签页。"
 }

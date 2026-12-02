@@ -441,8 +441,7 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
   - **Updates** (new in v1.9.5, off unless you or the installer turn it on): **Check for updates** at start and once
     a day, **Check now**, and **Install** when a new version is out (the setup is downloaded, its SHA-256 checked
     against the release's checksum file, then the per-user installer opens; nothing installs without your click). The
-    tray menu has **Check for updates** too. While the GitHub page is private, the check works only on a PC where the
-    GitHub CLI (`gh`) is signed in with access to it.
+    tray menu has **Check for updates** too.
   - **More:** open the settings file or the log folder, **Save logs for a bug report…** (see
     [Reporting a problem](#reporting-a-problem)) and **Run first-time setup** again (layout, numpad side, start with
     Windows, tray icon, starting preset) and **Show the app tour** (a short walk through every page; it also opens

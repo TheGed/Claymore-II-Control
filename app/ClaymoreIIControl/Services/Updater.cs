@@ -37,9 +37,9 @@ public static class Updater
             if ((int)resp.StatusCode != 404) return (null, L.F($"GitHub answered {(int)resp.StatusCode}"));
         }
         catch (Exception ex) { AppLog.Write("Update check (direct): " + ex.Message); }
-        // 404 = private repo (until v2.0): ask the GitHub CLI signed in on this PC
+        // 404 (the repo was private before v1.19): ask the GitHub CLI signed in on this PC
         string? gh = GhPath();
-        if (gh is null) return (null, L.T("Can't check yet: the app's GitHub page is private until v2.0 (or there's no internet)."));
+        if (gh is null) return (null, L.T("Can't check right now: no internet, or GitHub didn't answer."));
         var (code, json) = await RunGh(gh, $"release view --repo {Repo} --json tagName,name,body,assets");
         if (code != 0) return (null, L.T("The GitHub CLI couldn't read the releases (signed in? `gh auth status`)."));
         return (Parse(json, true), null);

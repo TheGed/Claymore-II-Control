@@ -1650,7 +1650,6 @@
  "Traffic light": "Светофор",
  "Vaporwave grid": "Сетка Vaporwave",
  "Y2K pastel": "Пастель Y2K",
- "Claymore II Control is connected to your Google Drive. You can close this tab.": "Claymore II Control подключён к вашему Google Drive. Эту вкладку можно закрыть.",
  "Couldn't connect: ": "Не удалось подключиться: ",
  "Google Drive access was removed; please connect again.": "Доступ к Google Drive удалён; подключитесь снова.",
  "Google Drive backup isn't set up in this copy of the app yet.": "Резервное копирование в Google Drive в этой сборке приложения ещё не настроено.",
@@ -1660,7 +1659,6 @@
  "Google said {0}: {1}": "Google ответил {0}: {1}",
  "No answer from Google within 5 minutes.": "Google не ответил в течение 5 минут.",
  "Not connected to Google Drive.": "Нет подключения к Google Drive.",
- "Not connected. You can close this tab and try again in the app.": "Не подключено. Эту вкладку можно закрыть и повторить попытку в приложении.",
  "Not found": "Не найдено",
  "That file is too big to be a Claymore II Control backup.": "Этот файл слишком велик для резервной копии Claymore II Control.",
  "This answer wasn't for Claymore II Control. You can close this tab.": "Этот ответ предназначался не Claymore II Control. Эту вкладку можно закрыть.",
@@ -1709,7 +1707,7 @@
  "Armoury's Quicksand is stored as Current (closest the app offers)": "Quicksand из Armoury сохранён как «Течение» (ближайшее, что есть в приложении)",
  "not an Armoury profile": "это не профиль Armoury",
  "this profile is for another device ({0}), not the Claymore II": "этот профиль для другого устройства ({0}), а не для Claymore II",
- "Can't check yet: the app's GitHub page is private until v2.0 (or there's no internet).": "Пока нельзя проверить: страница приложения на GitHub закрыта до v2.0 (или нет интернета).",
+ "Can't check right now: no internet, or GitHub didn't answer.": "Сейчас проверить нельзя: нет интернета или GitHub не отвечает.",
  "GitHub answered {0}": "GitHub ответил {0}",
  "The GitHub CLI couldn't read the releases (signed in? `gh auth status`).": "GitHub CLI не смог прочитать выпуски (выполнен вход? `gh auth status`).",
  "The GitHub CLI is gone.": "GitHub CLI исчез.",
@@ -1896,5 +1894,10 @@
  "never": "никогда",
  "off": "выкл.",
  "Keyboard logo (2 lights) - click to choose its colours": "Логотип клавиатуры (2 света) – нажмите, чтобы выбрать цвета",
- "Show the battery on the tray icon (a bar under the logo)": "Батарея на значке в трее (полоска под логотипом)"
+ "Show the battery on the tray icon (a bar under the logo)": "Батарея на значке в трее (полоска под логотипом)",
+ "Connected to Google Drive": "Подключено к Google Диску",
+ "You can go back to Claymore II Control.": "Можно вернуться в Claymore II Control.",
+ "You can close this tab and try again in the app.": "Закройте эту вкладку и попробуйте ещё раз в приложении.",
+ "This tab closes by itself.": "Эта вкладка закроется сама.",
+ "You can close this tab.": "Эту вкладку можно закрыть."
 }

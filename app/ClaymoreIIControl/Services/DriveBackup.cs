@@ -98,8 +98,9 @@ sealed partial class DriveBackup
                 if (q.GetValueOrDefault("state") != state) { await Reply(stream, 400, L.T("This answer wasn't for Claymore II Control. You can close this tab.")); continue; }
                 q.TryGetValue("code", out code);
                 if (code is null) error = q.GetValueOrDefault("error") is "access_denied" ? L.T("You didn't allow access.") : L.T("Google didn't sign you in (") + q.GetValueOrDefault("error", L.T("no code")) + ").";
-                await Reply(stream, 200, code is not null ? L.T("Claymore II Control is connected to your Google Drive. You can close this tab.")
-                                                          : L.T("Not connected. You can close this tab and try again in the app."));
+                // v1.19: a finished page that closes itself (browsers may refuse; then it says so)
+                if (code is not null) await Reply(stream, 200, L.T("Connected to Google Drive"), L.T("You can go back to Claymore II Control."), true, true);
+                else await Reply(stream, 200, L.T("Not connected"), L.T("You can close this tab and try again in the app."), false, true);
             }
             if (error is not null) return error;
 
@@ -236,11 +237,29 @@ sealed partial class DriveBackup
 
     static string Short(string s) { s = s.Replace("\n", " ").Replace("\r", ""); return s.Length > 160 ? s[..160] + "…" : s; }
 
-    static async Task Reply(NetworkStream s, int code, string text)
+    static Task Reply(NetworkStream s, int code, string text) => Reply(s, code, "Claymore II Control", text, false, false);
+
+    /// <summary>The page the browser shows after Google's answer: a small card in the app's colours (light or dark like the
+    /// browser), and with <paramref name="autoClose"/> it tries to close its tab after 3 s. Browsers only allow that for some
+    /// tabs, so when the tab stays open the last line changes to "You can close this tab."</summary>
+    static async Task Reply(NetworkStream s, int code, string title, string text, bool ok, bool autoClose)
     {
-        string html = $"<!doctype html><meta charset=utf-8><title>Claymore II Control</title><body style=\"font:16px Segoe UI,sans-serif;margin:40px\">{WebUtility.HtmlEncode(text)}</body>";
+        string E(string t) => WebUtility.HtmlEncode(t);
+        string icon = ok ? "<path d='M7 12.5l3.2 3.2L17 9' fill='none' stroke='#fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/>"
+                         : "<path d='M8.5 8.5l7 7M15.5 8.5l-7 7' fill='none' stroke='#fff' stroke-width='2.4' stroke-linecap='round'/>";
+        string closeLine = autoClose ? $"<p class=s id=c>{E(L.T("This tab closes by itself."))}</p>" +
+            "<script>setTimeout(function(){window.close();setTimeout(function(){document.getElementById('c').textContent=" +
+            System.Text.Json.JsonSerializer.Serialize(L.T("You can close this tab.")) + ";},400);},3000);</script>" : "";
+        string mark = autoClose ? $"<svg width=56 height=56 viewBox='0 0 24 24'><circle cx=12 cy=12 r=12 fill='{(ok ? "#6b8e23" : "#c0392b")}'/>{icon}</svg>" : "";
+        string html = "<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width'><title>" + E(title) + " · Claymore II Control</title>" +
+            "<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;" +
+            "font:15px 'Segoe UI Variable','Segoe UI',sans-serif;background:#f3f3f3;color:#1b1b1b}" +
+            ".k{background:#fff;border-radius:12px;padding:36px 44px;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.12);max-width:420px}" +
+            ".b{font-size:13px;letter-spacing:.3px;opacity:.65;margin:0 0 18px}h1{font-size:22px;font-weight:600;margin:16px 0 8px}p{margin:0;line-height:1.45}" +
+            ".s{margin-top:18px;font-size:13px;opacity:.6}@media(prefers-color-scheme:dark){body{background:#1c1c1c;color:#f0f0f0}.k{background:#2b2b2b;box-shadow:none}}</style></head>" +
+            $"<body><div class=k><p class=b>Claymore II Control</p>{mark}<h1>{E(title)}</h1><p>{E(text)}</p>{closeLine}</div></body></html>";
         byte[] body = Encoding.UTF8.GetBytes(html);
-        byte[] head = Encoding.ASCII.GetBytes($"HTTP/1.1 {code} {(code == 200 ? "OK" : "Error")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n");
+        byte[] head = Encoding.ASCII.GetBytes($"HTTP/1.1 {code} {(code == 200 ? "OK" : "Error")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {body.Length}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n");
         await s.WriteAsync(head); await s.WriteAsync(body);
     }
 

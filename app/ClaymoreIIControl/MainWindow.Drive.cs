@@ -53,6 +53,7 @@ public partial class MainWindow
         _driveBusy = false;
         AppLog.Write(err is null ? "Google Drive connected" : "Google Drive connect failed: " + err);
         ShowDrive(err);
+        if (err is null) { if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal; Activate(); }   // back from the browser
     }
 
     internal async void DriveDisconnect()

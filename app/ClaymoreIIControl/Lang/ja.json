@@ -1650,7 +1650,6 @@
  "Traffic light": "信号機",
  "Vaporwave grid": "ヴェイパーウェーブのグリッド",
  "Y2K pastel": "Y2K パステル",
- "Claymore II Control is connected to your Google Drive. You can close this tab.": "Claymore II Control は Google Drive に接続されました。このタブは閉じて構いません。",
  "Couldn't connect: ": "接続できませんでした: ",
  "Google Drive access was removed; please connect again.": "Google Drive へのアクセスが削除されました。もう一度接続してください。",
  "Google Drive backup isn't set up in this copy of the app yet.": "このバージョンのアプリでは、Google Drive バックアップがまだ設定されていません。",
@@ -1660,7 +1659,6 @@
  "Google said {0}: {1}": "Google の応答: {0}: {1}",
  "No answer from Google within 5 minutes.": "5 分以内に Google から応答がありませんでした。",
  "Not connected to Google Drive.": "Google Drive に接続されていません。",
- "Not connected. You can close this tab and try again in the app.": "接続されていません。このタブを閉じて、アプリからもう一度お試しください。",
  "Not found": "見つかりません",
  "That file is too big to be a Claymore II Control backup.": "このファイルは大きすぎて、Claymore II Control のバックアップではありません。",
  "This answer wasn't for Claymore II Control. You can close this tab.": "この応答は Claymore II Control 宛てではありません。このタブは閉じて構いません。",
@@ -1709,7 +1707,7 @@
  "Armoury's Quicksand is stored as Current (closest the app offers)": "Armoury の Quicksand は「電流」として保存されます (アプリで最も近いもの)",
  "not an Armoury profile": "Armoury のプロファイルではありません",
  "this profile is for another device ({0}), not the Claymore II": "このプロファイルは別のデバイス ({0}) 用で、Claymore II 用ではありません",
- "Can't check yet: the app's GitHub page is private until v2.0 (or there's no internet).": "まだ確認できません: アプリの GitHub ページは v2.0 まで非公開です (またはインターネットに接続されていません)。",
+ "Can't check right now: no internet, or GitHub didn't answer.": "今は確認できません: インターネットに接続されていないか、GitHub が応答しません。",
  "GitHub answered {0}": "GitHub の応答: {0}",
  "The GitHub CLI couldn't read the releases (signed in? `gh auth status`).": "GitHub CLI がリリースを読み取れませんでした (サインインしていますか? `gh auth status`)。",
  "The GitHub CLI is gone.": "GitHub CLI が見つかりません。",
@@ -1896,5 +1894,10 @@
  "never": "しない",
  "off": "オフ",
  "Keyboard logo (2 lights) - click to choose its colours": "キーボードのロゴ（ライト 2 つ）– クリックして色を選ぶ",
- "Show the battery on the tray icon (a bar under the logo)": "トレイアイコンにバッテリーを表示（ロゴの下のバー）"
+ "Show the battery on the tray icon (a bar under the logo)": "トレイアイコンにバッテリーを表示（ロゴの下のバー）",
+ "Connected to Google Drive": "Google ドライブに接続しました",
+ "You can go back to Claymore II Control.": "Claymore II Control に戻ってください。",
+ "You can close this tab and try again in the app.": "このタブを閉じて、アプリでもう一度お試しください。",
+ "This tab closes by itself.": "このタブは自動的に閉じます。",
+ "You can close this tab.": "このタブを閉じてかまいません。"
 }

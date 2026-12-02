@@ -95,5 +95,14 @@ Sources: developers.google.com/identity/protocols/oauth2/native-app, support.goo
 `https://theged.github.io/` verified; Branding: home + privacy + authorised domain `theged.github.io` saved (Google
 accepted it); Data Access: only `drive.file` (non-sensitive); Audience: **In production**. Verification Center: data
 access verification "not required"; branding "not shown to users" until brand verification (optional, not
-submitted; no logo uploaded, a logo would require verification). **Still to test:** Connect Google Drive with an
-account that is not a test user, and that the sign-in still works after 7 days (desk test).
+submitted at first). **Tested 2026-12-02 16:35:** Connect Google Drive with `theged129` (not a test user) on the
+owner's PC → connected, Back up now uploaded, Restore from Drive listed only that new backup (fresh Drive). Later the same
+day: 120 x 120 logo (`Assets/logo.png` scaled) saved in Branding and **Verify branding** started (Branding › Information
+and summary panel). Result: "The website of your home page URL … is not registered to you. Verify ownership …, then
+wait 24 hours before retrying" (the Search Console property was verified the same day). **Next (2026-12-03 or later):**
+Branding › Information and summary › View issues → "I have fixed the issues" → Proceed. Until then the consent screen
+shows no logo; sign-in works as before. **Still to check:** the sign-in still works after 7 days (desk test).
+- v1.19.1: the browser page after Google's answer is a small card (logo-less, light / dark like the browser) that tries
+  to close its tab after 3 s; browsers only allow that for some tabs, so otherwise its last line says "You can close
+  this tab." The app comes to the front after a successful connect. **Unverified** in Edge / Chrome until the next
+  connect.
