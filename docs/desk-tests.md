@@ -131,7 +131,7 @@ does and whether anything shows up on the PC.
 
 | # | Check | Expect / write down |
 |---|---|---|
-| J1 | App in the tray only (window closed). Switch the keyboard to a profile whose macro set has **no** focus keys and back (Fn + n), or just leave it a while; then tap **M1** / **M2** | Focus timer reacts within ~1 s every time, without opening the window (v1.9.8 fix: the app always polls) — ✅ 2026-11-24 (dongle, owner: M1 start/pause + M2 skip work from the tray) |
+| J1 | App in the tray only (window closed). Switch the keyboard to a profile whose key set has **no** focus keys and back (Fn + n), or just leave it a while; then tap **M1** / **M2** | Focus timer reacts within ~1 s every time, without opening the window (v1.9.8 fix: the app always polls) — ✅ 2026-11-24 (dongle, owner: M1 start/pause + M2 skip work from the tray) |
 | J2 | Focus mode on (dongle), don't touch the keyboard for longer than your sleep time (3 min) + 1 min | F-row timer stays on, the keyboard doesn't go dark or sleep; the bridge log says "sleep=never (focus mode)" |
 | J3 | Focus mode off again, leave the keyboard | Sleeps as before (lights off after your time, keyboard 1 min later); log "Keyboard settings applied: sleep=3" |
 | J4 | Battery low warning (needs a run-down on the dongle; can go with the overnight / D checks) | One Windows notification at about 20, 15, 10 and 5 % each, **no repeats** after waking the keyboard; the keyboard switches off near 0 % (write down the time + last voltage from Device › Battery) |
@@ -219,7 +219,7 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 |---|---|---|
 | O1 | **Panic keys:** with macros on, hold **both Ctrl keys + Esc** for 2 seconds | A note "Macros and key changes are off now…"; your macros stop; Macros & Wheel shows the macros switch off; turning it on again works. Holding only one Ctrl + Esc does nothing |
 | O2 | Restore a backup that has a key with **Open** (run:) or **Text** (e.g. make one, back up, restore) | A second window lists those keys, unticked; unticked ones are missing after the restore, ticked ones work |
-| O3 | A macro set to Open `\somepc\share\x.exe` (any network path) | Nothing opens; the bridge log says "refused to open a network path…". Normal programs, files on C:\ and https links still open |
+| O3 | A key set to Open `\somepc\share\x.exe` (any network path) | Nothing opens; the bridge log says "refused to open a network path…". Normal programs, files on C:\ and https links still open |
 | O4 | Lighting from OpenRGB (sync) still works after the update | Keyboard follows OpenRGB as before (E1.31 id check is stricter now) |
 
 ## P. v1.9.16 checks (added 2026-11-30)
@@ -228,7 +228,7 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | P1 | App only in the tray (window closed), focus keys set (M1 / M2): tap **M1**, then **M2**, then **M1 + M2** | Each acts within about a second, as before (the app no longer asks every second; the bridge wakes it) |
 | P2 | Ini `[performance] still_resend = 10`, a **static** colour: leave the keyboard 5 min on the **cable**, then 5 min on the **dongle**, then sleep + wake the PC | Lighting stays (doesn't fall back to the keyboard's own effect or go dark). If it holds everywhere the default becomes 5-10 s |
 | P3 | Ini `[performance] device_watch = true`: plug / unplug the **cable** while on the dongle, and plug / unplug the **dongle** while on the cable | Moves to the cable at once; Device shows "dongle on standby" / removed as before (bridge log: "USB cable plugged in…", "Dongle plugged in / removed") |
-| P4 | **Profile pop-up:** Fn + 1…6 on the keyboard (app in the tray), then the tray profile menu | A see-through card at the top of the screen with the profile, lighting and macro set; it doesn't steal the focus (typing goes on) and clicks go through it |
+| P4 | **Profile pop-up:** Fn + 1…6 on the keyboard (app in the tray), then the tray profile menu | A see-through card at the top of the screen with the profile, lighting and key set; it doesn't steal the focus (typing goes on) and clicks go through it |
 | P5 | Same in a game in **exclusive fullscreen** and in **borderless window** mode | Unverified whether Windows lets the card show over exclusive fullscreen; borderless should show it |
 | P6 | Settings › Extras: turn **Focus Timer** off, then press a focus key / open the Focus page | Nothing happens on the key; the page shows "Focus Timer is off" + Turn on; Turn on brings the page back |
 
@@ -270,7 +270,7 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | T3 | Switch profile with Fn + number on the keyboard | The app's header follows within about half a second (no 1–2 s delay any more) |
 | T4 | Focus keys (M1 / M2) with the app window closed (tray only) | Focus starts / pauses as before |
 | T5 | Lighting › Presets: rename a preset, delete one, make a new one; Macros: rename / duplicate a set | Works as before; the files in `%LOCALAPPDATA%\ClaymoreIIControl\Profiles` are `preset-NN.ini` + `index.ini` (names) — moved once automatically 2026-12-01, a copy of the old files is in `Backups\pre-v1.10-files` |
-| T6 | Settings › Restore a backup made before v1.10 | Presets and macro sets come back under their names (the old file names are numbered at once) |
+| T6 | Settings › Restore a backup made before v1.10 | Presets and key sets come back under their names (the old file names are numbered at once) |
 | T7 | Close the bridge (tray › Exit / Task Manager), wait, start it again | The app shows "not connected", then connects again by itself within ~2 s |
 
 ## U. v1.11 checks (added 2026-12-01) — languages

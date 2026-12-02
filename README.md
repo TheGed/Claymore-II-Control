@@ -75,7 +75,7 @@ sources listed under the table.
 | **Per-key colours that stay over effects** | ✅ Any key, the keyboard logo and the battery bars | ❌ I could never keep single keys in their own colour over an effect |
 | **Key-press ripples, lock-key lights, key groups** | ✅ Ripples over any effect; Caps / Num / Scroll Lock lights; WASD, arrows, F keys … and your own groups | ❌ Only a ripple effect of its own, on a black background |
 | **Profiles stored on the keyboard** | ✅ All six: edit and sync | ✅ All six **(tested)** |
-| **Profiles that follow the game in front** | ✅ Profile, macro set and wheel per program; a rule can have its own profile | ✅ "Scenario Profiles" link a profile to a program **(tested)** |
+| **Profiles that follow the game in front** | ✅ Profile, key set and wheel per program; a rule can have its own profile | ✅ "Scenario Profiles" link a profile to a program **(tested)** |
 | **Remap and macros** | ✅ Other key, combination, text (with date / time / clipboard fields), program or URL, media key, mouse button, off, recorded macros with waits and repeat (v1.9.19). Simple ones can also be **stored on the keyboard** (new in v1.9.11, not yet checked on a real keyboard) | ✅ The same kinds; simple ones are stored on the keyboard, the rest need Armoury running **(tested)**. Recording macros needs an extra download **(tested)**; mine broke after updates (others report it too [4]) |
 | **Block Alt + Tab / Alt + F4** | ✅ Per profile (new in v1.9.11) | ✅ "Gaming mode" **(tested)** |
 | **Numpad wheel and M1–M4** | ✅ Volume, scroll, sideways scroll, zoom, screen brightness or your own macros, per profile; switch modes on the fly | ❌ No wheel options |
@@ -199,10 +199,10 @@ cards you had before were kept: **Edit Home › My old cards** brings them back.
 ![Profiles: six cards, and every setting of the active profile below them](docs/screenshots/profiles.png)
 
 The keyboard has six profiles: 1–5 and **Default** (the name printed on the keyboard). Claymore II Control uses those
-same six. Each one is a card that shows its preset, macro set, wheel mode and app rules. Click a card to switch to it.
+same six. Each one is a card that shows its preset, key set, wheel mode and app rules. Click a card to switch to it.
 
 **Edit the active profile** holds everything that belongs to one profile: its name (**Rename…**), its **preset** (all of
-its lighting, see Lighting), its **macro set** (see Macros & wheel), its **wheel** mode, what the four **battery bars**
+its lighting, see Lighting), its **key set** (see Macros & wheel), its **wheel** mode, what the four **battery bars**
 show, and the effect stored in the keyboard's memory for it.
 
 Switch profiles with the **Active profile** buttons at the top of every page, from the tray menu or with Fn + 1…5 /
@@ -312,7 +312,7 @@ connected…) with a button that fixes it. Home shows the line by itself while t
 
 ### Macros & wheel
 
-![Macros & wheel: pick a key, and the changed keys of this macro set in words](docs/screenshots/keys.png)
+![Macros & wheel: pick a key, and the changed keys of this key set in words](docs/screenshots/keys.png)
 
 Click a key on the map (or pick it from the list) and give it a new job. M1–M4 can have one too:
 
@@ -341,12 +341,12 @@ the other one, for example Caps Lock tapped = Caps Lock, held = Ctrl.
 
 **Record** captures a key combination as you press it (Esc cancels), and **Pick a key…** lists every key, including
 F13–F24 and the media keys. **Per-key colour for this key** gives a macro key a per-key colour in the same step.
-**Changed keys** lists every key of the macro set in words ("PageDown → remapped to Tab"); click one to edit it.
+**Changed keys** lists every key of the key set in words ("PageDown → remapped to Tab"); click one to edit it.
 
 M1–M4 do nothing unless you give them a job. One of the choices is **Keyboard's own**, which keeps their media
 function (previous track, next track, play/pause, mute).
 
-- **Macro sets** (at the top of the Keys tab): named sets of key jobs. Each profile uses one, and profiles can share a
+- **Key sets** (at the top of the Keys tab): named sets of key jobs. Each profile uses one, and profiles can share a
   set. The **⋯** menu has **New…**, **Duplicate…** (a copy to change, for example for a second game), **Rename…**
   (profiles and app rules follow), **Reset all keys…** (every key of the set back to normal, after a warning) and
   **Delete…**. **Macros and remaps on** switches them all off at once.
@@ -365,7 +365,7 @@ Windows' own windows) or with **Browse for a program…**. Only the listed progr
 when the front window changes, so nothing is checked all the time and nothing is logged.
 
 A rule can use one of the six profiles or **its own profile**: a copy of the current profile with its own preset,
-macro set and wheel mode, edited right in the rule. Own profiles live in the app only, so the profiles stored on the
+key set and wheel mode, edited right in the rule. Own profiles live in the app only, so the profiles stored on the
 keyboard don't change.
 
 ### Device
@@ -451,10 +451,10 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
   Drive Backup**, **Notification Light**. An extra that is off runs nothing in the background (no timer, hook or
   watcher); its page stays and shows a **Turn on** button. New installs start with them off; an update keeps what you
   had. **Profile Pop-up:** a see-through card at the top of the screen for 2.5 s when the profile changes (Fn + number
-  or the tray): the profile, its lighting and macro set, in your theme's colours. It never takes the focus or your
+  or the tray): the profile, its lighting and key set, in your theme's colours. It never takes the focus or your
   clicks. Optional: also when an app rule switches the profile. Over games in exclusive fullscreen it may not show.
 - **Backup** (its own tab since v1.9.9):
-  - **Backup:** one zip with everything (presets, profiles, macro sets, app rules, settings). **Restore…** asks which
+  - **Backup:** one zip with everything (presets, profiles, key sets, app rules, settings). **Restore…** asks which
     parts to take and saves a backup of your current settings first. **Google Drive** (optional, new in v1.9.4, off
     until you connect): sign in with Google in your browser; **Back up now**, **Restore from Drive…** and **Back up
     once a day** (only when something changed, keeps the last 10). The app can see only its own folder "Claymore II
@@ -572,9 +572,9 @@ In the files, a preset is still called a "look" and a per-key colour a "fixed" k
 |---|---|
 | `ClaymoreIIBridge.ini` | PC-wide settings: who runs the keyboard, layout, numpad side, power, macros (`[keys]`), numpad key codes |
 | `Profiles\<preset>.ini` | One preset: lighting, ripples, per-key colours, lock-key lights |
-| `Slots\1.ini` … `6.ini` | The six profiles: name, preset, macro set, wheel mode, battery lights (6 = Default) |
+| `Slots\1.ini` … `6.ini` | The six profiles: name, preset, key set, wheel mode, battery lights (6 = Default) |
 | `Games\<program>.ini` | An app rule's own profile (same format as a profile in `Slots`) |
-| `Macros\<set>.ini` | Macro sets other than Default |
+| `Macros\<set>.ini` | Key sets other than Default |
 | `Apps.ini`, `Groups.ini`, `Onboard.ini` | App rules, your key groups, the lighting stored on the keyboard |
 | `battery-history.csv` | One battery reading a minute (time, level, charging, voltage, cable/dongle), kept 90 days |
 | `focus-log.csv` | One line per focus session (Focus page); stays on this PC |
@@ -613,7 +613,7 @@ In the files, a preset is still called a "look" and a per-key colour a "fixed" k
 | | `keyboard_sleep` | Wireless: lights off after `default` (3), `1`, `2`, `3`, `5`, `10` minutes or `never` |
 | | `cable_sleep` | Plugged in: lights off after `1`–`240` minutes or `never` |
 | | `power_saving` | `default`, `off`, `leds_off` or `dim` |
-| `[macros]` | `enabled`, `set` | Macros on/off; the profile's macro set |
+| `[macros]` | `enabled`, `set` | Macros on/off; the profile's key set |
 | `[keys]` | `<key> = <action>` | A key's job (see below) |
 | `[profiles]` | `active` | The profile used while the keyboard hasn't reported its own yet |
 | `[profile]` | `name`, `look` | In `Slots\<n>.ini`: the profile's name and preset |

@@ -59,7 +59,7 @@ public sealed class KeyboardCheckWindow : Window
         root.Children.Add(_profileHint);
 
         root.Children.Add(Title2(L.T("2. Numpad keys")));
-        root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("Press M1–M4 and turn the wheel. A tile lights up when the key is recognised and shows the macro it runs (from the macro set of the profile in use).") });
+        root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("Press M1–M4 and turn the wheel. A tile lights up when the key is recognised and shows the macro it runs (from the key set of the profile in use).") });
         var tiles = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         foreach (var (name, label) in KeyboardLayout.SpecialKeys)
         {

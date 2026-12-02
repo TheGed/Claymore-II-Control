@@ -9,7 +9,7 @@ namespace ClaymoreIIControl;
 
 /// <summary>v1.9.1 Settings › More › "Save logs for a bug report…": one zip for a GitHub issue with the bridge and app
 /// logs (cleaned), the settings without keys/macros and a short summary. Never included: keyboard-check.txt,
-/// ClaymoreKeys.log, macro sets, [keys] / [special] / [macros] — anything that shows pressed keys or typed text.
+/// ClaymoreKeys.log, key sets, [keys] / [special] / [macros] — anything that shows pressed keys or typed text.
 /// Program names from app rules become app1.exe, app2.exe…; the user folder becomes %USERPROFILE% (user decisions).</summary>
 public partial class MainWindow
 {
@@ -140,7 +140,7 @@ public partial class MainWindow
                     $"{(st.Firmware.Length > 0 ? ", firmware " + st.Firmware : "")}\r\n");
         head.Append($"Numpad:    {(st.Reachable ? st.Side : "unknown")}\r\n");
         head.Append($"Control:   {(st.Reachable ? st.Control : "unknown")}{(st.Reachable && st.Control == "app" ? ", lighting " + st.Base : "")}\r\n");
-        head.Append("\r\nNot included: pressed keys, macros, typed text, the keyboard check, macro sets.\r\n");
+        head.Append("\r\nNot included: pressed keys, macros, typed text, the keyboard check, key sets.\r\n");
         head.Append("Program names are shown as app1.exe, app2.exe…, apps that sent notifications as notify1, notify2…; your user folder as %USERPROFILE%.\r\n");
 
         string tmp = zipPath + ".tmp";

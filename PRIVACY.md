@@ -20,7 +20,7 @@ the same way and never logged.
 
 | What | Why | Stored |
 |---|---|---|
-| Name of the program in front (`notepad.exe`) | App rules: a profile or macro set while that program is in front; Lock me in | No (only the rules you wrote) |
+| Name of the program in front (`notepad.exe`) | App rules: a profile or key set while that program is in front; Lock me in | No (only the rules you wrote) |
 | Which app sent a Windows notification (not its text) | Notification light, only when you turn it on (Windows asks you for access) | Yes: the names of the apps that sent one, so you can give each its own look (`app.json`, and in your backups) |
 | Input language of the program in front | Typing language light, only when it is on | No |
 | Windows' output level meter (not the sound itself, never a microphone) | Sound meter effect, only while it runs | No |
@@ -31,7 +31,7 @@ the same way and never logged.
 | Focus sessions (start, length, done or skipped) | Focus page and its statistics | `focus-log.csv` |
 | OpenRGB's sign-in task and profile names | Settings › OpenRGB, to offer the profile OpenRGB starts with | No |
 
-Settings, profiles, presets and macro sets are plain text files in `%LOCALAPPDATA%\ClaymoreIIControl`.
+Settings, profiles, presets and key sets are plain text files in `%LOCALAPPDATA%\ClaymoreIIControl`.
 A macro you write with `text:` is stored there as you typed it.
 
 ## Connections

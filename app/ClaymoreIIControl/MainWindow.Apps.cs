@@ -7,7 +7,7 @@ using ClaymoreIIControl.Services;
 
 namespace ClaymoreIIControl;
 
-// v1.3 "Per-key & per-app": fixed key colours (painted on the preview or set from the macro editor), macro sets,
+// v1.3 "Per-key & per-app": fixed key colours (painted on the preview or set from the macro editor), key sets,
 // and the Apps & games page (lighting profile + macro set per foreground program).
 public partial class MainWindow
 {
@@ -138,7 +138,7 @@ public partial class MainWindow
         MacrosPage.MacroFixedText.Text = on ? L.F($"#{hex!.TrimStart('#').ToUpperInvariant()} · change it under ") : L.T("None · set it under ");
     }
 
-    // ---- macro sets --------------------------------------------------------------------------------------
+    // ---- key sets --------------------------------------------------------------------------------------
     IniFile? _setIni;                                        // file of the set being edited (null = Default = [keys] in the main settings)
 
     /// <summary>The .ini that holds the [keys] of the macro set shown on the Macros page, freshly loaded.</summary>
@@ -183,10 +183,10 @@ public partial class MainWindow
 
     internal void MacroSetNew_Click(object sender, RoutedEventArgs e)
     {
-        var d = new InputDialog(L.T("New macro set"), L.T("Name (for example the game it is for)"), L.T("Gaming"), n =>
-            ProfileStore.Validate(n) ?? (MacroSetStore.Exists(n.Trim()) ? L.T("A macro set with that name already exists.") : null)) { Owner = this };
+        var d = new InputDialog(L.T("New key set"), L.T("Name (for example the game it is for)"), L.T("Gaming"), n =>
+            ProfileStore.Validate(n) ?? (MacroSetStore.Exists(n.Trim()) ? L.T("A key set with that name already exists.") : null)) { Owner = this };
         if (d.ShowDialog() != true) return;
-        try { MacroSetStore.Create(d.Value); } catch (Exception ex) { StatusText.Text = L.T("Couldn't create the macro set: ") + ex.Message; return; }
+        try { MacroSetStore.Create(d.Value); } catch (Exception ex) { StatusText.Text = L.T("Couldn't create the key set: ") + ex.Message; return; }
         Set("macros", "set", d.Value);
         FlushPending();
         LoadMacroSets();
@@ -197,11 +197,11 @@ public partial class MainWindow
         if (MacroSetBox.SelectedItem is not string name) return;
         string suggest = name + " copy";
         for (int i = 2; MacroSetStore.Exists(suggest); i++) suggest = $"{name} copy {i}";
-        var d = new InputDialog(L.T("Duplicate macro set"), L.F($"Name for the copy of “{name}”"), suggest, n =>
-            ProfileStore.Validate(n) ?? (MacroSetStore.Exists(n.Trim()) ? L.T("A macro set with that name already exists.") : null)) { Owner = this };
+        var d = new InputDialog(L.T("Duplicate key set"), L.F($"Name for the copy of “{name}”"), suggest, n =>
+            ProfileStore.Validate(n) ?? (MacroSetStore.Exists(n.Trim()) ? L.T("A key set with that name already exists.") : null)) { Owner = this };
         if (d.ShowDialog() != true) return;
         FlushPending();
-        try { MacroSetStore.Duplicate(name, d.Value.Trim(), _ini); } catch (Exception ex) { StatusText.Text = L.T("Couldn't copy the macro set: ") + ex.Message; return; }
+        try { MacroSetStore.Duplicate(name, d.Value.Trim(), _ini); } catch (Exception ex) { StatusText.Text = L.T("Couldn't copy the key set: ") + ex.Message; return; }
         Set("macros", "set", d.Value.Trim());      // the active profile uses the copy, ready to edit
         FlushPending();
         LoadMacroSets();
@@ -210,11 +210,11 @@ public partial class MainWindow
     internal void MacroSetRename_Click(object sender, RoutedEventArgs e)
     {
         if (MacroSetBox.SelectedItem is not string name || MacroSetStore.IsDefault(name)) return;
-        var d = new InputDialog(L.T("Rename macro set"), L.T("New name"), name, n =>
-            ProfileStore.Validate(n) ?? (!n.Trim().Equals(name, StringComparison.OrdinalIgnoreCase) && MacroSetStore.Exists(n.Trim()) ? L.T("A macro set with that name already exists.") : null)) { Owner = this };
+        var d = new InputDialog(L.T("Rename key set"), L.T("New name"), name, n =>
+            ProfileStore.Validate(n) ?? (!n.Trim().Equals(name, StringComparison.OrdinalIgnoreCase) && MacroSetStore.Exists(n.Trim()) ? L.T("A key set with that name already exists.") : null)) { Owner = this };
         if (d.ShowDialog() != true || d.Value.Trim() == name) return;
         FlushPending();
-        try { MacroSetStore.Rename(name, d.Value.Trim()); } catch (Exception ex) { StatusText.Text = L.T("Couldn't rename the macro set: ") + ex.Message; return; }
+        try { MacroSetStore.Rename(name, d.Value.Trim()); } catch (Exception ex) { StatusText.Text = L.T("Couldn't rename the key set: ") + ex.Message; return; }
         _slotIni.Load();
         LoadMacroSets();
     }
@@ -238,7 +238,7 @@ public partial class MainWindow
     internal void MacroSetDelete_Click(object sender, RoutedEventArgs e)
     {
         if (MacroSetBox.SelectedItem is not string name || MacroSetStore.IsDefault(name)) return;
-        if (!Dialog.Confirm(this, L.F($"Delete the macro set “{name}”?"), L.T("Its key assignments are deleted too. Profiles that use it go back to the Default set."),
+        if (!Dialog.Confirm(this, L.F($"Delete the key set “{name}”?"), L.T("Its key assignments are deleted too. Profiles that use it go back to the Default set."),
                 L.T("Delete"), danger: true)) return;
         FlushPending();
         var undo = UndoFiles();
@@ -249,7 +249,7 @@ public partial class MainWindow
         Set("macros", "set", MacroSetStore.Default);
         FlushPending();
         LoadMacroSets();
-        OfferUndo(L.F($"Macro set “{name}” deleted"), undo);
+        OfferUndo(L.F($"Key set “{name}” deleted"), undo);
     }
 
     // ---- Apps & games: program -> profile (its lighting and macro set) ---------------------------------------

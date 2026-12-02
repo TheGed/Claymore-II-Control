@@ -6,7 +6,7 @@ using ClaymoreIIControl.Services;
 
 namespace ClaymoreIIControl;
 
-/// <summary>v1.6 Settings › Backup: all settings (main settings, looks, profiles, macro sets, app rules, stored keyboard
+/// <summary>v1.6 Settings › Backup: all settings (main settings, looks, profiles, key sets, app rules, stored keyboard
 /// profiles, app options) in one zip. Restoring asks which parts to take (v1.9) and first saves the current settings to Backups\auto-*.zip.</summary>
 public partial class MainWindow
 {
@@ -20,8 +20,8 @@ public partial class MainWindow
     {
         new("main", L.T("main settings"), n => n == "ClaymoreIIBridge.ini", _ => L.T("Main settings (keyboard, power, battery, active profile)")),
         new("presets", L.T("presets"), n => n.StartsWith("Profiles/"), c => L.F($"Lighting presets ({c})")),
-        new("profiles", L.T("profiles"), n => n.StartsWith("Slots/"), c => L.F($"Profiles: names, presets, macro sets, wheel ({c})")),
-        new("macros", L.T("macro sets"), n => n.StartsWith("Macros/"), c => L.F($"Macro sets ({c})")),
+        new("profiles", L.T("profiles"), n => n.StartsWith("Slots/"), c => L.F($"Profiles: names, presets, key sets, wheel ({c})")),
+        new("macros", L.T("key sets"), n => n.StartsWith("Macros/"), c => L.F($"Key sets ({c})")),
         new("apps", L.T("app rules"), n => n == "Apps.ini" || n.StartsWith("Games/"), _ => L.T("App and game rules, with their own profiles")),
         new("groups", L.T("key groups"), n => n == "Groups.ini", _ => L.T("Key groups")),
         new("onboard", L.T("stored keyboard profiles"), n => n == "Onboard.ini", _ => L.T("Profiles stored on the keyboard (sent with Sync)")),
@@ -105,7 +105,7 @@ public partial class MainWindow
             // v1.9.15 (review S2 / U17): macros in the backup that open programs or type text are listed, unticked;
             // only the ticked ones are restored (a backup from someone else could put "open a program" on Enter)
             var risky = new List<(string Entry, int Line, string Text)>();
-            // v1.10 (D2): macro sets are numbered files; their names are in the backup's Macros/index.ini
+            // v1.10 (D2): key sets are numbered files; their names are in the backup's Macros/index.ini
             var setNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (entries.FirstOrDefault(en => en.FullName.Equals("Macros/index.ini", StringComparison.OrdinalIgnoreCase)) is { } ix)
                 foreach (var l in ReadEntryLines(ix)) if (l.IndexOf('=') is int q and > 0) setNames["Macros/" + l[..q].Trim() + ".ini"] = l[(q + 1)..].Trim();

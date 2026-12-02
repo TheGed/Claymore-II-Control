@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace ClaymoreIIControl.Services;
 
 /// <summary>
-/// v1.10 (review D2): presets (Profiles\) and macro sets (Macros\) are numbered files — preset-01.ini, macros-01.ini —
+/// v1.10 (review D2): presets (Profiles\) and key sets (Macros\) are numbered files — preset-01.ini, macros-01.ini —
 /// and the names the user gave them live in that folder's index.ini ([names] preset-01 = Ocean wave). A name can then
 /// hold any character, renaming only changes the index, and no file name ever comes from a settings file.
 /// Everything else (profiles, app rules, Games\*.ini, the bridge's [macros] set) keeps naming a preset / set by its name;

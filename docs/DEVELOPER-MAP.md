@@ -1292,7 +1292,9 @@ Status per finding: the table at the top of that file. Desk tests: `docs/desk-te
   "Helper not running", "Start the helper again"); never "service" or "driver" in UI or user docs. Promise: "no
   Windows services, no kernel drivers". "Bridge" stays the developer word (files, logs, this map).
 - **Open:** SEC-3 (v2.0), COD-4 (HID write limit: overlapped control handle), COD-9, COD-10, COD-13, UX-2, UX-7,
-  UX-13, PUB-8, `[debug] read_only`; owner decisions UX-9, PUB-12, repo settings.
+  UX-13, PUB-8, `[debug] read_only`; owner: repo settings (environment reviewer, CodeQL, MFA).
+- **Words (owner, UX-9):** "key set" for a named set of key jobs (files stay `Macros\macros-NN.ini`, ini `[macros] set`);
+  never "macro set" in UI or user docs. PUB-12: real name in LICENSE / About stays (owner).
 
 ### v1.19 (released 2026-12-02): Macros selection, one dialog look, map / dialog checks
 - **Map size (measured, owner: settled in the v1.18.1 chat):** `--fitcheck <file> [width] [height]` now also writes a

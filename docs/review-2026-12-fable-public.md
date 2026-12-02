@@ -34,7 +34,7 @@ test before the fix counts as verified on real hardware.
 | UX-6 | partly | Preset box: name only ("used by" moved to its tooltip); OpenRGB box: "Automatic (sign-in task)" + tooltip. Open: FitCheck measuring a ComboBox's shown text. |
 | UX-7 | open | First-run preset list size / theme (needs pictures). |
 | UX-8 | fixed | A preset that several profiles start with is "Standard preset" (new installs; existing data unchanged). |
-| UX-9 | owner | "Key set" vs "macro set": asked 2026-12-02, owner asked what is meant (explained again). |
+| UX-9 | fixed | Owner chose "key set": every "macro set" text (22 UI texts, 12 languages), README, PRIVACY, desk tests now say "key set". |
 | UX-10 | fixed | Dongle on standby: "shown once it was used wirelessly" (that the dongle's version appears then is unverified, DT-9). |
 | UX-11 | fixed | While waiting, the Connect button says "Cancel sign-in" and cancels. |
 | UX-12 | fixed | File-dialog filters / titles, StartupManager texts, updater errors, "Vibrant" through `L.T`; 12 languages. |
@@ -65,7 +65,7 @@ test before the fix counts as verified on real hardware.
 | PUB-9 | partly | `docs/porting.md`: step 1.3 no longer says read-only, lists the writes; file pointers corrected. `[debug] read_only` switch not built. |
 | PUB-10 | fixed | `LICENSE.txt` + `THIRD-PARTY-NOTICES.txt` in the install folder and the zip; Windows SDK projection row added. |
 | PUB-11 | partly | CLAUDE.md and `docs/security-review.md` updated. `codeql.yml`, SECURITY.md supported versions, repo settings → owner. |
-| PUB-12 | owner | Real name in LICENSE / About: only to confirm it is intended. |
+| PUB-12 | closed | Owner: keep as it is (2026-12-02). |
 
 ---
 

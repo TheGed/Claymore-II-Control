@@ -18,7 +18,7 @@ public sealed class TourWindow : Window
             L.T("cards (the focus timer card too).")),
         new("Profiles", null, L.T("Profiles"),
             L.T("Six profiles, the same six as the keyboard's own (Fn + 1…5 and Default, or the Active profile buttons at the top, ") +
-            L.T("switch them). Each picks a lighting preset, a macro set, what the numpad wheel does and its own battery lights. ") +
+            L.T("switch them). Each picks a lighting preset, a key set, what the numpad wheel does and its own battery lights. ") +
             L.T("The Keyboard Memory card edits the lighting stored on the keyboard itself.")),
         new("Lighting", null, L.T("Lighting"),
             L.T("Presets with an effect (1–6 colours, or a ready-made palette), a solid colour, OpenRGB sync or Off. Picking ") +
@@ -26,7 +26,7 @@ public sealed class TourWindow : Window
             L.T("colours whole sets of keys. The Battery lights tab sets what the 4 bars next to the keyboard logo show.")),
         new("Macros", null, L.T("Macros & Wheel"),
             L.T("Click a key to change what it does: another key or shortcut, typed text, open a program or website, a media ") +
-            L.T("key, the wheel, or the focus timer. Macro sets keep different jobs per profile.")),
+            L.T("key, the wheel, or the focus timer. Key sets keep different jobs per profile.")),
         new("Apps", null, L.T("Apps & Games"),
             L.T("Pick a program and the keyboard switches to a profile while that program is in front — and back when it isn't.")),
         new("Focus", null, L.T("Focus Timer"),

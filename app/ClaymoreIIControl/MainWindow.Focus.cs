@@ -513,7 +513,7 @@ public partial class MainWindow
                 box.SelectionChanged += FocusKey_Changed;
                 Grid.SetRow(box, r); Grid.SetColumn(box, 1); grid.Children.Add(box);
             }
-            FP.FocusKeysSet.Text = L.T("In the macro set of the active profile: ") + (Get("macros", "set", "") is { Length: > 0 } set ? set : L.T("the main settings"));
+            FP.FocusKeysSet.Text = L.T("In the key set of the active profile: ") + (Get("macros", "set", "") is { Length: > 0 } set ? set : L.T("the main settings"));
         }
         catch { }
         finally { _focusKeysLoading = false; }

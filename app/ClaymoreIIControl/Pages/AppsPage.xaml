@@ -52,7 +52,7 @@
                     </StackPanel>
                     <TextBlock Grid.Row="1" Text="Profile" VerticalAlignment="Center" Margin="0,8,0,0"/>
                     <ComboBox x:Name="AppProfile" Grid.Row="1" Grid.Column="1" Width="280" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="AppProfile_Changed"
-                              ToolTip="While the program is in front, this profile's lighting and macro set are used. The keyboard's own active profile doesn't change."/>
+                              ToolTip="While the program is in front, this profile's lighting and key set are used. The keyboard's own active profile doesn't change."/>
                     <!-- v1.9 game profile (user picked mockup 1A): edited right here, app only -->
                     <StackPanel x:Name="AppOwnPanel" Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" Visibility="Collapsed">
                         <TextBlock x:Name="AppOwnHint" Style="{StaticResource Hint}"/>
@@ -85,7 +85,7 @@
                         <TextBlock x:Name="AppMsg" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                     </StackPanel>
                 </Grid>
-                <TextBlock Style="{StaticResource Hint}" Margin="0,12,0,0" TextWrapping="Wrap" Text="A profile's preset and wheel are set on the Profiles page, its macro set on Macros &amp; wheel. Per-key colours stay the same in every program."/>
+                <TextBlock Style="{StaticResource Hint}" Margin="0,12,0,0" TextWrapping="Wrap" Text="A profile's preset and wheel are set on the Profiles page, its key set on Macros &amp; wheel. Per-key colours stay the same in every program."/>
                 </StackPanel>
             </Border>
       </StackPanel>

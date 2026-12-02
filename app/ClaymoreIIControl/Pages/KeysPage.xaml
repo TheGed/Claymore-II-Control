@@ -11,8 +11,8 @@
                         <TextBlock Text="Key set" Width="110" VerticalAlignment="Center"/>
                         <ComboBox x:Name="MacroSetBox" Width="200" SelectionChanged="MacroSet_Changed" AutomationProperties.Name="Key set"
                                   ToolTip="The keys of the active profile. Pick another profile's set to share it; Manage… makes a new one."/>
-                        <Button x:Name="MacroSetMore" Content="Manage…" Margin="8,0,0,0" Click="MacroSetMore_Click" AutomationProperties.Name="Macro set actions"
-                                ToolTip="New, duplicate, rename, reset or delete a macro set">
+                        <Button x:Name="MacroSetMore" Content="Manage…" Margin="8,0,0,0" Click="MacroSetMore_Click" AutomationProperties.Name="Key set actions"
+                                ToolTip="New, duplicate, rename, reset or delete a key set">
                             <Button.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem Header="New…" Click="MacroSetNew_Click"/>
