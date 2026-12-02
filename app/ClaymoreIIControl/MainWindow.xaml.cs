@@ -304,7 +304,11 @@ public partial class MainWindow : Window
         if (_page == "Profiles") BuildProfileCards();
         if (!OnFixedKeys) StopPainting();
         CloseKeyPopup();
+        // v1.19 (user): the key picked on Macros › Keys is let go on any tab or page change, so coming back shows
+        // "Click a key on the map" again and no key keeps its outline (the editor, the list and the map)
+        if (!(_page == "Macros" && CurrentTab == "Keys") && MacroKey.SelectedItem is not null) { MacroList.SelectedItem = null; MacroKey.SelectedItem = null; }
         GroupsShown();
+        if (_page == "Macros" && CurrentTab == "Keys" && MacroKey.SelectedItem is string mk && mk != "Wheel" && !_sel.Contains(mk)) { _sel.Add(mk); ResetKeyBorders(); }
         if (OnDeviceOverview) UpdateBatteryShows();
         UpdateBatteryHealth(_last, force: true);
         if (OnTab("Looks") && SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
@@ -844,6 +848,13 @@ public partial class MainWindow : Window
     void ShowMacro()
     {
         StopRecording();
+        // v1.19 (user): on Macros the key being edited has the accent outline on the map (gone again on a tab / page change)
+        if (_page == "Macros" && !_groupMode)
+        {
+            _sel.Clear();
+            if (MacroKey.SelectedItem is string s && s != "Wheel") _sel.Add(s);
+            ResetKeyBorders();
+        }
         bool picked = MacroKey.SelectedItem is string;                 // v1.9.2: the editor appears once a key is picked
         MacrosPage.MacroEmpty.Visibility = picked ? Visibility.Collapsed : Visibility.Visible;
         MacrosPage.MacroEditRows.Visibility = picked ? Visibility.Visible : Visibility.Collapsed;

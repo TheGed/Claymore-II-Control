@@ -121,11 +121,20 @@ public partial class App : Application
             w.Show();
             _ = w.SaveMapShots(args[ms + 1], themes);
         }
+        else if (Array.FindIndex(args, a => a.Equals("--dialogshots", StringComparison.OrdinalIgnoreCase)) is int ds and >= 0 && ds + 1 < args.Length)
+        {
+            // v1.19 developer check: every kind of dialog in each theme ("--dialogshots <folder> [theme,…]")
+            string[] themes = ds + 2 < args.Length ? args[ds + 2].Split(',') : new[] { w.CurrentTheme };
+            w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = -6000; w.Top = 0; w.ShowActivated = false; w.ShowInTaskbar = false;
+            w.Show();
+            _ = w.SaveDialogShots(args[ds + 1], themes);
+        }
         else if (Array.FindIndex(args, a => a.Equals("--fitcheck", StringComparison.OrdinalIgnoreCase)) is int fc and >= 0 && fc + 1 < args.Length)
         {
             // developer check: which texts wrap on which page at a window width ("--fitcheck <file> [width]")
             w.Show();
-            _ = w.FitCheck(args[fc + 1], fc + 2 < args.Length && double.TryParse(args[fc + 2], out var fw) ? fw : 0);
+            _ = w.FitCheck(args[fc + 1], fc + 2 < args.Length && double.TryParse(args[fc + 2], out var fw) ? fw : 0,
+                fc + 3 < args.Length && double.TryParse(args[fc + 3], out var fh) ? fh : 0);
         }
         else if (uitest || args.Any(a => a.Equals("--offscreen", StringComparison.OrdinalIgnoreCase)))
         {

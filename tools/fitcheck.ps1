@@ -38,10 +38,11 @@ try {
     foreach ($l in $Lang) {
         foreach ($w in $Width) {
             $file = "$out\$l-$w.txt"; $miss = "$out\$l-missing.txt"
-            $p = Start-Process "$Dir\ClaymoreIIControl.exe" -ArgumentList '--uitest', '--lang', $l, '--langmissing', $miss, '--fitcheck', $file, $w -PassThru
+            $p = Start-Process "$Dir\ClaymoreIIControl.exe" -ArgumentList '--uitest', '--lang', $l, '--langmissing', $miss, '--fitcheck', $file, ($w -split 'x')[0], $(if ($w -match 'x') { ($w -split 'x')[1] } else { '0' }) -PassThru
             if (-not $p.WaitForExit(120000)) { $p.Kill(); "$l $w : timed out" ; continue }
             $lines = @(if (Test-Path $file) { Get-Content $file } else { '(no result file)' })
-            $bad = @($lines | Select-Object -Skip 1)      # line 1 = window size + widest extra; then one line per wrap / SCROLL
+            $bad = @($lines | Select-Object -Skip 1 | Where-Object { $_ -notmatch "`tMAP`t" })
+            $maps = @($lines | Where-Object { $_ -match "`tMAP`t" }); if ($maps.Count) { "   map sizes:"; $maps | ForEach-Object { "     $_" } }      # line 1 = window size + widest extra; then one line per wrap / SCROLL
             "== $l at $w : $($lines[0]) : $($bad.Count) problem lines"
             $bad | Select-Object -First 40 | ForEach-Object { "   $_" }
         }

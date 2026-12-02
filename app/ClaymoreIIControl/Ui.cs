@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
@@ -62,7 +63,13 @@ public static class Ui
 
     /// <summary>Turns a window into a chromeless card (same look as the map popups): no title bar, rounded card with a
     /// shadow, dragged by its background, Esc closes it (the window's Cancel button does that when it has one).</summary>
-    public static void MakeCardWindow(Window w, string title, UIElement body, double minWidth = 360, double maxWidth = 520)
+    /// <summary>v1.19: a hint line in the muted text colour of the theme (was 70 % opacity of the text colour).</summary>
+    public static TextBlock Muted(TextBlock t) => Themed(t, TextBlock.ForegroundProperty, "MutedBrush");
+
+    /// v1.19 (user: "dialogs have different colours in places"): every dialog is a card window now, First run and
+    /// Keyboard check too (they had the Windows frame in its own grey); <paramref name="showTitle"/> false = the body
+    /// has its own big heading.
+    public static void MakeCardWindow(Window w, string title, UIElement body, double minWidth = 360, double maxWidth = 520, bool showTitle = true)
     {
         w.Title = title;
         w.WindowStyle = WindowStyle.None;
@@ -73,8 +80,8 @@ public static class Ui
         var stack = new StackPanel { Margin = new Thickness(20, 16, 20, 18), MinWidth = minWidth, MaxWidth = maxWidth, Background = Brushes.Transparent };
         var head = Title(title);
         var gap = new Border { Height = 8, Background = Brushes.Transparent };
-        stack.Children.Add(head);
-        stack.Children.Add(gap);
+        stack.SetResourceReference(TextElement.ForegroundProperty, "TextBrush");   // texts without their own colour
+        if (showTitle) { stack.Children.Add(head); stack.Children.Add(gap); }
         stack.Children.Add(body);
         var card = Card(stack);
         card.Margin = new Thickness(14);

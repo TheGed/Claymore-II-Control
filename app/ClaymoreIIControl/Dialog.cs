@@ -40,6 +40,10 @@ public sealed class Dialog : Window
         Ui.MakeCardWindow(this, title, stack);
     }
 
+    /// <summary>v1.19 developer check (--dialogshots): the dialog built but not shown.</summary>
+    internal static Window Preview(Window? owner, string title, string text, string[] buttons, bool danger) =>
+        new Dialog(owner, title, text, buttons, 0, danger);
+
     static int Show(Window? owner, string title, string text, string[] buttons, int primary, bool danger)
     {
         var d = new Dialog(owner, title, text, buttons, primary, danger);

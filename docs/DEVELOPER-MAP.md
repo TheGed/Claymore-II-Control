@@ -1246,6 +1246,29 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
+### v1.19 (2026-12-02, in progress): Macros selection, one dialog look, map / dialog checks
+- **Map size (measured, owner: settled in the v1.18.1 chat):** `--fitcheck <file> [width] [height]` now also writes a
+  `MAP` line per page / tab (`MapBox` and `PreviewCard` size, MaxHeight, viewport); `tools/fitcheck.ps1 -Width 1570x1050`
+  takes width x height. With `CLAYMORE_FITSHOTS=<folder>` it saves a picture of every page / tab that shows the map. At
+  1570 x 1050 and 1344 x 961 Lighting and Macros are equal on every tab (738 x 246 / 588 x 196), pixel-identical on the
+  installed app at 1360 x 1000.
+- **Macros › Keys selection (user: "the clicked key stays selected"):** the key being edited gets the accent outline on the
+  map (`ShowMacro` puts it in `_sel` while on Macros); `PageShown` lets go of `MacroKey` / `MacroList` on any tab or page
+  change that leaves Macros › Keys, so coming back shows "Click a key on the map" and no outline. Keys picked through
+  "Macro for this key →" / Profiles → Wheel are set after `Select`, so they stay. Checked on the installed app.
+- **One dialog look (user: "confirmation windows have different colours in places"):** First run and Keyboard check had the
+  Windows frame with Fluent's own grey (not the theme's surface: grey in Midnight / Graphite, different in Paper); now they
+  are card windows like every other dialog (`Ui.MakeCardWindow(…, showTitle)`; texts without their own colour take
+  `TextBrush` from the card). Hints use `MutedBrush` (`Ui.Muted`, was 70 % opacity); Keyboard check tiles use `LineBrush`
+  (were white, unseen in light themes) and its long check box text wraps. The last Win32 `MessageBox` (bridge start
+  error) is `Dialog.Info`. Only the Windows file dialogs keep the system look.
+- **Developer check `--dialogshots <folder> [theme,…]`** (`MainWindow.DialogShots.cs`, run with `--uitest` and a sandbox
+  bridge): every dialog kind (confirm, danger confirm, info, choose, input, colour, game preset, recorder, first run,
+  keyboard check, tour) off-screen per theme, saved with `PrintWindow` (the black corners in the pictures are the
+  transparent window edge, not on screen). `Dialog.Preview` builds a dialog without showing it.
+- README title: GitHub's renderer (`gh api markdown`) gives `<h3>`; github-markdown-css draws `border-bottom` only on h1 /
+  h2, so no line (h3 is 1.25em, smaller than the old h1). Final look still to be seen on the pushed README.
+
 ### v1.18.1 (2026-12-02, not released — v1.19 checks and finishes it): logo click back, tray icon redrawn, Static picker in the card
 - **Map logo click (user: "back to the old way"):** one click on the logo opens `ShowLogoPopup` again (left / right / both,
   each with **Follow lighting**); v1.17's split click (C / II open the picker, right-click the chooser) is gone. Two

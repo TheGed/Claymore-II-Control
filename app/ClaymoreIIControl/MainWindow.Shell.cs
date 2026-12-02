@@ -177,14 +177,14 @@ public partial class MainWindow
         }
         _bridgeStarting = false;
         await RefreshStatus();
-        if (err is not null && byUser) MessageBox.Show(this, L.T("The background service couldn't be started: ") + err, L.T("Claymore II Control"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        if (err is not null && byUser) Dialog.Info(this, L.T("Claymore II Control"), L.T("The background service couldn't be started: ") + err);   // v1.19: the app's own dialog, not the Windows box
     }
 
     // ---- developer check: "--fitcheck <file> [width]" lists every wrapping text on every page / tab and exits ----
-    internal async Task FitCheck(string file, double width)
+    internal async Task FitCheck(string file, double width, double height = 0)
     {
         if (width > 0) { MinWidth = 0; Width = width; }
-        Height = 1000; WindowState = WindowState.Normal;   // v1.9.9: the default height, for the SCROLL lines
+        Height = height > 0 ? height : 1000; WindowState = WindowState.Normal;   // v1.9.9: the default height, for the SCROLL lines
         await Task.Delay(1500);
         var lines = new List<string>();
         double worst = 0;
@@ -200,6 +200,20 @@ public partial class MainWindow
                 await Task.Delay(300);
                 // v1.9.9 (user: no scrolling anywhere at the default window size): pages / tabs taller than the window
                 PageScroll.UpdateLayout();
+                // v1.19: the map's real size on every page / tab (user: Lighting and Macros must match exactly)
+                if (PreviewCard.IsVisible && Environment.GetEnvironmentVariable("CLAYMORE_FITSHOTS") is { Length: > 0 } shotDir)
+                {
+                    var root = (FrameworkElement)Content;
+                    var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                    bmp.Render(root);
+                    var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                    enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+                    System.IO.Directory.CreateDirectory(shotDir);
+                    using var f = System.IO.File.Create(System.IO.Path.Combine(shotDir, $"{it.Tag}-{t?.Tag}.png"));
+                    enc.Save(f);
+                }
+                if (PreviewCard.IsVisible)
+                    lines.Add($"{it.Tag}/{t?.Tag}	MAP	box {MapBox.ActualWidth:F1} x {MapBox.ActualHeight:F1}	card {PreviewCard.ActualWidth:F1} x {PreviewCard.ActualHeight:F1}	max {MapBox.MaxHeight:F0}	view {PageScroll.ViewportWidth:F0}");
                 if (PageScroll.ExtentHeight - PageScroll.ViewportHeight > 1)
                     lines.Add($"{it.Tag}/{t?.Tag}	SCROLL	page {PageScroll.ExtentHeight:F0}	view {PageScroll.ViewportHeight:F0}	+{PageScroll.ExtentHeight - PageScroll.ViewportHeight:F0}");
                 foreach (var tb in Descendants<TextBlock>(this))

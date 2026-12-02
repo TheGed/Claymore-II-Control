@@ -19,12 +19,12 @@ public sealed class KeyboardCheckWindow : Window
     readonly Func<string, string?> _actionOf;
     readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromMilliseconds(300) };
     readonly TextBlock _profile = new() { FontSize = 22, FontWeight = FontWeights.SemiBold };
-    readonly TextBlock _profileHint = new() { Opacity = 0.7, TextWrapping = TextWrapping.Wrap };
+    readonly TextBlock _profileHint = new() { TextWrapping = TextWrapping.Wrap };
     readonly Dictionary<string, (Border tile, TextBlock text, int count, DateTime lit)> _tiles = new();
     readonly CheckBox _raw = new() { Content = L.T("3. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on"), Margin = new Thickness(0, 16, 0, 0) };
     readonly ListBox _events = new() { Height = 150, Margin = new Thickness(0, 6, 0, 0), FontFamily = new FontFamily("Consolas") };
     readonly Button _save = new() { Content = L.T("Save the list to a file"), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
-    readonly TextBlock _msg = new() { Opacity = 0.7, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+    readonly TextBlock _msg = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
     readonly List<string> _log = new();
     int _lastProfile = -2, _rawN = -1;
     bool _busy;
@@ -33,12 +33,15 @@ public sealed class KeyboardCheckWindow : Window
     {
         _bridge = bridge; _actionOf = actionOf;
         Title = L.T("Keyboard Check");
-        Width = 620; SizeToContent = SizeToContent.Height;
+
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
+        Ui.Muted(_profileHint); Ui.Muted(_msg);
+        // v1.19: the long check box text wraps instead of running out of the window
+        _raw.Content = new TextBlock { Text = (string)_raw.Content, TextWrapping = TextWrapping.Wrap };
 
-        var root = new StackPanel { Margin = new Thickness(24) };
+        var root = new StackPanel();
         root.Children.Add(Title2(L.T("1. Profiles: Fn + 1 … Fn + 6")));
         root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("Press Fn + 1, then Fn + 2 … Fn + 6. A tile lights up when Claymore II Control sees the keys; the line below shows the profile the keyboard is on now (it should follow within a second).") });
         var fnTiles = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -46,7 +49,8 @@ public sealed class KeyboardCheckWindow : Window
         {
             var t = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
             var b = new Border { Width = 86, Height = 46, Margin = new Thickness(0, 0, 6, 6), Padding = new Thickness(6, 3, 6, 3), CornerRadius = new CornerRadius(6),
-                                 BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(80, 255, 255, 255)), Child = t };
+                                 BorderThickness = new Thickness(1), Child = t };
+            b.SetResourceReference(Border.BorderBrushProperty, "LineBrush");     // v1.19: theme line colour (was white, unseen in light themes)
             fnTiles.Children.Add(b);
             _tiles["Fn" + i] = (b, t, -1, DateTime.MinValue);
         }
@@ -61,7 +65,8 @@ public sealed class KeyboardCheckWindow : Window
         {
             var t = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
             var b = new Border { Width = 175, Height = 58, Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(8, 4, 8, 4), CornerRadius = new CornerRadius(6),
-                                 BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(80, 255, 255, 255)), Child = t };
+                                 BorderThickness = new Thickness(1), Child = t };
+            b.SetResourceReference(Border.BorderBrushProperty, "LineBrush");     // v1.19: theme line colour (was white, unseen in light themes)
             tiles.Children.Add(b);
             _tiles[name] = (b, t, -1, DateTime.MinValue);
         }
@@ -74,7 +79,7 @@ public sealed class KeyboardCheckWindow : Window
         var close = new Button { Content = L.T("Close"), Width = 90, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
         close.Click += (_, _) => Close();
         root.Children.Add(close);
-        Content = root;
+        Ui.MakeCardWindow(this, Title, root, 572, 572);   // v1.19: the same look as every other dialog
 
         _raw.Checked += async (_, _) => { _rawN = -1; await _bridge.CommandAsync("LEARN ON"); Add(L.T("— started —")); };
         _raw.Unchecked += async (_, _) => await _bridge.CommandAsync("LEARN OFF");
