@@ -1,4 +1,4 @@
-# v1.19 (prepared, not run yet): builds a release from the public source on GitHub's Windows runner, for SignPath
+# v1.19 (test runs green 2026-12-02, docs/code-signing.md): builds a release from the public source on GitHub's Windows runner, for SignPath
 # Foundation signing (docs/code-signing.md, site/code-signing.html). Started by hand only (Actions › Release › Run).
 # Needs repo secrets GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET (the Drive backup's desktop client; without them the
 # build works but Drive backup says "not set up"). The SignPath step is added once the project is approved

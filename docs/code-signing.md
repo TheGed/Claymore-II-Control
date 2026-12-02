@@ -31,6 +31,11 @@ Prices and conditions from secondary sources, check the vendor's page before pay
 **Sent 2026-12-02 evening by the owner** (account e-mail = the owner's GitHub e-mail, not the Google Cloud one). The form
 says Build System = GitHub Actions: `.github/workflows/release.yml` has **not run yet** (releases so far were built on
 the owner's PC with `build.ps1 -Release`), so a first test run is due before SignPath's answer.
+**Test runs 2026-12-02:** run 46925987511 (no secrets) and run 46926921540 (repo secrets `GOOGLE_CLIENT_ID` /
+`GOOGLE_CLIENT_SECRET` added by the owner) both green in ~3 min; artifact = Setup + portable zip + SHA256SUMS, sizes
+within 0.2 % of the v1.19 release built on the owner's PC; the second build has the Google client inside (checked in
+`ClaymoreIIControl.dll`). Not installed / run yet. Annotation: actions checkout / setup-dotnet / upload-artifact @v4
+run on Node 20 (deprecated, GitHub forces Node 24): move to newer major versions when they exist.
 
 Fields seen 2026-12-02 and the answers to paste:
 - Project Name: Claymore II Control
