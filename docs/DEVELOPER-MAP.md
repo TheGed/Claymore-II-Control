@@ -270,7 +270,7 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 
 - **Map** (`MainWindow.Map.cs`): key styles — since v1.15 see "v1.15" below (`AppSettings.KeyStyle`), key font
   Chakra Petch since v1.15 (`Fonts/`, SIL OFL), map brushes `MapBedBrush, MapCapBrush, MapInkBrush, MapEdgeBrush` (light grey in light
-  themes). Logo from `asus-rog-1-logo.svg` (`Services/RogLogo.cs`) drawn as two clipped halves = LogoLeft / LogoRight
+  themes). Logo = `Services/MapLogo.cs` (v1.17: own design, or the user's `logo.svg` from the settings folder) drawn as two clipped halves = LogoLeft / LogoRight
   (**which half is which LED: unverified**), no border. The logo is ONE click target (`MainWindow.Logo.cs`): a popup offers
   Left light / Right light / Both (logo pictures, live colours), colour picker live on the keyboard, "Follow lighting" resets;
   colours are fixed colours of the edited look. Wheel: knurled roller, hand cursor, hover glow, mode badge
@@ -1231,3 +1231,12 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   vulnerability reporting), README disclaimer + warranty, Settings › More disclaimer line (`AboutText`), installer
   `AppComments`, `docs/protocol.md` provenance table, licence checks (OpenRGB GPL-2.0-or-later, SignalRGB plugins no
   licence) → ticks in `docs/publishing-research.md` §6.
+- v2.0 decisions (user, 2026-12-02): name stays + disclaimer; motto **"Control what you own…"** (rail under the app name,
+  Settings › About, README top); new tab **Settings › About** (story draft in the user's voice: the user edits it;
+  principles, links to the GitHub page / PRIVACY / LICENSE / issues via `OpenLink_Click` + `Updater.Repo`, the version +
+  disclaimer line `AboutText` moved here from More). ROG logo gone from the repo: `Services/MapLogo.cs` = own design
+  (two blades + diamond, 200 x 100) or every `d="…"` path of `logo.svg` in the settings folder (re-read by file time;
+  the map is built at start, so a restart shows it; Settings › Appearance says which one). LICENSE holder "Görkem Demir".
+  Installer: `install/info/<lang>.txt` = "unofficial, as is, no firmware change" page (`InfoBeforeFile` per language in
+  `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
+  the repo goes public.

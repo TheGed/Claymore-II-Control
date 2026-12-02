@@ -1,5 +1,7 @@
 ﻿# Claymore II Control
 
+*Control what you own…*
+
 A small, free replacement for Armoury Crate for the **ASUS ROG Claymore II** keyboard. It handles lighting, macros,
 profiles, battery and power, and the detachable numpad. It works on its own and can also sync with
 [OpenRGB](https://openrgb.org), so the keyboard joins the rest of your PC's lighting.
@@ -34,6 +36,7 @@ with modes, battery history, a focus timer, OpenRGB sync and re-pairing the dong
 - [Reference: settings files, key names, macro syntax](#reference)
 - [Why it works this way](#why-it-works-this-way)
 - [How it works](#how-it-works)
+- [The logo on the keyboard map](#the-logo-on-the-keyboard-map)
 - [Reporting a problem](#reporting-a-problem)
 - [Known limits](#known-limits) · [Contributors and credits](#contributors) · [License](#license)
 
@@ -648,6 +651,22 @@ through a named pipe that only your own Windows account can open (no network por
 For developers: [`docs/DEVELOPER-MAP.md`](docs/DEVELOPER-MAP.md) explains how the code fits together, and
 `tools\selftest.ps1` / `tools\uitest.ps1` test an installed copy without anyone at the keyboard and restore your
 settings afterwards.
+
+## The logo on the keyboard map
+
+The keyboard has a lit logo at the top left. The app's map draws it with **its own design** (two blades around a small
+diamond) and does not ship the ASUS ROG logo, which is an ASUS trademark.
+
+If you'd rather see the official logo (or any other), you can add it yourself:
+
+1. Get an SVG file of the logo, for example from ASUS's own press material.
+2. Save it as `logo.svg` in the settings folder, `%LOCALAPPDATA%\ClaymoreIIControl` (Settings › Appearance ›
+   **Open settings folder**).
+3. Restart the app. Settings › Appearance then says "Logo on the map: your logo.svg".
+
+Every path (`d="…"`) in the file is drawn, scaled to fit; colours in the file are ignored, because the map paints the
+logo in the colours its two lights really show. Simple, flat SVGs work best. Delete the file to get the app's own logo
+back. The file stays on your PC and is not part of a backup.
 
 ## Reporting a problem
 

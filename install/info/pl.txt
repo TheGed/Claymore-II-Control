@@ -1,0 +1,5 @@
+﻿Claymore II Control to nieoficjalna aplikacja do klawiatury ASUS ROG Claymore II. Nie jest tworzona, popierana ani wspierana przez ASUS. ASUS, ROG i Claymore są znakami towarowymi ASUSTeK Computer Inc.
+
+Jest darmowa i otwartoźródłowa na licencji MIT, dostarczana w stanie, w jakim jest, bez żadnej gwarancji. Nigdy nie zmienia oprogramowania układowego klawiatury.
+
+Nie wymaga praw administratora i trzyma wszystko na tym komputerze. Co odczytuje i dlaczego: PRIVACY.md na stronie GitHub.

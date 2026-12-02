@@ -138,6 +138,12 @@ begin
   Result := not FileExists(AddBackslash(WizardDirValue) + 'ClaymoreIIBridge.exe');
 end;
 
+// v1.17 (user): the "unofficial, as is" notice (InfoBeforeFile, install\info) only on a fresh install, no accept click
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := (PageID = wpInfoBefore) and not IsFreshInstall;
+end;
+
 { finish page text (user, 2026-11-13: no separate OpenRGB page; a short note here instead) }
 procedure CurPageChanged(CurPageID: Integer);
 var

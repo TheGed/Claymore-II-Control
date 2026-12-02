@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 
 namespace ClaymoreIIControl.Pages;
@@ -29,6 +29,10 @@ public partial class SettingsPage : UserControl
     void Backup_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Backup_Click(sender, e); }
     void GoLighting_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.GoLighting_Click(sender, e); }
     void Restore_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Restore_Click(sender, e); }
+    void OpenLink_Click(object sender, RoutedEventArgs e)      // v1.17 About links (GitHub page + path in Tag)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://github.com/" + Services.Updater.Repo + (string)((Button)sender).Tag) { UseShellExecute = true }); } catch { }
+    }
     void Tour_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Tour_Click(sender, e); }
     void UpdateAuto_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.UpdateAuto_Click(); }
     async void UpdateCheck_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) await MainWindow.Instance.CheckUpdates(true); }

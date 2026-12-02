@@ -45,7 +45,7 @@ public partial class MainWindow
     FrameworkElement LogoChoice(string label, string[] lights, int half)
     {
         const double W = 72, H = 40;
-        var geo = Geometry.Parse(RogLogo.Path); geo.Freeze();
+        var geo = MapLogo.Get();
         var pic = new Canvas { Width = W, Height = H, Margin = new Thickness(0, 2, 0, 6) };
         for (int j = 0; j < 2; j++)
         {

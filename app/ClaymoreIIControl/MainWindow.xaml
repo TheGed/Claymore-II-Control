@@ -20,7 +20,10 @@
         <!-- side rail -->
         <DockPanel x:Name="Rail" Grid.RowSpan="2" Background="{DynamicResource PanelBrush}">
             <Border DockPanel.Dock="Right" Width="1" Background="{DynamicResource LineBrush}"/>
-            <TextBlock DockPanel.Dock="Top" Text="Claymore II Control" FontSize="16" FontWeight="SemiBold" Margin="22,18,0,16"/>
+            <StackPanel DockPanel.Dock="Top" Margin="22,18,0,16">
+                <TextBlock Text="Claymore II Control" FontSize="16" FontWeight="SemiBold"/>
+                <TextBlock Text="Control what you own…" FontSize="11.5" FontStyle="Italic" Foreground="{DynamicResource MutedBrush}" Margin="0,1,0,0"/>
+            </StackPanel>
             <ContentControl x:Name="RailStatusHost" DockPanel.Dock="Bottom" Margin="12,0,12,14"/>
             <ContentControl x:Name="RailNavHost" Margin="10,0,10,0"/>
         </DockPanel>

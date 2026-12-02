@@ -1,0 +1,5 @@
+﻿Claymore II Control, ASUS ROG Claymore II klavyesi için resmî olmayan bir uygulamadır. ASUS tarafından yapılmamış, onaylanmamış ve desteklenmemektedir. ASUS, ROG ve Claymore, ASUSTeK Computer Inc.'in ticari markalarıdır.
+
+MIT lisansıyla ücretsiz ve açık kaynaklıdır; olduğu gibi, hiçbir garanti olmadan sunulur. Klavyenin yazılımını (firmware) asla değiştirmez.
+
+Yönetici izni gerektirmez ve her şeyi bu bilgisayarda tutar. Neyi neden okuduğu: GitHub sayfasındaki PRIVACY.md.

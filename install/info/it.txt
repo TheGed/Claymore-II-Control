@@ -1,0 +1,5 @@
+﻿Claymore II Control è un'app non ufficiale per la tastiera ASUS ROG Claymore II. Non è realizzata, approvata né supportata da ASUS. ASUS, ROG e Claymore sono marchi di ASUSTeK Computer Inc.
+
+È gratuita e open source con licenza MIT, fornita così com'è, senza alcuna garanzia. Non modifica mai il firmware della tastiera.
+
+Non richiede diritti di amministratore e tiene tutto su questo PC. Cosa legge e perché: PRIVACY.md sulla pagina GitHub.

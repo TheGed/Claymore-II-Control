@@ -129,7 +129,7 @@ Source: [opensource.org MIT](https://opensource.org/license/mit).
    - [x] Add a `THIRD-PARTY-NOTICES.md` (OpenRGB, any libraries, fonts, icons with their licences).
 2. **Trademark**
    - [ ] Trademark search for the app name (USPTO, EUIPO, GitHub, Microsoft Store). Decide name; consider a distinct brand + "for ASUS ROG Claymore II" tagline. **[check with a lawyer]**
-   - [ ] Use the disclaimer in README, About window and installer; no ASUS logos or ROG art. 2026-12-01: README, Settings › More and the installer's Programs-list comment done; **open (owner):** `asus-rog-1-logo.svg` in the repo root and the ROG logo drawn on the keyboard map.
+   - [x] Use the disclaimer in README, About window and installer; no ASUS logos or ROG art. 2026-12-02: README, Settings › About, installer info page + Programs-list comment; the ASUS svg left the repo, the map draws the app's own logo (the official one only as the user's own `logo.svg`).
    - [ ] Re-read the comparison table with Armoury Crate: factual, no claims ASUS does not make, no "official" wording.
 3. **Legal text**
    - [ ] MIT `LICENSE` with the chosen copyright holder name.

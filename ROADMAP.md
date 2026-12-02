@@ -138,9 +138,12 @@ scaling, wide windows get 3–4 card columns (`CardColumns.cs`); Backup tab two 
 Checked with sandbox pictures at 1360x1000, 1920x1040, 2560x1400. Not released yet (user: commit, push, install only).
 Then: Solid colour card, Ink badges, M badges on every page from the start (user); v2.0 checklist items that need no
 decision (privacy / notices / security files, disclaimers, provenance, licence checks; `docs/publishing-research.md` §6).
-**Waiting for the user** (v2.0): app name / trademark, ROG logo (repo svg + map drawing), copyright holder name,
-personal paths in git history (rewrite or fresh public repo), installer licence page, signing, Drive "Testing" exit,
-VirusTotal / Defender uploads, GitHub Actions + CodeQL (Actions minutes on a private repo), desk tests.
+**v2.0 decisions (user, 2026-12-02):** name stays with the disclaimer; motto "Control what you own…" (app rail,
+Settings › About, README, GitHub description); Settings › About with the story (draft: user edits) ; own map logo, the
+official one only as the user's own `logo.svg` (README "The logo on the keyboard map"); LICENSE "Görkem Demir"; git
+history paths stay; installer info page (no accept click, fresh installs only); Actions + CodeQL when public.
+**Still waiting for the user** (v2.0): About story edits, signing, Drive "Testing" exit, VirusTotal / Defender uploads,
+lawyer checks, desk tests.
 
 **v1.16 notes (2026-12-01):** bug-fix release from the user's list, built and checked without the user ("fix everything,
 test without me, release and stop"). Fixed: At a Glance texts were black (the button template got no theme colour);
@@ -444,7 +447,7 @@ leftovers above.
   built-in effect + colours**, and Stored on keyboard says so ("stored as Wave — Aurora isn't possible on the keyboard").
 - First v1.6 start: each profile's current lighting becomes a look named **"<profile name> look"**; profiles with
   identical lighting share one look.
-- Keyboard map logo = `asus-rog-1-logo.svg` (repo root), split into **left / right halves** = LogoLeft / LogoRight,
+- Keyboard map logo (v1.17: own design `Services/MapLogo.cs`, or the user's `logo.svg`; the ASUS svg left the repo), split into **left / right halves** = LogoLeft / LogoRight,
   each clickable and coloured by its own LED. Which LED lights which part on the keyboard is **unverified** (test queued).
 - Wheel drawing stays; to show it is clickable: **hover glow + hand cursor** and a **mode badge** (current wheel mode
   with an up/down icon).

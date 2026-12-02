@@ -434,7 +434,7 @@ public partial class MainWindow
         double ox = (side == "left" ? 4.25 : side == "none" ? KeyboardLayout.NoNumpadShift : 0) * Unit + 2;   // Esc's left edge
         const double LogoW = 46, LogoH = 23, StackTop = 7, BarH = 6.2, BarPitch = 7.4, BarW = 32;
         double left = ox + 20;
-        var geo = Geometry.Parse(RogLogo.Path);
+        var geo = MapLogo.Get();
         geo.Freeze();
         // one clickable logo; its two halves are the two logo lights (each coloured live by its own LED)
         var logoCanvas = new Canvas { Width = LogoW, Height = LogoH };

@@ -92,7 +92,6 @@
                             <Button Content="Show the app tour" Click="Tour_Click" Margin="0,0,8,8" ToolTip="A short walk through every page"/>
                         </WrapPanel>
                         <TextBlock x:Name="LogsInfo" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Something wrong? Save the logs and attach the zip to a GitHub issue. Pressed keys, macros and typed text are never included." Tag="wrap"/>
-                        <TextBlock x:Name="AboutText" Style="{StaticResource Hint}" Margin="0,8,0,0" Tag="wrap" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
             </local:FillStack>
@@ -257,9 +256,59 @@
                                 <Button x:Name="LanguageRestart" Content="Restart now" Margin="8,0,0,0" Visibility="Collapsed" Click="LanguageRestart_Click" Style="{StaticResource AccentButtonStyle}"/>
                             </StackPanel>
                         </Grid>
+                        <!-- v1.17 (user): the map draws the app's own logo; a logo.svg in the settings folder replaces it (MapLogo.cs) -->
+                        <DockPanel Margin="0,10,0,0">
+                            <Button DockPanel.Dock="Right" Content="Open settings folder" Click="OpenLogs_Click" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            <StackPanel><TextBlock x:Name="LogoInfo" Text="Logo on the map: the app's own design"/>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Tag="wrap" Text="Want a different logo, such as the official one? Put it as logo.svg in the settings folder and restart the app (see the README)."/></StackPanel>
+                        </DockPanel>
                     </StackPanel>
                 </Border>
           </StackPanel>
+        </TabItem>
+        <!-- v1.17 (user): About = motto, the story behind the app (draft, the user edits it), principles, links, version -->
+        <TabItem Header="About" Tag="About">
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <local:FillStack>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Claymore II Control" FontSize="24" FontWeight="SemiBold"/>
+                        <TextBlock Text="Control what you own…" FontSize="15" FontStyle="Italic" Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,14"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,6" Text="Why this app exists"/>
+                        <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,10" Text="I love my Claymore II: a keyboard whose numpad moves to either side, with a light under every key. But to control it, I had to keep Armoury Crate running: a big suite with services, admin rights and background updates, all for one keyboard."/>
+                        <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,10" Text="So I started a small side project: one app that does everything the keyboard can do and nothing it doesn't need. It needs no admin rights, keeps everything on this PC and works together with OpenRGB for the rest of the setup."/>
+                        <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,10" Text="Each part was worked out and tried on a real keyboard, one test at a time: lighting, macros, the numpad, the battery, the profiles stored on the keyboard. What began as a lighting tool grew into a full control app in 12 languages."/>
+                        <TextBlock TextWrapping="Wrap" Tag="wrap" Text="It is made by one person who cares about this keyboard, in spare time, and shared for free. If it makes your keyboard yours again, it has done its job."/>
+                        <TextBlock Text="— Görkem" Margin="0,8,0,0" FontStyle="Italic" Foreground="{DynamicResource MutedBrush}"/>
+                    </StackPanel>
+                </Border>
+            </local:FillStack>
+            <local:FillStack Grid.Column="2">
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="What it stands for"/>
+                        <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• Only the keyboard: your other RGB devices are never touched."/>
+                        <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• No admin rights, anywhere."/>
+                        <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• Light: one small background service."/>
+                        <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• Private: nothing leaves this PC unless you turn it on."/>
+                        <TextBlock TextWrapping="Wrap" Tag="wrap" Text="• Friends with OpenRGB for whole-PC lighting."/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Links"/>
+                        <WrapPanel>
+                            <Button Content="GitHub page" Tag="" Click="OpenLink_Click" Margin="0,0,8,8"/>
+                            <Button Content="Privacy" Tag="/blob/main/PRIVACY.md" Click="OpenLink_Click" Margin="0,0,8,8"/>
+                            <Button Content="Licence" Tag="/blob/main/LICENSE" Click="OpenLink_Click" Margin="0,0,8,8"/>
+                            <Button Content="Report a problem" Tag="/issues" Click="OpenLink_Click" Margin="0,0,8,8"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="AboutText" Style="{StaticResource Hint}" Margin="0,4,0,0" Tag="wrap" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </local:FillStack>
+          </Grid>
         </TabItem>
       </TabControl>
 </UserControl>

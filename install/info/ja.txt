@@ -1,0 +1,5 @@
+﻿Claymore II Control は ASUS ROG Claymore II キーボード用の非公式アプリです。ASUS による製作・承認・サポートは受けていません。ASUS、ROG、Claymore は ASUSTeK Computer Inc. の商標です。
+
+MIT ライセンスの無料オープンソースで、現状のまま無保証で提供されます。キーボードのファームウェアは一切変更しません。
+
+管理者権限は不要で、すべてをこの PC に保存します。何をなぜ読み取るか: GitHub ページの PRIVACY.md。
