@@ -1061,7 +1061,6 @@
  "Replacing the Battery": "バッテリーの交換",
  "See live what the keyboard reports: Fn + 1…6, M1–M4 and the wheel.": "キーボードが報告する内容をリアルタイムで確認: Fn + 1…6、M1–M4、ホイール。",
  "See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised": "キーボードが報告するプロファイル (Fn + 1…6) と、M1–M4 とホイールが認識されるかをリアルタイムで確認",
- "Show the battery on the tray icon (ring + badge)": "トレイアイコンにバッテリーを表示 (リングとバッジ)",
  "Sleep and Power": "スリープと電源",
  "Tell me to unplug the cable at": "ケーブルを抜くよう通知する残量",
  "The keyboard logo and the 4 light bars, as the keyboard shows them now": "キーボードのロゴと 4 本のライトバーの現在の表示",
@@ -1855,7 +1854,6 @@
  "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).": "キーのないライトのため、マクロは設定できません。[ライティング] › [キーの色] でキー別の色を設定するか、そのままにしてライティングに従わせてください (バッテリーライトが「ライティングに従う」のとき、ライトバーはそうなります)。",
  "Windows notifications: Lighting › Keyboard Logo": "Windows の通知: ライティング › キーボードのロゴ",
  "Lighting › Key Colours": "ライティング › キーの色",
- "The whole keyboard in this one colour. Click it to choose another.": "キーボード全体をこの1色にします。クリックで別の色を選べます。",
  "Unofficial, not affiliated with ASUS. No warranty (MIT licence).": "非公式・ASUS とは無関係。無保証（MIT ライセンス）。",
  "About": "このアプリについて",
  "Control what you own…": "自分のものは、自分で操る…",
@@ -1882,8 +1880,6 @@
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "公式ロゴなど別のロゴにしたい場合は、設定フォルダーに logo.svg か logo.png を置き、アプリを再起動してください。",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: パスだけが描画されます。logo.png: 背景は透明、縦横比は約 2:1 (例: 400 x 200 px)、1 MB まで。ファイルの色は使われず、ロゴは 2 つのライトの色で表示されます。",
  "Logo on the map: your own logo.{0}": "マップのロゴ: あなたの logo.{0}",
- "Left logo light: click to choose its colour, right-click for more": "ロゴの左ライト: クリックで色を選択、右クリックでその他",
- "Right logo light: click to choose its colour, right-click for more": "ロゴの右ライト: クリックで色を選択、右クリックでその他",
  "Keyboard logo / notification light": "キーボードのロゴ / 通知ライト",
  "Hold time": "長押し時間",
  "How long a press must last to count as held (for every key)": "長押しとみなす押下の長さ（すべてのキー共通）",
@@ -1898,5 +1894,7 @@
  "top": "上",
  "middle": "中",
  "never": "しない",
- "off": "オフ"
+ "off": "オフ",
+ "Keyboard logo (2 lights) - click to choose its colours": "キーボードのロゴ（ライト 2 つ）– クリックして色を選ぶ",
+ "Show the battery on the tray icon (a bar under the logo)": "トレイアイコンにバッテリーを表示（ロゴの下のバー）"
 }

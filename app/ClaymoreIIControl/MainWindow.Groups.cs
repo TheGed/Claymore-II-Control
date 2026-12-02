@@ -23,7 +23,8 @@ public partial class MainWindow
     void GroupsShown()
     {
         if (OnGroupsTab) { _groupMode = true; RenderGroups(); return; }
-        if (!_groupMode) return;
+        // v1.18.1 (user): a key picked on the map (e.g. on Macros › Keys) loses its outline on any tab or page change
+        if (!_groupMode) { CloseKeyPopup(); if (_sel.Count > 0) { _sel.Clear(); ResetKeyBorders(); } return; }
         _groupMode = false; _groupName = null; _sel.Clear(); ResetKeyBorders();
     }
 

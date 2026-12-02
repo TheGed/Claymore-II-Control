@@ -1061,7 +1061,6 @@
  "Replacing the Battery": "更换电池",
  "See live what the keyboard reports: Fn + 1…6, M1–M4 and the wheel.": "实时查看键盘报告的内容：Fn + 1…6、M1–M4 和滚轮。",
  "See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised": "实时查看键盘报告的配置文件 (Fn + 1…6)，以及 M1–M4 和滚轮是否被识别",
- "Show the battery on the tray icon (ring + badge)": "在托盘图标上显示电量（圆环 + 徽章）",
  "Sleep and Power": "睡眠和电源",
  "Tell me to unplug the cable at": "提醒我拔下数据线于",
  "The keyboard logo and the 4 light bars, as the keyboard shows them now": "键盘徽标和 4 个灯条，与键盘当前显示一致",
@@ -1855,7 +1854,6 @@
  "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).": "这是一个没有按键的灯，所以没有宏。可在“灯光 › 按键颜色”中为它设置单键颜色，或保持让它跟随灯光（电量灯设为“跟随灯光”时，灯条就是这样）。",
  "Windows notifications: Lighting › Keyboard Logo": "Windows 通知：灯光 › 键盘徽标",
  "Lighting › Key Colours": "灯光 › 按键颜色",
- "The whole keyboard in this one colour. Click it to choose another.": "整个键盘使用这一种颜色。点击可选择其他颜色。",
  "Unofficial, not affiliated with ASUS. No warranty (MIT licence).": "非官方，与 ASUS 无关。不提供担保（MIT 许可证）。",
  "About": "关于",
  "Control what you own…": "掌控属于你的一切…",
@@ -1882,8 +1880,6 @@
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "想换个徽标，比如官方的？把 logo.svg 或 logo.png 放进设置文件夹，然后重启应用。",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg：只绘制其中的路径。logo.png：透明背景，比例约 2:1（例如 400 x 200 像素），不超过 1 MB。文件中的颜色会被忽略：徽标显示它两盏灯的颜色。",
  "Logo on the map: your own logo.{0}": "地图上的徽标：你的 logo.{0}",
- "Left logo light: click to choose its colour, right-click for more": "徽标左灯：单击选择颜色，右键单击查看更多",
- "Right logo light: click to choose its colour, right-click for more": "徽标右灯：单击选择颜色，右键单击查看更多",
  "Keyboard logo / notification light": "键盘徽标 / 通知灯",
  "Hold time": "按住时间",
  "How long a press must last to count as held (for every key)": "按键持续多久才算按住（对所有按键）",
@@ -1898,5 +1894,7 @@
  "top": "顶部",
  "middle": "中间",
  "never": "从不",
- "off": "关闭"
+ "off": "关闭",
+ "Keyboard logo (2 lights) - click to choose its colours": "键盘徽标（2 个灯）– 点击选择颜色",
+ "Show the battery on the tray icon (a bar under the logo)": "在托盘图标上显示电量（徽标下方的条）"
 }

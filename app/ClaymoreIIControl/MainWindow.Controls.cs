@@ -63,7 +63,7 @@ public partial class MainWindow
     internal CheckBox EffReverse => LightingPage.EffReverse;
     internal TextBlock EffectNote => LightingPage.EffectNote;
     internal Border StaticCard => LightingPage.StaticCard;
-    internal Button BaseColorBtn => LightingPage.BaseColorBtn;
+    internal InlineColorPicker BasePicker => LightingPage.BasePicker;
     internal Border FollowHint => LightingPage.FollowHint;
     internal TextBlock OrgbStatus => LightingPage.OrgbStatus;
     internal Button OrgbAdd => LightingPage.OrgbAdd;

@@ -26,7 +26,7 @@ public partial class MainWindow
     int _lowLevel = int.MaxValue;      // the steady level of this discharge: only goes down until the keyboard charges
     DateTime _highSince = DateTime.MaxValue;
     string _trayBadge = "?";
-    D.Icon? _trayBaseIcon, _trayBadgeIcon;
+    D.Icon? _trayBadgeIcon;
 
     void InitBatteryWatch()
     {
@@ -116,11 +116,11 @@ public partial class MainWindow
             if (s.NoBattery && s.Reachable && s.Connected) tip += L.T(" · no battery · USB power");
             if (s.Audio) tip += L.T(" · reacting to sound");      // v1.9.4: the sound meter effect is on
             _tray.Text = tip.Length > 63 ? tip[..63] : tip;
-            // v1.9.8 (user decision 2026-11-24): a ring round the icon filled to the battery % (green > 50, yellow 20-50,
-            // red < 20) on battery and while charging; none when charged on the cable / no battery / the option is off
-            int ring = !_app.TrayBatteryIcon || !known || s.NoBattery || full || level < 0 ? -1 : Math.Clamp(level, 0, 100);
-            string key = badge + "|" + (ring < 0 ? -1 : (ring + 2) / 5 * 5);
-            if (key != _trayBadge) { _trayBadge = key; SetTrayBadge(badge, ring < 0 ? -1 : (ring + 2) / 5 * 5); }
+            // v1.18 (user): a bar under the logo, filled to the battery % (was a ring, v1.9.8); full on the cable = a full bar;
+            // none when there is no battery / the level is unknown / the option is off
+            int bar = !_app.TrayBatteryIcon || !known || s.NoBattery || (level < 0 && !full) ? -1 : full ? 100 : Math.Clamp(level, 0, 100);
+            string key = badge + "|" + bar;
+            if (key != _trayBadge) { _trayBadge = key; SetTrayBadge(badge, bar); }   // every 1 %
         }
     }
 
@@ -162,66 +162,32 @@ public partial class MainWindow
 
     /// <summary>The app icon with a small round badge at the bottom right: green bolt (charging), green tick (charged),
     /// red "!" (low), amber "!" (high voltage). "" = the plain app icon.</summary>
-    void SetTrayBadge(string badge, int ring = -1)
+    /// <summary>v1.18 (user pick: "with the bar under it"): the tray icon is drawn for the tray's size (Services/TrayIconArt):
+    /// the C II mark, sharp, and under it a battery bar (green > 50 %, yellow 20-50, red below or when low, the app's cyan
+    /// while charging, amber when it stays at a high voltage; full on the cable = a full green bar). No bar when the
+    /// option is off, the level is unknown or there is no battery.</summary>
+    void SetTrayBadge(string badge, int level = -1)
     {
         if (_tray is null) return;
-        _trayBaseIcon ??= _tray.Icon;
         var old = _trayBadgeIcon;
-        if ((badge.Length == 0 && ring < 0) || _trayBaseIcon is null) { _tray.Icon = _trayBaseIcon; _trayBadgeIcon = null; }
-        else
+        var bar = level < 0 ? TrayIconArt.Bar.None : badge switch
         {
-            int n = Math.Max(16, WinForms.SystemInformation.SmallIconSize.Width);
-            using var bmp = new D.Bitmap(n, n);
-            using (var g = D.Graphics.FromImage(bmp))
-            {
-                g.SmoothingMode = D.Drawing2D.SmoothingMode.AntiAlias;
-                if (ring < 0) g.DrawIcon(new D.Icon(_trayBaseIcon, n, n), new D.Rectangle(0, 0, n, n));
-                else
-                {
-                    // the icon a little smaller inside a battery ring (grey track + coloured arc from the top, clockwise)
-                    float th = Math.Max(2f, n / 8f), inset = th + 1;
-                    using (var small = new D.Icon(_trayBaseIcon, n, n))
-                        g.DrawIcon(small, new D.Rectangle((int)inset, (int)inset, (int)(n - 2 * inset), (int)(n - 2 * inset)));
-                    var rect = new D.RectangleF(th / 2, th / 2, n - th, n - th);
-                    using (var track = new D.Pen(D.Color.FromArgb(110, 128, 128, 128), th)) g.DrawEllipse(track, rect);
-                    var col = ring > 50 ? D.Color.FromArgb(0x22, 0xC5, 0x5E) : ring >= 20 ? D.Color.FromArgb(0xEA, 0xB3, 0x08) : D.Color.FromArgb(0xEF, 0x44, 0x44);
-                    using var arc = new D.Pen(col, th) { StartCap = D.Drawing2D.LineCap.Round, EndCap = D.Drawing2D.LineCap.Round };
-                    if (ring > 0) g.DrawArc(arc, rect, -90, Math.Max(8, 360f * ring / 100));
-                }
-                if (badge.Length > 0)
-                {
-                float d = n * 0.62f, x = n - d, y = n - d;
-                var fill = badge switch { "low" => D.Color.FromArgb(0xE5, 0x39, 0x35), "high" => D.Color.FromArgb(0xF5, 0x9E, 0x0B), _ => D.Color.FromArgb(0x22, 0xA5, 0x4B) };
-                using (var edge = new D.SolidBrush(D.Color.FromArgb(0x1E, 0x1E, 0x1E))) g.FillEllipse(edge, x - 1, y - 1, d + 2, d + 2);
-                using (var b = new D.SolidBrush(fill)) g.FillEllipse(b, x, y, d, d);
-                using var ink = new D.SolidBrush(D.Color.White);
-                using var pen = new D.Pen(D.Color.White, Math.Max(1.5f, d / 6)) { StartCap = D.Drawing2D.LineCap.Round, EndCap = D.Drawing2D.LineCap.Round };
-                float cx = x + d / 2, cy = y + d / 2, r = d / 2;
-                switch (badge)
-                {
-                    case "charging":      // lightning bolt
-                        g.FillPolygon(ink, new[]
-                        {
-                            new D.PointF(cx + r * 0.15f, cy - r * 0.75f), new D.PointF(cx - r * 0.45f, cy + r * 0.10f),
-                            new D.PointF(cx - r * 0.02f, cy + r * 0.10f), new D.PointF(cx - r * 0.15f, cy + r * 0.75f),
-                            new D.PointF(cx + r * 0.45f, cy - r * 0.10f), new D.PointF(cx + r * 0.02f, cy - r * 0.10f)
-                        });
-                        break;
-                    case "full":          // tick
-                        g.DrawLines(pen, new[] { new D.PointF(cx - r * 0.45f, cy), new D.PointF(cx - r * 0.1f, cy + r * 0.38f), new D.PointF(cx + r * 0.45f, cy - r * 0.38f) });
-                        break;
-                    default:              // "!"
-                        g.DrawLine(pen, cx, cy - r * 0.5f, cx, cy + r * 0.1f);
-                        g.FillEllipse(ink, cx - pen.Width / 2, cy + r * 0.32f, pen.Width, pen.Width);
-                        break;
-                }
-                }
-            }
-            var h = bmp.GetHicon();
-            _trayBadgeIcon = (D.Icon)D.Icon.FromHandle(h).Clone();
-            DestroyIcon(h);
-            _tray.Icon = _trayBadgeIcon;
-        }
+            "high" => TrayIconArt.Bar.Warning, "charging" => TrayIconArt.Bar.Charging, "low" => TrayIconArt.Bar.Red,
+            _ => level > 50 ? TrayIconArt.Bar.Green : level >= 20 ? TrayIconArt.Bar.Yellow : TrayIconArt.Bar.Red
+        };
+        _trayBadgeIcon = TrayIcon(bar, level);
+        _tray.Icon = _trayBadgeIcon;
         old?.Dispose();
+    }
+
+    /// <summary>The tray icon at the tray's small-icon size.</summary>
+    static D.Icon TrayIcon(TrayIconArt.Bar bar, int level)
+    {
+        int n = Math.Max(16, WinForms.SystemInformation.SmallIconSize.Width);
+        using var bmp = TrayIconArt.Draw(n, bar, level);
+        var h = bmp.GetHicon();
+        var icon = (D.Icon)D.Icon.FromHandle(h).Clone();
+        DestroyIcon(h);
+        return icon;
     }
 }

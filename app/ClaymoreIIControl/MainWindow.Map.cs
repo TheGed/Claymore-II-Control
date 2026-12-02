@@ -433,7 +433,7 @@ public partial class MainWindow
         // slanted at ~45°, one stack from above F1 (bottom bar) to above F2's right edge (top bar).
         double ox = (side == "left" ? 4.25 : side == "none" ? KeyboardLayout.NoNumpadShift : 0) * Unit + 2;   // Esc's left edge
         const double LogoW = 46, LogoH = 23, StackTop = 7, BarH = 6.2, BarPitch = 7.4, BarW = 32;
-        double left = ox + 20;
+        double left = ox + 23;            // v1.18 (user): a little further right and down
         // one clickable logo; its two halves are the two logo lights (each coloured live by its own LED)
         var logoCanvas = new Canvas { Width = LogoW, Height = LogoH };
         for (int j = 0; j < 2; j++)
@@ -448,28 +448,31 @@ public partial class MainWindow
         var logo = new Border { Child = logoCanvas, Background = Brushes.Transparent, Tag = "Logo", CornerRadius = new CornerRadius(6) };
         if (live)
         {
-            // v1.17 (user): C and II are their own click targets: click = colour of that light, right-click = the chooser
-            // (both lights, follow lighting). The split sits between the C and the II (a user's own logo: the middle).
+            // v1.18 (user): back to one chooser on click (left / right / both + Follow lighting); while painting or
+            // erasing on Key Colours the C and the II work like keys (each paints its own light). The split sits between
+            // the C and the II (a user's own logo: the middle).
+            logo.Cursor = Cursors.Hand; logo.ToolTip = L.T("Keyboard logo (2 lights) - click to choose its colours");
+            logo.MouseEnter += (_, _) => logo.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 };
+            logo.MouseLeave += (_, _) => logo.Effect = null;
             double split = MapLogo.SplitX(LogoW, LogoH);
             for (int j = 0; j < 2; j++)
             {
-                var part = (Border)logoCanvas.Children[j];
-                string light = KeyboardLayout.Names[j];
-                var hit = new Border
-                {
-                    Width = j == 0 ? split : LogoW - split, Height = LogoH, Background = Brushes.Transparent, Cursor = Cursors.Hand,
-                    ToolTip = j == 0 ? L.T("Left logo light: click to choose its colour, right-click for more")
-                                     : L.T("Right logo light: click to choose its colour, right-click for more")
-                };
+                var hit = new Border { Width = j == 0 ? split : LogoW - split, Height = LogoH, Background = Brushes.Transparent, Tag = KeyboardLayout.Names[j] };
                 Canvas.SetLeft(hit, j == 0 ? 0 : split);
-                hit.MouseEnter += (_, _) => part.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 10, ShadowDepth = 0, Opacity = 0.95 };
-                hit.MouseLeave += (_, _) => part.Effect = null;
-                hit.MouseLeftButtonUp += (_, e) => { e.Handled = true; part.Effect = null; PickFixedColour(j == 0 ? L.T("Logo – left light") : L.T("Logo – right light"), new[] { light }); };
-                hit.MouseRightButtonUp += (_, e) => { e.Handled = true; ShowLogoPopup(logo); };
+                hit.MouseLeftButtonDown += (s, e) => { if (Painting) { PaintKey(s); e.Handled = true; } };
+                hit.MouseEnter += (s, e) => { if (e.LeftButton == MouseButtonState.Pressed && Painting) PaintKey(s); };
+                hit.MouseEnter += Key_LayerEnter;
+                hit.MouseLeftButtonUp += (s, e) =>
+                {
+                    e.Handled = true;
+                    if (Painting) return;                                   // painted on mouse down
+                    if (OnGroupsTab) { GroupKeyClick((string)((Border)s).Tag); return; }
+                    logo.Effect = null; ShowLogoPopup(logo);
+                };
                 logoCanvas.Children.Add(hit);
             }
         }
-        Canvas.SetLeft(logo, left); Canvas.SetTop(logo, StackTop + (4 * BarPitch - LogoH) / 2 - 1.5);
+        Canvas.SetLeft(logo, left); Canvas.SetTop(logo, StackTop + (4 * BarPitch - LogoH) / 2 + 1);
         c.Children.Add(logo);
         for (int bar = 1; bar <= KeyboardLayout.IndicatorBars; bar++)
         {

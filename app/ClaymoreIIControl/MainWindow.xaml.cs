@@ -38,6 +38,9 @@ public partial class MainWindow : Window
     {
         Instance = this;
         InitializeComponent();
+        // v1.18: Static colour picked inside the card, live on the keyboard; a finished pick goes to the recent colours
+        BasePicker.Changed += c => Set("keyboard", "base_color", ColorPickerWindow.Hex(c));
+        BasePicker.Committed += c => { FlushPending(); AddRecentColour(ColorPickerWindow.Hex(c)); };
         L.Apply(this);   // v1.11: XAML texts in the chosen language (pages do their own)
         // v1.8 (user): the window opens big enough that no text wraps, and can't shrink below that (MinWidth = the
         // narrowest width without wraps, checked with --fitcheck) — except on screens smaller than that
@@ -435,7 +438,7 @@ public partial class MainWindow : Window
             (src == "follow" ? SrcFollow : src == "static" ? SrcStatic : src == "off" ? SrcOff : SrcEffect).IsChecked = true;
             SelectTag(EffectBox, Get("effect", "name", "wave"));
             ShowColors(ShownEffect);                                       // v1.9.6: colour list + background
-            SetSwatch(BaseColorBtn, Get("keyboard", "base_color", "0040FF"));
+            BasePicker.Show(Get("keyboard", "base_color", "0040FF"), _app.RecentColors);
             SetSwatch(RippleColorBtn, Get("ripple", "color", "FFFFFF"));
             EffSpeed.Value = GetD("effect", "speed", 1.0);
             EffBright.Value = GetD("effect", "brightness", 100);
@@ -1468,15 +1471,9 @@ public partial class MainWindow : Window
     void EnsureTray()
     {
         if (_tray is not null || UiTestMode.On) return;
+        // v1.18: the tray icon is drawn for the tray's size (MainWindow.Battery.cs TrayIcon / Services/TrayIconArt)
         System.Drawing.Icon? icon = null;
-        // v1.17: the app.ico frame drawn for the tray's size (sharper than the 32 px exe icon scaled down); all frames stay
-        // in the icon, so the battery ring (MainWindow.Battery.cs) can still pick its own size
-        try
-        {
-            var res = Application.GetResourceStream(new Uri("pack://application:,,,/app.ico"));
-            if (res is not null) using (res.Stream) icon = new System.Drawing.Icon(res.Stream, WinForms.SystemInformation.SmallIconSize);
-        }
-        catch { }
+        try { icon = TrayIcon(TrayIconArt.Bar.None, -1); } catch { }
         try { icon ??= System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!); } catch { }
         _tray = new WinForms.NotifyIcon { Icon = icon ?? System.Drawing.SystemIcons.Application, Text = L.T("Claymore II Control"), Visible = true };
         _tray.DoubleClick += (_, _) => ShowFromTray();

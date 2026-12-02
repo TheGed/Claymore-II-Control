@@ -23,6 +23,9 @@ public static class MapLogo
     /// <summary>Own design (user, 2026-12-02): "C II" in a 200 x 100 frame. The C is the keycap font's C (Chakra Petch
     /// Bold, the font the map's keys use) and lights with the LEFT logo light; the slanted II lights with the RIGHT one.</summary>
     static Geometry[]? _own;
+    /// <summary>The own design's two parts (C, II) in the 200 x 100 frame (also the tray icon, Services/TrayIconArt).</summary>
+    public static Geometry[] OwnMarkParts() => OwnParts();
+
     static Geometry[] OwnParts()
     {
         if (_own is not null) return _own;
@@ -34,7 +37,7 @@ public static class MapLogo
         var pen = new Pen(Brushes.White, 6) { LineJoin = PenLineJoin.Miter };
         c = Geometry.Combine(c, c.GetWidenedPathGeometry(pen), GeometryCombineMode.Union, null);
         Rect b = c.Bounds;
-        const double H = 100, Bar = 19, Slant = 18, Gap = 13, Between = 8;
+        const double H = 100, Bar = 26, Slant = 18, Gap = 13, Between = 8;   // v1.18 (user): Bar 19 -> 26, each I as thick as the C
         double s = H / b.Height, cw = b.Width * s;
         double x0 = cw + Gap, x1 = x0 + Bar + Between, total = x1 + Slant + Bar;
         double dx = (200 - total) / 2, dy = (100 - H) / 2;

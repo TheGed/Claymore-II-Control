@@ -17,7 +17,7 @@ $ft = New-Object Windows.Media.FormattedText('C',[Globalization.CultureInfo]::In
 $c = $ft.BuildGeometry((New-Object Windows.Point 0,0))
 $pen = New-Object Windows.Media.Pen([Windows.Media.Brushes]::White, 6); $pen.LineJoin = 'Miter'
 $c = [Windows.Media.Geometry]::Combine($c, $c.GetWidenedPathGeometry($pen), 'Union', $null)
-$b = $c.Bounds; $MarkH = 100; $Bar = 19; $Slant = 18; $Gap = 13; $Between = 8
+$b = $c.Bounds; $MarkH = 100; $Bar = 26; $Slant = 18; $Gap = 13; $Between = 8
 $sc = $MarkH / $b.Height; $x0 = $b.Width * $sc + $Gap; $x1 = $x0 + $Bar + $Between; $MarkW = $x1 + $Slant + $Bar
 $tg = New-Object Windows.Media.TransformGroup
 $tg.Children.Add((New-Object Windows.Media.TranslateTransform (-$b.Left), (-$b.Top))); $tg.Children.Add((New-Object Windows.Media.ScaleTransform $sc,$sc))
@@ -29,7 +29,9 @@ $Grad = New-Object Windows.Media.LinearGradientBrush($From, $To, (New-Object Win
 function Draw-Icon($dc, [double]$x, [double]$y, [double]$sz) {
     $rad = $sz * 0.22
     $dc.DrawRoundedRectangle((New-Object Windows.Media.SolidColorBrush $Tile), $null, (New-Object Windows.Rect $x,$y,$sz,$sz), $rad, $rad)
-    $mw = $sz * 0.76; $k = $mw / $MarkW; $mh = $MarkH * $k
+    # v1.18 (user: "the taskbar icon is too small to read"): small sizes fill the tile almost edge to edge
+    $f = if ($sz -le 20) { 0.86 } elseif ($sz -le 32) { 0.80 } else { 0.72 }   # room round the mark at every size
+    $mw = $sz * $f; $k = $mw / $MarkW; $mh = $MarkH * $k
     $dc.PushTransform((New-Object Windows.Media.MatrixTransform $k,0,0,$k,($x + ($sz-$mw)/2),($y + ($sz-$mh)/2)))
     $dc.DrawGeometry($Grad, $null, $Mark); $dc.Pop()
 }

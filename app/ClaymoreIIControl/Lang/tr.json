@@ -1061,7 +1061,6 @@
  "Replacing the Battery": "Pili değiştirme",
  "See live what the keyboard reports: Fn + 1…6, M1–M4 and the wheel.": "Klavyenin bildirdiklerini canlı görün: Fn + 1…6, M1–M4 ve tekerlek.",
  "See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised": "Klavyenin hangi profili bildirdiğini (Fn + 1…6) ve M1–M4 ile tekerleğin algılanıp algılanmadığını canlı görün",
- "Show the battery on the tray icon (ring + badge)": "Pili tepsi simgesinde göster (halka + rozet)",
  "Sleep and Power": "Uyku ve güç",
  "Tell me to unplug the cable at": "Kabloyu şu düzeyde çıkarmamı söyle",
  "The keyboard logo and the 4 light bars, as the keyboard shows them now": "Klavye logosu ve 4 ışık çubuğu, klavyenin şu an gösterdiği gibi",
@@ -1855,7 +1854,6 @@
  "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).": "Bu, tuşu olmayan bir ışık, bu yüzden makrosu yok. Aydınlatma › Tuş renkleri bölümünden ona tuşa özel renk verin veya aydınlatmayı izlemesi için olduğu gibi bırakın (pil ışıkları “Aydınlatmayı izler” olarak ayarlıyken ışık çubukları böyle davranır).",
  "Windows notifications: Lighting › Keyboard Logo": "Windows bildirimleri: Aydınlatma › klavye logosu",
  "Lighting › Key Colours": "Aydınlatma › Tuş renkleri",
- "The whole keyboard in this one colour. Click it to choose another.": "Tüm klavye bu tek renkte. Başka bir renk seçmek için tıklayın.",
  "Unofficial, not affiliated with ASUS. No warranty (MIT licence).": "Resmî değil, ASUS ile bağlantısı yok. Garantisizdir (MIT lisansı).",
  "About": "Hakkında",
  "Control what you own…": "Sahip olduğunu kontrol et…",
@@ -1882,8 +1880,6 @@
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "Resmî logo gibi başka bir logo mu istiyorsunuz? Ayarlar klasörüne bir logo.svg ya da logo.png koyun ve uygulamayı yeniden başlatın.",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: yalnızca yolları (path) çizilir. logo.png: saydam arka plan, yaklaşık 2:1 (örneğin 400 x 200 piksel), en fazla 1 MB. Dosyadaki renkler kullanılmaz: logo, iki ışığının renklerini gösterir.",
  "Logo on the map: your own logo.{0}": "Haritadaki logo: sizin logo.{0} dosyanız",
- "Left logo light: click to choose its colour, right-click for more": "Sol logo ışığı: rengini seçmek için tıklayın, fazlası için sağ tıklayın",
- "Right logo light: click to choose its colour, right-click for more": "Sağ logo ışığı: rengini seçmek için tıklayın, fazlası için sağ tıklayın",
  "Keyboard logo / notification light": "Klavye logosu / bildirim ışığı",
  "Hold time": "Basılı tutma süresi",
  "How long a press must last to count as held (for every key)": "Bir basışın basılı tutma sayılması için ne kadar sürmesi gerektiği (her tuş için)",
@@ -1898,5 +1894,7 @@
  "top": "üst",
  "middle": "orta",
  "never": "hiç",
- "off": "kapalı"
+ "off": "kapalı",
+ "Keyboard logo (2 lights) - click to choose its colours": "Klavye logosu (2 ışık) – renklerini seçmek için tıklayın",
+ "Show the battery on the tray icon (a bar under the logo)": "Pili tepsi simgesinde göster (logonun altında bir çubuk)"
 }

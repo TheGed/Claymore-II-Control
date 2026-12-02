@@ -1061,7 +1061,6 @@
  "Replacing the Battery": "Замена батареи",
  "See live what the keyboard reports: Fn + 1…6, M1–M4 and the wheel.": "Что клавиатура сообщает вживую: Fn + 1…6, M1–M4 и колесо.",
  "See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised": "Смотрите в реальном времени, какой профиль сообщает клавиатура (Fn + 1…6) и распознаются ли M1–M4 и колесо",
- "Show the battery on the tray icon (ring + badge)": "Показывать заряд на значке в трее (кольцо + значок)",
  "Sleep and Power": "Сон и питание",
  "Tell me to unplug the cable at": "Напоминать отключить кабель при",
  "The keyboard logo and the 4 light bars, as the keyboard shows them now": "Логотип клавиатуры и 4 световые полосы так, как их сейчас показывает клавиатура",
@@ -1855,7 +1854,6 @@
  "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).": "Это индикатор без клавиши, поэтому макроса у него нет. Задайте ему цвет в «Подсветка › Цвета клавиш» или оставьте, чтобы он следовал подсветке (так делают световые полосы, когда индикаторы батареи следуют подсветке).",
  "Windows notifications: Lighting › Keyboard Logo": "Уведомления Windows: Подсветка › Логотип клавиатуры",
  "Lighting › Key Colours": "Подсветка › Цвета клавиш",
- "The whole keyboard in this one colour. Click it to choose another.": "Вся клавиатура в этом одном цвете. Нажмите, чтобы выбрать другой.",
  "Unofficial, not affiliated with ASUS. No warranty (MIT licence).": "Неофициально, не связано с ASUS. Без гарантий (MIT).",
  "About": "О программе",
  "Control what you own…": "Управляй тем, что твоё…",
@@ -1882,8 +1880,6 @@
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "Нужен другой логотип, например официальный? Положите logo.svg или logo.png в папку настроек и перезапустите приложение.",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: рисуются только его контуры (path). logo.png: прозрачный фон, примерно 2:1 (например, 400 x 200 пикселей), до 1 МБ. Цвета файла не используются: логотип показывает цвета двух своих подсветок.",
  "Logo on the map: your own logo.{0}": "Логотип на схеме: ваш logo.{0}",
- "Left logo light: click to choose its colour, right-click for more": "Левая подсветка логотипа: щёлкните, чтобы выбрать цвет; правый щелчок — другие действия",
- "Right logo light: click to choose its colour, right-click for more": "Правая подсветка логотипа: щёлкните, чтобы выбрать цвет; правый щелчок — другие действия",
  "Keyboard logo / notification light": "Логотип клавиатуры / световое уведомление",
  "Hold time": "Время удержания",
  "How long a press must last to count as held (for every key)": "Сколько должно длиться нажатие, чтобы считаться удержанием (для всех клавиш)",
@@ -1898,5 +1894,7 @@
  "top": "верхняя",
  "middle": "средняя",
  "never": "никогда",
- "off": "выкл."
+ "off": "выкл.",
+ "Keyboard logo (2 lights) - click to choose its colours": "Логотип клавиатуры (2 света) – нажмите, чтобы выбрать цвета",
+ "Show the battery on the tray icon (a bar under the logo)": "Батарея на значке в трее (полоска под логотипом)"
 }

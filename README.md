@@ -1,6 +1,7 @@
 ﻿<img src="docs/logo.png" alt="Claymore II Control logo: C II" width="96" align="left">
 
-# Claymore II Control
+<!-- v1.18 (user): no "#" title here: GitHub draws a line under every h1 / h2, right through the logo row -->
+<h3>Claymore II Control</h3>
 
 *Control what you own…*
 
@@ -21,7 +22,7 @@ profiles, battery and power, and the detachable numpad. It works on its own and 
   (then it talks only to Google, and sees only its own backup folder) or the optional update check (then it asks
   GitHub for the latest release).
 
-Version 1.18. In short, compared with Armoury Crate: no admin rights, no services or drivers, a fraction of the
+Version 1.18.1. In short, compared with Armoury Crate: no admin rights, no services or drivers, a fraction of the
 memory, and features Armoury lacks: per-key colours over effects, ripples, live and music effects, a numpad wheel
 with modes, battery history, a focus timer, OpenRGB sync and re-pairing the dongle. [Full comparison](#compared-with-armoury-crate).
 
@@ -76,7 +77,7 @@ sources listed under the table.
 | **Remap and macros** | ✅ Other key, combination, text (with date / time / clipboard fields), program or URL, media key, mouse button, off, recorded macros with waits and repeat (v1.9.19). Simple ones can also be **stored on the keyboard** (new in v1.9.11) | ✅ The same kinds; simple ones are stored on the keyboard, the rest need Armoury running **(tested)**. Recording macros needs an extra download **(tested)**; mine broke after updates (others report it too [4]) |
 | **Block Alt + Tab / Alt + F4** | ✅ Per profile (new in v1.9.11) | ✅ "Gaming mode" **(tested)** |
 | **Numpad wheel and M1–M4** | ✅ Volume, scroll, sideways scroll, zoom, screen brightness or your own macros, per profile; switch modes on the fly | ❌ No wheel options |
-| **Battery** | ✅ The keyboard's level, plus voltage, an estimate from your own usage, time left, 90-day chart, charge reminders, tray ring | ⚠️ Level, a taskbar notification **(tested)** |
+| **Battery** | ✅ The keyboard's level, plus voltage, an estimate from your own usage, time left, 90-day chart, charge reminders, a battery bar on the tray icon | ⚠️ Level, a taskbar notification **(tested)** |
 | **Low-battery lighting alert** (25 % / 50 % / never) | ✅ Yes (new in v1.9.11) | ✅ Yes **(tested)** |
 | **Sleep and power saving** | ✅ The keyboard's sleep timer and power saving, plus a separate timer when plugged in, and lights off when the PC sleeps or shuts down | ✅ The keyboard's sleep timer and power saving **(tested)** |
 | **Wireless wake-up** | ✅ Waits for the dongle to report the keyboard, then stays quiet a few seconds, like Armoury (new in v1.9.11) | ✅ Sends nothing on wake; but when the keyboard switches cable ↔ dongle it rewrites the whole profile, which reset my sleep setting **(tested)** |
@@ -154,8 +155,9 @@ bigger, and a wide screen gives the pages more width (v1.16).
   - a **brush badge** in the key's own colour (bottom-left) = the key has a **per-key colour**;
   - an **M badge** (bottom-right) = the key has a **macro or remap**. M1–M4 show it too.
 - The **keyboard logo** (drawn as **C II**: the C is the left logo light, the II the right one) and the four **battery
-  bars** next to it have their own lights. Click the C, the II or a bar to colour it; right-click the logo for both
-  lights at once or to give it back to the lighting.
+  bars** next to it have their own lights. Click a bar to colour it; click the logo to choose the left light, the right
+  light or both, or to give them back to the lighting (**Follow lighting**). While painting or erasing on Key Colours,
+  the C and the II work like keys.
 - **M1–M4** and the **numpad wheel** sit above the numpad, as on the keyboard. The wheel shows its current mode.
 - The map follows your layout (ISO or ANSI) and your Windows keyboard language for the key labels. It moves the
   numpad to the side where it is attached and shows only the main keys when the numpad is removed.
@@ -373,7 +375,8 @@ Crate needed) and lets the background service let go of
 - **Battery:** the level, voltage, the **app's estimate from your usage** (the only place it is shown), how fast it
   drops and the time left. **Charge reminder**: tell me to
   unplug the cable at 80 %, 90 % or full (or off), remind me to plug in at 20 %, warn me if the charging voltage is
-  high, and show the battery state on the tray icon (a small badge: charging, charged, low, high voltage). A **voltage
+  high, and show the battery on the tray icon (a bar under the logo, as long as the real %: green, yellow below 50 %,
+  red below 20 %, cyan while charging, amber at a high charging voltage). A **voltage
   chart** for 24 hours, 7 or 30 days and a list of **charges** (one row each time the cable comes out). **Record
   battery readings** lets the background service save one reading a minute (kept 90 days, no key data); switch it off
   if you like. The reminders need the app in the tray.
@@ -463,12 +466,16 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
 
 ## What's new
 
+- **1.18.1:** clicking the logo on the map opens the left / right / both chooser again (with Follow lighting), and the
+  C and the II paint and erase like keys; the II is as thick as the C everywhere (map, app icon, installer); the
+  **Static colour** picker sits right in its card; the tray icon is drawn for the tray's size, with a battery bar
+  under the logo instead of the ring; Lighting and Macros show the map at the same size; sharper text in the window.
 - **1.18:** a review of the 1.17 parts: the keyboard-logo titles and tooltips read right in every language (they were
   put together from pieces), a logo file of your own is read more carefully (both files up to 1 MB, a big PNG is
   never unpacked at full size), the version and "unofficial" line show on Settings › About before the background
   service answers, a link to the third-party notices; README, contributing guide and issue forms brought up to date.
 - **1.17:** texts keep their size in a big window and a wide window shows three or four card columns instead;
-  Settings › About; the map draws the app's own "C II" logo (click the C or the II to colour that logo light); new
+  Settings › About; the map draws the app's own "C II" logo; new
   app icon; the installer shows a short "unofficial, as is" page on a fresh install.
 - **1.16:** fixes: Home card texts, the map remembers the numpad side, no stuck lights after a wake, a bigger map,
   tidier card columns and the Lighting tab names.
@@ -536,7 +543,7 @@ list, which can delay programs by up to a minute. In **Settings › Start keyboa
 **Off**, **Right after I sign in**, or **After a delay** of 5–60 seconds.
 
 **Also put the Claymore II Control icon in the tray at sign-in** starts the app hidden in the tray. The tray icon is
-needed for the battery reminders and the battery badge.
+needed for the battery reminders and the battery bar.
 
 The background service also handles sleep: the keyboard goes black when the PC sleeps or shuts down (if you want),
 and the service reopens it and re-sends the lighting when the PC wakes up.

@@ -1061,7 +1061,6 @@
  "Replacing the Battery": "Wymiana baterii",
  "See live what the keyboard reports: Fn + 1…6, M1–M4 and the wheel.": "Zobacz na żywo, co zgłasza klawiatura: Fn + 1…6, M1–M4 i pokrętło.",
  "See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised": "Zobacz na żywo, jaki profil zgłasza klawiatura (Fn + 1…6) i czy rozpoznawane są M1–M4 i pokrętło",
- "Show the battery on the tray icon (ring + badge)": "Pokaż baterię na ikonie w zasobniku (pierścień + plakietka)",
  "Sleep and Power": "Uśpienie i zasilanie",
  "Tell me to unplug the cable at": "Przypomnij o odłączeniu kabla przy",
  "The keyboard logo and the 4 light bars, as the keyboard shows them now": "Logo klawiatury i 4 paski świetlne, tak jak klawiatura pokazuje je teraz",
@@ -1855,7 +1854,6 @@
  "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).": "To światło bez klawisza, więc nie ma makra. Nadaj mu kolor w Oświetlenie › Kolory klawiszy lub zostaw, aby podążało za oświetleniem (paski świetlne tak robią, gdy wskaźniki baterii są ustawione na „Zgodnie z oświetleniem”).",
  "Windows notifications: Lighting › Keyboard Logo": "Powiadomienia Windows: Oświetlenie › Logo klawiatury",
  "Lighting › Key Colours": "Oświetlenie › Kolory klawiszy",
- "The whole keyboard in this one colour. Click it to choose another.": "Cała klawiatura w tym jednym kolorze. Kliknij, aby wybrać inny.",
  "Unofficial, not affiliated with ASUS. No warranty (MIT licence).": "Nieoficjalne, niezwiązane z ASUS. Bez gwarancji (licencja MIT).",
  "About": "O aplikacji",
  "Control what you own…": "Kontroluj to, co twoje…",
@@ -1882,8 +1880,6 @@
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "Chcesz inne logo, np. oficjalne? Umieść logo.svg lub logo.png w folderze ustawień i uruchom aplikację ponownie.",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: rysowane są tylko jego ścieżki. logo.png: przezroczyste tło, około 2:1 (na przykład 400 x 200 px), do 1 MB. Kolory z pliku są pomijane: logo pokazuje kolory swoich dwóch świateł.",
  "Logo on the map: your own logo.{0}": "Logo na mapie: twój logo.{0}",
- "Left logo light: click to choose its colour, right-click for more": "Lewe światło logo: kliknij, aby wybrać kolor, prawy przycisk – więcej",
- "Right logo light: click to choose its colour, right-click for more": "Prawe światło logo: kliknij, aby wybrać kolor, prawy przycisk – więcej",
  "Keyboard logo / notification light": "Logo klawiatury / światło powiadomień",
  "Hold time": "Czas przytrzymania",
  "How long a press must last to count as held (for every key)": "Jak długo musi trwać naciśnięcie, by liczyło się jako przytrzymanie (dla każdego klawisza)",
@@ -1898,5 +1894,7 @@
  "top": "górny",
  "middle": "środkowy",
  "never": "nigdy",
- "off": "wył."
+ "off": "wył.",
+ "Keyboard logo (2 lights) - click to choose its colours": "Logo klawiatury (2 światła) – kliknij, aby wybrać kolory",
+ "Show the battery on the tray icon (a bar under the logo)": "Pokazuj baterię na ikonie w zasobniku (pasek pod logo)"
 }

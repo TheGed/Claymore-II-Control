@@ -24,8 +24,8 @@ public partial class MainWindow
         return _page switch
         {
             "Home" => HomeMapMax(),
-            "Lighting" => Math.Min(198 + extra, 300),   // v1.9.17: 195; v1.16: 198 - the most that lets no tab scroll at 1300 x 1000 in German / Russian
-            "Macros" => Math.Min(196 + extra, 300),
+            // v1.18 (user): Lighting and Macros show the map at the same size (was 198 / 196, it jumped between them)
+            "Lighting" or "Macros" => Math.Min(196 + extra, 300),
             _ => 300
         };
     }

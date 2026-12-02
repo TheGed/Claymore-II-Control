@@ -559,7 +559,7 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
   `BhChartHover` (nearest reading by x within 12 px; overlay canvas with line, dot and a box; `_bhPts`). Bridge `WriteHistory` writes only when
   `batteryReadAt` < 90 s (no stale rows while the keyboard sleeps) and reads the battery during the idle pause on the
   cable. Device › Battery: big number = Shown, "Keyboard says" = its own %; `BatteryMath.Line` gives the keyboard's %.
-  Tray: `SetTrayBadge(badge, ring)` draws a ring (green > 50, yellow 20–50, red < 20) round a smaller icon; menu line
+  Tray: `SetTrayBadge(badge, level)` (v1.18.1: `Services/TrayIconArt` bar under the C II; was a ring); menu line
   "Keyboard battery: about n %" at the top (`BuildTrayMenu`).
   v1.9.8 focus polish: pause = bridge `DrawFocus` pulse 0.05–0.95 (squared, 1.2 s); toast `FocusNotification.Update`
   each second; `AppSettings.FocusAuto` off|all|breaks|focus (`AutoMode`, null = old FocusAutoNext) + `FocusAutoWait`
@@ -1245,6 +1245,29 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   Installer: `install/info/<lang>.txt` = "unofficial, as is, no firmware change" page (`InfoBeforeFile` per language in
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
+
+### v1.18.1 (2026-12-02, not released — v1.19 checks and finishes it): logo click back, tray icon redrawn, Static picker in the card
+- **Map logo click (user: "back to the old way"):** one click on the logo opens `ShowLogoPopup` again (left / right / both,
+  each with **Follow lighting**); v1.17's split click (C / II open the picker, right-click the chooser) is gone. Two
+  transparent hit areas (`Tag` = `LogoLeft` / `LogoRight`, split at `MapLogo.SplitX`) paint / erase on mouse down while
+  painting, so the eraser works on the logo like on keys; on the Groups tab a click adds that light. Logo moved 3 px right,
+  2.5 px down (it sat on the top edge).
+- **The II is as thick as the C** (`MapLogo.OwnParts` Bar 19 → 26 = the C's stem, measured) — same number in
+  `tools/make-icons.ps1`, so map, app.ico, About logo, README logo and wizard pictures match. make-icons: the mark fills
+  86 % of the tile at 16–20 px, 80 % at 24–32, 72 % from 40 px (room round it). **Rule: run make-icons, then build** (the
+  exe embeds app.ico; installing a build made before make-icons ships the old icon).
+- **Tray icon (`Services/TrayIconArt.cs`)**: drawn for the tray's own size (`SmallIconSize`, 16 px at 100 %), not the app
+  icon scaled down (Microsoft: a small icon made for its size, transparent). The C II is `n / 2` tall on whole pixels
+  (16 px: 14 x 8), under it a `n / 8` battery bar whose length is the real % (last pixel partly lit), colours green > 50,
+  yellow 20–50, red < 20 / low, cyan charging, amber high voltage, full green when charged on the cable. No bar: option off
+  / unknown / no battery. The v1.9.8 ring and the badges (bolt, tick, !) are gone (unreadable at 16 px — tried, the owner
+  rejected: letters ~6 px tall). Device › Battery switch text: "… (a bar under the logo)".
+- **Static colour (`InlineColorPicker.cs`)**: Lighting › Effects › Static colour card holds the picker itself (square, hue,
+  hex, recent, Vibrant set); live on the keyboard, recent list on a finished pick. `BaseColorBtn` is gone (`BasePicker`).
+- **Map size:** Lighting and Macros both `196 + extra` (was 198 / 196: the map jumped between them).
+- **Text:** `RootGrid` has `RenderOptions.ClearTypeHint="Enabled"` + ClearType (the Fluent backdrop made WPF fall back to
+  grey anti-aliasing); `NavIcon` style `FontWeight="Normal"` (the selected page's SemiBold made a fake-bold, smeared icon).
+- README: `<h3>` title (GitHub draws a line under h1 / h2 through the logo row), "What's new" 1.18.1, tray bar words.
 
 ### v1.18 (2026-12-02): review of the v1.17 parts, hold time in the UI, v2.0 docs (built without the owner)
 - **Review fixes (Fable-style pass over MapLogo, map hit areas, About):** logo titles / tooltips were built as

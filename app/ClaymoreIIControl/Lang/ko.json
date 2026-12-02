@@ -1061,7 +1061,6 @@
  "Replacing the Battery": "배터리 교체",
  "See live what the keyboard reports: Fn + 1…6, M1–M4 and the wheel.": "키보드가 보고하는 내용을 실시간으로 확인: Fn + 1…6, M1–M4, 휠.",
  "See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised": "키보드가 보고하는 프로필(Fn + 1…6)과 M1–M4 및 휠 인식 여부를 실시간으로 확인",
- "Show the battery on the tray icon (ring + badge)": "트레이 아이콘에 배터리 표시(링 + 배지)",
  "Sleep and Power": "절전 및 전원",
  "Tell me to unplug the cable at": "케이블을 뽑으라고 알림:",
  "The keyboard logo and the 4 light bars, as the keyboard shows them now": "지금 키보드에 표시되는 키보드 로고와 라이트 바 4개",
@@ -1855,7 +1854,6 @@
  "This is a light without a key, so it has no macro. Give it a per-key colour under Lighting › Key Colours, or leave it so it follows the lighting (the light bars do that when the battery lights are set to “Follows the lighting”).": "키가 없는 조명이므로 매크로가 없습니다. 조명 › 키 색상에서 키별 색을 지정하거나 조명을 따르도록 그대로 두세요(배터리 조명이 “조명을 따름”으로 설정되면 라이트 바가 그렇게 동작합니다).",
  "Windows notifications: Lighting › Keyboard Logo": "Windows 알림: 조명 › 키보드 로고",
  "Lighting › Key Colours": "조명 › 키 색상",
- "The whole keyboard in this one colour. Click it to choose another.": "키보드 전체를 이 한 가지 색으로 표시합니다. 클릭하면 다른 색을 고를 수 있습니다.",
  "Unofficial, not affiliated with ASUS. No warranty (MIT licence).": "비공식, ASUS와 무관. 보증 없음(MIT 라이선스).",
  "About": "정보",
  "Control what you own…": "내 것은 내가 다룬다…",
@@ -1882,8 +1880,6 @@
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "공식 로고 같은 다른 로고를 원하시나요? 설정 폴더에 logo.svg 또는 logo.png를 넣고 앱을 다시 시작하세요.",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: 경로(path)만 그려집니다. logo.png: 투명 배경, 약 2:1 비율(예: 400 x 200 px), 최대 1 MB. 파일의 색상은 무시되며, 로고는 두 조명의 색으로 표시됩니다.",
  "Logo on the map: your own logo.{0}": "맵의 로고: 내 logo.{0}",
- "Left logo light: click to choose its colour, right-click for more": "로고 왼쪽 조명: 클릭해 색상 선택, 오른쪽 클릭으로 더 보기",
- "Right logo light: click to choose its colour, right-click for more": "로고 오른쪽 조명: 클릭해 색상 선택, 오른쪽 클릭으로 더 보기",
  "Keyboard logo / notification light": "키보드 로고 / 알림 조명",
  "Hold time": "누름 유지 시간",
  "How long a press must last to count as held (for every key)": "누름을 길게 누름으로 간주하는 시간 (모든 키 공통)",
@@ -1898,5 +1894,7 @@
  "top": "위",
  "middle": "가운데",
  "never": "안 함",
- "off": "끔"
+ "off": "끔",
+ "Keyboard logo (2 lights) - click to choose its colours": "키보드 로고 (조명 2개) – 클릭해 색상 선택",
+ "Show the battery on the tray icon (a bar under the logo)": "트레이 아이콘에 배터리 표시 (로고 아래 막대)"
 }
