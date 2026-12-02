@@ -723,6 +723,20 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
   docs wording, "not affiliated with ASUS"), the protocol re-implemented from public SignalRGB / OpenRGB / ASUS
   GearLink code and their licences (what we may copy, what credit is owed), our own licence, warranty / liability
   wording, firmware (never shipped or flashed by us). Ask the user before deciding any of it.
+- **Owner picks (2026-12-02):** git history stays as it is (the only personal detail is the Windows folder name in
+  file paths of 6 old commits). Name: owner suggests **"Klaymore II Control"** and wants "ASUS ROG Claymore II" in the
+  README and texts for search. Open: Claude's note that a one-letter respelling sounds the same as the mark, so it
+  likely doesn't lower the trademark risk. Owner's final word (same day): **the name stays "Claymore II Control"**, no
+  lawyer (a small GitHub tool); keep the "not affiliated with ASUS" notes and "ASUS ROG Claymore II" in the texts.
+- **Code signing before the public release (owner, 2026-12-02): SignPath Foundation** (free OSS program; apply right
+  after the repo goes public, needs a GitHub Actions build). Options and needs: `docs/code-signing.md`.
+- **Quiet public before v2.0, announcement at v2.0 (owner, 2026-12-02):** the repo is made public before v2.0 with
+  no announcement, so SignPath (and GitHub Pages for `site/`, Google verification) can start; v2.0 is then the first
+  signed release and the public announcement. Checked before the switch: no keys / tokens / passwords in the git
+  history (2026-12-02, only the variable names `client_id` / `client_secret`); history kept as it is (owner). The
+  owner flips the switch (Settings › General › Change visibility); Claude doesn't.
+- **One Fable review before the quiet public switch (owner, 2026-12-02):** security (hook, pipe, ports, installer,
+  updater), UI / UX (every page and dialog, words, languages) and a code read; fix what it finds, then go public.
 - **Proof that it is safe to install (no keylogger):** research and pick with the user, e.g.
   - code signing (free for open source via SignPath Foundation, or Azure Trusted Signing) so Windows SmartScreen
     and antivirus trust the installer;

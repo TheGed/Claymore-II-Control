@@ -16,8 +16,9 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   `.\build.ps1 -Release` → `gh release create v<ver>` with the Setup, the portable zip and `SHA256SUMS.txt` (the
   app's updater needs it), short English notes. Then the next version starts in a new chat (if the app refuses to start it, e.g. a side session under Remote
   Control, leave the handoff in the shared notes folder and tell the user to open the chat in the desktop app). Other commits only when
-  the user asks. GitHub repo stays **private** until **v2.0**, which goes public after every
-  roadmap goal, the legal research and the "safe to install" checks are done (ROADMAP "v2.0 = going public").
+  the user asks. GitHub repo stays **private** until shortly before **v2.0**: made public
+  quietly (no announcement) so SignPath signing / GitHub Pages can start; v2.0 = first signed release + announcement
+  (owner 2026-12-02, ROADMAP "v2.0 = going public").
 - Every important setting must be reachable in the app's UI (not only the .ini).
 - Never write a hardware behaviour down as fact unless it was confirmed on the keyboard; mark guesses "unverified"
   and give the user a way to check them (the user is often away from the desk — queue keyboard tests for later).

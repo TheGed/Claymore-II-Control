@@ -2,7 +2,7 @@
 
 Users only click **Settings › General › Backup › Connect Google Drive…** and sign in. For that to work, the app needs
 **one** Google Cloud "Desktop app" client, made once by the owner (not by every user). Until it is set, the app says
-"Not available in this copy of the app yet" and never contacts Google.
+"Not set up in this copy of the app." and never contacts Google.
 
 **Status (2026-11-30): the owner's client exists** (project "Claymore II Control" on the owner's second Google account;
 Google Cloud now requires 2-step verification on the account). Its values are in the git-ignored `Services/DriveClient.local.cs` and built into releases (v1.9.13).
@@ -32,7 +32,7 @@ domain); the repo is private, so there is nothing public to link yet - do it for
   `app/ClaymoreIIControl/Services/DriveClient.local.cs` (`*.local.cs` is in .gitignore):
   `sealed partial class DriveBackup { static partial void BuiltInClient(ref string id, ref string secret) { id = "…"; secret = "…"; } }`
   in namespace `ClaymoreIIControl.Services`. The owner's PC has it; on another PC copy it over before `build.ps1 -Release`
-  (without it the app says "Not available in this copy of the app yet"). Google says a desktop app's client secret "is not
+  (without it the app says "Not set up in this copy of the app."). Google says a desktop app's client secret "is not
   treated as a secret" (it is inside every released exe); the sign-in is protected by PKCE and the 127.0.0.1 redirect.
 
 ## 3. What the app does (for the privacy notes)
@@ -57,3 +57,33 @@ domain); the repo is private, so there is nothing public to link yet - do it for
 6. Remove the app's access in the Google account (myaccount.google.com › Security › Third-party access) → the next
    backup says to connect again.
 7. Disconnect → token file gone; Drive backups still there.
+
+## 5. For everyone, not only test users (research 2026-12-02, for v2.0)
+
+**The client secret has to stay in the app.** Google's native-app guide calls desktop apps "public clients" that
+"cannot keep secrets confidential" and lists `client_secret` as optional for PKCE, but our "Desktop app" client was
+tested on 2026-12-02: the token endpoint answers `invalid_request: client_secret is missing.` without it. So:
+- the id + secret live in the git-ignored `Services/DriveClient.local.cs` on the owner's PC, and in the repo secrets
+  `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` for `.github/workflows/release.yml` (written into that file at build
+  time, never committed);
+- every released exe carries them (anyone can read them out). That is how Google's desktop flow works; PKCE + the
+  127.0.0.1 redirect protect each sign-in, and `drive.file` only reaches the backups this Google project made.
+- No token server (decided 2026-11-30: a server, cost, against "local / private").
+
+**What "everyone can sign in" needs:**
+- `drive.file` is a **non-sensitive** scope (Drive API scope guide): no security assessment (CASA), no 100-user cap
+  of unverified sensitive apps. Google: "it is not mandatory for your app to complete the app verification process"
+  for non-sensitive scopes; app name / logo on the consent screen need the lighter **brand verification**.
+- Testing status = refresh tokens expire after 7 days (Google's OAuth 2.0 overview); Production removes that.
+- Brand verification needs: a home page on a verified domain that describes the app (not only a sign-in page), the
+  privacy policy on the same domain and linked from the consent screen, every authorised domain verified in Google
+  Search Console by a project owner, Google's branding rules for any "Sign in with Google" button.
+- Steps: repo public → GitHub Pages from `site/` (`site/README.md`) → Search Console (URL-prefix property
+  `https://theged.github.io/`, HTML-file proof added to `site/`) → Branding page (home, privacy, authorised domain,
+  optional 120 x 120 logo) → Audience › Publish app → Verification Center › brand verification → test with a Google
+  account that is not a test user. **Unverified:** whether Google accepts the `github.io` URL-prefix proof for an
+  authorised domain; fallback is a cheap own domain pointed at GitHub Pages.
+- Owner-only (needs the owner's Google sign-in): Search Console, Branding, Publish, Verification Center.
+
+Sources: developers.google.com/identity/protocols/oauth2/native-app, support.google.com/cloud/answer/13463073 and
+13464321, developers.google.com/workspace/drive/api/guides/api-specific-auth, developers.google.com/identity/protocols/oauth2.

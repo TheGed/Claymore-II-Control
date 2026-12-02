@@ -1,0 +1,56 @@
+# v1.19 (prepared, not run yet): builds a release from the public source on GitHub's Windows runner, for SignPath
+# Foundation signing (docs/code-signing.md, site/code-signing.html). Started by hand only (Actions › Release › Run).
+# Needs repo secrets GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET (the Drive backup's desktop client; without them the
+# build works but Drive backup says "not set up"). The SignPath step is added once the project is approved
+# (SignPath gives the organization id, project slug and signing policy, and an API token secret).
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag to build (e.g. v2.0.0); must match the version in the project'
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Inno Setup
+        shell: pwsh
+        # Chocolatey is on GitHub's Windows images (winget is not always); build.ps1 finds Program Files (x86)\Inno Setup 6
+        run: choco install innosetup -y --no-progress
+      - name: Google client (from secrets, never committed)
+        shell: pwsh
+        env:
+          GID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GSECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          if ($env:GID) {
+            $f = 'app/ClaymoreIIControl/Services/DriveClient.local.cs'
+            Set-Content $f -Encoding utf8 -Value @(
+              'namespace ClaymoreIIControl.Services;',
+              'sealed partial class DriveBackup',
+              '{',
+              '    static partial void BuiltInClient(ref string id, ref string secret)',
+              "    { id = `"$env:GID`"; secret = `"$env:GSECRET`"; }",
+              '}')
+          } else { Write-Host 'No Google client secrets: Drive backup will say "not set up".' }
+      - name: Icons
+        shell: pwsh
+        run: ./tools/make-icons.ps1
+      - name: Build release
+        shell: pwsh
+        run: ./build.ps1 -Release
+      # - name: Sign with SignPath   (added after approval: signpath/github-action-submit-signing-request)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ inputs.version }}
+          path: release/*
+          if-no-files-found: error

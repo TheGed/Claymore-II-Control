@@ -1283,6 +1283,21 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   the settings folder (silent = keep). Armoury Crate idle there: 10 processes, ~200 MB working set (~1.2 GB private);
   ours ~65 MB in 2 processes (README comparison table).
 - `ru.json`: "No listed program in front" shortened (wrapped at 1300).
+- **Pipe line cap:** `ReadLineCapped` (`bridge/Bridge.Pipe.cs`) replaces `ReadLine`: stops keeping characters at 8,192
+  and skips to the line end (`ERROR too_long`); `\r` dropped, `\n` ends a line (no `Peek`, which would wait on the pipe).
+- **Fresh-data fit check (all 12 languages, 1300 and 1360 x 1000):** empty-state texts only seen with no data wrapped in
+  10 languages. Three English texts shortened (Notification Light "No apps yet…", Macros › Keys "No keys changed in this
+  set.", Backup "Not set up in this copy of the app.") plus per-language shortenings; now 0 lines, 0 scroll everywhere.
+  The 47 "missing" per language are symbols / numbers / colour codes / "Vibrant" (kept on purpose).
+- **Going public, prepared:** `docs/code-signing.md` (owner: SignPath Foundation), `site/code-signing.html` (policy page
+  SignPath asks for), `.github/workflows/release.yml` (manual start only, never run yet: .NET 10 + Inno Setup via
+  Chocolatey, Google client from repo secrets, `build.ps1 -Release`, uploads `release/*`). Owner: repo goes public
+  quietly before v2.0 (SignPath needs it), announcement at v2.0; one Fable review before the switch.
+- **`docs/porting.md`:** how to adapt a fork to another ASUS keyboard (ids, LED table, map, features per file, safe
+  testing). This repo stays Claymore II only; linked from README Known limits and CONTRIBUTING.
+- README after a fresh-eyes review: page count, no-scaling text, OpenRGB vs "keyboard only", SmartScreen hash check,
+  General merged, firmware bullet indent, exact sleep values, focus-log.csv in the file table. Open items for the
+  Fable review: version tags in feature text, glossary, long bullets, "What's new" length.
 
 ### v1.18.1 (2026-12-02, not released — v1.19 checks and finishes it): logo click back, tray icon redrawn, Static picker in the card
 - **Map logo click (user: "back to the old way"):** one click on the logo opens `ShowLogoPopup` again (left / right / both,

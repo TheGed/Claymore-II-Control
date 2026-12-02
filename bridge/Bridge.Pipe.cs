@@ -88,17 +88,39 @@ static partial class ClaymoreIIBridge
         }
     }
 
+    // v1.19 (security review): a line longer than max is skipped up to its end instead of being held in memory whole.
+    // Returns null at the end of the stream; "\n" ends a line and "\r" is dropped (no Peek: it would wait on the pipe).
+    static string ReadLineCapped(StreamReader sr, int max, out bool tooLong)
+    {
+        tooLong = false;
+        var sb = new StringBuilder();
+        int ch;
+        bool any = false;
+        while ((ch = sr.Read()) != -1)
+        {
+            any = true;
+            if (ch == '\n') break;
+            if (ch == '\r') continue;
+            if (tooLong) continue;
+            if (sb.Length >= max) { tooLong = true; sb.Clear(); continue; }
+            sb.Append((char)ch);
+        }
+        if (!any) return null;
+        return tooLong ? "" : sb.ToString();
+    }
+
     static void PipeReader(PipeClient c)
     {
         try
         {
             var sr = new StreamReader(c.Pipe, new UTF8Encoding(false), false, 4096, true);
             string line;
-            while ((line = sr.ReadLine()) != null)
+            bool tooLong;
+            while ((line = ReadLineCapped(sr, 8192, out tooLong)) != null)
             {
+                if (tooLong) { PipeSend(c, "ERROR too_long"); continue; }
                 line = line.Trim();
                 if (line.Length == 0) continue;
-                if (line.Length > 8192) { PipeSend(c, "ERROR too_long"); continue; }
                 if (line == "WATCH FRAME 1" || line == "WATCH FRAME 0")
                 {
                     bool on = line[12] == '1';

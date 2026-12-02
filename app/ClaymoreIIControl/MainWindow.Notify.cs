@@ -334,7 +334,7 @@ public partial class MainWindow
             host.Children.Add(new TextBlock
             {
                 Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap,
-                Text = L.T("No app yet: they appear after a notification, or use Add App.")
+                Text = L.T("No apps yet. They show up after a notification.")
             });
             return;
         }

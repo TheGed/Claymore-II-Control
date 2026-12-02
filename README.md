@@ -13,10 +13,11 @@ profiles, battery and power, and the detachable numpad. It works on its own and 
 
 ![Home: the keyboard map with its live lighting and what the keyboard is doing right now](docs/screenshots/home.png)
 
-- **Keyboard only.** It never touches your other RGB devices.
+- **Keyboard only.** It never controls your other RGB devices itself; if you want them in sync, OpenRGB does that
+  part (optional).
 - **No administrator rights.** Installing, running and every setting are per-user. No services, no drivers.
-- **Light.** The background service uses about 30–40 MB of RAM and next to no CPU. You only need the window to change
-  settings.
+- **Light.** The background service uses about 30–40 MB of RAM and next to no CPU (measured on our test PC). You only
+  need the window to change settings.
 - **Private.** Key presses stay on this PC and are used only for ripples and macros. Nothing is logged or sent
   anywhere, and the app never connects to the internet, unless you turn on the optional Google Drive backup
   (then it talks only to Google, and sees only its own backup folder) or the optional update check (then it asks
@@ -43,6 +44,7 @@ with modes, battery history, a focus timer, OpenRGB sync and re-pairing the dong
 - [How it works](#how-it-works)
 - [The logo on the keyboard map](#the-logo-on-the-keyboard-map)
 - [Reporting a problem](#reporting-a-problem)
+- [Porting to another ASUS keyboard](#porting-to-another-asus-keyboard)
 - [Known limits](#known-limits) · [Contributors and credits](#contributors) · [License](#license)
 
 ## Compared with Armoury Crate
@@ -110,7 +112,9 @@ You need Windows 10 or 11 (x64). Nothing else: the installer and the portable zi
 3. The last page has a short note on OpenRGB (optional) and on the keyboard's wake setting, and opens the app.
 
 **"Windows protected your PC"?** The Setup isn't code-signed yet, so Windows SmartScreen may stop a downloaded copy.
-Check the file against `SHA256SUMS.txt` from the release, then click **More info › Run anyway**.
+Download it only from this project's GitHub releases page and check it first: in PowerShell,
+`Get-FileHash .\ClaymoreIIControl-<version>-Setup.exe` must print the same number as `SHA256SUMS.txt` from the same
+release. Then click **More info › Run anyway**.
 
 To update, run the newer Setup.exe. Your settings and your Start with Windows choice stay as they are.
 To uninstall, go to **Windows Settings › Apps › Installed apps › Claymore II Control**. It asks whether to delete your
@@ -142,11 +146,10 @@ for charging), the app uses the cable, and it goes back to the dongle when you u
 
 ## A tour of the app
 
-The app has seven pages. Home, Profiles, Lighting and Macros & wheel show the same **keyboard map** with the live
+The app has eight pages. Home, Profiles, Lighting and Macros & wheel show the same **keyboard map** with the live
 lighting. The **Active profile** buttons at the top right (**1 … 5, Default**) switch the keyboard's profile. The card
 at the bottom left always shows the connection (wired or wireless) and the battery.
-The window can be any size from 1300 x 640 up: a bigger window (full screen, for example) makes everything in it
-bigger, and a wide screen gives the pages more width (v1.16).
+The window can be any size from 1300 x 640 up. Texts stay one size; a wider window gives the pages more columns.
 
 ### The keyboard map
 
@@ -316,7 +319,8 @@ Click a key on the map (or pick it from the list) and give it a new job. M1–M4
 - send a **media key** or a **mouse button** (v1.9.11), or **turn the key off**.
 
 **Store on the keyboard** (v1.9.11) writes simple jobs into the keyboard itself: another key, a mouse button, a media
-key, off, or a short key combination. They then work without the app, even on another PC. **Block Alt + Tab** and
+key, off, or a short key combination. They then work without the app, even on another PC (not yet checked on a real
+keyboard, see [Known limits](#known-limits)). **Block Alt + Tab** and
 **Block Alt + F4** (per profile) keep games from being minimised or closed by accident.
 
 **Text** can hold fields that are filled in each time the key types it (v1.9.19): `{date}`, `{time}` (in your
@@ -369,12 +373,12 @@ keyboard don't change.
   **Low-battery alert** (v1.9.11) sets the keyboard's own light warning (25 %, 50 % or never). **Re-pair dongle…**
   (v1.9.11) pairs the keyboard with its dongle again; plug in the cable and the dongle first. **Battery display** draws the keyboard logo and the four bars as on the keyboard, with their
   live colours, and says what the keys show. **Turn lights off** when the PC sleeps, shuts down or you sign out, and
-  pause effects while the PC is locked or the screen is off. **Sleep and power**: lights off after a time without keyboard or mouse input — one time for wireless (1–10 min or never; the keyboard then really sleeps 1 minute later and only a key press wakes it) and one for plugged in (any number of minutes or never; on the cable the keyboard never sleeps by itself). Effects run normally until then. Power saving is stored in the keyboard and read back from it. **Connection** on the
+  pause effects while the PC is locked or the screen is off. **Sleep and power**: lights off after a time without keyboard or mouse input — one time for wireless (1, 2, 3, 5 or 10 min or never; the keyboard then really sleeps 1 minute later and only a key press wakes it) and one for plugged in (any number of minutes or never; on the cable the keyboard never sleeps by itself). Effects run normally until then. Power saving is stored in the keyboard and read back from it. **Connection** on the
   dongle: how long the keyboard takes to answer (ms) and how many answers got lost, as good / fair / weak. **Firmware**: the versions of the keyboard,
   the dongle and the numpad, compared with the latest versions ASUS had when this app version came out (no online
   check). **How to update** lists ASUS's steps, opens ASUS's forum post with the standalone update (no Armoury
-Crate needed) and lets the background service let go of
-  the keyboard for 30 minutes while ASUS's updater runs. Also the keyboard's own **factory reset** (hold Fn + Esc).
+  Crate needed) and lets the background service let go of the keyboard for 30 minutes while ASUS's updater runs (the
+  app never installs firmware itself). Also the keyboard's own **factory reset** (hold Fn + Esc).
 - **Battery:** the level, voltage, the **app's estimate from your usage** (the only place it is shown), how fast it
   drops and the time left. **Charge reminder**: tell me to
   unplug the cable at 80 %, 90 % or full (or off), remind me to plug in at 20 %, warn me if the charging voltage is
@@ -432,6 +436,15 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
     switches profile, effect and onboard profile, turns OpenRGB sync and ripples on or off, and opens the window.
   - **Battery care:** a link to Device › Battery.
   - **OpenRGB:** which OpenRGB.exe to use and which profile it starts with (see below).
+  - **Updates** (new in v1.9.5, off unless you or the installer turn it on): **Check for updates** at start and once
+    a day, **Check now**, and **Install** when a new version is out (the setup is downloaded, its SHA-256 checked
+    against the release's checksum file, then the per-user installer opens; nothing installs without your click). The
+    tray menu has **Check for updates** too. While the GitHub page is private, the check works only on a PC where the
+    GitHub CLI (`gh`) is signed in with access to it.
+  - **More:** open the settings file or the log folder, **Save logs for a bug report…** (see
+    [Reporting a problem](#reporting-a-problem)) and **Run first-time setup** again (layout, numpad side, start with
+    Windows, tray icon, starting preset) and **Show the app tour** (a short walk through every page; it also opens
+    once after the first-time setup).
 - **Extras** (v1.9.16): switch the tools beyond the keyboard on or off — **Focus Timer**, **Lock Me In**, **Google
   Drive Backup**, **Notification Light**. An extra that is off runs nothing in the background (no timer, hook or
   watcher); its page stays and shows a **Turn on** button. New installs start with them off; an update keeps what you
@@ -444,17 +457,8 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
     until you connect): sign in with Google in your browser; **Back up now**, **Restore from Drive…** and **Back up
     once a day** (only when something changed, keeps the last 10). The app can see only its own folder "Claymore II
     Control backups" in your Drive, the access is stored encrypted for your Windows account, and **Disconnect**
-    removes it. *Not available in this build yet: the project's Google sign-in client still has to be set up.*
-- **General** (continued):
-  - **Updates** (new in v1.9.5, off unless you or the installer turn it on): **Check for updates** at start and once
-    a day, **Check now**, and **Install** when a new version is out (the setup is downloaded, its SHA-256 checked
-    against the release's checksum file, then the per-user installer opens; nothing installs without your click). The
-    tray menu has **Check for updates** too. While the GitHub page is private, the check works only on a PC where the
-    GitHub CLI (`gh`) is signed in with access to it.
-  - **More:** open the settings file or the log folder, **Save logs for a bug report…** (see
-    [Reporting a problem](#reporting-a-problem)) and **Run first-time setup** again (layout, numpad side, start with
-    Windows, tray icon, starting preset) and **Show the app tour** (a short walk through every page; it also opens
-    once after the first-time setup).
+    removes it. *While the project's Google sign-in is still in Google's testing stage, only invited Google accounts
+    can connect.*
 - **Appearance:** seven **window themes** (Windows, which follows dark/light mode and your accent colour; Graphite,
   Midnight, Ember, Aurora, Paper, Mono) and five **keyboard styles** for the map (3D, Neon line, Glass, Ink,
   Minimal), shown on your real map with its live lighting. Also the accent colour, the page list (side or
@@ -566,6 +570,7 @@ In the files, a preset is still called a "look" and a per-key colour a "fixed" k
 | `Macros\<set>.ini` | Macro sets other than Default |
 | `Apps.ini`, `Groups.ini`, `Onboard.ini` | App rules, your key groups, the lighting stored on the keyboard |
 | `battery-history.csv` | One battery reading a minute (time, level, charging, voltage, cable/dongle), kept 90 days |
+| `focus-log.csv` | One line per focus session (Focus page); stays on this PC |
 | `app.json` | The window's own settings: theme, keyboard style, Home cards, reminders |
 
 <details>
@@ -734,6 +739,22 @@ typed text or the keyboard check. Program names from your app rules are shown as
 `notify1`, `notify2`… and your user
 folder as `%USERPROFILE%`. You can open the zip and read every file before you send it.
 
+## Porting to another ASUS keyboard
+
+This app supports only the Claymore II, but many ROG keyboards speak the same command family. To adapt a fork to
+yours, [docs/porting.md](docs/porting.md) lists every place where the Claymore II is built into the code and the path
+we took to learn its protocol:
+
+- public sources first: SignalRGB's Claymore II plugin, OpenRGB's ASUS Aura keyboard driver, ASUS's GearLink web
+  configurator;
+- Armoury Crate in a throwaway VirtualBox VM, with the USB traffic recorded from the host
+  (`VBoxManage … usbattach … --capturefile`), one click at a time;
+- the keyboard's own reports for the extra keys, and a light finder for LEDs no table lists;
+- everything verified on the real keyboard, guesses marked "unverified" ([docs/protocol.md](docs/protocol.md));
+- Claude Code (Opus 5.5, medium effort) as the pair programmer for reading sources, decoding captures and the code.
+
+Nothing has been tried on another keyboard yet. Verified notes for other models are welcome as an issue.
+
 ## Known limits
 
 - Fn + F12 (fast charging / USB passthrough) can't be switched from the app; ASUS only offers it as a keyboard
@@ -752,8 +773,9 @@ folder as `%USERPROFILE%`. You can open the zip and read every file before you s
 - Installed "for all users": the uninstaller runs as the administrator, so it can't remove another Windows user's
   tray startup entry or settings folder. Turn off Settings › Start with Windows in each account before uninstalling
   (a leftover entry only points to a missing file and does nothing).
-- Any program on this PC can send colours to the OpenRGB port (5568, E1.31 has no sign-in); it can only paint the
-  keys, nothing else.
+- Any program on this PC can send colours to the OpenRGB port (5568, E1.31 has no sign-in). The port listens on this
+  PC only (127.0.0.1), nothing is read back through it, and all it can do is paint the keys.
+- Only the Claymore II is supported (see [Porting to another ASUS keyboard](#porting-to-another-asus-keyboard)).
 
 ## Contributors
 

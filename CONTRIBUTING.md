@@ -12,6 +12,8 @@ These are not up for change in a pull request:
 - **Light.** No services, no drivers, no polling that costs CPU.
 - **Local and private.** No telemetry. Key presses never leave the PC and are never written to a log. Anything that
   talks to the internet is off until the user turns it on.
+- **One keyboard.** Support for other ASUS keyboards belongs in a fork: see [docs/porting.md](docs/porting.md).
+  Verified protocol notes for other models are welcome as an issue.
 
 ## Reporting a problem
 

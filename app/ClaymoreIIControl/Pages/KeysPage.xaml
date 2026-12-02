@@ -188,7 +188,7 @@
             <Border Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,12" VerticalAlignment="Stretch">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Changed Keys"/>
-                    <TextBlock x:Name="MacroListEmpty" Style="{StaticResource Hint}" Text="No keys changed in this macro set." Visibility="Collapsed"/>
+                    <TextBlock x:Name="MacroListEmpty" Style="{StaticResource Hint}" Text="No keys changed in this set." Visibility="Collapsed"/>
                     <ListBox x:Name="MacroList" MaxHeight="300" SelectionChanged="MacroList_Changed" BorderThickness="0" Background="Transparent"/>
                     <!-- v1.9.8 (user, 2026-11-24): PageUp / PageDown pressed twice - the keyboard had its own macros stored too -->
                     <Expander Header="A key presses twice?" Margin="0,10,0,0" AutomationProperties.Name="A key presses twice?">

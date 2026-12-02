@@ -32,7 +32,7 @@ public partial class MainWindow
     {
         if (_drive is null) return;
         var st = _drive.St;
-        SP.DriveStatus.Text = message ?? (!_drive.SetUp ? L.T("Not available in this copy of the app yet (no Google client set up).")
+        SP.DriveStatus.Text = message ?? (!_drive.SetUp ? L.T("Not set up in this copy of the app.")
             : !_drive.Connected ? L.T("Not connected.")
             : L.T("Connected") + (st.LastUpload > DateTime.MinValue ? L.F($" · last backup {st.LastUpload.ToLocalTime():d MMM HH:mm}") : L.T(" · no backup yet"))
               + (st.LastError is { Length: > 0 } err ? L.T(" · last try failed: ") + err : ""));

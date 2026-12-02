@@ -12,7 +12,7 @@ v2.0 list (ROADMAP "v2.0 = going public").
 | Macro jobs (`run:`) | Only local programs / files and http(s) links (`RunAllowed`); network paths and other link types are refused and logged without the target. The jobs come from the user's own settings files. | OK |
 | Typed text (`text:` / `seq:`) | Sent with `SendInput`; `{clipboard}` read only when the job runs, at most 5,000 characters, never logged. | OK |
 | Control pipe (`bridge/Bridge.Pipe.cs`) | Name `ClaymoreIIControl-<SID>`; DACL with inheritance cut and one Allow rule for the current user's SID only; the app connects with `PipeOptions.CurrentUserOnly` (checks the pipe's owner, so a pipe made first by another account is refused). Max 8 clients. | OK |
-| Pipe input size | Requests over 8,192 characters are answered `ERROR too_long`, but `ReadLine` reads the whole line first, so a client could make the bridge hold a very long line in memory. Only the same Windows user can connect, and that user can already stop the bridge. | Accepted (low) |
+| Pipe input size | Requests over 8,192 characters are answered `ERROR too_long`; since v1.19 `ReadLineCapped` stops keeping characters at the limit and skips to the line end, so a long line is never held in memory. | OK (fixed v1.19) |
 | E1.31 (`bridge/Bridge.Loop.cs`) | UDP bound to 127.0.0.1:5568 only: no other PC can reach it. Any program on this PC (any account) can send lighting frames while OpenRGB sync is on; the worst it can do is change the keyboard's colours. | Accepted (low), say so in PRIVACY / README |
 | Wake socket | 127.0.0.1, random port, only wakes the loop; carries no commands since v1.10. | OK |
 | Tray start (`Bridge.Loop.cs`) | Starts the app only from the user's own `HKCU\…\Run` value, and only if that file exists. | OK |
@@ -21,5 +21,4 @@ v2.0 list (ROADMAP "v2.0 = going public").
 
 ## Open
 - Independent review (see above).
-- Consider a bounded line reader for the pipe (reject before buffering) if the pipe ever accepts other accounts.
 - Re-run this list for every release that touches the hook, the pipe or the ports.
