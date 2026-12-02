@@ -271,7 +271,7 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 - **Map** (`MainWindow.Map.cs`): key styles — since v1.15 see "v1.15" below (`AppSettings.KeyStyle`), key font
   Chakra Petch since v1.15 (`Fonts/`, SIL OFL), map brushes `MapBedBrush, MapCapBrush, MapInkBrush, MapEdgeBrush` (light grey in light
   themes). Logo = `Services/MapLogo.cs` (v1.17: own design, or the user's `logo.svg` from the settings folder) drawn as two clipped halves = LogoLeft / LogoRight
-  (**which half is which LED: unverified**), no border. The logo is ONE click target (`MainWindow.Logo.cs`): a popup offers
+  (**which half is which LED: unverified**), no border. v1.17: the C and the II are separate click targets (split at `MapLogo.SplitX`): click = colour picker for that light, right-click = the chooser below. Before v1.17 the logo was ONE click target (`MainWindow.Logo.cs`): a popup offers
   Left light / Right light / Both (logo pictures, live colours), colour picker live on the keyboard, "Follow lighting" resets;
   colours are fixed colours of the edited look. Wheel: knurled roller, hand cursor, hover glow, mode badge
   (`UpdateWheelBadge`), click → Keys › Wheel.

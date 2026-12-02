@@ -632,7 +632,6 @@
  "Steps must go down, between 99 and 1% (for example 75, 50, 25).": "数值须递减，介于 99 和 1% 之间（例如 75、50、25）。",
  "{0}  ·  used by {1}": "{0}  ·  {1} 使用",
  "Battery bar {0} of 4 ({1}) — click to set its colour": "电量条 {0}/4（{1}）：点击设置其颜色",
- "ROG logo (2 lights) - click to choose its colours": "ROG 徽标（2 个灯）：点击选择其颜色",
  " (not turned on below).": " （下方未开启）。",
  " Last: {0}, {1:HH:mm}": " 上次：{0}，{1:HH:mm}",
  " The keyboard shows its stored lighting now, so the logo light only works when this app controls the lights.": " 键盘现在显示其存储的灯光，所以徽标灯仅在此应用控制灯光时才有效。",
@@ -1887,5 +1886,7 @@
  "I built it together with Claude, Anthropic's AI assistant: I tested every step on my keyboard and made the decisions, and Claude wrote most of the code with me.": "我和 Anthropic 的 AI 助手 Claude 一起完成了它：每一步都由我在自己的键盘上测试并做决定，大部分代码由 Claude 与我一起编写。",
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "想换个徽标，比如官方的？把 logo.svg 或 logo.png 放进设置文件夹，然后重启应用。",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg：只绘制其中的路径。logo.png：透明背景，比例约 2:1（例如 400 x 200 像素），不超过 1 MB。文件中的颜色会被忽略：徽标显示它两盏灯的颜色。",
- "Logo on the map: your own logo.{0}": "地图上的徽标：你的 logo.{0}"
+ "Logo on the map: your own logo.{0}": "地图上的徽标：你的 logo.{0}",
+ "Left logo light: click to choose its colour, right-click for more": "徽标左灯：单击选择颜色，右键单击查看更多",
+ "Right logo light: click to choose its colour, right-click for more": "徽标右灯：单击选择颜色，右键单击查看更多"
 }

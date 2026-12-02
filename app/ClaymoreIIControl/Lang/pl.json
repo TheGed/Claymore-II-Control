@@ -632,7 +632,6 @@
  "Steps must go down, between 99 and 1% (for example 75, 50, 25).": "Progi muszą maleć, od 99 do 1% (na przykład 75, 50, 25).",
  "{0}  ·  used by {1}": "{0}  ·  używa {1}",
  "Battery bar {0} of 4 ({1}) — click to set its colour": "Pasek baterii {0} z 4 ({1}) — kliknij, aby ustawić kolor",
- "ROG logo (2 lights) - click to choose its colours": "Logo ROG (2 światła) - kliknij, aby wybrać kolory",
  " (not turned on below).": " (nie włączono poniżej).",
  " Last: {0}, {1:HH:mm}": " Ostatnie: {0}, {1:HH:mm}",
  " The keyboard shows its stored lighting now, so the logo light only works when this app controls the lights.": " Klawiatura pokazuje teraz zapisane oświetlenie, więc światło logo działa tylko wtedy, gdy ta aplikacja steruje światłami.",
@@ -1887,5 +1886,7 @@
  "I built it together with Claude, Anthropic's AI assistant: I tested every step on my keyboard and made the decisions, and Claude wrote most of the code with me.": "Zbudowałem ją razem z Claude, asystentem AI firmy Anthropic: każdy krok testowałem na mojej klawiaturze i podejmowałem decyzje, a większość kodu Claude napisał razem ze mną.",
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "Chcesz inne logo, np. oficjalne? Umieść logo.svg lub logo.png w folderze ustawień i uruchom aplikację ponownie.",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: rysowane są tylko jego ścieżki. logo.png: przezroczyste tło, około 2:1 (na przykład 400 x 200 px), do 1 MB. Kolory z pliku są pomijane: logo pokazuje kolory swoich dwóch świateł.",
- "Logo on the map: your own logo.{0}": "Logo na mapie: twój logo.{0}"
+ "Logo on the map: your own logo.{0}": "Logo na mapie: twój logo.{0}",
+ "Left logo light: click to choose its colour, right-click for more": "Lewe światło logo: kliknij, aby wybrać kolor, prawy przycisk – więcej",
+ "Right logo light: click to choose its colour, right-click for more": "Prawe światło logo: kliknij, aby wybrać kolor, prawy przycisk – więcej"
 }

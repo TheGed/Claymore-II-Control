@@ -97,6 +97,17 @@ public static class MapLogo
         return e;
     }
 
+    /// <summary>Where the left light's part ends in a w x h logo box: between the C and the II of the own logo, the
+    /// middle for a user file.</summary>
+    public static double SplitX(double w, double h)
+    {
+        Load();
+        if (Source is not null) return w / 2;
+        var p = OwnParts();
+        double k = Math.Min(w / 200, h / 100), ox = (w - 200 * k) / 2;     // Viewbox Uniform: the 200 x 100 frame, centred
+        return ox + k * (p[0].Bounds.Right + p[1].Bounds.Left) / 2;
+    }
+
     /// <summary>The logo, w x h, filled with <paramref name="fill"/> (kept by reference, so a live brush stays live).</summary>
     public static FrameworkElement Shape(Brush fill, double w, double h)
     {

@@ -632,7 +632,6 @@
  "Steps must go down, between 99 and 1% (for example 75, 50, 25).": "Les seuils doivent décroître, entre 99 et 1 % (par exemple 75, 50, 25).",
  "{0}  ·  used by {1}": "{0}  ·  utilisé par {1}",
  "Battery bar {0} of 4 ({1}) — click to set its colour": "Barre de batterie {0} sur 4 ({1}) — cliquez pour régler sa couleur",
- "ROG logo (2 lights) - click to choose its colours": "Logo ROG (2 voyants) - cliquez pour choisir ses couleurs",
  " (not turned on below).": " (non activé ci-dessous).",
  " Last: {0}, {1:HH:mm}": " Dernière : {0}, {1:HH:mm}",
  " The keyboard shows its stored lighting now, so the logo light only works when this app controls the lights.": " Le clavier affiche son éclairage stocké ; le voyant du logo ne fonctionne donc que lorsque cette application contrôle l'éclairage.",
@@ -1887,5 +1886,7 @@
  "I built it together with Claude, Anthropic's AI assistant: I tested every step on my keyboard and made the decisions, and Claude wrote most of the code with me.": "Je l'ai construite avec Claude, l'assistant IA d'Anthropic : j'ai testé chaque étape sur mon clavier et pris les décisions, et Claude a écrit la plus grande partie du code avec moi.",
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "Un autre logo, comme l'officiel ? Placez un logo.svg ou un logo.png dans le dossier des réglages et redémarrez l'appli.",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg : seuls ses tracés sont dessinés. logo.png : fond transparent, environ 2:1 (par exemple 400 x 200 px), 1 Mo maximum. Les couleurs du fichier sont ignorées : le logo affiche les couleurs de ses deux lumières.",
- "Logo on the map: your own logo.{0}": "Logo sur la carte : votre propre logo.{0}"
+ "Logo on the map: your own logo.{0}": "Logo sur la carte : votre propre logo.{0}",
+ "Left logo light: click to choose its colour, right-click for more": "Lumière gauche du logo : cliquez pour choisir sa couleur, clic droit pour plus",
+ "Right logo light: click to choose its colour, right-click for more": "Lumière droite du logo : cliquez pour choisir sa couleur, clic droit pour plus"
 }

@@ -632,7 +632,6 @@
  "Steps must go down, between 99 and 1% (for example 75, 50, 25).": "Die Stufen müssen absteigen, zwischen 99 und 1% (z. B. 75, 50, 25).",
  "{0}  ·  used by {1}": "{0}  ·  genutzt von {1}",
  "Battery bar {0} of 4 ({1}) — click to set its colour": "Akkubalken {0} von 4 ({1}) – Klicken, um die Farbe zu wählen",
- "ROG logo (2 lights) - click to choose its colours": "ROG-Logo (2 Lichter) – Klicken, um die Farben zu wählen",
  " (not turned on below).": " (unten nicht eingeschaltet).",
  " Last: {0}, {1:HH:mm}": " Zuletzt: {0}, {1:HH:mm}",
  " The keyboard shows its stored lighting now, so the logo light only works when this app controls the lights.": " Die Tastatur zeigt jetzt ihre gespeicherte Beleuchtung, daher funktioniert das Logo-Licht nur, wenn diese App die Beleuchtung steuert.",
@@ -1887,5 +1886,7 @@
  "I built it together with Claude, Anthropic's AI assistant: I tested every step on my keyboard and made the decisions, and Claude wrote most of the code with me.": "Ich habe sie zusammen mit Claude gebaut, dem KI-Assistenten von Anthropic: Ich habe jeden Schritt an meiner Tastatur getestet und die Entscheidungen getroffen, Claude hat den Großteil des Codes mit mir geschrieben.",
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "Ein anderes Logo, etwa das offizielle? Lege eine logo.svg oder logo.png in den Einstellungsordner und starte die App neu.",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: nur die Pfade werden gezeichnet. logo.png: transparenter Hintergrund, etwa 2:1 (zum Beispiel 400 x 200 px), höchstens 1 MB. Farben in der Datei werden ignoriert: Das Logo zeigt die Farben seiner zwei Lichter.",
- "Logo on the map: your own logo.{0}": "Logo auf der Karte: deine eigene logo.{0}"
+ "Logo on the map: your own logo.{0}": "Logo auf der Karte: deine eigene logo.{0}",
+ "Left logo light: click to choose its colour, right-click for more": "Linkes Logo-Licht: klicken, um die Farbe zu wählen, Rechtsklick für mehr",
+ "Right logo light: click to choose its colour, right-click for more": "Rechtes Logo-Licht: klicken, um die Farbe zu wählen, Rechtsklick für mehr"
 }

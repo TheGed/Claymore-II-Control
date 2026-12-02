@@ -632,7 +632,6 @@
  "Steps must go down, between 99 and 1% (for example 75, 50, 25).": "Шаги должны уменьшаться: от 99 до 1% (например, 75, 50, 25).",
  "{0}  ·  used by {1}": "{0}  ·  используют: {1}",
  "Battery bar {0} of 4 ({1}) — click to set its colour": "Полоса батареи {0} из 4 ({1}) — щёлкните, чтобы задать цвет",
- "ROG logo (2 lights) - click to choose its colours": "Логотип ROG (2 индикатора) — щёлкните, чтобы выбрать цвета",
  " (not turned on below).": " (ниже не включено).",
  " Last: {0}, {1:HH:mm}": " Последнее: {0}, {1:HH:mm}",
  " The keyboard shows its stored lighting now, so the logo light only works when this app controls the lights.": " Клавиатура сейчас показывает хранимую подсветку, поэтому индикатор логотипа работает, только когда подсветкой управляет это приложение.",
@@ -1887,5 +1886,7 @@
  "I built it together with Claude, Anthropic's AI assistant: I tested every step on my keyboard and made the decisions, and Claude wrote most of the code with me.": "Я сделал его вместе с Claude, ИИ-ассистентом Anthropic: каждый шаг я проверял на своей клавиатуре и сам принимал решения, а большую часть кода Claude написал вместе со мной.",
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "Нужен другой логотип, например официальный? Положите logo.svg или logo.png в папку настроек и перезапустите приложение.",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: рисуются только его контуры (path). logo.png: прозрачный фон, примерно 2:1 (например, 400 x 200 пикселей), до 1 МБ. Цвета файла не используются: логотип показывает цвета двух своих подсветок.",
- "Logo on the map: your own logo.{0}": "Логотип на схеме: ваш logo.{0}"
+ "Logo on the map: your own logo.{0}": "Логотип на схеме: ваш logo.{0}",
+ "Left logo light: click to choose its colour, right-click for more": "Левая подсветка логотипа: щёлкните, чтобы выбрать цвет; правый щелчок — другие действия",
+ "Right logo light: click to choose its colour, right-click for more": "Правая подсветка логотипа: щёлкните, чтобы выбрать цвет; правый щелчок — другие действия"
 }

@@ -448,10 +448,26 @@ public partial class MainWindow
         var logo = new Border { Child = logoCanvas, Background = Brushes.Transparent, Tag = "Logo", CornerRadius = new CornerRadius(6) };
         if (live)
         {
-            logo.Cursor = Cursors.Hand; logo.ToolTip = L.T("ROG logo (2 lights) - click to choose its colours");
-            logo.MouseEnter += (_, _) => logo.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 };
-            logo.MouseLeave += (_, _) => logo.Effect = null;
-            logo.MouseLeftButtonUp += (_, e) => { e.Handled = true; ShowLogoPopup(logo); };
+            // v1.17 (user): C and II are their own click targets: click = colour of that light, right-click = the chooser
+            // (both lights, follow lighting). The split sits between the C and the II (a user's own logo: the middle).
+            double split = MapLogo.SplitX(LogoW, LogoH);
+            for (int j = 0; j < 2; j++)
+            {
+                var part = (Border)logoCanvas.Children[j];
+                string light = KeyboardLayout.Names[j], label = j == 0 ? L.T("Left light") : L.T("Right light");
+                var hit = new Border
+                {
+                    Width = j == 0 ? split : LogoW - split, Height = LogoH, Background = Brushes.Transparent, Cursor = Cursors.Hand,
+                    ToolTip = j == 0 ? L.T("Left logo light: click to choose its colour, right-click for more")
+                                     : L.T("Right logo light: click to choose its colour, right-click for more")
+                };
+                Canvas.SetLeft(hit, j == 0 ? 0 : split);
+                hit.MouseEnter += (_, _) => part.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 10, ShadowDepth = 0, Opacity = 0.95 };
+                hit.MouseLeave += (_, _) => part.Effect = null;
+                hit.MouseLeftButtonUp += (_, e) => { e.Handled = true; part.Effect = null; PickFixedColour(L.T("Logo – ") + label.ToLowerInvariant(), new[] { light }); };
+                hit.MouseRightButtonUp += (_, e) => { e.Handled = true; ShowLogoPopup(logo); };
+                logoCanvas.Children.Add(hit);
+            }
         }
         Canvas.SetLeft(logo, left); Canvas.SetTop(logo, StackTop + (4 * BarPitch - LogoH) / 2 - 1.5);
         c.Children.Add(logo);
