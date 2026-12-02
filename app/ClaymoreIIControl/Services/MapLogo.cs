@@ -30,8 +30,11 @@ public static class MapLogo
                               FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
         var ft = new FormattedText("C", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, tf, 100, Brushes.White, 1.0);
         Geometry c = ft.BuildGeometry(new Point(0, 0));
+        // user pick 2026-12-02 (mockup 3): bigger, a bit bolder than the font's Bold (outline widened by 6 font units)
+        var pen = new Pen(Brushes.White, 6) { LineJoin = PenLineJoin.Miter };
+        c = Geometry.Combine(c, c.GetWidenedPathGeometry(pen), GeometryCombineMode.Union, null);
         Rect b = c.Bounds;
-        const double H = 80, Bar = 15, Slant = 14, Gap = 9, Between = 7;
+        const double H = 100, Bar = 19, Slant = 18, Gap = 13, Between = 8;
         double s = H / b.Height, cw = b.Width * s;
         double x0 = cw + Gap, x1 = x0 + Bar + Between, total = x1 + Slant + Bar;
         double dx = (200 - total) / 2, dy = (100 - H) / 2;

@@ -1235,7 +1235,7 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   Settings › About, README top); new tab **Settings › About** (story in the user's voice, OK'd by the user 2026-12-02, with a line on building it with Claude;
   principles, links to the GitHub page / PRIVACY / LICENSE / issues via `OpenLink_Click` + `Updater.Repo`, the version +
   disclaimer line `AboutText` moved here from More). ROG logo gone from the repo: `Services/MapLogo.cs` = own design
-  (user pick 2026-12-02: "C II" = Chakra Petch Bold C built at run time + two slanted bars, 200 x 100 frame; the C is
+  (user pick 2026-12-02: "C II" = Chakra Petch Bold C built at run time, widened by 6 font units (mockup 3) + two slanted bars, full 100 px height of the 200 x 100 frame; the C is
   LogoLeft, the II LogoRight, `MapLogo.Part(j, …)`; a user file is split down the middle) or every `d="…"` path of `logo.svg`, or the alpha of `logo.png` (≤ 1 MB, read ≤ 1024 px wide, opacity mask; svg wins) in the settings folder (`MapLogo.Shape`, re-read by file size + time;
   the map is built at start, so a restart shows it; Settings › Appearance says which one). LICENSE holder "Görkem Demir".
   Installer: `install/info/<lang>.txt` = "unofficial, as is, no firmware change" page (`InfoBeforeFile` per language in
