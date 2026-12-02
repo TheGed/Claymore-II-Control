@@ -1921,5 +1921,11 @@
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "Фоновый помощник сохраняет по одному показанию в минуту (заряд, зарядка, напряжение, кабель или приёмник) в battery-history.csv и хранит 90 дней. Нажатия клавиш не записываются.",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "Один zip для приложения к обращению на GitHub: журналы приложения и фонового помощника и краткая сводка. Без нажатых клавиш, макросов и введённого текста.",
  "• Light: one small background helper.": "• Лёгкое: один небольшой фоновый помощник.",
- "The dongle's version is read once the keyboard has been used wirelessly.": "Версия приёмника считывается после того, как клавиатура хотя бы раз работала без провода."
+ "The dongle's version is read once the keyboard has been used wirelessly.": "Версия приёмника считывается после того, как клавиатура хотя бы раз работала без провода.",
+ "this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)": "это действие нельзя сохранить в клавиатуре (можно: клавиша, сочетание клавиш, левая / правая кнопка мыши, громче, без звука, выкл.)",
+ "Space (start or end)": "Пробел (в начале или в конце)",
+ "Macros and key changes are off now (you held both Ctrl keys + Esc).": "Макросы и замена клавиш выключены (вы удерживали обе клавиши Ctrl + Esc).",
+ "Turn them on again in Claymore II Control › Macros & Wheel.": "Включите их снова в Claymore II Control › Макросы и колесо.",
+ "Wheel: {0}": "Колесо: {0}",
+ "Wheel: {0} (held)": "Колесо: {0} (удерживается)"
 }

@@ -275,7 +275,7 @@ static partial class ClaymoreIIBridge
         "; <key> = <action>   (software macros; edit with the app)\r\n" +
         ";   key:Ctrl+Shift+Esc   key:Enter (a single key is a true remap, holding works)\r\n" +
         ";   text:hello           run:notepad.exe          media:playpause|next|prev|stop|mute|volup|voldown\r\n" +
-        ";   text: may hold {date} {time} {clipboard} (filled in when it runs)\r\n" +
+        ";   text: may hold {date} {time} {clipboard} {space} (filled in when it runs; {space} keeps a space at the start or end)\r\n" +
         ";   seq:r1|+Ctrl|+C|w50|-C|-Ctrl   recorded steps (+ down, - up, w wait ms); r<n> plays n times, r0 until pressed again\r\n" +
         ";   disabled             none (M1-M4: do nothing; an M key without an entry does nothing too)\r\n" +
         ";   own (M1-M4 only: the keyboard's own previous / next / play-pause / mute)\r\n" +

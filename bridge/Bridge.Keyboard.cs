@@ -497,15 +497,22 @@ static partial class ClaymoreIIBridge
     // its stored profiles and switches them itself with Fn + 1..6. Macros and remaps keep working (they aren't lighting).
     static volatile bool onboardMode, handBackPending;
 
+    // v1.21 (review COD-10): the loop's open runs on the I/O thread with a 3 s limit. openWaiting says the loop still
+    // waits for it; an open that finds the keyboard after the loop gave up closes what it opened instead of handing a
+    // handle to a loop that skipped the "just opened" steps (the next try opens it again).
+    static readonly object openLock = new object();
+    static bool openGuarded, openWaiting, openResult;
+
     static bool OpenKeyboard()
     {
-        if (sandbox) return Sandbox.Open();
+        if (sandbox) return Publish(Sandbox.Open, null);
         var listen = new List<Tuple<SafeFileHandle, int>>();
         var consumer = new List<Tuple<SafeFileHandle, int>>();
         // v1.9.2 (user): the dongle usually stays plugged in; when the USB cable is in too, the cable wins. Only the
         // interfaces of one device are opened (both at once mixed the dongle's replies into the cable's, e.g. onboard memory).
         var paths = new List<string>(HidPaths());
         string want = "pid_" + (WiredPresent(paths) ? "1934" : "196b");
+        SafeFileHandle mine = null; string minePath = null; int mineLen = 0;
         foreach (string path in paths)
         {
             string p = path.ToLowerInvariant();
@@ -522,11 +529,9 @@ static partial class ClaymoreIIBridge
                 else ch.Dispose();
                 continue;
             }
-            if (caps.UsagePage == 0xFF00 && caps.Usage == 1 && caps.OutputReportByteLength >= 65 && ctrl == null)
+            if (caps.UsagePage == 0xFF00 && caps.Usage == 1 && caps.OutputReportByteLength >= 65 && mine == null)
             {
-                ctrl = h; reportLen = caps.OutputReportByteLength; kbOpenedAt = DateTime.UtcNow;
-                usbKind = path.IndexOf("pid_196b", StringComparison.OrdinalIgnoreCase) >= 0 ? "dongle" : "wired";   // v1.9.1: for the bug-report summary
-                Log("Opened Claymore II: " + path);
+                mine = h; minePath = path; mineLen = caps.OutputReportByteLength;
                 HIDP_CAPS c2; var rh = OpenHid(path, out c2);
                 if (rh != null) listen.Add(Tuple.Create(rh, (int)caps.InputReportByteLength));
             }
@@ -534,13 +539,43 @@ static partial class ClaymoreIIBridge
             else if (caps.UsagePage == 0x0C && caps.InputReportByteLength > 0) consumer.Add(Tuple.Create(h, (int)caps.InputReportByteLength));
             else h.Dispose();
         }
-        if (ctrl == null) { foreach (var l in listen) l.Item1.Dispose(); foreach (var l in consumer) l.Item1.Dispose(); return false; }
+        Action dropAll = () => { if (mine != null) mine.Dispose(); foreach (var l in listen) l.Item1.Dispose(); foreach (var l in consumer) l.Item1.Dispose(); };
+        if (mine == null || ctrl != null) { dropAll(); return false; }
+        bool ok = Publish(() =>
+        {
+            ctrl = mine; reportLen = mineLen; kbOpenedAt = DateTime.UtcNow;
+            usbKind = minePath.IndexOf("pid_196b", StringComparison.OrdinalIgnoreCase) >= 0 ? "dongle" : "wired";   // v1.9.1: for the bug-report summary
+            Log("Opened Claymore II: " + minePath);
+            StartReaders(listen, consumer);
+            return true;
+        }, dropAll);
+        if (ok) LinkProbe();                             // the reply tells us whether the keyboard is linked (dongle [12]); outside the lock
+        return ok;
+    }
+
+    /// <summary>v1.21 (COD-10): makes an open the loop's handle only while the loop still waits for it.</summary>
+    static bool Publish(Func<bool> publish, Action drop)
+    {
+        lock (openLock)
+        {
+            if (openGuarded && !openWaiting)
+            {
+                if (drop != null) drop();
+                Log("Keyboard found after the open's time limit; let go, the next try opens it again");
+                return false;
+            }
+            bool ok = publish();
+            if (openGuarded) { openWaiting = false; openResult = ok; }
+            return ok;
+        }
+    }
+
+    static void StartReaders(List<Tuple<SafeFileHandle, int>> listen, List<Tuple<SafeFileHandle, int>> consumer)
+    {
         foreach (var l in listen) { readers.Add(l.Item1); var th = new Thread(Reader); th.IsBackground = true; th.Start(l); }
         foreach (var l in consumer) { readers.Add(l.Item1); var th = new Thread(ConsumerReader); th.IsBackground = true; th.Start(l); }
         if (consumer.Count == 0) Log("Wheel: the keyboard's volume-key interface couldn't be opened");
         linkState = usbKind == "dongle" ? -1 : 1; Interlocked.Exchange(ref linkUpTicks, 0);
-        LinkProbe();                                     // the reply tells us whether the keyboard is linked (dongle [12])
-        return true;
     }
 
     // ---- v1.9.10 sandbox (tools/uitest.ps1, user 2026-11-25: "the test must not affect my use of the PC or the keyboard")

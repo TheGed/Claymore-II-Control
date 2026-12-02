@@ -223,8 +223,10 @@ static partial class ClaymoreIIBridge
             try { SetIniValue(iniPath, "macros", "enabled", "false"); } catch (Exception e) { Log("Panic keys: could not save (" + e.Message + ")"); }
             settingsTouched = true; Wake();
             Log("Panic keys (both Ctrl + Esc): macros and key changes turned off");
-            var t = new Thread(() => MessageBox.Show("Macros and key changes are off now (you held both Ctrl keys + Esc).\n\n" +
-                "Turn them on again in Claymore II Control › Macros & Wheel.", "Claymore II Control", MessageBoxButtons.OK,
+            // v1.21 (review UX-2): in the app's language when it wrote BridgeTexts.ini
+            string note = Text("panic_1", "Macros and key changes are off now (you held both Ctrl keys + Esc).") + "\n\n" +
+                          Text("panic_2", "Turn them on again in Claymore II Control › Macros & Wheel.");
+            var t = new Thread(() => MessageBox.Show(note, "Claymore II Control", MessageBoxButtons.OK,
                 MessageBoxIcon.Information, MessageBoxDefaultButton.Button1, MessageBoxOptions.DefaultDesktopOnly));
             t.IsBackground = true; t.SetApartmentState(ApartmentState.STA); t.Start();
         });

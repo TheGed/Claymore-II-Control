@@ -250,8 +250,11 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             if (releasedUntil != DateTime.MinValue && now >= releasedUntil) { releasedUntil = DateTime.MinValue; Log("Keyboard taken back (release timed out after 30 min)"); }
             if (ctrl == null && now >= retryAt && releasedUntil == DateTime.MinValue)
             {
+                // v1.21 (review COD-10): an open that finishes after the 3 s limit lets go of what it found (Publish)
                 bool opened = false;
-                try { if (!TimedIo(() => opened = OpenKeyboard(), 3000, "open")) opened = false; } catch (IOException) { opened = false; }
+                lock (openLock) { openGuarded = true; openWaiting = true; openResult = false; }
+                try { TimedIo(() => OpenKeyboard(), 3000, "open"); } catch (IOException) { }
+                lock (openLock) { opened = openResult && ctrl != null; openWaiting = false; }
                 now = DateTime.UtcNow;
                 if (!opened) retryAt = now.AddSeconds(2);
                 else

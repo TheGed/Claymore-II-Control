@@ -1921,5 +1921,11 @@
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "Der Hintergrundhelfer speichert jede Minute einen Wert (Stand, Laden, Spannung, Kabel oder Dongle) in battery-history.csv, 90 Tage lang. Keine Tastendrücke.",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "Eine ZIP-Datei für ein GitHub-Issue: Protokolle von App und Hintergrundhelfer und eine kurze Übersicht. Keine gedrückten Tasten, Makros oder getippter Text.",
  "• Light: one small background helper.": "• Leicht: ein kleiner Hintergrundhelfer.",
- "The dongle's version is read once the keyboard has been used wirelessly.": "Die Version des Dongles wird gelesen, sobald die Tastatur einmal drahtlos genutzt wurde."
+ "The dongle's version is read once the keyboard has been used wirelessly.": "Die Version des Dongles wird gelesen, sobald die Tastatur einmal drahtlos genutzt wurde.",
+ "this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)": "diese Aktion kann nicht auf der Tastatur gespeichert werden (möglich: eine Taste, eine Tastenkombination, linke / rechte Maustaste, lauter, stumm, aus)",
+ "Space (start or end)": "Leerzeichen (Anfang oder Ende)",
+ "Macros and key changes are off now (you held both Ctrl keys + Esc).": "Makros und Tastenänderungen sind jetzt aus (Sie haben beide Strg-Tasten + Esc gehalten).",
+ "Turn them on again in Claymore II Control › Macros & Wheel.": "Schalten Sie sie in Claymore II Control › Makros & Rad wieder ein.",
+ "Wheel: {0}": "Rad: {0}",
+ "Wheel: {0} (held)": "Rad: {0} (gehalten)"
 }

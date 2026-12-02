@@ -1258,6 +1258,16 @@ public partial class MainWindow : Window
         MacroValue.Focus();
     }
 
+    /// <summary>v1.21 (review COD-13): spaces at the start / end of a typed text become {space} (the settings file
+    /// trims values); the spaces in between stay as they are.</summary>
+    internal static string EdgeSpaces(string text)
+    {
+        string core = text.Trim(' ');
+        if (core.Length == 0) return text.Trim();
+        int lead = text.Length - text.TrimStart(' ').Length, trail = text.Length - text.TrimEnd(' ').Length;
+        return string.Concat(Enumerable.Repeat("{space}", lead)) + core.Trim() + string.Concat(Enumerable.Repeat("{space}", trail));
+    }
+
     internal async void MacroSave_Click(object sender, RoutedEventArgs e)
     {
         StopRecording();
@@ -1284,6 +1294,7 @@ public partial class MainWindow : Window
             "wheel" => "wheel:" + ((MacroWheelAct.SelectedItem as ComboBoxItem)?.Tag as string ?? "cycle"),
             "focus" => "focus:" + ((MacroFocus.SelectedItem as ComboBoxItem)?.Tag as string ?? "toggle"),
             "other" => "key:" + ((MacroOther.SelectedItem as ComboBoxItem)?.Tag as string ?? "F13"),
+            "text" => "text:" + EdgeSpaces(MacroValue.Text),   // v1.21 (COD-13): "Regards, " keeps its last space
             _ => $"{t}:{MacroValue.Text.Trim()}"
         };
         if (t is "key" or "text" or "run" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = L.T("Enter a value"); return; }
@@ -1299,7 +1310,7 @@ public partial class MainWindow : Window
             {
                 string why = r?.Replace("HW error=", "") switch
                 {
-                    "action_not_supported" => "this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)",
+                    "action_not_supported" => L.T("this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)"),
                     "key_not_supported" => L.T("this key can't be changed on the keyboard"),
                     "not_linked" => L.T("the keyboard is asleep - press a key and try again"),
                     "not_connected" or null => L.T("the keyboard isn't connected"),

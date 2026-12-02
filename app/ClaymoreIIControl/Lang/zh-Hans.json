@@ -1921,5 +1921,11 @@
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "后台助手每分钟保存一次读数（电量、充电、电压、数据线或接收器）到 battery-history.csv，保留 90 天。不记录按键。",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "一个可附到 GitHub issue 的 zip：应用和后台助手的日志及简短摘要。不含按键、宏或输入的文本。",
  "• Light: one small background helper.": "• 轻量：只有一个小小的后台助手。",
- "The dongle's version is read once the keyboard has been used wirelessly.": "键盘无线使用过一次后，才会读取接收器的版本。"
+ "The dongle's version is read once the keyboard has been used wirelessly.": "键盘无线使用过一次后，才会读取接收器的版本。",
+ "this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)": "此操作无法存储到键盘（可存储：单个按键、组合键、鼠标左/右键、音量加、静音、关闭）",
+ "Space (start or end)": "空格（开头或结尾）",
+ "Macros and key changes are off now (you held both Ctrl keys + Esc).": "宏和按键更改现已关闭（你按住了两个 Ctrl 键 + Esc）。",
+ "Turn them on again in Claymore II Control › Macros & Wheel.": "可在 Claymore II Control › 宏和滚轮 中重新开启。",
+ "Wheel: {0}": "滚轮：{0}",
+ "Wheel: {0} (held)": "滚轮：{0}（按住）"
 }

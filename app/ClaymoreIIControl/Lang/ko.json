@@ -1921,5 +1921,11 @@
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "백그라운드 도우미가 1분에 한 번 측정값(잔량, 충전 여부, 전압, 케이블 또는 동글)을 battery-history.csv에 저장하며 90일간 보관합니다. 키 입력은 기록하지 않습니다.",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "GitHub 이슈에 첨부할 zip 하나: 앱과 백그라운드 도우미 로그 및 간단한 요약. 누른 키, 매크로, 입력한 텍스트는 포함되지 않습니다.",
  "• Light: one small background helper.": "• 가벼움: 작은 백그라운드 도우미 하나뿐.",
- "The dongle's version is read once the keyboard has been used wirelessly.": "동글 버전은 키보드를 한 번 무선으로 사용한 뒤에 읽힙니다."
+ "The dongle's version is read once the keyboard has been used wirelessly.": "동글 버전은 키보드를 한 번 무선으로 사용한 뒤에 읽힙니다.",
+ "this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)": "이 동작은 키보드에 저장할 수 없습니다(가능: 키, 키 조합, 마우스 왼쪽 / 오른쪽 버튼, 볼륨 높이기, 음소거, 끔)",
+ "Space (start or end)": "공백(처음 또는 끝)",
+ "Macros and key changes are off now (you held both Ctrl keys + Esc).": "매크로 및 키 변경이 꺼졌습니다(두 Ctrl 키 + Esc를 누르고 있었습니다).",
+ "Turn them on again in Claymore II Control › Macros & Wheel.": "Claymore II Control › 매크로 및 휠에서 다시 켤 수 있습니다.",
+ "Wheel: {0}": "휠: {0}",
+ "Wheel: {0} (held)": "휠: {0}(누르는 동안)"
 }

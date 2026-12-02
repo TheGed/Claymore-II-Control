@@ -224,6 +224,34 @@ static partial class ClaymoreIIBridge
         return mode;
     }
 
+    /// <summary>v1.21 (UX-2): "Wheel: Volume" / "Wheel: Volume (held)" in the app's language (BridgeTexts.ini).</summary>
+    static string WheelHint(string mode, bool held)
+    {
+        string en = "Wheel: " + WheelText(mode) + (held ? " (held)" : "");
+        return Text("wheel_" + mode + (held ? "_held" : ""), en);
+    }
+
+    /// <summary>v1.21 (review UX-2): a text the app wrote in its language to BridgeTexts.ini (next to the settings);
+    /// English when the file or the line is missing. Read when it is shown (rare), at most 300 characters.</summary>
+    static string Text(string key, string english)
+    {
+        try
+        {
+            string path = Path.Combine(Path.GetDirectoryName(iniPath), "BridgeTexts.ini");
+            if (!File.Exists(path) || new FileInfo(path).Length > 16384) return english;
+            foreach (string raw in File.ReadAllLines(path, System.Text.Encoding.UTF8))
+            {
+                int eq = raw.IndexOf('=');
+                if (eq <= 0 || raw.TrimStart().StartsWith(";")) continue;
+                if (!raw.Substring(0, eq).Trim().Equals(key, StringComparison.OrdinalIgnoreCase)) continue;
+                string v = raw.Substring(eq + 1).Trim();
+                return v.Length == 0 ? english : v.Length > 300 ? v.Substring(0, 300) : v;
+            }
+        }
+        catch (Exception) { }
+        return english;
+    }
+
     /// <summary>A "wheel:..." macro: cycle | hold (down/up) | one of the modes (pick it directly).</summary>
     static void WheelAction(string arg, bool down)
     {
@@ -233,7 +261,7 @@ static partial class ClaymoreIIBridge
         {
             if (wheelHeld == down) return;
             wheelHeld = down;
-            if (s.WheelHint) ShowHint(down ? "Wheel: " + WheelText(s.WheelHold) + " (held)" : "Wheel: " + WheelText(WheelModeNow()));
+            if (s.WheelHint) ShowHint(down ? WheelHint(s.WheelHold, true) : WheelHint(WheelModeNow(), false));
             return;
         }
         if (!down) return;
@@ -249,7 +277,7 @@ static partial class ClaymoreIIBridge
         wheelPickedFor = s.Slot + "|" + s.RuleExe;
         wheelPicked = next;
         Log("Wheel mode -> " + next);
-        if (s.WheelHint) ShowHint("Wheel: " + WheelText(next));
+        if (s.WheelHint) ShowHint(WheelHint(next, false));
     }
 
     /// <summary>A wheel action from a key whose release isn't seen: "hold" switches on and off with each press.</summary>

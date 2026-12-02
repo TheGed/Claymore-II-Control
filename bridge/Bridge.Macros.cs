@@ -1,7 +1,7 @@
 ﻿// Claymore II Control bridge — v1.9.19: text fields in "text:" macros (F8) and recorded step macros "seq:" (F7).
 // Part of the ClaymoreIIBridge class (see ClaymoreIIBridge.cs).
 //
-// text:  {date} {time} {clipboard} are filled in when the macro runs (date / time in the Windows format of this user;
+// text:  {date} {time} {clipboard} {space} are filled in when the macro runs (date / time in the Windows format of this user;
 //        the clipboard's text, at most 5,000 characters). The clipboard text is never logged.
 // seq:   r<n>|step|step|...   n = how often it plays (1-99), r0 = again and again until the key is pressed again.
 //        Steps: +Name = key down, -Name = key up (names as in key:), w<ms> = wait (0-60000 ms).
@@ -116,6 +116,9 @@ static partial class ClaymoreIIBridge
     {
         if (s.IndexOf('{') < 0) return s;
         var now = DateTime.Now;
+        // v1.21 (review COD-13): {space} = a space the settings file would lose at the start or end of the text; filled in
+        // first, so a clipboard that holds "{space}" is typed as it is
+        if (s.IndexOf("{space}", StringComparison.OrdinalIgnoreCase) >= 0) s = ReplaceField(s, "{space}", " ");
         if (s.IndexOf("{date}", StringComparison.OrdinalIgnoreCase) >= 0) s = ReplaceField(s, "{date}", now.ToString("d", CultureInfo.CurrentCulture));
         if (s.IndexOf("{time}", StringComparison.OrdinalIgnoreCase) >= 0) s = ReplaceField(s, "{time}", now.ToString("t", CultureInfo.CurrentCulture));
         if (s.IndexOf("{clipboard}", StringComparison.OrdinalIgnoreCase) >= 0) s = ReplaceField(s, "{clipboard}", ClipboardText());

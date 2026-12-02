@@ -65,6 +65,7 @@ public partial class App : Application
             else if (!args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase))) _show.Set();
             Shutdown(); return;
         }
+        Services.BridgeTexts.Write();      // v1.21 (UX-2): the helper's own notes in the app's language
         foreach (var j in uitest ? Array.Empty<string>() : new[] { "toggle", "skip", "off" })
         {
             string jj = j;

@@ -1921,5 +1921,11 @@
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "O assistente em segundo plano salva uma leitura por minuto (nível, carga, tensão, cabo ou dongle) em battery-history.csv, mantida por 90 dias. Nenhuma tecla pressionada.",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "Um zip para anexar a uma issue do GitHub: os logs do app e do assistente em segundo plano e um breve resumo. Sem teclas pressionadas, macros nem texto digitado.",
  "• Light: one small background helper.": "• Leve: um único assistente pequeno em segundo plano.",
- "The dongle's version is read once the keyboard has been used wirelessly.": "A versão do receptor é lida depois que o teclado for usado sem fio uma vez."
+ "The dongle's version is read once the keyboard has been used wirelessly.": "A versão do receptor é lida depois que o teclado for usado sem fio uma vez.",
+ "this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)": "esta ação não pode ser gravada no teclado (possível: uma tecla, uma combinação, botão esquerdo / direito do mouse, aumentar volume, mudo, desligado)",
+ "Space (start or end)": "Espaço (no início ou no fim)",
+ "Macros and key changes are off now (you held both Ctrl keys + Esc).": "Macros e alterações de teclas estão desligadas (você segurou as duas teclas Ctrl + Esc).",
+ "Turn them on again in Claymore II Control › Macros & Wheel.": "Ligue-as de novo em Claymore II Control › Macros e roda.",
+ "Wheel: {0}": "Roda: {0}",
+ "Wheel: {0} (held)": "Roda: {0} (segurada)"
 }

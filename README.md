@@ -327,7 +327,9 @@ keyboard, see [Known limits](#known-limits)). **Block Alt + Tab** and
 **Block Alt + F4** (per profile) keep games from being minimised or closed by accident.
 
 **Text** can hold fields that are filled in each time the key types it (v1.9.19): `{date}`, `{time}` (in your
-Windows format) and `{clipboard}` (the text you copied, up to 5,000 characters). **Insert field…** puts one in.
+Windows format), `{clipboard}` (the text you copied, up to 5,000 characters) and `{space}` (a space at the start or
+end, which the settings file would otherwise drop; the app adds it for you when your text starts or ends with a space).
+**Insert field…** puts one in.
 
 **Recorded macro** (v1.9.19): **Record or edit steps…** opens a small window. Choose **Record delays** (on = the
 pauses between your presses are kept, off = the keys follow each other at once), click **Record**, press the keys and
@@ -648,7 +650,7 @@ On ISO keyboards the key next to Enter (scan code 0x2B) is `IsoHash`.
 CapsLock = key:Ctrl          ; a single key is a true remap, holding works
 Esc = key:Ctrl+Shift+Esc     ; a key combination
 F2 = text:hello              ; types text
-F6 = text:Seen {date} {time}  ; fields: {date} {time} {clipboard}, filled in when it types
+F6 = text:Seen {date} {time}  ; fields: {date} {time} {clipboard} {space}, filled in when it types
 F7 = seq:r1|+Ctrl|+C|w50|-C|-Ctrl   ; recorded steps: +key down, -key up, w = wait in ms; r<n> = plays n times, r0 = until pressed again
 F3 = run:notepad.exe         ; starts a program or opens a URL
 F4 = media:playpause         ; playpause, next, prev, stop, mute, volup, voldown

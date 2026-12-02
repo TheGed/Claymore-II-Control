@@ -1921,5 +1921,11 @@
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "バックグラウンド ヘルパーが 1 分に 1 回、残量、充電状態、電圧、ケーブルかドングルかを battery-history.csv に保存します。90 日間保持され、キー入力は含まれません。",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "GitHub の issue に添付する zip ファイルです。アプリとバックグラウンド ヘルパーのログ、および短い概要が含まれます。押したキー、マクロ、入力したテキストは含まれません。",
  "• Light: one small background helper.": "• 軽量: 小さなバックグラウンド ヘルパーが 1 つだけ。",
- "The dongle's version is read once the keyboard has been used wirelessly.": "ドングルのバージョンは、キーボードを一度ワイヤレスで使うと読み取られます。"
+ "The dongle's version is read once the keyboard has been used wirelessly.": "ドングルのバージョンは、キーボードを一度ワイヤレスで使うと読み取られます。",
+ "this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)": "この操作はキーボードに保存できません（可能: キー、キーの組み合わせ、マウスの左 / 右ボタン、音量アップ、ミュート、オフ）",
+ "Space (start or end)": "スペース（先頭または末尾）",
+ "Macros and key changes are off now (you held both Ctrl keys + Esc).": "マクロとキーの変更をオフにしました（両方の Ctrl キー + Esc を長押ししました）。",
+ "Turn them on again in Claymore II Control › Macros & Wheel.": "Claymore II Control › マクロとホイール で再びオンにできます。",
+ "Wheel: {0}": "ホイール: {0}",
+ "Wheel: {0} (held)": "ホイール: {0}（押している間）"
 }

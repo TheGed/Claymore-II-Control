@@ -1921,5 +1921,11 @@
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "Pomocnik w tle zapisuje jeden odczyt na minutę (poziom, ładowanie, napięcie, kabel lub odbiornik) w battery-history.csv, przez 90 dni. Bez naciśnięć klawiszy.",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "Jeden zip do załączenia do zgłoszenia na GitHub: logi aplikacji i pomocnika w tle oraz krótkie podsumowanie. Bez naciśniętych klawiszy, makr i wpisanego tekstu.",
  "• Light: one small background helper.": "• Lekka: jeden mały pomocnik w tle.",
- "The dongle's version is read once the keyboard has been used wirelessly.": "Wersja odbiornika zostanie odczytana, gdy klawiatura raz zadziała bezprzewodowo."
+ "The dongle's version is read once the keyboard has been used wirelessly.": "Wersja odbiornika zostanie odczytana, gdy klawiatura raz zadziała bezprzewodowo.",
+ "this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)": "tej akcji nie można zapisać w klawiaturze (możliwe: klawisz, skrót klawiszowy, lewy / prawy przycisk myszy, głośniej, wycisz, wyłączony)",
+ "Space (start or end)": "Spacja (na początku lub końcu)",
+ "Macros and key changes are off now (you held both Ctrl keys + Esc).": "Makra i zmiany klawiszy są teraz wyłączone (przytrzymano oba klawisze Ctrl + Esc).",
+ "Turn them on again in Claymore II Control › Macros & Wheel.": "Włącz je ponownie w Claymore II Control › Makra i pokrętło.",
+ "Wheel: {0}": "Pokrętło: {0}",
+ "Wheel: {0} (held)": "Pokrętło: {0} (przytrzymane)"
 }

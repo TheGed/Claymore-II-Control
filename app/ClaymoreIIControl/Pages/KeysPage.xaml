@@ -100,6 +100,7 @@
                                 <ComboBoxItem Tag="{}{date}" Content="Today's date"/>
                                 <ComboBoxItem Tag="{}{time}" Content="Time now"/>
                                 <ComboBoxItem Tag="{}{clipboard}" Content="Clipboard text"/>
+                                <ComboBoxItem Tag="{}{space}" Content="Space (start or end)"/>
                             </ComboBox>
                             <!-- v1.9.19 F7: recorder + step editor (MacroRecorderWindow) -->
                             <Button x:Name="MacroSteps" Content="Record or edit steps…" Visibility="Collapsed" Click="MacroSteps_Click"

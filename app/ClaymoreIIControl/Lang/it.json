@@ -1921,5 +1921,11 @@
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "L'assistente in background salva una lettura al minuto (livello, carica, tensione, cavo o dongle) in battery-history.csv, conservata 90 giorni. Nessuna pressione di tasti.",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "Uno zip da allegare a una issue di GitHub: i log dell'app e dell'assistente in background e un breve riepilogo. Nessun tasto premuto, macro o testo digitato.",
  "• Light: one small background helper.": "• Leggera: un solo piccolo assistente in background.",
- "The dongle's version is read once the keyboard has been used wirelessly.": "La versione del dongle viene letta dopo che la tastiera è stata usata una volta in wireless."
+ "The dongle's version is read once the keyboard has been used wirelessly.": "La versione del dongle viene letta dopo che la tastiera è stata usata una volta in wireless.",
+ "this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)": "questa azione non può essere salvata nella tastiera (possibile: un tasto, una combinazione, tasto sinistro / destro del mouse, volume su, muto, spento)",
+ "Space (start or end)": "Spazio (all'inizio o alla fine)",
+ "Macros and key changes are off now (you held both Ctrl keys + Esc).": "Le macro e le modifiche dei tasti ora sono disattivate (hai tenuto premuti entrambi i Ctrl + Esc).",
+ "Turn them on again in Claymore II Control › Macros & Wheel.": "Riattivale in Claymore II Control › Macro e rotella.",
+ "Wheel: {0}": "Rotella: {0}",
+ "Wheel: {0} (held)": "Rotella: {0} (tenuta)"
 }

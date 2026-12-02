@@ -1921,5 +1921,11 @@
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "L'assistant en arrière-plan enregistre une mesure par minute (niveau, charge, tension, câble ou dongle) dans battery-history.csv, conservée 90 jours. Aucune frappe n'est enregistrée.",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "Un zip à joindre à un ticket GitHub : les journaux de l'application et de l'assistant en arrière-plan et un court résumé. Aucune touche pressée, macro ni texte saisi.",
  "• Light: one small background helper.": "• Légère : un seul petit assistant en arrière-plan.",
- "The dongle's version is read once the keyboard has been used wirelessly.": "La version du dongle est lue dès que le clavier a été utilisé une fois sans fil."
+ "The dongle's version is read once the keyboard has been used wirelessly.": "La version du dongle est lue dès que le clavier a été utilisé une fois sans fil.",
+ "this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)": "cette action ne peut pas être enregistrée dans le clavier (possible : une touche, une combinaison, bouton gauche / droit de la souris, volume +, muet, désactivé)",
+ "Space (start or end)": "Espace (début ou fin)",
+ "Macros and key changes are off now (you held both Ctrl keys + Esc).": "Les macros et touches modifiées sont désactivées (vous avez maintenu les deux touches Ctrl + Échap).",
+ "Turn them on again in Claymore II Control › Macros & Wheel.": "Réactivez-les dans Claymore II Control › Macros et molette.",
+ "Wheel: {0}": "Molette : {0}",
+ "Wheel: {0} (held)": "Molette : {0} (maintenue)"
 }

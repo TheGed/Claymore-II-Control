@@ -1921,5 +1921,11 @@
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "Arka plan yardımcısı dakikada bir ölçümü (düzey, şarj, voltaj, kablo veya alıcı) battery-history.csv dosyasına kaydeder, 90 gün saklanır. Tuş basışları kaydedilmez.",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "Bir GitHub sorununa eklenecek tek bir zip: uygulama ve arka plan yardımcısı günlükleri ve kısa bir özet. Basılan tuşlar, makrolar veya yazılan metin yok.",
  "• Light: one small background helper.": "• Hafif: tek bir küçük arka plan yardımcısı.",
- "The dongle's version is read once the keyboard has been used wirelessly.": "Alıcının sürümü, klavye bir kez kablosuz kullanıldıktan sonra okunur."
+ "The dongle's version is read once the keyboard has been used wirelessly.": "Alıcının sürümü, klavye bir kez kablosuz kullanıldıktan sonra okunur.",
+ "this action can't be stored on the keyboard (possible: a key, a key combination, left / right mouse button, volume up, mute, off)": "bu işlem klavyeye kaydedilemez (olabilenler: bir tuş, tuş kombinasyonu, sol / sağ fare düğmesi, ses artırma, sessiz, kapalı)",
+ "Space (start or end)": "Boşluk (başta veya sonda)",
+ "Macros and key changes are off now (you held both Ctrl keys + Esc).": "Makrolar ve tuş değişiklikleri artık kapalı (iki Ctrl tuşunu + Esc'yi basılı tuttunuz).",
+ "Turn them on again in Claymore II Control › Macros & Wheel.": "Claymore II Control › Makrolar ve tekerlek'ten yeniden açabilirsiniz.",
+ "Wheel: {0}": "Tekerlek: {0}",
+ "Wheel: {0} (held)": "Tekerlek: {0} (basılı)"
 }
