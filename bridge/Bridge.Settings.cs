@@ -81,6 +81,7 @@ static partial class ClaymoreIIBridge
         // v1.12 F3: [langlight] typing-language light (target "logo" or a key; colours per culture name, Bridge.Layers.cs)
         public bool LangOn; public string LangTarget = "logo"; public int LangIdx = -1;
         public Dictionary<string, byte[]> LangColors = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        public bool ReadOnly;                        // v1.21 (review PUB-9): [debug] read_only = true: only lighting frames and 12 xx questions are sent
         public bool DeskTests;                       // v1.9.15 (review S6): [debug] desk_tests = true lets the desk-test commands run
         public string MacroSet = "Default";         // [macros] set: Default = [keys] here, else Macros\<name>.ini
         public string Control = "app";              // app (Claymore II Control draws the lighting) | onboard (onboard memory only)
@@ -616,6 +617,7 @@ static partial class ClaymoreIIBridge
                 }
                 if (section == "performance" && k == "still_resend") { double sr; if (double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out sr)) s.StillResend = Math.Max(1, Math.Min(10, sr)); continue; }
                 if (section == "performance" && k == "device_watch") { s.DeviceWatch = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1"; continue; }
+                if (section == "debug" && k == "read_only") { s.ReadOnly = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1"; continue; }
                 if (section == "debug" && k == "desk_tests") { s.DeskTests = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1"; continue; }
                 if (section == "macros" && k == "set") { s.MacroSet = SafeName(v, "macro set"); continue; }
                 if (section == "keys") { if (v.Length > 0) s.Keys[line.Substring(0, eq).Trim()] = v; continue; }

@@ -642,6 +642,8 @@ static partial class ClaymoreIIBridge
         readers.Clear();
     }
 
+    static readonly HashSet<int> readOnlyLogged = new HashSet<int>();
+
     static void HidWrite(byte[] data)
     {
         byte[] buf = data;
@@ -654,6 +656,15 @@ static partial class ClaymoreIIBridge
         // a suspended keyboard (e.g. after sleep with wake disabled) can block a write forever: never wait long for the lock
         // v1.9.11 (Armoury's way): over the dongle nothing at all is sent while the keyboard isn't linked or the link is
         // still settling - only the status probe that asks the dongle whether it is linked.
+        // v1.21 (review PUB-9): [debug] read_only (for trying the code on another keyboard): lighting frames (00 C0) and
+        // questions (00 12) only; settings, onboard memory and hand-back writes are dropped and logged once per command
+        var rc = cfg;
+        if (rc != null && rc.ReadOnly && data.Length >= 2 && data[1] != 0xC0 && data[1] != 0x12)
+        {
+            int cmd = data.Length >= 3 ? data[1] << 8 | data[2] : data[1] << 8;
+            lock (readOnlyLogged) if (readOnlyLogged.Add(cmd)) Log("Read-only ([debug] read_only): not sent " + data[1].ToString("X2") + (data.Length >= 3 ? " " + data[2].ToString("X2") : ""));
+            return;
+        }
         if (pairingActive && !pairWriter) throw new IOException("dongle pairing in progress");
         if (!sandbox && usbKind == "dongle" && !linkProbe && !pairWriter && ctrl != null && !FramesReady()) throw new IOException("keyboard not linked (dongle link " + LinkWord() + ")");
         if (!Monitor.TryEnter(writeLock, 500)) throw new IOException("keyboard busy / not responding");

@@ -67,11 +67,13 @@ next one checked.
    Claymore II. Other ROG keyboards often use the same; some use different report sizes.
 3. First start: with your PID swapped in (step 3), build and start the app without effects or settings changes.
    Device › Overview should show "connected" and a firmware version: that comes from the read-only query `12 00`.
-   **This first start is not read-only** (v1.20, review PUB-9): besides lighting frames (not stored in the keyboard),
-   on connect the bridge **writes** the sleep timer (`51 38`, always) and may write power saving, the battery indicator
-   and the low-battery alert (`ApplyPower`, `bridge/Bridge.Numpad.cs`); on quit it sends the hand-back (`51 2C`, `51 00`,
-   `HandBack` in `bridge/Bridge.Keyboard.cs`). On another model these are untested setting writes: comment them out
-   for the first tries. A `[debug] read_only` switch is planned, not built yet.
+   **Start with `[debug] read_only = true`** in `ClaymoreIIBridge.ini` (v1.21, review PUB-9). Without it the first start
+   is not read-only: besides lighting frames (not stored in the keyboard), on connect the bridge **writes** the sleep
+   timer (`51 38`, always) and may write power saving, the battery indicator and the low-battery alert (`ApplyPower`,
+   `bridge/Bridge.Numpad.cs`); on quit it sends the hand-back (`51 2C`, `51 00`, `HandBack` in
+   `bridge/Bridge.Keyboard.cs`). With the switch, `HidWrite` sends only lighting frames (`00 C0`) and questions
+   (`00 12`); every other command is dropped and named once in the log ("Read-only ([debug] read_only): not sent 51 38").
+   Settings shown in the app can then differ from the keyboard: that is expected while the switch is on.
 
 ## Step 2: map the LEDs
 

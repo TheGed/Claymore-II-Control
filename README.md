@@ -785,6 +785,9 @@ Nothing has been tried on another keyboard yet. Verified notes for other models 
   app's status questions, with thresholds of our own.
 - Whether the keyboard's own sleep timer now runs out while the app is in control: the logs point to yes, a timed
   test on the keyboard is still to do.
+- Laptops with Modern Standby (most new ones) don't tell programs that they go to sleep, only that the screen went
+  off: the effect pauses, but Device › Lights Off › "When the PC sleeps" may leave the keys lit until the keyboard's own sleep
+  timer. Not yet checked on such a laptop; desktops that sleep the classic way are not affected.
 - The Setup isn't code-signed yet (see Install).
 - Installed "for all users": the uninstaller runs as the administrator, so it can't remove another Windows user's
   tray startup entry or settings folder. Turn off Settings › Start with Windows in each account before uninstalling
