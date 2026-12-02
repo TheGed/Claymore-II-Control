@@ -15,13 +15,33 @@ public partial class App : Application
     {
         // v1.22 (owner: "the texts are never sharp, as if filtered"): WPF's default "Ideal" text layout places letters at
         // sub-pixel positions, so small texts look soft and the two strokes of "II" differ. "Display" snaps them to the
-        // pixel grid like Windows' own texts. Inherited, so set once for every window (and its popups).
-        System.Windows.Media.TextOptions.TextFormattingModeProperty.OverrideMetadata(typeof(Window),
-            new FrameworkPropertyMetadata(System.Windows.Media.TextFormattingMode.Display, FrameworkPropertyMetadataOptions.Inherits));
-        // ... and grey smoothing like Windows 11's own apps (owner chose it 2026-12-03): ClearType's red / blue edges made
-        // the texts look "filtered" on the owner's screen.
-        System.Windows.Media.TextOptions.TextRenderingModeProperty.OverrideMetadata(typeof(Window),
-            new FrameworkPropertyMetadata(System.Windows.Media.TextRenderingMode.Grayscale, FrameworkPropertyMetadataOptions.Inherits));
+        // pixel grid like Windows' own texts, with ClearType (owner compared six ways side by side 2026-12-03 and picked
+        // "pixel-snapped + ClearType"). It must be a real value on each window: a changed default (OverrideMetadata, the
+        // first try) stays on the Window itself and never reaches the texts inside (measured: they stayed "Ideal").
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) =>
+        {
+            if (s is not Window w) return;
+            w.UseLayoutRounding = true;   // whole-pixel positions: card edges and lines stay one sharp pixel (Microsoft's text tips)
+            // without the Mica backdrop (csproj switch) a Fluent window has nothing behind its content: paint the theme's
+            // background, or the title bar and the window edge come out black (measured)
+            if (!w.AllowsTransparency && w.Background is null or System.Windows.Media.SolidColorBrush { Color.A: 0 })
+                w.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "BgBrush");
+            System.Windows.Media.TextOptions.SetTextFormattingMode(w, System.Windows.Media.TextFormattingMode.Display);
+            System.Windows.Media.TextOptions.SetTextRenderingMode(w, System.Windows.Media.TextRenderingMode.ClearType);
+            // A Fluent window draws on a see-through surface, where WPF falls back to grey smoothing (measured: R = G = B).
+            // ClearType comes back only when asked for on a root that paints an opaque background of its own.
+            if (!w.AllowsTransparency && w.Content is UIElement root && (root as System.Windows.Controls.Panel)?.Background is System.Windows.Media.SolidColorBrush { Color.A: 255, Opacity: 1 })
+                System.Windows.Media.RenderOptions.SetClearTypeHint(root, System.Windows.Media.ClearTypeHint.Enabled);
+        }));
+        // ... and again under every scrolling area of such a window: a scroll viewer clips, and below a clip WPF drops
+        // back to grey (measured: the side rail was ClearType, the page next to it grey).
+        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.ScrollViewer), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) =>
+        {
+            if (s is System.Windows.Controls.ScrollViewer { Content: UIElement inner } sv
+                && PresentationSource.FromVisual(sv)?.RootVisual is Window { Content: UIElement root }
+                && System.Windows.Media.RenderOptions.GetClearTypeHint(root) == System.Windows.Media.ClearTypeHint.Enabled)
+                System.Windows.Media.RenderOptions.SetClearTypeHint(inner, System.Windows.Media.ClearTypeHint.Enabled);
+        }));
         // v1.9.14 (security, from Kaan's PR #3): a launch through the claymoreii-control: link (notification buttons - but
         // any web page or document can open such a link too) may only do a focus job: every other argument is dropped, so
         // a crafted link like claymoreii-control:x" --uninstall can't reach the installer / developer switches below.

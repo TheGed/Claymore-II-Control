@@ -6,12 +6,12 @@
     <Application.Resources>
         <Style x:Key="PageTitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="26"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Margin" Value="0,0,0,16"/>
         </Style>
         <Style x:Key="SectionTitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="15"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Margin" Value="0,18,0,8"/>
         </Style>
         <Style x:Key="Hint" TargetType="TextBlock">
@@ -101,7 +101,7 @@
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Bd" Property="BorderThickness" Value="0,0,0,2"/>
                                 <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Trigger>
                         </ControlTemplate.Triggers>
@@ -127,7 +127,7 @@
                                      Foreground, so that one stays the normal text colour (v1.7 fix: page text went black) -->
                                 <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource BgBrush}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-                                <Setter TargetName="Bd" Property="TextElement.FontWeight" Value="SemiBold"/>
+                                <Setter TargetName="Bd" Property="TextElement.FontWeight" Value="Bold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -148,7 +148,7 @@
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource LineBrush}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -174,7 +174,7 @@
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surf2Brush}"/>
                                 <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
                                 <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

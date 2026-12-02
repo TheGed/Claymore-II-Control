@@ -220,12 +220,17 @@ Switch profiles with the **Active profile** buttons at the top of every page, fr
 Default on the keyboard. The app follows the keyboard within a few seconds. A switch the keyboard
 misses while it is still loading the last one is sent again.
 
-**Onboard memory** (tab) edits what each profile shows when Claymore II Control isn't running: before sign-in, in the
+**Keyboard Memory** (card) edits what each profile shows when Claymore II Control isn't running: before sign-in, in the
 BIOS or on another PC. It offers the keyboard's built-in effects (static, breathing, colour cycle, reactive, wave,
 ripple, starry night, current, rain drop) with their colours, speed, brightness and direction. **Sync to keyboard**
 writes them into the keyboard's memory. The keyboard can't report what it has stored, so changes only go from the app
 to the keyboard. **Match preset** picks the nearest effect the keyboard can store for that profile's preset and
 leaves a note when the preset itself can't be stored (for example a gradient).
+
+**Travel mode…** (same card) gets the keyboard ready for a PC without the app: each profile's lighting is stored
+in the keyboard, and the active key set's simple jobs (a key, a short combination, a mouse button, volume, mute or
+"disabled") are written into the keyboard's own memory. Macros, typed texts and programs can't be stored there and
+stay in the app. Run it again to write once more or to give the keys back to the app. (Not yet tested on the keyboard.)
 
 **Import .rog… / Export .rog…** read and write Armoury Crate's profile files: the lighting goes into the
 keyboard's memory for the active profile, together with the battery bars, sleep and power settings and the Alt + Tab
@@ -307,13 +312,15 @@ the old one back, and a double-click picks a colour at once.
   default). It fades over 10 minutes at both ends and dims every light. Off by default.
 - **Wheel level bar:** while you turn the numpad wheel in the Volume or Screen brightness mode, keys 1–0 show the
   level for a second (volume green to red, brightness white). It reads the Windows volume number, never sound.
+- **PC load bar:** keys 1–0 (or F1–F12) show how busy the processor or how full the memory is, once a second.
+  It reads only the Windows totals, never which programs run. Off by default.
 - **Mic mute light:** pick a key; it glows red while the default microphone is muted, and pressing it turns the mute
   on and off. "Microphone mute on / off" is also a job for any key under Macros & wheel. It reads only the mute flag.
 - **Typing language light**: a key or the keyboard logo shows which keyboard language you type in, one colour
   per language installed in Windows. It reads only the language of the window in front, never what you type.
 
 **Overview**: every light layer in the order it is drawn (top wins): focus flash, logo / notification light,
-focus timer, mic light, wheel level bar, lock-key lights, painted keys, light bars, battery key gauge, ripples and the
+focus timer, mic light, wheel level bar, PC load bar, lock-key lights, painted keys, light bars, battery key gauge, ripples and the
 lighting itself, each with what it does now and an Edit button. Point at a key in the preview and it names the layer
 that colours that key.
 
@@ -401,8 +408,9 @@ keyboard don't change.
   app never installs firmware itself). Also the keyboard's own **factory reset** (hold Fn + Esc).
 - **Battery:** the level, voltage, the **app's estimate from your usage** (the only place it is shown), how fast it
   drops and the time left. **Charge reminder**: tell me to
-  unplug the cable at 80 %, 90 % or full (or off), remind me to plug in at 20 %, warn me if the charging voltage is
-  high, and show the battery on the tray icon (a bar under the logo, as long as the real %: green, yellow below 50 %,
+  unplug the cable at 80 %, 90 % or full (or off), remind me to plug in at 20 %, **warn me the evening before it runs
+  out** (from the hour you pick, once a day, when the time left looks shorter than a usual day), warn me if the
+  charging voltage is high, and show the battery on the tray icon (a bar under the logo, as long as the real %: green, yellow below 50 %,
   red below 20 %, cyan while charging, amber at a high charging voltage). A **voltage
   chart** for 24 hours, 7 or 30 days and a list of **charges** (one row each time the cable comes out). **Record
   battery readings** lets the background helper save one reading a minute (kept 90 days, no key data); switch it off
@@ -491,6 +499,11 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
 
 ## What's new
 
+- **1.22:** **Travel mode** writes each profile's lighting and the simple key jobs into the keyboard for PCs
+  without the app; a **PC load bar** on 1–0 or F1–F12; a warning **the evening before the battery runs out**; sharper,
+  even text everywhere (the two strokes of "II" are the same now); bigger, centred labels on the keyboard map (numpad
+  numbers in the middle, their second job below, a larger wheel label); long battery times as "6 d 23 h"; labels that
+  were cut off in Turkish fixed; new screenshots.
 - **1.21:** the background helper's own notes (panic keys, wheel hints) in your language; a typed text can start or
   end with a space (`{space}`, added for you); a keyboard connection that finishes too late no longer leaves the lights
   half set up; `[debug] read_only` for trying the code on another keyboard; with "When the PC sleeps" on, the keys also go dark

@@ -218,11 +218,26 @@ public partial class MainWindow
                     lines.Add($"{it.Tag}/{t?.Tag}	MAP	box {MapBox.ActualWidth:F1} x {MapBox.ActualHeight:F1}	card {PreviewCard.ActualWidth:F1} x {PreviewCard.ActualHeight:F1}	max {MapBox.MaxHeight:F0}	view {PageScroll.ViewportWidth:F0}");
                 if (PageScroll.ExtentHeight - PageScroll.ViewportHeight > 1)
                     lines.Add($"{it.Tag}/{t?.Tag}	SCROLL	page {PageScroll.ExtentHeight:F0}	view {PageScroll.ViewportHeight:F0}	+{PageScroll.ExtentHeight - PageScroll.ViewportHeight:F0}");
+                // v1.22: one-line texts that are cut off, or a fixed-width label its text touches (less than 6 px to spare)
+                foreach (var tb in Descendants<TextBlock>(this))
+                {
+                    if (!tb.IsVisible || tb.TextWrapping != TextWrapping.NoWrap || tb.TextTrimming != TextTrimming.None || string.IsNullOrWhiteSpace(tb.Text) || tb.ActualWidth < 1) continue;
+                    var ft = new FormattedText(tb.Text, System.Globalization.CultureInfo.CurrentUICulture, tb.FlowDirection,
+                        new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch), tb.FontSize, Brushes.Black, null,
+                        TextOptions.GetTextFormattingMode(tb), VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                    double need = ft.WidthIncludingTrailingWhitespace + tb.Padding.Left + tb.Padding.Right;
+                    bool fixedW = !double.IsNaN(tb.Width);
+                    double slack = need - (fixedW ? tb.Width - 6 : tb.ActualWidth);
+                    if (slack <= 0.5) continue;
+                    worst = Math.Max(worst, slack);
+                    lines.Add($"{it.Tag}/{t?.Tag}	{(fixedW ? "LABEL" : "CLIP")} width {(fixedW ? tb.Width : tb.ActualWidth):F0}	need {need:F0}	+{slack:F0}	{(tb.Text.Length > 70 ? tb.Text[..70] + "…" : tb.Text)}");
+                }
                 foreach (var tb in Descendants<TextBlock>(this))
                 {
                     if (!tb.IsVisible || tb.TextWrapping == TextWrapping.NoWrap || tb.Tag as string == "wrap" || !double.IsInfinity(tb.MaxWidth) || string.IsNullOrWhiteSpace(tb.Text)) continue;
                     var ft = new FormattedText(tb.Text, System.Globalization.CultureInfo.CurrentUICulture, tb.FlowDirection,
-                        new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch), tb.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                        new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch), tb.FontSize, Brushes.Black, null,
+                        TextOptions.GetTextFormattingMode(tb), VisualTreeHelper.GetDpi(this).PixelsPerDip);   // v1.22: measure in the text's own mode (Display)
                     double need = ft.WidthIncludingTrailingWhitespace + tb.Padding.Left + tb.Padding.Right, slack = need - tb.ActualWidth;
                     if (slack <= 0.5) continue;
                     worst = Math.Max(worst, slack);
@@ -239,7 +254,8 @@ public partial class MainWindow
                         string text = item is ComboBoxItem ci ? ci.Content as string ?? "" : item?.ToString() ?? "";
                         if (text.Length == 0) continue;
                         var ft = new FormattedText(text, System.Globalization.CultureInfo.CurrentUICulture, cb.FlowDirection,
-                            new Typeface(cb.FontFamily, cb.FontStyle, cb.FontWeight, cb.FontStretch), cb.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                            new Typeface(cb.FontFamily, cb.FontStyle, cb.FontWeight, cb.FontStretch), cb.FontSize, Brushes.Black, null,
+                            TextOptions.GetTextFormattingMode(cb), VisualTreeHelper.GetDpi(this).PixelsPerDip);
                         double slack = ft.WidthIncludingTrailingWhitespace - room;
                         if (slack <= 0.5) continue;
                         worst = Math.Max(worst, slack);
@@ -281,6 +297,8 @@ public partial class MainWindow
     {
         System.IO.Directory.CreateDirectory(dir);
         await Task.Delay(1500);
+        // v1.22: README pictures showed "Connecting…" and dark keys - wait (max 10 s) until the bridge answered once
+        for (int i = 0; i < 20 && !_everReachable; i++) { await RefreshStatus(); if (!_everReachable) await Task.Delay(500); }
         string keep = _app.KeyStyle;
         foreach (var spec in themes)
         {

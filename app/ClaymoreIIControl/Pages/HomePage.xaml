@@ -193,7 +193,7 @@
                     <StackPanel>
                     <DockPanel Margin="0,6,0,0">
                         <TextBlock x:Name="HomeFocusSession" DockPanel.Dock="Right" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="HomeFocusTime" FontSize="30" FontWeight="SemiBold" Text="25:00"/>
+                        <TextBlock x:Name="HomeFocusTime" FontSize="30" FontWeight="Bold" Text="25:00"/>
                     </DockPanel>
                     <TextBlock x:Name="HomeFocusPhase" Style="{StaticResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>

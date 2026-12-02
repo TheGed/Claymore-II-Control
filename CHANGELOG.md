@@ -2,6 +2,11 @@
 
 What changed in each version of Claymore II Control, newest first. Downloads: [Releases](https://github.com/TheGed/Claymore-II-Control/releases).
 
+- **1.22:** **Travel mode** writes each profile's lighting and the simple key jobs into the keyboard for PCs
+  without the app; a **PC load bar** on 1–0 or F1–F12; a warning **the evening before the battery runs out**; sharper,
+  even text everywhere (the two strokes of "II" are the same now); bigger, centred labels on the keyboard map (numpad
+  numbers in the middle, their second job below, a larger wheel label); long battery times as "6 d 23 h"; labels that
+  were cut off in Turkish fixed; new screenshots.
 - **1.21:** the background helper's own notes (panic keys, wheel hints) in your language; a typed text can start or
   end with a space (`{space}`, added for you); a keyboard connection that finishes too late no longer leaves the lights
   half set up; `[debug] read_only` for trying the code on another keyboard; with "When the PC sleeps" on, the keys also go dark

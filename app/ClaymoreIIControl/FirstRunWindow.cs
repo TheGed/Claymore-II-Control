@@ -62,7 +62,7 @@ public sealed class FirstRunWindow : Window
         }
 
         var root = new StackPanel();
-        root.Children.Add(new TextBlock { Text = L.T("Let's set up your Claymore II"), FontSize = 22, FontWeight = FontWeights.SemiBold });
+        root.Children.Add(new TextBlock { Text = L.T("Let's set up your Claymore II"), FontSize = 22, FontWeight = FontWeights.Bold });
         root.Children.Add(Hint(L.T("Everything here can be changed later in the app. Nothing needs admin rights.")));
         root.Children.Add(Section(L.T("1.  Keyboard layout")));
         root.Children.Add(_iso); root.Children.Add(_ansi);
@@ -84,7 +84,7 @@ public sealed class FirstRunWindow : Window
         Ui.MakeCardWindow(this, Title, root, 512, 512, showTitle: false);   // v1.19: the same look as every other dialog
     }
 
-    static TextBlock Section(string t) => new() { Text = t, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 18, 0, 8) };
+    static TextBlock Section(string t) => new() { Text = t, FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 18, 0, 8) };
     static TextBlock Hint(string t) => Ui.Muted(new() { Text = t, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
 
     void Finish()

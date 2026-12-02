@@ -282,7 +282,7 @@ public partial class MainWindow
             DockPanel.SetDock(del, Dock.Right);
             row.Children.Add(del);
             var txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            txt.Children.Add(new TextBlock { Text = r.Exe, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            txt.Children.Add(new TextBlock { Text = r.Exe, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
             txt.Children.Add(new TextBlock { Text = what, Opacity = 0.7, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis });
             row.Children.Add(txt);
             AppList.Items.Add(new ListBoxItem { Tag = r.Exe, Content = row, Padding = new Thickness(8, 4, 4, 4) });
@@ -317,6 +317,12 @@ public partial class MainWindow
     static SortedSet<string> RunningPrograms()
     {
         var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        // v1.22 (owner: README pictures must not show his programs): developer pictures can list sample names instead
+        if (UiTestMode.On && Environment.GetEnvironmentVariable("CLAYMORE_SHOT_PROGRAMS") is { Length: > 0 } sample)
+        {
+            foreach (var n in sample.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) names.Add(n);
+            return names;
+        }
         foreach (var p in Process.GetProcesses())
         {
             try { if (p.MainWindowHandle != IntPtr.Zero && p.ProcessName.Length > 0) names.Add(p.ProcessName.ToLowerInvariant() + ".exe"); }

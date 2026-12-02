@@ -195,7 +195,7 @@ public sealed class MacroRecorderWindow : Window
             else
             {
                 left.Children.Add(new TextBlock { Text = s.Kind == '+' ? L.T("Press") : L.T("Release"), Width = 70, VerticalAlignment = VerticalAlignment.Center });
-                left.Children.Add(new TextBlock { Text = s.Key, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+                left.Children.Add(new TextBlock { Text = s.Key, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
             }
             row.Children.Add(left);
             _list.Children.Add(row);

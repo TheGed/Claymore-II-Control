@@ -1246,7 +1246,7 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
-### v1.22 (2026-12-02, built; waits for desk tests AC before release): travel mode, PC load bar, evening battery reminder
+### v1.22 (released 2026-12-03, desk tests postponed to the next chat): travel mode, PC load bar, evening battery reminder
 
 - **Travel mode (F16, owner):** `MainWindow.Travel.cs`, button "Travel mode…" on Profiles › Keyboard Memory. Lighting:
   `MatchLookInto(i)` (the old "Match preset" body, `MainWindow.Onboard.cs`, now per stored profile and without UI) for
@@ -1273,6 +1273,22 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - Focus key rows "Start / pause", "Focus mode on / off" now through `L.T` (were English in every language).
 - `release.yml`: "Inno Setup is the real one" step — Authenticode of ISCC.exe / ISCmplr.dll / ISPP.dll / islzma.dll
   must be Valid with `O=Pyrsys B.V.` (Inno's publisher, checked on 6.7.1). Setup.e32 / SetupLdr stubs are unsigned.
+- **Text rendering (owner: blurry text, unequal "II"):** `App.xaml.cs` OnStartup class handlers. Window.Loaded sets
+  `TextFormattingMode Display` + `TextRenderingMode ClearType` as real values on every window (the old
+  `OverrideMetadata(typeof(Window))` only changed the Window's own default and never reached the texts), `UseLayoutRounding`,
+  Window.Background = BgBrush when empty, `RenderOptions.ClearTypeHint = Enabled` on the opaque root Panel; ScrollViewer.Loaded
+  repeats the hint on the scroll content (a clip drops ClearType). csproj `RuntimeHostConfigurationOption
+  Switch.System.Windows.Appearance.DisableFluentThemeWindowBackdrop = true` (no Mica: a see-through window falls back to grey).
+  Every `SemiBold` -> `Bold` (Display draws SemiBold as thin as Regular), NOT the map key labels (`MainWindow.Map.cs`).
+  The Fluent title-bar caption stays grey-smoothed. Proof only with PrintWindow (flag 2), never CopyFromScreen.
+- **fitcheck:** measures in the text's own `TextFormattingMode` (Ideal measuring gave fake +1..5 px wraps) and lists
+  `LABEL` (fixed-width one-line label with < 6 px to spare) and `CLIP` (one-line text cut off) lines. Fixed with it:
+  Lighting top card label column 110 -> 124, tr "Lights off after (…)" shortened, Notify per-app style box 135 -> 165.
+- **Map labels:** numpad number centred like every key, second job on the cap's bottom edge (hidden while a badge tab
+  shows, `_numSubLines`); all legend sizes ~+15 %; wheel badge 12. A taller Lighting / Macros map (240) made pages scroll.
+- **Charges table:** `Span` shows "{0} d {1} h" from 24 h; "(running)" moved into the hint sentence (own key).
+- **README pictures:** `CLAYMORE_SHOT_PROGRAMS` (only with `--uitest`) = sample "Running Now" names; take them in a sandbox
+  copy with the effect set to a lit one, `LockApps` replaced and `battery-history.csv` included (session notes v1.22-3).
 - `docs/desk-tests.md`: "Start here — the short list" at the top (10 steps, the rest is backlog), obsolete rows marked,
   section AC.
 - **Open:** SEC-3 (v2.0), COD-4 (keyboard), UX-14 (P2 / P3); owner: repo settings, Google verification, SignPath.

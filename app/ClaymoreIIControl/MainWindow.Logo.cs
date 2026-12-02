@@ -18,7 +18,7 @@ public partial class MainWindow
     {
         if (_logoPopup is { IsOpen: true }) { _logoPopup.IsOpen = false; return; }
         var panel = new StackPanel { Margin = new Thickness(14) };
-        panel.Children.Add(Themed(new TextBlock { Text = L.T("Keyboard logo"), FontSize = 15, FontWeight = FontWeights.SemiBold }, TextBlock.ForegroundProperty, "TextBrush"));
+        panel.Children.Add(Themed(new TextBlock { Text = L.T("Keyboard logo"), FontSize = 15, FontWeight = FontWeights.Bold }, TextBlock.ForegroundProperty, "TextBrush"));
         panel.Children.Add(Themed(new TextBlock { Text = L.T("The logo has two lights. Choose which one to colour:"), Margin = new Thickness(0, 2, 0, 10), FontSize = 12 },
                                   TextBlock.ForegroundProperty, "MutedBrush"));
         var row = new StackPanel { Orientation = Orientation.Horizontal };
@@ -59,7 +59,7 @@ public partial class MainWindow
                      : lights.All(l => _fixed.TryGetValue(l, out var v) && v == _fixed.GetValueOrDefault(lights[0])) ? "#" + _fixed[lights[0]] : L.T("Mixed");
         var body = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
         body.Children.Add(pic);
-        body.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
+        body.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center });
         body.Children.Add(Themed(new TextBlock { Text = state, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center }, TextBlock.ForegroundProperty, "MutedBrush"));
         var pick = new Button { Content = body, Width = 104, Padding = new Thickness(6, 8, 6, 8), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = tip };
         pick.Click += (_, _) => { _logoPopup!.IsOpen = false; PickFixedColour(title, lights); };

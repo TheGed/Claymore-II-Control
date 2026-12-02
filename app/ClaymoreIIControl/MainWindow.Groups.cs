@@ -64,7 +64,7 @@ public partial class MainWindow
         string what = keys.Length == 0 ? L.T("Nothing picked yet.")
             : match is not null ? L.F($"{match} · {KeysWord(keys.Length)} · {(custom ? L.T("your group") : L.T("built in"))}")
             : L.F($"{KeysWord(keys.Length)} picked") + (_groupName is not null ? L.F($" (changed from “{_groupName}”)") : "");
-        host.Children.Add(Ui.Themed(new TextBlock { Text = what, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 6) }, TextBlock.ForegroundProperty, "TextBrush"));
+        host.Children.Add(Ui.Themed(new TextBlock { Text = what, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 10, 0, 6) }, TextBlock.ForegroundProperty, "TextBrush"));
 
         var row = new WrapPanel();
         Button Btn(string text, Action click, bool accent = false, bool on = true)

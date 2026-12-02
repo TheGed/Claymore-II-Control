@@ -56,7 +56,7 @@ public partial class MainWindow
                 DockPanel.SetDock(chip, Dock.Right);
                 head.Children.Add(chip);
             }
-            head.Children.Add(new TextBlock { Text = SlotStore.Label(n), FontSize = 15, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            head.Children.Add(new TextBlock { Text = SlotStore.Label(n), FontSize = 15, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
             var body = new StackPanel();
             body.Children.Add(head);
             // v1.12 (D3): "Lighting" / "Keys" of the profile; "shared" when another profile uses the same

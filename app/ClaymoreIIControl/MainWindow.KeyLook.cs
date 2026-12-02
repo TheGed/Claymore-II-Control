@@ -62,7 +62,7 @@ public partial class MainWindow
         var on = new Trigger { Property = RadioButton.IsCheckedProperty, Value = true };
         on.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("AccentBrush"), "Bd"));
         on.Setters.Add(new Setter(TextElement.ForegroundProperty, new DynamicResourceExtension("AccentInkBrush"), "Bd"));
-        on.Setters.Add(new Setter(TextElement.FontWeightProperty, FontWeights.SemiBold, "Bd"));
+        on.Setters.Add(new Setter(TextElement.FontWeightProperty, FontWeights.Bold, "Bd"));
         t.Triggers.Add(on);
         return _segment = t;
     }

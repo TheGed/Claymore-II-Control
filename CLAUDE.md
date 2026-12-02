@@ -91,6 +91,8 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   (`[macros] hold_ms`) on Macros › Keys; `CONTRIBUTING.md` + `.github/` issue forms; v1.19+ `.github/workflows/release.yml` (manual CI release build, Google client from repo secrets).
   v1.22: travel mode (`MainWindow.Travel.cs`, `[travel] keys` in a key set), PC load bar (`bridge/Bridge.Load.cs`, `[loadbar]`),
   evening battery reminder (`EveningBatteryCheck`); fitcheck also lists cut-off drop-downs (COMBO lines).
+  v1.22 text: `App.xaml.cs` Loaded class handlers set Display + ClearType on every window (no Mica, no SemiBold: use
+  Bold); fitcheck measures in Display mode and lists LABEL / CLIP lines; proof pictures only via PrintWindow.
   The app targets `net10.0-windows10.0.19041.0` (Windows SDK pack from nuget.org at build time — user decision).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).

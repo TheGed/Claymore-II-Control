@@ -240,7 +240,7 @@ public partial class MainWindow
     {
         var body = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
         body.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 22, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 6) });
-        body.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
+        body.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center });
         body.Children.Add(Ui.Themed(new TextBlock { Text = state, FontSize = 11, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 140 }, TextBlock.ForegroundProperty, "MutedBrush"));
         var b = new Button { Content = body, Width = 154, Padding = new Thickness(6, 10, 6, 10), Margin = new Thickness(0, 0, 8, 0), Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Stretch };
         System.Windows.Automation.AutomationProperties.SetName(b, label);

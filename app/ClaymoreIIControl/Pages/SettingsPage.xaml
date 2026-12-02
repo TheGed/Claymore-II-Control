@@ -276,7 +276,7 @@
                         <DockPanel Margin="0,0,0,14">
                             <Image Source="/Assets/logo.png" Width="64" Height="64" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality" DockPanel.Dock="Left"/>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Claymore II Control" FontSize="24" FontWeight="SemiBold"/>
+                                <TextBlock Text="Claymore II Control" FontSize="24" FontWeight="Bold"/>
                                 <TextBlock Text="Control what you own…" FontSize="15" FontStyle="Italic" Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </DockPanel>

@@ -16,7 +16,7 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <DockPanel LastChildFill="False">
-                        <TextBlock Text="Preset" Width="110" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock Text="Preset" Width="124" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <ComboBox x:Name="LookBox" Width="300" Margin="0,0,8,8" SelectionChanged="Look_Changed" ToolTip="The preset you are editing"/>
                         <Button x:Name="LookMore" Content="Manage…" Margin="0,0,8,8" Click="LookMore_Click" ToolTip="New, duplicate, rename or delete a preset"
                                 AutomationProperties.Name="More preset actions">
@@ -53,7 +53,7 @@
                     </Border>
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                         <!-- v1.9.6 (user: "Source" sounded technical): Lighting mode -->
-                        <TextBlock Text="Lighting mode" Width="110" VerticalAlignment="Center"/>
+                        <TextBlock Text="Lighting mode" Width="124" VerticalAlignment="Center"/>
                         <RadioButton x:Name="SrcEffect" GroupName="src" Content="Effect" Checked="Source_Changed" Style="{StaticResource ChipRadio}"/>
                         <RadioButton x:Name="SrcStatic" GroupName="src" Content="Solid colour" Checked="Source_Changed" Style="{StaticResource ChipRadio}"/>
                         <RadioButton x:Name="SrcFollow" GroupName="src" Content="OpenRGB sync" Checked="Source_Changed" Style="{StaticResource ChipRadio}"
@@ -61,11 +61,11 @@
                         <RadioButton x:Name="SrcOff" GroupName="src" Content="Off" Checked="Source_Changed" Style="{StaticResource ChipRadio}"
                                      ToolTip="All lights off. Per-key colours, lock-key lights, ripples and the battery lights still show."/>
                     </StackPanel>
-                    <TextBlock x:Name="OffHint" Style="{StaticResource Hint}" Margin="110,6,0,0" Visibility="Collapsed" TextWrapping="Wrap"
+                    <TextBlock x:Name="OffHint" Style="{StaticResource Hint}" Margin="124,6,0,0" Visibility="Collapsed" TextWrapping="Wrap"
                                Text="The keyboard stays dark. Per-key colours, lock-key lights, ripples and the battery lights still show; turn those off on their own if you want everything black."/>
                     <!-- v1.9.5 (user): one brightness for every source (effect, static colour, OpenRGB), saved in the preset -->
                     <Grid Margin="0,4,0,0">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
                         <TextBlock Text="Brightness" VerticalAlignment="Center"/>
                         <Slider x:Name="EffBright" Grid.Column="1" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Left" Width="460" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
                                 ValueChanged="Slider_Changed" Tag="effect:brightness:F0" AutomationProperties.Name="Lighting brightness"

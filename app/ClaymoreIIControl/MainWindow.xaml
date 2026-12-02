@@ -22,7 +22,7 @@
         <DockPanel x:Name="Rail" Grid.RowSpan="2" Background="{DynamicResource PanelBrush}">
             <Border DockPanel.Dock="Right" Width="1" Background="{DynamicResource LineBrush}"/>
             <StackPanel DockPanel.Dock="Top" Margin="22,18,0,16">
-                <TextBlock Text="Claymore II Control" FontSize="16" FontWeight="SemiBold"/>
+                <TextBlock Text="Claymore II Control" FontSize="16" FontWeight="Bold"/>
                 <TextBlock Text="Control what you own…" FontSize="11.5" FontStyle="Italic" Foreground="{DynamicResource MutedBrush}" Margin="0,1,0,0"/>
             </StackPanel>
             <ContentControl x:Name="RailStatusHost" DockPanel.Dock="Bottom" Margin="12,0,12,14"/>
@@ -33,7 +33,7 @@
         <Border x:Name="TopBar" Grid.ColumnSpan="2" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1"
                 Visibility="Collapsed" Padding="16,8">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Left" Text="Claymore II Control" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,20,0"/>
+                <TextBlock DockPanel.Dock="Left" Text="Claymore II Control" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="4,0,20,0"/>
                 <ContentControl x:Name="TopStatusHost" DockPanel.Dock="Right" VerticalAlignment="Center"/>
                 <ContentControl x:Name="TopNavHost" VerticalAlignment="Center"/>
             </DockPanel>
@@ -75,7 +75,7 @@
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <TextBlock x:Name="StatusConn" Text="Connecting…" FontWeight="SemiBold" FontSize="13"/>
+                    <TextBlock x:Name="StatusConn" Text="Connecting…" FontWeight="Bold" FontSize="13"/>
                 </StackPanel>
                 <Button x:Name="StatusRestart" Content="Start again" Visibility="Collapsed" Margin="16,6,0,0" Padding="10,3" FontSize="12"
                         HorizontalAlignment="Left" Click="StatusRestart_Click" AutomationProperties.Name="Start the helper again"

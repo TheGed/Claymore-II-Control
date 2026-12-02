@@ -15,7 +15,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ClaymoreIIControl</AssemblyName>
     <RootNamespace>ClaymoreIIControl</RootNamespace>
-    <Version>1.21.0</Version>
+    <Version>1.22.0</Version>
     <Product>Claymore II Control</Product>
     <!-- v1.20 (review PUB-3): the same product name, company and plain version in the app, the bridge and the Setup
          (SignPath checks file metadata); no "+commit" in the product version -->
@@ -31,6 +31,12 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- v1.22 (blurry text): no Mica backdrop behind Fluent windows. With it the window surface is see-through and WPF
+         draws every text with grey smoothing instead of ClearType (Microsoft's documented switch, .NET 9+). -->
+    <RuntimeHostConfigurationOption Include="Switch.System.Windows.Appearance.DisableFluentThemeWindowBackdrop" Value="true" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- WinForms is only used for the tray icon; keep its types out of the global usings -->

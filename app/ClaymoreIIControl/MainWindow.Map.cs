@@ -87,7 +87,7 @@ public partial class MainWindow
         _side = side; _lastFrame = null;           // new key brushes: the next frame paints them all
         NoNumpadChip.Visibility = side == "none" ? Visibility.Visible : Visibility.Collapsed;
         KeyCanvas.Children.Clear();
-        _keys.Clear(); _badges.Clear(); _pending3dBrush.Clear(); _inkLegends.Clear();
+        _keys.Clear(); _badges.Clear(); _pending3dBrush.Clear(); _inkLegends.Clear(); _numSubLines.Clear();
         DrawMap(KeyCanvas, side);
         ResetKeyBorders();
         UpdateKeyTips();
@@ -273,21 +273,33 @@ public partial class MainWindow
         string main = MapIcons.GetValueOrDefault(name) ?? text;
         string? above = KeyboardLayout.ShiftLabel(name), below = NumSubs.GetValueOrDefault(name);
         var lines = new List<TextBlock>();
-        if (above is not null) lines.Add(LegendLine(above, 7, fg, 1.0));
-        double size = above is not null ? 10.5 : below is not null ? 10.5 : main.Length <= 1 ? 13 : main.Length == 2 ? 11 : main.Length <= 4 ? 9 : 8;
-        lines.Add(LegendLine(main, size, fg, lines.Count > 0 || below is not null ? 1.0 : 1.08));
-        if (below is not null) sp.Margin = new Thickness(0, 0, 0, LegendLift + 2);     // a numpad key's second line: a bit more room
-        if (below is not null) lines.Add(LegendLine(below, 6, fg, 1.0));
-        if (lines.Count > 1) lines[0].Opacity = above is not null ? 0.85 : 1;
-        if (below is not null) lines[^1].Opacity = 0.85;
+        if (above is not null) lines.Add(LegendLine(above, 8.5, fg, 1.0));     // v1.22 (user: map texts too small): every size up ~15 %
+        double size = above is not null ? 12 : below is not null ? 13.5 : main.Length <= 1 ? 15 : main.Length == 2 ? 12.5 : main.Length <= 4 ? 10.5 : 9;
+        lines.Add(LegendLine(main, size, fg, lines.Count > 0 ? 1.0 : 1.08));
+        if (lines.Count > 1) lines[0].Opacity = 0.85;
         foreach (var l in lines) sp.Children.Add(l);
+        FrameworkElement result = sp;
+        if (below is not null)
+        {
+            // v1.22 (user: the numbers moved off centre, the second function was too small): the number stays where every
+            // other legend is, the second function sits on the cap's bottom edge; hidden while a badge tab is shown there
+            var sub = LegendLine(below, below.Length == 1 ? 9.5 : 8, fg, 1.0);     // the arrows draw small in this font
+            sub.VerticalAlignment = VerticalAlignment.Bottom; sub.Opacity = 0.85 * opacity; sub.IsHitTestVisible = false;
+            sub.Margin = new Thickness(0, 0, 0, KeyStyle == "3d" ? 0 : 1.5);
+            if (!_numSubLines.TryGetValue(name, out var subs)) _numSubLines[name] = subs = new List<TextBlock>();
+            subs.Add(sub);
+            lines.Add(sub);
+            result = new Grid { IsHitTestVisible = false, Children = { sp, sub } };
+        }
         if (index >= 0)
         {
             if (!_inkLegends.TryGetValue(index, out var list)) _inkLegends[index] = list = new List<TextBlock>();
             list.AddRange(lines);
         }
-        return sp;
+        return result;
     }
+    /// <summary>v1.22: the numpad's second-function lines per key (hidden while a badge tab covers the cap's bottom).</summary>
+    readonly Dictionary<string, List<TextBlock>> _numSubLines = new();
     /// <summary>The lit legend lines of each key (ShowFrame keeps them readable: LegendFor).</summary>
     readonly Dictionary<int, List<TextBlock>> _inkLegends = new();
     static double Luma(Color c) => (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255;
@@ -402,6 +414,15 @@ public partial class MainWindow
         mac.Background = Frozen(Rgb(0xE9EAED));
         if (KeyStyle == "ink") { mac.BorderBrush = Frozen(Rgb(0x0B0B0D, 140)); mac.BorderThickness = new Thickness(1); }
         _badges[name] = (fix, mac);
+        if (_numSubLines.TryGetValue(name, out var subs))
+        {
+            void Sync(object? s, DependencyPropertyChangedEventArgs e)
+            {
+                var v = fix.IsVisible || mac.IsVisible ? Visibility.Hidden : Visibility.Visible;
+                foreach (var t in subs) t.Visibility = v;
+            }
+            fix.IsVisibleChanged += Sync; mac.IsVisibleChanged += Sync;
+        }
     }
 
     /// <summary>Shows the brush badge in the key's fixed colour (brush glyph black or white, whichever reads) or hides it.
@@ -531,13 +552,13 @@ public partial class MainWindow
         roller.Children.Add(new Border { Background = ridges, CornerRadius = new CornerRadius(4), Margin = new Thickness(10, 1, 10, 1) });
         roller.Children.Add(new Border { Width = 9, HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(5, 2, 2, 5), Background = Frozen(Color.FromRgb(0x2C, 0x30, 0x37)) });
         roller.Children.Add(new Border { Width = 9, HorizontalAlignment = HorizontalAlignment.Right, CornerRadius = new CornerRadius(2, 5, 5, 2), Background = Frozen(Color.FromRgb(0x2C, 0x30, 0x37)) });
-        var badge = new TextBlock { FontSize = 9.5, FontFamily = KeyFont, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Text = WheelBadgeText() };
+        var badge = new TextBlock { FontSize = 12, FontFamily = KeyFont, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Text = WheelBadgeText() };
         _wheelBadge = badge;
         roller.Children.Add(new Border
         {
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(7, 1, 7, 1),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(8, 0, 8, 0),   // v1.22 (user): 9.5 -> 12, it was too small
             CornerRadius = new CornerRadius(8), Background = Frozen(Color.FromArgb(0xD0, 0x10, 0x12, 0x16)),
-            Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { new TextBlock { Text = "⇅ ", FontSize = 9.5, Foreground = label, VerticalAlignment = VerticalAlignment.Center }, badge } }
+            Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { new TextBlock { Text = "⇅ ", FontSize = 12, Foreground = label, VerticalAlignment = VerticalAlignment.Center }, badge } }
         });
         var wheel = Tile("Wheel", roller, x0 + 6, 4, 4 * Unit - 12, 26, 13);
         wheel.Background = Brushes.Transparent;
@@ -545,7 +566,7 @@ public partial class MainWindow
         wheel.MouseEnter += (_, _) => { wheel.BorderBrush = (Brush)FindResource("AccentBrush"); wheel.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.9 }; };
         wheel.MouseLeave += (_, _) => { wheel.Effect = null; ResetKeyBorders(); };
         for (int i = 0; i < 4; i++)
-            Tile("M" + (i + 1), new TextBlock { Text = "M" + (i + 1), FontSize = 11, FontFamily = KeyFont, FontWeight = FontWeights.SemiBold, Foreground = UnlitInk, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Tile("M" + (i + 1), new TextBlock { Text = "M" + (i + 1), FontSize = 12.5, FontFamily = KeyFont, FontWeight = FontWeights.SemiBold, Foreground = UnlitInk, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
                  x0 + i * Unit + 2, 38, Unit - 4, 54, CapRadius);
         UpdateWheelBadge();
     }

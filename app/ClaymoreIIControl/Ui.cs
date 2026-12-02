@@ -50,7 +50,7 @@ public static class Ui
     public static Grid Shadowed(Border card, DropShadowEffect? fx = null)
     {
         var g = new Grid();
-        TextOptions.SetTextFormattingMode(g, TextFormattingMode.Display); TextOptions.SetTextRenderingMode(g, TextRenderingMode.Grayscale);   // code popups have no window to inherit it from
+        TextOptions.SetTextFormattingMode(g, TextFormattingMode.Display); TextOptions.SetTextRenderingMode(g, TextRenderingMode.ClearType);   // code popups have no window to inherit it from
         g.Children.Add(ShadowLayer(card, fx));
         g.Children.Add(card);
         return g;
@@ -65,7 +65,7 @@ public static class Ui
     }
 
     public static TextBlock Title(string text) =>
-        Themed(new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap }, TextBlock.ForegroundProperty, "TextBrush");
+        Themed(new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap }, TextBlock.ForegroundProperty, "TextBrush");
 
     public static TextBlock Sub(string text, double top = 2, double bottom = 10) =>
         Themed(new TextBlock { Text = text, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top, 0, bottom), Tag = "wrap" }, TextBlock.ForegroundProperty, "MutedBrush");

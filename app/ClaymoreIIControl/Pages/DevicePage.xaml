@@ -13,7 +13,7 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Battery"/>
-                    <TextBlock x:Name="BatBig" FontSize="40" FontWeight="SemiBold" Text="—"/>
+                    <TextBlock x:Name="BatBig" FontSize="40" FontWeight="Bold" Text="—"/>
                     <!-- v1.9.2 (UX review): a visible track behind the level, coloured by level (MainWindow.xaml.cs RefreshStatus) -->
                     <Border Height="8" Margin="0,8,0,0" CornerRadius="4" Background="{DynamicResource LineBrush}">
                         <ProgressBar x:Name="BatBar" Height="8" Maximum="100" Background="Transparent" BorderThickness="0"/>
@@ -173,7 +173,7 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Now"/>
-                    <TextBlock x:Name="BhBig" FontSize="40" FontWeight="SemiBold" Text="—"/>
+                    <TextBlock x:Name="BhBig" FontSize="40" FontWeight="Bold" Text="—"/>
                     <TextBlock x:Name="BhState" Style="{StaticResource Hint}"/>
                     <WrapPanel Margin="0,10,0,0">
                         <StackPanel Margin="0,0,28,6"><TextBlock Style="{StaticResource Hint}" Text="Voltage"/><TextBlock x:Name="BhVolt" FontSize="18" Text="—"/></StackPanel>

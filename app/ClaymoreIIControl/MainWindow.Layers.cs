@@ -254,7 +254,7 @@ public partial class MainWindow
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var n1 = new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, FontWeight = count > 0 ? FontWeights.SemiBold : FontWeights.Normal };
+            var n1 = new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, FontWeight = count > 0 ? FontWeights.Bold : FontWeights.Normal };
             var n2 = new TextBlock { Text = state, VerticalAlignment = VerticalAlignment.Center, Style = (Style)FindResource("Hint"), TextTrimming = TextTrimming.CharacterEllipsis };
             var edit = new Button { Content = L.T("Edit"), Padding = new Thickness(10, 1, 10, 1), Margin = new Thickness(8, 0, 0, 0) };
             System.Windows.Automation.AutomationProperties.SetName(edit, L.T("Edit ") + name);

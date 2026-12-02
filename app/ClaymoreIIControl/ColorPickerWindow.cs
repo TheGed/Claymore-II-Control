@@ -116,7 +116,7 @@ public sealed class ColorPickerWindow : Window
             var line = new StackPanel { Orientation = Orientation.Horizontal };
             line.Children.Add(sw);
             var txt = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            txt.Children.Add(new TextBlock { Text = L.T("★ Recommended"), FontWeight = FontWeights.SemiBold });
+            txt.Children.Add(new TextBlock { Text = L.T("★ Recommended"), FontWeight = FontWeights.Bold });
             txt.Children.Add(Ui.Sub(recommendedWhy + "  ·  #" + _rec, 0, 0));
             line.Children.Add(txt);
             line.Children.Add(_recState);
@@ -165,7 +165,7 @@ public sealed class ColorPickerWindow : Window
     }
 
     static TextBlock Section(string text, double top) =>
-        new() { Text = text, FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(0, top, 0, 6) };
+        new() { Text = text, FontWeight = FontWeights.Bold, FontSize = 13, Margin = new Thickness(0, top, 0, 6) };
 
     Button Tab(string text, bool on, Action click)
     {

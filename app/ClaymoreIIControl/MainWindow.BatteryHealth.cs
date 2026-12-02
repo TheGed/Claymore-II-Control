@@ -110,7 +110,8 @@ public partial class MainWindow
         return rate > 0.1 ? rate : 0;
     }
 
-    static string Span(TimeSpan t) => t.TotalHours >= 1 ? L.F($"{(int)t.TotalHours} h {t.Minutes:00} min") : L.F($"{Math.Max(0, t.Minutes)} min");
+    static string Span(TimeSpan t) => t.TotalDays >= 1 ? L.F($"{(int)t.TotalDays} d {t.Hours} h")      // v1.22: "167 h 49 min" was cut off in the Charges table
+        : t.TotalHours >= 1 ? L.F($"{(int)t.TotalHours} h {t.Minutes:00} min") : L.F($"{Math.Max(0, t.Minutes)} min");
 
     internal void BhRange_Changed(object sender, RoutedEventArgs e) { if (BhChart is not null) DrawBhChart(); }
     internal void BhChart_SizeChanged(object sender, SizeChangedEventArgs e) => DrawBhChart();
@@ -195,7 +196,7 @@ public partial class MainWindow
         string day = r.T.Date == DateTime.Today ? L.T("Today") : r.T.Date == DateTime.Today.AddDays(-1) ? L.T("Yesterday") : r.T.ToString("ddd d MMM");
         var text = new TextBlock { FontSize = 12, LineHeight = 17 };
         text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-        text.Inlines.Add(new System.Windows.Documents.Run($"{day} {r.T:HH:mm}") { FontWeight = FontWeights.SemiBold });
+        text.Inlines.Add(new System.Windows.Documents.Run($"{day} {r.T:HH:mm}") { FontWeight = FontWeights.Bold });
         text.Inlines.Add(new System.Windows.Documents.LineBreak());
         text.Inlines.Add(new System.Windows.Documents.Run($"{r.Mv / 1000.0:0.00} V · {(r.State == 1 ? "" : L.T("about "))}{pct}% · {state}"));
         text.Inlines.Add(new System.Windows.Documents.LineBreak());
@@ -232,7 +233,11 @@ public partial class MainWindow
         if (cur is not null) runs.Add(cur);
         runs = runs.Where(r => r[^1].T - r[0].T >= TimeSpan.FromMinutes(5)).ToList();
         if (runs.Count == 0) { BhChargesHint.Text = L.T("No time on battery recorded yet. One row appears each time the cable comes out."); return; }
-        BhChargesHint.Text = L.T("One row per time on battery, newest 4. Average = estimated % per hour (unverified)");
+        bool running = CurrentRun() is not null;
+        // v1.22: "(running)" next to the time was cut off in the narrow column; the hint says it instead
+        BhChargesHint.Text = running
+            ? L.T("One row per time on battery, newest 4; the top one is still running. Average = estimated % per hour (unverified)")
+            : L.T("One row per time on battery, newest 4. Average = estimated % per hour (unverified)");
         string[] heads = { L.T("Unplugged"), L.T("Ran for"), L.T("Voltage"), L.T("Keyboard"), L.T("Average") };
         foreach (var _ in heads) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var muted = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray);
@@ -245,7 +250,6 @@ public partial class MainWindow
         g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         for (int i = 0; i < heads.Length; i++) Cell(heads[i], 0, i, true);
         int row = 1;
-        bool running = CurrentRun() is not null;
         for (int k = runs.Count - 1; k >= 0 && row <= 4; k--, row++)
         {
             var run = runs[k];
@@ -253,7 +257,7 @@ public partial class MainWindow
             var a = run[0]; var b = run[^1];
             string day = a.T.Date == DateTime.Today ? L.T("Today") : a.T.Date == DateTime.Today.AddDays(-1) ? L.T("Yesterday") : a.T.ToString("d MMM");
             Cell($"{day} {a.T:HH:mm}", row, 0);
-            Cell(Span(b.T - a.T) + (k == runs.Count - 1 && running ? L.T(" (running)") : ""), row, 1);
+            Cell(Span(b.T - a.T), row, 1);
             Cell(a.Mv > 0 && b.Mv > 0 ? $"{a.Mv / 1000.0:0.00} → {b.Mv / 1000.0:0.00} V" : "—", row, 2);
             Cell($"{a.Pct} → {b.Pct}%", row, 3);
             double rate = AvgRate(run);
