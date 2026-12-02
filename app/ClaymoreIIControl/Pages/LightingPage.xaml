@@ -86,7 +86,7 @@
                         <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <TextBlock Style="{StaticResource RowLabel}" Text="Effect"/>
-                    <ComboBox x:Name="EffectBox" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Effect_Changed">
+                    <ComboBox x:Name="EffectBox" Grid.Column="1" Width="250" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Effect_Changed">
                         <!-- v1.9.5 (user): "Static" is only the Static colour source now; new effects added -->
                         <ComboBoxItem Tag="breathing">Breathing</ComboBoxItem>
                                                 <ComboBoxItem Tag="cycle">Colour cycle</ComboBoxItem>
@@ -308,7 +308,7 @@
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Light Bars"/>
                     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="What the 4 light bars next to the keyboard logo show."/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <ComboBox x:Name="IndicatorBox" Width="220" SelectionChanged="Combo_Changed" Tag="battery:indicator">
+                        <ComboBox x:Name="IndicatorBox" Width="280" SelectionChanged="Combo_Changed" Tag="battery:indicator">
                             <ComboBoxItem Tag="battery">Shows the battery level</ComboBoxItem>
                             <ComboBoxItem Tag="lighting">Follows the lighting</ComboBoxItem>
                             <ComboBoxItem Tag="levels">Battery level in my colours</ComboBoxItem>
@@ -389,7 +389,7 @@
                             <Button Content="Try it" Click="NotifyTry_Click" Margin="8,0,0,0" AutomationProperties.Name="Try the notification light" ToolTip="Plays the notification light on the keyboard now"/>
                         </StackPanel>
                         <TextBlock Grid.Row="5" Text="Reminder" VerticalAlignment="Center" Margin="0,8,0,0"/>
-                        <ComboBox x:Name="NotifyRemindBox" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Width="270" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="NotifyCombo_Changed" AutomationProperties.Name="Reminder"
+                        <ComboBox x:Name="NotifyRemindBox" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Width="340" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="NotifyCombo_Changed" AutomationProperties.Name="Reminder"
                                   ToolTip="After the notification's light, the logo keeps glowing softly">
                             <ComboBoxItem Tag="off">No reminder</ComboBoxItem>
                             <ComboBoxItem Tag="input">Glow until I use the PC again</ComboBoxItem>
@@ -397,7 +397,7 @@
                         </ComboBox>
                         <TextBlock Grid.Row="6" Text="Reminder effect" VerticalAlignment="Center" Margin="0,8,0,0"/>
                         <StackPanel Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,8,0,0">
-                            <ComboBox x:Name="NotifyRemindStyleBox" Width="200" SelectionChanged="NotifyCombo_Changed" AutomationProperties.Name="Reminder effect"/>
+                            <ComboBox x:Name="NotifyRemindStyleBox" Width="210" SelectionChanged="NotifyCombo_Changed" AutomationProperties.Name="Reminder effect"/>
                             <Button x:Name="NotifyRemindTryBtn" Content="Try it" Click="NotifyTryRemind_Click" Margin="8,0,0,0" ToolTip="Plays the reminder on the keyboard for 8 seconds" AutomationProperties.Name="Try the reminder"/>
                         </StackPanel>
                     </Grid>
@@ -480,11 +480,29 @@
             </Border>
             <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0" VerticalAlignment="Stretch">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Wheel Level Bar"/>
-                    <CheckBox x:Name="LevelBarBox" Style="{StaticResource SwitchRow}" Content="Show the level on keys 1–0" Checked="NewLights_Click" Unchecked="NewLights_Click"
-                              AutomationProperties.Name="Wheel level bar on"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Level Bars"/>
+                    <CheckBox x:Name="LevelBarBox" Style="{StaticResource SwitchRow}" Content="Show the wheel's level on keys 1–0" Checked="NewLights_Click" Unchecked="NewLights_Click"
+                              AutomationProperties.Name="Wheel level bar on"
+                              ToolTip="Volume shows green to red, screen brightness white. Only in the Volume and Screen brightness wheel modes; the lighting comes back a second later."/>
+                    <!-- v1.22 (owner): system load bar ([loadbar], bridge Bridge.Load.cs) -->
+                    <CheckBox x:Name="LoadOnBox" Style="{StaticResource SwitchRow}" Margin="0,8,0,0" Content="Show how busy the PC is" Checked="NewLights_Click" Unchecked="NewLights_Click"
+                              AutomationProperties.Name="System load bar on"/>
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock Text="Shows" Width="80" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="LoadSourceBox" HorizontalAlignment="Left" MinWidth="160" SelectionChanged="NewLightsCombo_Changed" AutomationProperties.Name="System load bar shows">
+                            <ComboBoxItem Content="Processor" Tag="cpu"/>
+                            <ComboBoxItem Content="Memory" Tag="ram"/>
+                        </ComboBox>
+                    </DockPanel>
+                    <DockPanel Margin="0,6,0,0">
+                        <TextBlock Text="Show on" Width="80" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="LoadRowBox" HorizontalAlignment="Left" MinWidth="160" SelectionChanged="NewLightsCombo_Changed" AutomationProperties.Name="System load bar keys">
+                            <ComboBoxItem Content="Keys 1–0" Tag="numrow"/>
+                            <ComboBoxItem Content="F1–F12" Tag="frow"/>
+                        </ComboBox>
+                    </DockPanel>
                     <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap" Tag="wrap"
-                               Text="Volume shows green to red, screen brightness white. Only in the Volume and Screen brightness wheel modes; the lighting comes back a second later."/>
+                               Text="Green to red, once a second. Reads only how busy the processor or memory is."/>
                 </StackPanel>
             </Border>
             <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}" Margin="0" VerticalAlignment="Stretch">

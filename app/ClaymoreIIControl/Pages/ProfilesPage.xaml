@@ -1,4 +1,4 @@
-<UserControl x:Class="ClaymoreIIControl.Pages.ProfilesPage"
+﻿<UserControl x:Class="ClaymoreIIControl.Pages.ProfilesPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
       <!-- v1.9.4 (user picked mockup 2): one page, no tabs; onboard memory is the footer card -->
@@ -19,7 +19,7 @@
                     <WrapPanel>
                         <!-- v1.12 (D3 fewer nouns): "Lighting" / "Keys" of the profile; the preset / macro set names stay in the lists -->
                         <TextBlock Text="Lighting" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
-                        <ComboBox x:Name="ProfileLookBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileLook_Changed"
+                        <ComboBox x:Name="ProfileLookBox" Width="330" Margin="0,0,8,8" SelectionChanged="ProfileLook_Changed"
                                   ToolTip="This profile's lighting. Pick another profile's to share it: a change then shows in both."/>
                         <Button Content="Edit lighting" Click="ProfileEditLook_Click" Margin="0,0,8,8"/>
                         <TextBlock x:Name="ProfileLookShare" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,8,8"/>
@@ -27,26 +27,26 @@
                     <!-- v1.9.2 (user): every setting that belongs to a profile, in one place -->
                     <WrapPanel>
                         <TextBlock Text="Keys" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
-                        <ComboBox x:Name="ProfileMacroBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileMacro_Changed"
+                        <ComboBox x:Name="ProfileMacroBox" Width="330" Margin="0,0,8,8" SelectionChanged="ProfileMacro_Changed"
                                   ToolTip="This profile's macros and key changes. Pick another profile's to share them: a change then works in both."/>
                         <Button Content="Edit keys" Click="ProfileEditKeys_Click" Margin="0,0,8,8" ToolTip="Change this profile's keys on Macros &amp; Wheel"/>
                         <TextBlock x:Name="ProfileKeysShare" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     </WrapPanel>
                     <WrapPanel>
                         <TextBlock Text="Wheel" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
-                        <ComboBox x:Name="ProfileWheelBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileWheel_Changed"
+                        <ComboBox x:Name="ProfileWheelBox" Width="330" Margin="0,0,8,8" SelectionChanged="ProfileWheel_Changed"
                                   ToolTip="What the numpad wheel does in this profile"/>
                         <Button Content="Edit wheel" Click="ProfileEditWheel_Click" Margin="0,0,8,8" ToolTip="Next-mode key, hold key and shortcuts"/>
                     </WrapPanel>
                     <WrapPanel>
                         <TextBlock Text="Battery lights" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
-                        <ComboBox x:Name="ProfileIndicatorBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileIndicator_Changed"
+                        <ComboBox x:Name="ProfileIndicatorBox" Width="330" Margin="0,0,8,8" SelectionChanged="ProfileIndicator_Changed"
                                   ToolTip="What the 4 light bars next to the keyboard logo show in this profile"/>
                         <Button Content="Edit battery lights" Click="ProfileEditBattery_Click" Margin="0,0,8,8" ToolTip="Key gauge, light bars and their colours on Lighting"/>
                     </WrapPanel>
                     <WrapPanel>
                         <TextBlock Text="Stored on keyboard" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
-                        <TextBlock x:Name="ProfileOnbText" Width="240" VerticalAlignment="Center" Margin="0,0,8,8" TextTrimming="CharacterEllipsis"
+                        <TextBlock x:Name="ProfileOnbText" Width="330" VerticalAlignment="Center" Margin="0,0,8,8" TextTrimming="CharacterEllipsis"
                                    ToolTip="The lighting stored on the keyboard for this profile (shown when the app isn't running)"/>
                         <Button Content="Edit stored lighting…" Click="ProfileEditOnboard_Click" Margin="0,0,8,8"/>
                     </WrapPanel>
@@ -64,6 +64,8 @@
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <Button x:Name="OnbEditBtn" Content="Edit stored lighting…" Click="OnbEditToggle_Click"/>
                         <Button x:Name="OnbSyncBtn" Content="Sync to keyboard" Click="OnbSync_Click" Padding="16,6" Margin="8,0,0,0" Style="{DynamicResource AccentButtonStyle}"/>
+                        <Button x:Name="OnbTravelBtn" Content="Travel mode…" Click="OnbTravel_Click" Margin="8,0,0,0"
+                                ToolTip="Writes the lighting and the simple key changes into the keyboard, so it works the same on a PC without the app"/>
                         <TextBlock x:Name="OnbSyncStatus" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="560"/>
                     </StackPanel>
                     <StackPanel x:Name="OnbEditor" Visibility="Collapsed" Margin="0,8,0,0">

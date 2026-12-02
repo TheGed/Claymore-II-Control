@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -32,6 +32,9 @@ public partial class MainWindow
             SelectClock(LPl.EveningToBox, Get("evening", "to", "07:00"));
             LPl.EveningLevel.Value = GetD("evening", "level", 30);
             LPl.LevelBarBox.IsChecked = GetB("levelbar", "on", true);
+            LPl.LoadOnBox.IsChecked = GetB("loadbar", "on", false);       // v1.22
+            SelectTag(LPl.LoadSourceBox, Get("loadbar", "source", "cpu"));
+            SelectTag(LPl.LoadRowBox, Get("loadbar", "row", "numrow"));
             FillMicKeys();
             SelectTag(LPl.MicKeyBox, Get("mic", "key", "none"));
             LPl.MicToggleBox.IsChecked = GetB("mic", "toggle", true);
@@ -127,6 +130,9 @@ public partial class MainWindow
         else if (sender == LPl.EveningFromBox && LPl.EveningFromBox.SelectedItem is ComboBoxItem { Tag: string f }) Set("evening", "from", f);
         else if (sender == LPl.EveningToBox && LPl.EveningToBox.SelectedItem is ComboBoxItem { Tag: string t }) Set("evening", "to", t);
         else if (sender == LPl.LevelBarBox) Set("levelbar", "on", LPl.LevelBarBox.IsChecked == true ? "true" : "false");
+        else if (sender == LPl.LoadOnBox) Set("loadbar", "on", LPl.LoadOnBox.IsChecked == true ? "true" : "false");
+        else if (sender == LPl.LoadSourceBox && LPl.LoadSourceBox.SelectedItem is ComboBoxItem { Tag: string ls }) Set("loadbar", "source", ls);
+        else if (sender == LPl.LoadRowBox && LPl.LoadRowBox.SelectedItem is ComboBoxItem { Tag: string lr }) Set("loadbar", "row", lr);
         else if (sender == LPl.MicKeyBox && LPl.MicKeyBox.SelectedItem is ComboBoxItem { Tag: string k }) Set("mic", "key", k);
         else if (sender == LPl.MicToggleBox) Set("mic", "toggle", LPl.MicToggleBox.IsChecked == true ? "true" : "false");
         else if (sender == LPl.LangOnBox) { bool on = LPl.LangOnBox.IsChecked == true; Set("langlight", "on", on ? "true" : "false"); if (on) SaveLangDefaults(); }
@@ -143,6 +149,7 @@ public partial class MainWindow
         LPl.EveningNow.Text = !on ? L.T("Off: the keyboard keeps its normal brightness all day.")
             : from == to ? L.T("Pick two different times.")
             : (now < 100 ? L.F($"Dimmed now ({now}%). ") : L.T("Not dimmed now. ")) + L.F($"From {from} until {to} it fades over 10 minutes. Not while the keyboard shows its stored lighting.");
+        LPl.LoadSourceBox.IsEnabled = LPl.LoadRowBox.IsEnabled = LPl.LoadOnBox.IsChecked == true;
         bool mic = LPl.MicKeyBox.SelectedItem is ComboBoxItem { Tag: string k } && k != "none";
         LPl.MicToggleBox.IsEnabled = LPl.MicColorBtn.IsEnabled = mic;
         int m = _last is { Reachable: true } st ? st.Mic : -1;
@@ -166,6 +173,7 @@ public partial class MainWindow
         ("focus", L.T("Focus timer on F1–F12"), "Focus", null, L.T("Only during a focus session")),
         ("mic", L.T("Mic mute light"), "Lighting", "MoreLights", L.T("On · lit while the microphone is muted")),
         ("level", L.T("Wheel level bar on 1–0"), "Lighting", "MoreLights", L.T("On · shows while you turn the wheel")),
+        ("load", L.T("PC load bar"), "Lighting", "MoreLights", L.T("On · processor or memory use")),
         ("locks", L.T("Lock-key lights"), "Lighting", "Looks", L.T("On · lit while a lock key is on")),
         ("fixed", L.T("Painted keys"), "Lighting", "Fixed", L.T("On")),
         ("bars", L.T("Light bars (battery)"), "Lighting", "BatteryLights", L.T("On")),
@@ -173,7 +181,7 @@ public partial class MainWindow
         ("ripple", "Ripples", "Lighting", "Looks", L.T("On · when you type")),
         ("base", L.T("Lighting"), "Lighting", "Looks", ""),
     };
-    static readonly string[] LayerIds = { "none", "base", "ripple", "gauge", "bars", "fixed", "locks", "level", "mic", "focus", "logo", "flash", "lang" };
+    static readonly string[] LayerIds = { "none", "base", "ripple", "gauge", "bars", "fixed", "locks", "level", "mic", "focus", "logo", "flash", "lang", "load" };
 
     readonly DispatcherTimer _layersTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     bool _layersHooked;

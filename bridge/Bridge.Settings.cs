@@ -77,6 +77,8 @@ static partial class ClaymoreIIBridge
         // [mic] mute light key (+ toggle)
         public bool EveningOn; public int EveningFrom = 23 * 60, EveningTo = 7 * 60; public double EveningLevel = 0.3;
         public bool LevelBar = true;
+        // v1.22: [loadbar] system load on a key row (Bridge.Load.cs): on, source = cpu | ram, row = numrow | frow
+        public bool LoadOn; public string LoadSource = "cpu", LoadRow = "numrow";
         public string MicKey = "none"; public int MicIdx = -1; public byte[] MicColor = { 0xFF, 0x00, 0x00 }; public bool MicToggle = true;
         // v1.12 F3: [langlight] typing-language light (target "logo" or a key; colours per culture name, Bridge.Layers.cs)
         public bool LangOn; public string LangTarget = "logo"; public int LangIdx = -1;
@@ -566,7 +568,7 @@ static partial class ClaymoreIIBridge
                     else if (k == "brightness" && lnum) s.LogoBright = Math.Max(0, Math.Min(100, ld)) / 100.0;
                     continue;
                 }
-                if (section == "evening" || section == "levelbar" || section == "mic" || section == "langlight") { if (mode == 0) ParseNewLights(s, section, k, v); continue; }   // v1.9.18, v1.12
+                if (section == "evening" || section == "levelbar" || section == "mic" || section == "langlight" || section == "loadbar") { if (mode == 0) ParseNewLights(s, section, k, v); continue; }   // v1.9.18, v1.12, v1.22
                 if (section == "wheel")
                 {
                     v = v.ToLowerInvariant();

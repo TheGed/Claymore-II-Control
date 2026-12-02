@@ -1246,6 +1246,37 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
+### v1.22 (2026-12-02, built; waits for desk tests AC before release): travel mode, PC load bar, evening battery reminder
+
+- **Travel mode (F16, owner):** `MainWindow.Travel.cs`, button "Travel mode…" on Profiles › Keyboard Memory. Lighting:
+  `MatchLookInto(i)` (the old "Match preset" body, `MainWindow.Onboard.cs`, now per stored profile and without UI) for
+  all 6, then `SyncOnboardAsync()` (was `OnbSync_Click`, returns true when the keyboard saved). Keys: the active
+  profile's key set (`ActiveKeySet`, main ini for Default); every `[keys]` entry without `hw:`, without a hold job, not
+  M1–M4 / wheel and `CanTravel` (disabled, mouse:left/right, media:volup/mute, key:x / combos ≤ 7) goes through `HW key
+  action`; ok → saved as `hw:<action>`, its name added to `[travel] keys` of that key-set file. A second run offers
+  "Write again" / "Back to the app" (`TravelBack`: `HW key default`, `hw:` stripped, `[travel]` removed). Unverified:
+  per-profile scope of `51 20` and play-back with nothing running (desk tests M5–M7, AC1–AC3).
+- **PC load bar:** `bridge/Bridge.Load.cs`. `[loadbar] on / source = cpu|ram / row = numrow|frow` (main ini, parsed in
+  `ParseNewLights`). `PollLoad` once a second while on (`GetSystemTimes` delta, `GlobalMemoryStatusEx.dwMemoryLoad`,
+  50 % smoothing, `dirty` only on a 1 % change); `DrawLoadBar` in `Render` just under the wheel's level bar; layer id
+  `load` (13, `L_LOAD`, app `LayerIds` / `LayerList`). UI: Lighting › Extra Lights › "Level Bars" card (`LoadOnBox`,
+  `LoadSourceBox`, `LoadRowBox`, `MainWindow.Layers.cs`). Sandbox: 10 / 12 owners `D` in LAYERS, 0 when off.
+- **Evening battery reminder (F14 second half):** `MainWindow.Battery.cs` `EveningBatteryCheck` from `BatteryWatch`
+  (on battery, steady level): from `EveningBatteryHour` (17–23, app.json), once a day (`EveningBatteryTold`, kept over
+  restarts): time left (`BatteryMath.TimeLeft`, learned model) < 1.1 × usual awake minutes a day (`UsualAwakeMinutes`:
+  battery-history rows of the last 7 full days with ≥ 30 rows; one row = one awake minute), or ≤ 35 % without a learned
+  model → tray notification + `NOTIFY SHOW breathe FF8C00 FF3000 1.0 60 100` (no `wake`). UI: Device › Battery ›
+  Charge Reminder switch + hour box on one line (chart 125 px, switch gaps 8 to keep the tab without scrolling).
+- **FitCheck COMBO lines (UX-6):** every visible ComboBox item measured against `ActualWidth − padding − 30` (arrow);
+  boxes widened (Profiles card 330, Focus key boxes 190, …) and long es / fr / it / pt-BR / ru texts shortened: 12
+  languages clean at 1300 + 1360 (no wraps, no SCROLL, no COMBO).
+- Focus key rows "Start / pause", "Focus mode on / off" now through `L.T` (were English in every language).
+- `release.yml`: "Inno Setup is the real one" step — Authenticode of ISCC.exe / ISCmplr.dll / ISPP.dll / islzma.dll
+  must be Valid with `O=Pyrsys B.V.` (Inno's publisher, checked on 6.7.1). Setup.e32 / SetupLdr stubs are unsigned.
+- `docs/desk-tests.md`: "Start here — the short list" at the top (10 steps, the rest is backlog), obsolete rows marked,
+  section AC.
+- **Open:** SEC-3 (v2.0), COD-4 (keyboard), UX-14 (P2 / P3); owner: repo settings, Google verification, SignPath.
+
 ### v1.21 (2026-12-02, released): review leftovers, built without the owner
 
 - **Helper texts (UX-2):** `Services/BridgeTexts.cs` writes `BridgeTexts.ini` next to the bridge's settings at every

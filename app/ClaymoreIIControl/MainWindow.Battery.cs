@@ -1,3 +1,4 @@
+﻿using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
@@ -37,6 +38,21 @@ public partial class MainWindow
         BatLowNotify.IsChecked = _app.LowNotify;
         VoltageWarn.IsChecked = _app.VoltageWarn;
         TrayBatteryIcon.IsChecked = _app.TrayBatteryIcon;
+        // v1.22 (F14): evening reminder
+        _app.EveningBatteryHour = Math.Clamp(_app.EveningBatteryHour, 17, 23);
+        if (EveningBatteryHour.Items.Count == 0)
+            for (int h = 17; h <= 23; h++) EveningBatteryHour.Items.Add(new System.Windows.Controls.ComboBoxItem { Content = $"{h:00}:00", Tag = h });
+        EveningBatteryHour.SelectedIndex = _app.EveningBatteryHour - 17;
+        EveningBatteryNotify.IsChecked = _app.EveningBattery;
+        EveningBatteryHour.IsEnabled = _app.EveningBattery;
+    }
+
+    /// <summary>v1.22: the evening reminder's hour box (only the hour; ignored while InitBatteryWatch fills it).</summary>
+    internal void EveningBatteryHour_Changed()
+    {
+        if (EveningBatteryHour.SelectedItem is not System.Windows.Controls.ComboBoxItem { Tag: int eh } || eh == _app.EveningBatteryHour) return;
+        _app.EveningBatteryHour = eh;
+        _app.Save();
     }
 
     internal void BatteryCare_Click(object sender, RoutedEventArgs e)
@@ -44,6 +60,8 @@ public partial class MainWindow
         _app.LowNotify = BatLowNotify.IsChecked == true;
         _app.VoltageWarn = VoltageWarn.IsChecked == true;
         _app.TrayBatteryIcon = TrayBatteryIcon.IsChecked == true;
+        _app.EveningBattery = EveningBatteryNotify.IsChecked == true;
+        EveningBatteryHour.IsEnabled = _app.EveningBattery;
         _app.Save();
         if (_last is not null) BatteryWatch(_last);
     }
@@ -106,6 +124,8 @@ public partial class MainWindow
             }
         }
 
+        if (known && !charging && !onCable && !s.NoBattery) EveningBatteryCheck(s, level);
+
         // tray icon badge + tooltip
         string badge = !_app.TrayBatteryIcon || !known ? "" : high ? "high" : charging && !full ? "charging" : full ? "full" : low ? "low" : "";
         if (_tray is not null)
@@ -150,6 +170,41 @@ public partial class MainWindow
         });
     }
     DateTime _learnedAt = DateTime.MinValue;
+
+    // ---- v1.22 (F14, owner 2026-12-02): "charge it tonight" ----------------------------------------------------------
+    // Once a day, from the chosen hour (local time), on battery: the awake time left (learned model, BatteryMath.TimeLeft)
+    // is compared with how long the keyboard is usually awake in a day (battery-history.csv: one row per awake minute
+    // since bridge v1.9.8; the last 7 full days that have rows). Without a learned model: 35 % or less counts as "won't
+    // last". A Windows notification + the logo breathes orange for a minute (NOTIFY SHOW, it doesn't wake a dark keyboard).
+    DateTime _eveningChecked = DateTime.MinValue;
+    double _usualAwakeMin = -1;
+    DateTime _usualAwakeAt = DateTime.MinValue;
+
+    void EveningBatteryCheck(BridgeStatus s, int level)
+    {
+        var now = DateTime.Now;
+        if (!_app.EveningBattery || level < 0 || now.Hour < _app.EveningBatteryHour) return;
+        string today = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (_app.EveningBatteryTold == today || now - _eveningChecked < TimeSpan.FromMinutes(5) || !BatteryMath.Steady) return;
+        _eveningChecked = now;
+        if (now - _usualAwakeAt > TimeSpan.FromHours(6)) { _usualAwakeAt = now; _usualAwakeMin = UsualAwakeMinutes(ReadHistory(), now.Date); }
+        TimeSpan? left = BatteryMath.TimeLeft(level);
+        bool shortDay = left is TimeSpan l && _usualAwakeMin > 0 ? l.TotalMinutes < _usualAwakeMin * 1.1 : level <= 35;
+        if (!shortDay) return;
+        _app.EveningBatteryTold = today; _app.Save();
+        string why = left is TimeSpan lt && _usualAwakeMin > 0
+            ? L.F($"About {Span(lt)} of use left ({level}%); a usual day uses about {Span(TimeSpan.FromMinutes(_usualAwakeMin))}.")
+            : L.F($"About {level}% left.");
+        Notify(L.T("Charge the keyboard tonight"), why + " " + L.T("Connect the USB cable tonight so it lasts tomorrow."), WinForms.ToolTipIcon.Info);
+        _ = _bridge.CommandAsync("NOTIFY SHOW breathe FF8C00 FF3000 1.0 60 100");
+    }
+
+    /// <summary>Average awake minutes per day over the last 7 days before <paramref name="today"/> that have rows; -1 = no data.</summary>
+    static double UsualAwakeMinutes(List<BhRow> rows, DateTime today)
+    {
+        var days = rows.Where(r => r.T.Date < today && r.T.Date >= today.AddDays(-7)).GroupBy(r => r.T.Date).Select(g => g.Count()).Where(n => n >= 30).ToList();
+        return days.Count == 0 ? -1 : days.Average();
+    }
     string _curveLogged = "built-in";
 
     void Notify(string title, string text, WinForms.ToolTipIcon icon)

@@ -9,6 +9,25 @@ Before starting: app in the tray, OpenRGB closed (or lighting source = Effect), 
 Time: block A–C ≈ 30–40 min. D needs a full battery drain; E needs a sleep / restart; G (sleep timer +
 power saving in every lighting setup) ≈ 30 min, mostly waiting — fits after C while the dongle is in use; H (onboard macros, Fn + arrows, Win lock) ≈ 20 min, cable in.
 
+## ▶ Start here — the short list (v1.22, 2026-12-02)
+
+~190 rows below are open, far too many for one sitting. This list picks the ones that matter, in the order that
+moves the cables least. Everything not named here is a **backlog**: do it only when you happen to use that feature,
+or when something looks wrong (then say the row id). Rows marked **obsolete** / ✅ are done or no longer apply.
+
+| Step | Setup | Rows | Time |
+|---|---|---|---|
+| 1 | Cable + dongle, app open, Notepad open | **M5, M6, M7** (stored key jobs — travel mode depends on them), **AC1, AC2, AC3** (travel mode), DT-9, A2, A8 | 20 min |
+| 2 | Pull / plug cables | B1, B2, **DT-16** | 5 min |
+| 3 | Dongle only | **M1**, M12, Y1, C5, **AC4, AC5** (load bar), DT-13 (text macro) | 15 min |
+| 4 | Language Türkçe | DT-11, DT-12, U3 (read the pages), AC8 | 10 min |
+| 5 | Key changes | **DT-1**, V5, V7, O1 | 10 min |
+| 6 | Screen off / sleep | **DT-14, DT-15**, then **DT-2** (10 × sleep / wake), M2, E2 | 25 min, mostly waiting |
+| 7 | Updates and the helper | DT-3 (with the next Setup), DT-5, DT-17, DT-18, DT-8 (slow line, optional) | 15 min |
+| 8 | Ini switches, then decide the defaults (review UX-14) | **P2, P3** | 15 min |
+| 9 | Over days, no sitting needed | D1–D4, J4, J8, M3, M11, **AC6, AC7** (evening reminder) | passive |
+| 10 | Other machines (when at hand) | DT-4 (second account), DT-6 + Z5 (laptop), DT-10 (second PC), Z1, Z2, W7 | — |
+
 ## A. Cable + dongle both plugged in (wired is used)
 
 | # | Check | Steps | Expect | Claude checks |
@@ -123,9 +142,9 @@ does and whether anything shows up on the PC.
 | H11 | Fn + ↑/↓ and Fn + ←/→ in **onboard mode** | Brightness / effect change (expected); does the app's Power/STATUS see it? |
 | H12 | **Fn + Win** (Win lock) in app mode | Win key blocked? Which light shows it? Anything in the log / learn window / STATUS? |
 | H13 | Fn + Win again | Unlocks; same questions |
-| H14 | **Hardware remap test** (Claude sends it, only while you watch): `51 20 78 00 7A 00` = F9 → F11 (Azoth key ids, a guess) | Reply `FF AA` = not supported, stop. Otherwise: does F9 now act as F11 (Notepad: nothing / browser: full screen)? |
-| H15 | Undo H14: `51 20 78 00 78 00` (F9 → F9), if that fails `50 60 00 00` (reset key bindings) | F9 normal again? Other keys unchanged? Lighting unchanged? |
-| H16 | After H14/H15: unplug + power off/on | F9 still normal (nothing was saved with `50 55`) |
+| H14 | **obsolete** (replaced by M5–M7: `51 20` was captured from Armoury on 2026-11-25 and is built in) — **Hardware remap test** (Claude sends it, only while you watch): `51 20 78 00 7A 00` = F9 → F11 (Azoth key ids, a guess) | Reply `FF AA` = not supported, stop. Otherwise: does F9 now act as F11 (Notepad: nothing / browser: full screen)? |
+| H15 | **obsolete** (see H14) — Undo H14: `51 20 78 00 78 00` (F9 → F9), if that fails `50 60 00 00` (reset key bindings) | F9 normal again? Other keys unchanged? Lighting unchanged? |
+| H16 | **obsolete** (see H14) — After H14/H15: unplug + power off/on | F9 still normal (nothing was saved with `50 55`) |
 
 ## J. v1.9.8 checks (added 2026-11-24)
 
@@ -139,7 +158,7 @@ does and whether anything shows up on the PC.
 | J7 | Battery number (v1.9.8): on the dongle, compare the sidebar, Home, Device › Battery and the tray tooltip | Same "about n %" everywhere; Device › Battery shows "Keyboard says n %" small; the number doesn't jump up after a wake |
 | J8 | Battery learning (time per voltage band): Device › Battery, point at the big number; "Left" | Tooltip says "learned from n runs … bands measured"; Left shows "about n h awake" and goes down sensibly while you use the keyboard; after the next full charge + run-down the % should reach about 0 when the keyboard switches off |
 | J18 | Battery chart: point the mouse at the line (24 h, 7 days) | A box with time, voltage, about %, state and "Keyboard said n %" follows the mouse; nothing in a gap |
-| J9 | Tray icon (v1.9.8): on the dongle, then charging, then charged on the cable | Ring round the icon filled to the %, green / yellow / red; bolt badge while charging; no ring when charged; right-click menu starts with "Keyboard battery: about n %" |
+| J9 | ~~Tray icon (v1.9.8)~~ **obsolete** (v1.18 draws a bar under the logo instead of a ring; covered by AC6): on the dongle, then charging, then charged on the cable | Ring round the icon filled to the %, green / yellow / red; bolt badge while charging; no ring when charged; right-click menu starts with "Keyboard battery: about n %" |
 | J10 | Focus pause (v1.9.9 look "E"): start a session, press M1 to pause | The lit F keys go dim and a bright spot sweeps over only the lit ones and back (~3 s); used-up keys stay their colour |
 | J11 | Focus notification: open the notification centre while a session runs | The time counts down every second; buttons still work; it stays at the top |
 | J12 | Start by itself (Focus › Settings): try each of the 4 choices with 1-minute phases and Wait 5 s | Off = every phase waits for Start; Focus and breaks = all start after 5 s (the end flash shows fully); Only breaks / Only focus as named |
@@ -166,7 +185,7 @@ does and whether anything shows up on the PC.
 | K11 | Same, open File Explorer, drag a file into Edge; use Edge's file-upload dialog | Nothing happens (File Explorer and Edge's own dialogs are allowed) |
 | K12 | Lock me in: another program in front during a session | The "Back to work" banner is readable at the top for ~4 s after your program came back; Allow 5 min works from it |
 | K13 | Lock me in: our own app window in front | Nothing happens (allowed on purpose) |
-| K14 | No scrolling (v1.9.9): open every page and tab at the default window size (and maximised) | Nothing needs scrolling; Focus has Timer / Settings tabs, Settings has a Backup tab; nothing looks cramped |
+| K14 | ✅ checked automatically at every release (`tools/fitcheck.ps1`, 12 languages, 1300 + 1360) — No scrolling (v1.9.9): open every page and tab at the default window size (and maximised) | Nothing needs scrolling; Focus has Timer / Settings tabs, Settings has a Backup tab; nothing looks cramped |
 | K8 | Lock me in: pause / break / before Start | Page says "Waiting…"; nothing happens |
 
 ## L. v1.9.10 checks (added 2026-11-25)
@@ -245,7 +264,7 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 |---|---|---|
 | R1 | **Evening dimming (F12):** Lighting › More Lights, turn it on, set From = a half hour that has just started (e.g. now 21:10 → From 21:00), Until = 2 h later, Brightness 30 % | Within ~10 min the whole keyboard (effect, painted keys, lock lights, logo) fades to 30 %; at "Until" it fades back. Not while "Keyboard's stored lights" is on (bridge FRAME already checked in the sandbox: 30 % of every colour) |
 | R2 | **Wheel level bar (F2):** wheel mode Volume, turn the wheel up and down; then mode Screen brightness (a DDC/CI monitor) | Keys 1–0 show the Windows volume (green → red, grey while muted) / the monitor brightness (white) for about a second after the last notch, then the lighting returns. Unverified how fast Windows applies the keyboard's own volume step: the bar may lag one notch |
-| R3 | **Level bar off:** turn "Show the level on keys 1–0" off, turn the wheel | Nothing shows on 1–0 |
+| R3 | **Level bar off:** turn "Show the wheel's level on keys 1–0" (v1.22 wording) off, turn the wheel | Nothing shows on 1–0 |
 | R4 | **Mic mute light (F4):** More Lights › Mic Mute Light, Key = e.g. F9 (or Pause), toggle on; press the key, then mute / unmute in Windows (Settings › Sound or a call app) | The key turns red within a second while the default microphone is muted, normal again when not; pressing it mutes / unmutes; the key's normal job doesn't happen while the toggle is on. Which microphone a call app (Teams / Discord) uses may differ from Windows' default — unverified |
 | R5 | **Mic mute from a macro:** Macros & Wheel › any key › Media › "Microphone mute on / off" | Same toggle on that key (also works on M1–M4, which have no light) |
 | R6 | **Layers card (D4):** Lighting › Layers, point at Esc, a painted key, a lock key with Caps on, a number key while turning the wheel, the logo, a battery bar | "Pointing at" names the right layer (Painted keys, Lock-key lights, Wheel level bar, Lighting · effect…); the list shows "Colours n lights now" for the layers that draw something |
@@ -265,7 +284,7 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 
 | # | Check | Expect / write down |
 |---|---|---|
-| T1 | Open the app after the update; look at Home and Device | Connected, battery and profile shown as before (checked automatically 2026-12-01: the new bridge answers over the pipe on the owner's PC) |
+| T1 | ✅ checked automatically 2026-12-01 — Open the app after the update; look at Home and Device | Connected, battery and profile shown as before (the new bridge answers over the pipe on the owner's PC) |
 | T2 | Home with a moving effect (e.g. wave) | The live map moves smoothly as before (the bridge now sends at most ~15 pictures a second, only while the map is visible) |
 | T3 | Switch profile with Fn + number on the keyboard | The app's header follows within about half a second (no 1–2 s delay any more) |
 | T4 | Focus keys (M1 / M2) with the app window closed (tray only) | Focus starts / pauses as before |
@@ -324,8 +343,8 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 |---|---|---|
 | Y1 | Dongle, numpad on the left: let the keyboard sleep, sign out and in (or restart the PC) so the background service starts while it sleeps, then wake it with a key | Every key gets its colour at once: no keys stuck in an old colour. The log says "Dongle link up" and no "Numpad side -> left" 15 s later (the service already knew the side; cause of the user's stuck lights: it drew the right-side numpad layout until it asked) |
 | Y2 | Start the app while the keyboard is off or asleep, numpad left | The map shows the numpad on the left from the start (last side seen, `numpad-side.txt` / app setting `LastSide`) |
-| Y3 | Maximise the window on the big screen; open every page and tab | Everything is bigger (scaled to the screen), nothing scrolls; drop-down lists, tooltips and the key pop-up are as big as the page |
-| Y4 | Lighting tabs: Effects · Key Colours · Battery · ROG Logo · Extra Lights · Overview | The names read well; the cards of a row end on one line on every tab |
+| Y3 | **obsolete** (v1.17: no scaling, wide windows get more card columns) — Maximise the window on the big screen; open every page and tab | ~~Everything is bigger (scaled to the screen)~~, nothing scrolls; drop-down lists, tooltips and the key pop-up are as big as the page |
+| Y4 | Lighting tabs: Effects · Key Colours · Battery · Keyboard Logo · Extra Lights · Overview | The names read well; the cards of a row end on one line on every tab |
 
 ## Z. Before going public (v2.0, added 2026-12-02)
 
@@ -366,6 +385,19 @@ Steps in detail: `docs/review-2026-12-fable-public.md` section 6 (same DT number
 | DT-16 | Unplug and replug the cable 10 times quickly, then the dongle the same | Lights always come back; if the log ever says "Keyboard found after the open's time limit", the next line reconnects |
 | DT-17 | `[debug] read_only = true` in the ini, restart the helper (tray › Exit, start the app) | Lighting works; the log lists "Read-only … not sent 51 38" once; Device › Power changes don't reach the keyboard. Set it back to false |
 | DT-18 | First start with a fresh settings folder (portable zip in a new folder) | The welcome window lists every starting preset in two columns, no scrolling |
+
+## AC. v1.22 checks (added 2026-12-02) — travel mode, load bar, evening battery reminder
+
+| # | Check | Expect / write down |
+|---|---|---|
+| AC1 | **Travel mode** (after M5–M7): Macros › Keys: A → B, F3 → Ctrl+A, one Text key. Profiles › Keyboard Memory › **Travel mode…** › Write to keyboard | The dialog lists the text key under "stay in the app"; then "lighting stored, n key change(s) in the keyboard"; on Macros the two keys now show as stored on the keyboard |
+| AC2 | Same, then tray › Exit (app and helper closed), press A / F3 in Notepad; plug into a second PC if at hand | A types b, F3 selects all; the keyboard shows the stored effect closest to each profile's preset. Write down whether the keys still work after Fn + 2 (per-profile scope of `51 20` is unverified) |
+| AC3 | Start the app again, Travel mode… › **Back to the app** | "Travel mode off: the keys are back in the app"; A → B now comes from the app again (works, nothing doubled); the stored lighting stays |
+| AC4 | **Load bar:** Lighting › Extra Lights › Level Bars › "Show how busy the PC is", Processor on Keys 1–0; start something heavy (a game, a big zip) | Keys 1–0 fill green → red with the CPU load about once a second; the wheel's level bar still shows over it while turning the wheel |
+| AC5 | Same with Memory on F1–F12; then switch it off | F1–F12 show the memory use; off = the lighting is back on the row; Lighting › Overview lists "PC load bar" |
+| AC6 | **Evening reminder:** Device › Battery › "Warn me the evening before it runs out", time = the next full hour; on the dongle with a lowish battery (< 35 % or less time left than a usual day) | At that hour one Windows notification "Charge the keyboard tonight" with the time left and a usual day; the logo breathes orange for a minute; nothing more that day (also after restarting the app) |
+| AC7 | Same with a full battery | No reminder |
+| AC8 | Türkçe: Focus › Settings key rows | "Başlat / duraklat" and "Odak modu açık / kapalı" are in Turkish (v1.22 fix; they were English before) |
 
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 

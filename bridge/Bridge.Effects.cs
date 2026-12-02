@@ -185,6 +185,7 @@ static partial class ClaymoreIIBridge
             }
         }
         // v1.9.18: the wheel's level bar (1..0) and the mic mute light, then focus, logo, flash as before
+        LayerSnap(keyRgb); DrawLoadBar(keyRgb, s, n); LayerMark(keyRgb, L_LOAD);             // v1.22: system load (under the wheel's bar)
         LayerSnap(keyRgb); bool levelShows = DrawLevelBar(keyRgb, n, now); LayerMark(keyRgb, L_LEVEL);
         DrawMic(keyRgb, s, n); LayerOwnIf(s.MicIdx >= 0 && micState == 1, s.MicIdx, L_MIC);
         LayerSnap(keyRgb); bool focusMoves = DrawFocus(keyRgb, n, now); LayerMark(keyRgb, L_FOCUS);

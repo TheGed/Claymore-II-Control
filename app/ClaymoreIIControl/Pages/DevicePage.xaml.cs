@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 
 namespace ClaymoreIIControl.Pages;
@@ -21,6 +21,7 @@ public partial class DevicePage : UserControl
     void Labels_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Labels_Changed(sender, e); }
     void Layout_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Layout_Changed(sender, e); }
     void BatteryCare_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BatteryCare_Click(sender, e); }
+    void EveningBatteryHour_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.EveningBatteryHour_Changed(); }
     void Unplug_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Unplug_Changed(sender, e); }
     void BhRange_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhRange_Changed(sender, e); }
     void BhChart_SizeChanged(object sender, SizeChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhChart_SizeChanged(sender, e); }

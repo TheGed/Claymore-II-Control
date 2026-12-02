@@ -1,4 +1,4 @@
-<UserControl x:Class="ClaymoreIIControl.Pages.DevicePage"
+﻿<UserControl x:Class="ClaymoreIIControl.Pages.DevicePage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:ClaymoreIIControl">
@@ -81,7 +81,7 @@
                     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Text="Lights go off after this long without keyboard or mouse input. Effects run until then. On the dongle the keyboard then sleeps 1 minute later (only a key press wakes it)."/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="Lights off after (wireless)" Width="200" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="KbSleep" Width="250" SelectionChanged="Combo_Changed" Tag="power:keyboard_sleep">
+                        <ComboBox x:Name="KbSleep" Width="280" SelectionChanged="Combo_Changed" Tag="power:keyboard_sleep">
                             <ComboBoxItem Tag="default">Keep the keyboard's setting</ComboBoxItem>
                             <ComboBoxItem Tag="1">1 minute</ComboBoxItem>
                             <ComboBoxItem Tag="2">2 minutes</ComboBoxItem>
@@ -109,7 +109,7 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="Battery saving" Width="200" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="KbSaving" Width="250" SelectionChanged="Combo_Changed" Tag="power:power_saving"
+                        <ComboBox x:Name="KbSaving" Width="280" SelectionChanged="Combo_Changed" Tag="power:power_saving"
                                   ToolTip="The keyboard's own power saving (Armoury Crate's setting). When exactly it starts is unverified.">
                             <ComboBoxItem Tag="default">Keep the keyboard's setting</ComboBoxItem>
                             <ComboBoxItem Tag="off">Off</ComboBoxItem>
@@ -120,7 +120,7 @@
                     <!-- v1.9.11: 51 3A (Armoury's "lighting alert when the battery reaches"), verified on the wire -->
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="Low-battery warning at" Width="200" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="KbLowAlert" Width="250" SelectionChanged="Combo_Changed" Tag="power:low_alert"
+                        <ComboBox x:Name="KbLowAlert" Width="280" SelectionChanged="Combo_Changed" Tag="power:low_alert"
                                   ToolTip="The keyboard's own lighting alert when the battery gets low (works without the app).">
                             <ComboBoxItem Tag="default">Keep the keyboard's setting</ComboBoxItem>
                             <ComboBoxItem Tag="never">Never</ComboBoxItem>
@@ -207,10 +207,17 @@
                         <RadioButton x:Name="Unplug0" GroupName="unplug" Tag="0" Content="Off" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Checked="Unplug_Changed"/>
                     </WrapPanel>
                     <CheckBox x:Name="BatLowNotify" Style="{StaticResource SwitchRow}" Margin="0,4,0,0" Content="Remind me to plug in at 20%" Click="BatteryCare_Click"/>
-                    <CheckBox x:Name="VoltageWarn" Style="{StaticResource SwitchRow}" Content="Warn me if the charging voltage is high" Click="BatteryCare_Click" Margin="0,10,0,0"
+                    <!-- v1.22 (F14): evening reminder when tomorrow looks short (MainWindow.Battery.cs EveningBatteryCheck) -->
+                    <DockPanel Margin="0,8,0,0">
+                        <ComboBox x:Name="EveningBatteryHour" DockPanel.Dock="Right" Width="90" Margin="12,0,0,0" VerticalAlignment="Center" SelectionChanged="EveningBatteryHour_Changed"
+                                  AutomationProperties.Name="Evening battery reminder time"/>
+                        <CheckBox x:Name="EveningBatteryNotify" Style="{StaticResource SwitchRow}" Content="Warn me the evening before it runs out" Click="BatteryCare_Click"
+                                  ToolTip="Compares the time left with how long the keyboard is usually awake in a day (battery history). The logo glows orange for a minute too."/>
+                    </DockPanel>
+                    <CheckBox x:Name="VoltageWarn" Style="{StaticResource SwitchRow}" Content="Warn me if the charging voltage is high" Click="BatteryCare_Click" Margin="0,8,0,0"
                               ToolTip="Above 4.41 V for 5 minutes while charging (full is 4.35 V)."/>
-                    <CheckBox x:Name="TrayBatteryIcon" Style="{StaticResource SwitchRow}" Content="Show the battery on the tray icon (a bar under the logo)" Click="BatteryCare_Click" Margin="0,10,0,0"/>
-                    <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"
+                    <CheckBox x:Name="TrayBatteryIcon" Style="{StaticResource SwitchRow}" Content="Show the battery on the tray icon (a bar under the logo)" Click="BatteryCare_Click" Margin="0,8,0,0"/>
+                    <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
                                Text="No command to limit charging was found. Reminders need the app in the tray."/>
                 </StackPanel>
             </Border>
@@ -240,7 +247,7 @@
                             <RadioButton x:Name="BhRange30" GroupName="bhrange" Tag="30" Content="30 days" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Checked="BhRange_Changed"/>
                         </StackPanel>
                     </DockPanel>
-                    <Canvas x:Name="BhChart" Height="150" Margin="0,10,0,0" ClipToBounds="True" SizeChanged="BhChart_SizeChanged" Background="Transparent"
+                    <Canvas x:Name="BhChart" Height="125" Margin="0,10,0,0" ClipToBounds="True" SizeChanged="BhChart_SizeChanged" Background="Transparent"
                             MouseMove="BhChart_MouseMove" MouseLeave="BhChart_MouseLeave"/>
                     <TextBlock x:Name="BhChartHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,0"/>
                 </StackPanel>
@@ -254,7 +261,7 @@
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard Layout"/>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Numpad side" Width="120" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="NumpadSide" Width="200" SelectionChanged="Combo_Changed" Tag="keyboard:numpad">
+                        <ComboBox x:Name="NumpadSide" Width="230" SelectionChanged="Combo_Changed" Tag="keyboard:numpad">
                             <ComboBoxItem Tag="auto">Detect automatically</ComboBoxItem>
                             <ComboBoxItem Tag="left">Always left</ComboBoxItem>
                             <ComboBoxItem Tag="right">Always right</ComboBoxItem>
@@ -262,7 +269,7 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="ISO / ANSI" Width="120" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="LayoutBox" Width="200" SelectionChanged="Layout_Changed">
+                        <ComboBox x:Name="LayoutBox" Width="225" SelectionChanged="Layout_Changed">
                             <ComboBoxItem Tag="iso">ISO (tall Enter)</ComboBoxItem>
                             <ComboBoxItem Tag="ansi">ANSI (wide Enter)</ComboBoxItem>
                         </ComboBox>

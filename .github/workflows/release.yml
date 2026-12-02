@@ -45,6 +45,19 @@ jobs:
         shell: pwsh
         # Chocolatey is on GitHub's Windows images (winget is not always); build.ps1 finds Program Files (x86)\Inno Setup 6
         run: choco install innosetup --version=6.7.1 -y --no-progress
+      - name: Inno Setup is the real one
+        shell: pwsh
+        # v1.22 (review SEC-5 rest): the compiler, its compiler DLLs and LZMA packer must carry a valid Authenticode
+        # signature from Inno Setup's publisher (Pyrsys B.V., checked on 6.7.1 on 2026-12-02). The Setup.e32 / SetupLdr
+        # stubs are not signed by Inno Setup, so they can't be checked this way.
+        run: |
+          $dir = @("${env:ProgramFiles(x86)}\Inno Setup 6", "$env:ProgramFiles\Inno Setup 6") | Where-Object { Test-Path "$_\ISCC.exe" } | Select-Object -First 1
+          if (-not $dir) { throw 'Inno Setup 6 not found after install' }
+          foreach ($f in 'ISCC.exe', 'ISCmplr.dll', 'ISPP.dll', 'islzma.dll') {
+            $sig = Get-AuthenticodeSignature (Join-Path $dir $f)
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch '(^|, )O=Pyrsys B\.V\.(,|$)') { throw "$f in $dir is not signed by Pyrsys B.V. ($($sig.Status): $($sig.SignerCertificate.Subject))" }
+          }
+          Write-Host "Inno Setup in $dir: signatures OK"
       - name: Google client (from secrets, never committed)
         shell: pwsh
         env:

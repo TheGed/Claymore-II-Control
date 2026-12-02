@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -25,10 +25,10 @@ public partial class MainWindow
     /// <summary>The "Focus Timer" key jobs (Macros &amp; wheel and the Focus page's "Timer Keys"); tags = focus:&lt;job&gt;.</summary>
     static readonly (string Job, string Label)[] FocusJobs =
     {
-        ("toggle", "Start / pause"), ("skip", L.T("Skip to the next")), ("break", L.T("Short break now")),
-        ("long", L.T("Long break now")), ("focus", L.T("Focus session now")), ("mode", "Focus mode on / off"), ("stop", L.T("Focus mode off")),
+        ("toggle", L.T("Start / pause")), ("skip", L.T("Skip to the next")), ("break", L.T("Short break now")),
+        ("long", L.T("Long break now")), ("focus", L.T("Focus session now")), ("mode", L.T("Focus mode on / off")), ("stop", L.T("Focus mode off")),
     };
-    static string FocusJobLabel(string job) => FocusJobs.FirstOrDefault(j => j.Job == job.Trim().ToLowerInvariant()).Label ?? "Start / pause";
+    static string FocusJobLabel(string job) => FocusJobs.FirstOrDefault(j => j.Job == job.Trim().ToLowerInvariant()).Label ?? L.T("Start / pause");
 
     /// <summary>Keys offered on the Focus page (M1 / M2 suggested: without a macro they do nothing, so nothing is lost).</summary>
     static readonly string[] FocusKeyChoices = { "M1", "M2", "M3", "M4", "Pause", "ScrollLock", "Insert" };
@@ -502,7 +502,7 @@ public partial class MainWindow
                 grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 var text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, r == 0 ? 0 : 6, 0, 0) };
                 Grid.SetRow(text, r); grid.Children.Add(text);
-                var box = new ComboBox { Width = 150, Tag = job, Margin = new Thickness(0, r == 0 ? 0 : 6, 0, 0) };
+                var box = new ComboBox { Width = 190, Tag = job, Margin = new Thickness(0, r == 0 ? 0 : 6, 0, 0) };
                 System.Windows.Automation.AutomationProperties.SetName(box, L.T("Key for ") + label);
                 box.Items.Add(new ComboBoxItem { Content = L.T("None"), Tag = "" });
                 string? current = entries.FirstOrDefault(kv => kv.Value.Trim().Equals("focus:" + job, StringComparison.OrdinalIgnoreCase)).Key;

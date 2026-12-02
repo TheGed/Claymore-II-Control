@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -227,6 +227,24 @@ public partial class MainWindow
                     if (slack <= 0.5) continue;
                     worst = Math.Max(worst, slack);
                     lines.Add($"{it.Tag}/{t?.Tag}	actual {tb.ActualWidth:F0}	need {need:F0}	+{slack:F0}	{(tb.Text.Length > 70 ? tb.Text[..70] + "…" : tb.Text)}");
+                }
+                // v1.22 (review UX-6): drop-down boxes cut their shown text off instead of wrapping. Every item is measured
+                // against the box's text area (its width minus padding and the ~30 px arrow); COMBO lines list the cut ones.
+                foreach (var cb in Descendants<ComboBox>(this))
+                {
+                    if (!cb.IsVisible || cb.ActualWidth < 1) continue;
+                    double room = cb.ActualWidth - cb.Padding.Left - cb.Padding.Right - 30;
+                    foreach (var item in cb.Items)
+                    {
+                        string text = item is ComboBoxItem ci ? ci.Content as string ?? "" : item?.ToString() ?? "";
+                        if (text.Length == 0) continue;
+                        var ft = new FormattedText(text, System.Globalization.CultureInfo.CurrentUICulture, cb.FlowDirection,
+                            new Typeface(cb.FontFamily, cb.FontStyle, cb.FontWeight, cb.FontStretch), cb.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                        double slack = ft.WidthIncludingTrailingWhitespace - room;
+                        if (slack <= 0.5) continue;
+                        worst = Math.Max(worst, slack);
+                        lines.Add($"{it.Tag}/{t?.Tag}	COMBO {System.Windows.Automation.AutomationProperties.GetName(cb)}{cb.Name}	room {room:F0}	+{slack:F0}	{(text.Length > 70 ? text[..70] + "…" : text)}");
+                    }
                 }
             }
         }

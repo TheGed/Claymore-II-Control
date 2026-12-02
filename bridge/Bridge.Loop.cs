@@ -1,4 +1,4 @@
-// Claymore II Control bridge — The main loop (app requests from the control pipe, E1.31 in, settings reload, frames out) and the hidden window for sleep / lock.
+﻿// Claymore II Control bridge — The main loop (app requests from the control pipe, E1.31 in, settings reload, frames out) and the hidden window for sleep / lock.
 // Part of the ClaymoreIIBridge class (v1.9.10: the one 3,600-line file was split by area; see ClaymoreIIBridge.cs).
 
 using System;
@@ -349,6 +349,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             if (heatAny && cfg.Effect != "heatmap") ClearHeat();
             if ((now - lastLightSample).TotalSeconds >= 1) { lastLightSample = now; SampleLight(sentFrame, ctrl != null && !onboardMode && !onboardShow); }
             KeepAppRunning(now);                               // v1.9.11: bridge runs -> the app's tray icon runs
+            if (ctrl != null && !kbIdlePaused) PollLoad(now);  // v1.22: system load bar, once a second while it's on
             if (ctrl != null && !kbIdlePaused) PollMic(now);   // v1.9.18 F4: mute flag once a second while a mic key is set
             if (ctrl != null && !kbIdlePaused) PollLang(now);  // v1.12 F3: input language in front, ~1 s (250 ms after a key-up)
 

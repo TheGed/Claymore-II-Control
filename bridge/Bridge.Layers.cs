@@ -1,4 +1,4 @@
-// Claymore II Control bridge — v1.9.18 "new lights": evening dimming (F12), the wheel's level bar on the number row
+﻿// Claymore II Control bridge — v1.9.18 "new lights": evening dimming (F12), the wheel's level bar on the number row
 // (F2), the microphone mute light + mic:toggle (F4), and the layer list the app shows on Lighting › Layers (D4) and
 // uses for "Why is my keyboard dark?" (F1). v1.12: the typing-language light (F3).
 // Part of the ClaymoreIIBridge class (see ClaymoreIIBridge.cs).
@@ -15,8 +15,8 @@ static partial class ClaymoreIIBridge
     // the last 5 s (comparing the frame before / after each layer costs a little, so nobody pays for it otherwise).
     // A layer that paints a key in the colour it already had isn't seen as its owner (rare, harmless).
     const byte L_NONE = 0, L_BASE = 1, L_RIPPLE = 2, L_GAUGE = 3, L_BARS = 4, L_FIXED = 5, L_LOCKS = 6, L_LEVEL = 7,
-               L_MIC = 8, L_FOCUS = 9, L_LOGO = 10, L_FLASH = 11, L_LANG = 12;
-    static readonly string[] LAYER_IDS = { "none", "base", "ripple", "gauge", "bars", "fixed", "locks", "level", "mic", "focus", "logo", "flash", "lang" };
+               L_MIC = 8, L_FOCUS = 9, L_LOGO = 10, L_FLASH = 11, L_LANG = 12, L_LOAD = 13;
+    static readonly string[] LAYER_IDS = { "none", "base", "ripple", "gauge", "bars", "fixed", "locks", "level", "mic", "focus", "logo", "flash", "lang", "load" };
     static byte[] layerOwner = new byte[0], layerSnap = new byte[0];
     static long layersAskedTicks;
     static bool layerTrack;                              // this frame records owners
@@ -58,6 +58,7 @@ static partial class ClaymoreIIBridge
         if (s.Fixed.Count > 0) on.Add("fixed");
         if (s.LocksOn) on.Add("locks");
         if (s.LevelBar) on.Add("level");
+        if (s.LoadOn) on.Add("load");
         if (s.MicIdx >= 0) on.Add("mic");
         if (s.LangOn) on.Add("lang");
         if (focusPhase.Length > 0 && now < focusUntil) on.Add("focus");
@@ -342,7 +343,7 @@ static partial class ClaymoreIIBridge
         return (int)(sum * 100 / (255L * n));
     }
 
-    /// <summary>[evening] / [levelbar] / [mic] / [langlight] (main settings only). True when the line was one of them.</summary>
+    /// <summary>[evening] / [levelbar] / [loadbar] / [mic] / [langlight] (main settings only). True when the line was one of them.</summary>
     static bool ParseNewLights(Settings s, string section, string k, string v)
     {
         bool on = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1";
@@ -356,6 +357,14 @@ static partial class ClaymoreIIBridge
             return true;
         }
         if (section == "levelbar") { if (k == "on") s.LevelBar = on; return true; }
+        if (section == "loadbar")                        // v1.22 (Bridge.Load.cs)
+        {
+            string lv = v.ToLowerInvariant();
+            if (k == "on") s.LoadOn = on;
+            else if (k == "source" && (lv == "cpu" || lv == "ram")) s.LoadSource = lv;
+            else if (k == "row" && (lv == "numrow" || lv == "frow")) s.LoadRow = lv;
+            return true;
+        }
         if (section == "langlight")
         {
             if (k == "on") s.LangOn = on;

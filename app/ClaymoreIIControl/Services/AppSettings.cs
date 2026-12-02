@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 
 namespace ClaymoreIIControl.Services;
@@ -80,6 +80,12 @@ public sealed class AppSettings
     public bool VoltageWarn { get; set; } = true;
     /// <summary>v1.9.2: charging / charged / low badge on the tray icon</summary>
     public bool TrayBatteryIcon { get; set; } = true;
+    /// <summary>v1.22 (F14, owner): an evening reminder when the battery won't last a usual day tomorrow</summary>
+    public bool EveningBattery { get; set; } = true;
+    /// <summary>v1.22: the hour (local, 17..23) from which the evening reminder may come</summary>
+    public int EveningBatteryHour { get; set; } = 21;
+    /// <summary>v1.22: the day (yyyy-MM-dd) the evening reminder last came, so it comes once a day, also after a restart</summary>
+    public string EveningBatteryTold { get; set; } = "";
 
     // v1.9.4 focus timer (Pomodoro; user, 2026-11-18): classic defaults, every time changeable
     public int FocusMin { get; set; } = 25;

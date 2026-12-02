@@ -43,6 +43,7 @@ While a version is being built, the user can do the desk tests of the version be
 | **v1.15** (released 2026-12-01, desk tests postponed) | Desk-test release (D6) → keyboard map release | No new features: every open desk test in `docs/desk-tests.md` (N1-N11, O-V, no battery tests), combo-lag test, `[performance]` defaults from P2 / P3, F16 travel mode only after the stored key-change test. Fix or remove what fails, drop "unverified" from texts that pass. Then stop for the user (v2.0). | all |
 | **v1.16** (released 2026-12-01, desk tests postponed) | Bug fixes (user's list) | Home cards (black texts, Keyboard card spread), numpad side remembered, stuck lights after wake, window scales with its size, bigger map, tidy card columns, Lighting tab names. | Y1-Y4 |
 | **v1.17** (released 2026-12-02) | Wide windows + v2.0 decisions | Fixed text size, 3–4 card columns, Settings › About, own "C II" map logo, new icon, installer info page, LICENSE holder. | C / II clicks, tray icon, wizard look |
+| **v1.22** (built 2026-12-02, waits for desk tests) | Owner's picks: new features, own tests, then desk tests | **F16** travel mode, PC load bar (CPU / memory on 1–0 or F1–F12), **F14** evening battery reminder; UX-6 drop-down fit check, Inno Setup signature check, Focus labels translated, desk-test short list. | AC1-AC8 + the short list |
 | **v1.20** (released 2026-12-02) | Fixes from the post-public review | Safer restore (risky keys listed), remaps never stuck, helper restarts + re-hooks, updater without gh, "background helper" + "key set" words, privacy pages true, release workflow pinned. | DT-1…DT-10 (desk-tests AA) |
 | **v1.19** (released 2026-12-02) | Finish v1.18.1 + going public | Macros key selection, one dialog look, laptop brightness (WMI), pipe line cap, fresh-data texts, repo public, Pages site, Google sign-in in production, porting guide, signing prepared (SignPath). | Z1-Z5, Drive sign-in with a non-test account |
 | **v1.18.1** (built 2026-12-02, NOT released: owner says not fixed yet, v1.19 finishes it) | Owner fixes | Logo click chooser back, thick II everywhere, tray icon redrawn with a battery bar, Static picker in its card, equal map size, ClearType. | tray icon + logo clicks on the real PC |
@@ -173,8 +174,7 @@ counts as **asleep** (not "off or out of range") when no key was pressed for the
 wrong "off" after a mouse move and after a bridge start while the keyboard slept). **The user postponed every desk
 test "until I say so" and had v1.15 released untested** (no uitest either); the next chat fixes bugs. The whole
 desk-test list (N-X, combo lag, P2/P3 defaults, F16 after M5) is still open in `docs/desk-tests.md`.
-**Later (no version yet, ask the user when the chain is done):** F16 travel mode (after the stored key-change desk
-test), combo-lag test (Ctrl + arrow with a static colour vs Type heat) — both in v1.15.
+**Later (no version yet, ask the user when the chain is done):** ~~F16 travel mode~~ (built in v1.22, owner 2026-12-02; desk tests M5–M7 + AC1–AC3), combo-lag test (Ctrl + arrow with a static colour vs Type heat) — both in v1.15.
 **v1.9.15 note (S11):** "the bridge removes its own startup entries when the app is gone" can't work: the uninstaller
 deletes the bridge too, so nothing is left to clean up. Built instead: a README "Known limits" line (turn off Start
 with Windows in each account first; a leftover entry points to a missing file and does nothing). The "all users"

@@ -234,7 +234,7 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <TextBlock Style="{StaticResource RowLabel}" Text="Accent colour"/>
-                            <ComboBox x:Name="AccentBox" Grid.Column="1" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Appearance_Changed" Tag="accent">
+                            <ComboBox x:Name="AccentBox" Grid.Column="1" Width="255" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Appearance_Changed" Tag="accent">
                                 <ComboBoxItem Tag="theme">From the theme</ComboBoxItem>
                                 <ComboBoxItem Tag="windows">Windows accent</ComboBoxItem>
                             </ComboBox>

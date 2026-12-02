@@ -1,4 +1,4 @@
-<UserControl x:Class="ClaymoreIIControl.Pages.KeysPage"
+﻿<UserControl x:Class="ClaymoreIIControl.Pages.KeysPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
       <TabControl x:Name="KeysTabs" SelectionChanged="Tabs_Changed" Background="Transparent" BorderThickness="0">
@@ -212,7 +212,7 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel x:Name="WheelPanel">
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Numpad Wheel"/>
-                    <ComboBox x:Name="WheelModeBox" Width="320" HorizontalAlignment="Left" SelectionChanged="WheelMode_Changed">
+                    <ComboBox x:Name="WheelModeBox" Width="340" HorizontalAlignment="Left" SelectionChanged="WheelMode_Changed">
                             <ComboBoxItem Tag="volume">Volume (the keyboard's own)</ComboBoxItem>
                             <ComboBoxItem Tag="scroll">Scroll, like a mouse wheel</ComboBoxItem>
                             <ComboBoxItem Tag="hscroll">Scroll sideways (timelines, wide pages)</ComboBoxItem>
@@ -242,7 +242,7 @@
                         <TextBlock Text="Hold key" Width="130" VerticalAlignment="Center"/>
                         <ComboBox x:Name="WheelHoldKeyBox" Width="200" SelectionChanged="WheelKeyBox_Changed" Tag="hold_key"/>
                         <TextBlock Text="while held, the wheel does" VerticalAlignment="Center" Margin="12,0,8,0"/>
-                        <ComboBox x:Name="WheelHoldBox" Width="200" SelectionChanged="WheelHold_Changed"/>
+                        <ComboBox x:Name="WheelHoldBox" Width="210" SelectionChanged="WheelHold_Changed"/>
                     </StackPanel>
                     <CheckBox x:Name="WheelHintBox" Style="{StaticResource SwitchRow}" Margin="0,12,0,0" Content="Show a small note near the mouse when the wheel mode changes"
                               Checked="WheelHintBox_Click" Unchecked="WheelHintBox_Click"/>

@@ -167,8 +167,19 @@ public partial class MainWindow
     {
         if (_slots.Length == 0) return;
         FlushPending();
+        if (MatchLookInto(OnbSlot.SelectedIndex) is string err) { OnbSyncStatus.Text = err; return; }
+        _keepNote = true;
+        ShowSlot();
+        SaveSlots();
+        _keepNote = false;
+    }
+
+    /// <summary>v1.22: fills stored profile <paramref name="index"/> (0-based) with the keyboard effect closest to that
+    /// profile's preset. Returns why it couldn't (OpenRGB sync), or null. Doesn't save or redraw.</summary>
+    string? MatchLookInto(int index)
+    {
         // v1.9: the lighting is in the profile's look (since v1.6); the slot file only names it
-        var slotIni = new IniFile(SlotStore.FileOf(OnbSlot.SelectedIndex + 1));
+        var slotIni = new IniFile(SlotStore.FileOf(index + 1));
         string? look = slotIni.Get("profile", "look");
         var p = look is { Length: > 0 } && ProfileStore.Exists(look) ? new IniFile(ProfileStore.FileOf(look)) : slotIni;
         string Get(string sec, string key, string def) => p.Get(sec, key) ?? def;
@@ -176,8 +187,8 @@ public partial class MainWindow
             double.TryParse(p.Get(sec, key), NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : def;
         bool GetB(string sec, string key, bool def) => p.Get(sec, key) is { } v ? v is "true" or "1" : def;
         string bas = Get("keyboard", "base", "effect"), eff = Get("effect", "name", "wave");
-        if (bas == "follow") { OnbSyncStatus.Text = L.T("This profile uses OpenRGB sync, which can't be stored in the keyboard — pick an effect here instead."); return; }
-        var s = CurSlot;
+        if (bas == "follow") return L.T("This profile uses OpenRGB sync, which can't be stored in the keyboard — pick an effect here instead.");
+        var s = _slots[index];
         string c1 = Get("effect", "color1", "009BFF").TrimStart('#').ToUpperInvariant(), c2 = Get("effect", "color2", "FF008C").TrimStart('#').ToUpperInvariant();
         s.Random = false; s.Color2 = null; s.Background = null;
         s.Brightness = (int)Math.Clamp(GetD("effect", "brightness", 100), 0, 100);
@@ -215,10 +226,7 @@ public partial class MainWindow
         if (missing is not null) notes.Add(L.F($"Stored as {label}: {missing} isn't possible on the keyboard."));
         if (Get("ripple", "mode", "off") != "off") notes.Add(L.T("Key ripples stay in the app."));
         s.Note = notes.Count > 0 ? string.Join(" ", notes) : null;
-        _keepNote = true;
-        ShowSlot();
-        SaveSlots();
-        _keepNote = false;
+        return null;
     }
 
     /// <summary>v1.9.8: Macros › "A key presses twice?" - after Fn + Esc (factory reset) the profiles go back with Sync.</summary>
@@ -229,17 +237,21 @@ public partial class MainWindow
         OnbSyncStatus.Text = L.T("After Fn + Esc: press Sync to keyboard to put your 6 profiles back.");
     }
 
-    internal async void OnbSync_Click(object sender, RoutedEventArgs e)
+    internal async void OnbSync_Click(object sender, RoutedEventArgs e) => await SyncOnboardAsync();
+
+    /// <summary>Writes the stored profiles to the keyboard and waits for it (status in OnbSyncStatus). v1.22: also used
+    /// by travel mode; true = the keyboard saved them.</summary>
+    async Task<bool> SyncOnboardAsync()
     {
-        if (_syncing) return;
-        if (_slots.All(s => s.Effect == "")) { OnbSyncStatus.Text = L.T("Every profile is set to “Leave unchanged” — nothing to sync."); return; }
-        try { OnboardStore.Save(_slots); } catch (Exception ex) { OnbSyncStatus.Text = L.T("Couldn't save: ") + ex.Message; return; }
+        if (_syncing) return false;
+        if (_slots.All(s => s.Effect == "")) { OnbSyncStatus.Text = L.T("Every profile is set to “Leave unchanged” — nothing to sync."); return false; }
+        try { OnboardStore.Save(_slots); } catch (Exception ex) { OnbSyncStatus.Text = L.T("Couldn't save: ") + ex.Message; return false; }
         _syncing = true; OnbSyncBtn.IsEnabled = false; OnbSyncStatus.Text = L.T("Writing to the keyboard…");
         try
         {
             string? r = await _bridge.OnboardAsync("SYNC");
-            if (r is null) { OnbSyncStatus.Text = L.T("No answer from the background helper — is it running?"); return; }
-            if (!r.Contains("started")) { OnbSyncStatus.Text = L.T("Couldn't start: ") + r.Replace("ONBOARD", "").Replace('_', ' ').Trim(); return; }
+            if (r is null) { OnbSyncStatus.Text = L.T("No answer from the background helper — is it running?"); return false; }
+            if (!r.Contains("started")) { OnbSyncStatus.Text = L.T("Couldn't start: ") + r.Replace("ONBOARD", "").Replace('_', ' ').Trim(); return false; }
             for (int i = 0; i < 60; i++)
             {
                 await Task.Delay(500);
@@ -250,9 +262,10 @@ public partial class MainWindow
                     ? L.F($"✔ Saved on the keyboard ({s.Onboard[5..]} profile(s)) — {DateTime.Now:HH:mm}.")
                     : L.T("Sync failed: ") + s.Onboard.Replace("error:", "").Replace('_', ' ');
                 UpdateKeyboardReadback(s);
-                return;
+                return s.Onboard.StartsWith("done");
             }
             OnbSyncStatus.Text = L.T("The keyboard did not answer in time — check the log.");
+            return false;
         }
         finally { _syncing = false; OnbSyncBtn.IsEnabled = true; }
     }
