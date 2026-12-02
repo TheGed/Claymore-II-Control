@@ -52,10 +52,9 @@ sealed class ProfileToast : Window
         _card = new Border
         {
             Child = row, CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), Padding = new Thickness(14, 12, 20, 12),
-            Margin = new Thickness(16), MinWidth = 280,
-            Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 4, Opacity = 0.35 }
+            Margin = new Thickness(16), MinWidth = 280
         };
-        Content = _card;
+        Content = Ui.Shadowed(_card, new DropShadowEffect { BlurRadius = 24, ShadowDepth = 4, Opacity = 0.35 });   // v1.22: sharp text
         _hide.Tick += (_, _) => { _hide.Stop(); FadeOut(); };
         SourceInitialized += (_, _) =>
         {

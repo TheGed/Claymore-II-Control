@@ -1966,5 +1966,8 @@
  "System load bar shows": "Pasek obciążenia systemu pokazuje",
  "Travel mode…": "Tryb podróży…",
  "Writes the lighting and the simple key changes into the keyboard, so it works the same on a PC without the app": "Zapisuje oświetlenie i proste zmiany klawiszy w klawiaturze, aby działała tak samo na komputerze bez aplikacji",
- "Warn me the evening before it runs out": "Ostrzeż wieczorem, zanim bateria padnie"
+ "Warn me the evening before it runs out": "Ostrzeż wieczorem, zanim bateria padnie",
+ "finished": "ukończona",
+ "stopped": "przerwana",
+ "skipped": "pominięta"
 }

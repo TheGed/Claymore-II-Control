@@ -13,6 +13,15 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // v1.22 (owner: "the texts are never sharp, as if filtered"): WPF's default "Ideal" text layout places letters at
+        // sub-pixel positions, so small texts look soft and the two strokes of "II" differ. "Display" snaps them to the
+        // pixel grid like Windows' own texts. Inherited, so set once for every window (and its popups).
+        System.Windows.Media.TextOptions.TextFormattingModeProperty.OverrideMetadata(typeof(Window),
+            new FrameworkPropertyMetadata(System.Windows.Media.TextFormattingMode.Display, FrameworkPropertyMetadataOptions.Inherits));
+        // ... and grey smoothing like Windows 11's own apps (owner chose it 2026-12-03): ClearType's red / blue edges made
+        // the texts look "filtered" on the owner's screen.
+        System.Windows.Media.TextOptions.TextRenderingModeProperty.OverrideMetadata(typeof(Window),
+            new FrameworkPropertyMetadata(System.Windows.Media.TextRenderingMode.Grayscale, FrameworkPropertyMetadataOptions.Inherits));
         // v1.9.14 (security, from Kaan's PR #3): a launch through the claymoreii-control: link (notification buttons - but
         // any web page or document can open such a link too) may only do a focus job: every other argument is dropped, so
         // a crafted link like claymoreii-control:x" --uninstall can't reach the installer / developer switches below.

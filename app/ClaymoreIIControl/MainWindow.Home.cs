@@ -84,10 +84,11 @@ public partial class MainWindow
         {
             var (id, size) = _homeCards[i];
             int span = size == "L" ? 3 : size == "M" ? 2 : 1;
-            var cell = new Grid { Tag = id, Effect = CardShadow(false) };
+            var cell = new Grid { Tag = id };
             var card = map[id];
             card.Margin = new Thickness(0);
             card.VerticalAlignment = VerticalAlignment.Top;
+            cell.Children.Add(Ui.ShadowLayer(card, CardShadow(false)));   // v1.22: shadow on its own layer, so the card texts stay sharp
             cell.Children.Add(card);
             if (_homeEdit) AddEditLayer(cell, i, size);
             MasonryPanel.SetSpan(cell, span);
@@ -115,6 +116,11 @@ public partial class MainWindow
 
     static System.Windows.Media.Effects.DropShadowEffect CardShadow(bool lifted) =>
         new() { BlurRadius = lifted ? 28 : 14, ShadowDepth = lifted ? 8 : 2, Opacity = lifted ? 0.35 : 0.16, Direction = 270 };
+
+    static void SetCellShadow(Grid cell, bool lifted)
+    {
+        foreach (var c in cell.Children) if (c is Border { Tag: "shadow" } s) { s.Effect = CardShadow(lifted); return; }
+    }
 
     static void DetachCard(Border b)
     {
@@ -156,7 +162,7 @@ public partial class MainWindow
         // the card's left edge when the drag started (the edge itself moves with the card, which made it jump back and
         // forth), and only changes once the mouse is 24 px past the middle between two widths
         double left = 0;
-        grip.DragStarted += (_, _) => { left = cell.TranslatePoint(new Point(0, 0), HP.HomeGrid).X; cell.Effect = CardShadow(true); };
+        grip.DragStarted += (_, _) => { left = cell.TranslatePoint(new Point(0, 0), HP.HomeGrid).X; SetCellShadow(cell, true); };
         grip.DragDelta += (_, _) =>
         {
             var board = HP.HomeGrid;
@@ -177,7 +183,7 @@ public partial class MainWindow
                 if (label is not null) label.Text = span == 3 ? L.T("3 columns") : span == 2 ? L.T("2 columns") : L.T("1 column");
             }
         };
-        grip.DragCompleted += (_, _) => { cell.Effect = CardShadow(false); SaveHomeCards(); RebuildHomeSoon(); };
+        grip.DragCompleted += (_, _) => { SetCellShadow(cell, false); SaveHomeCards(); RebuildHomeSoon(); };
         cell.Children.Add(grip);
 
         var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 8, 12, 0) };
@@ -280,7 +286,7 @@ public partial class MainWindow
             _dragGrab = new Point(_dragStart.X - slot0.X, _dragStart.Y - slot0.Y);
             Panel.SetZIndex(cell, 10);
             board.Pinned = cell;
-            cell.Effect = CardShadow(true);
+            SetCellShadow(cell, true);
             cell.Opacity = 0.92;
         }
         int from = board.Children.IndexOf(cell);
@@ -309,7 +315,7 @@ public partial class MainWindow
         if (!_dragging) return;
         _dragging = false;
         HP.HomeGrid.Pinned = null;
-        cell.Opacity = 1; Panel.SetZIndex(cell, 0); cell.Effect = CardShadow(false);
+        cell.Opacity = 1; Panel.SetZIndex(cell, 0); SetCellShadow(cell, false);
         // the dropped card glides into its place too
         if (cell.RenderTransform is TranslateTransform tt) MasonryPanel.Glide(cell, tt.X, tt.Y); else cell.RenderTransform = null;
         SaveHomeCards();

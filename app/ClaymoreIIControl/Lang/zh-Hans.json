@@ -1966,5 +1966,8 @@
  "System load bar shows": "系统负载条显示",
  "Travel mode…": "旅行模式…",
  "Writes the lighting and the simple key changes into the keyboard, so it works the same on a PC without the app": "把灯光和简单的按键更改写入键盘，让它在没有此应用的电脑上同样可用",
- "Warn me the evening before it runs out": "电量耗尽前一晚提醒我"
+ "Warn me the evening before it runs out": "电量耗尽前一晚提醒我",
+ "finished": "已完成",
+ "stopped": "已停止",
+ "skipped": "已跳过"
 }

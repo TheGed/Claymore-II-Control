@@ -62,7 +62,7 @@ public partial class MainWindow
         if (_keyPopup is null)
         {
             _keyCard = Ui.Card(new StackPanel());
-            _keyPopup = new Popup { Child = _keyCard, Placement = PlacementMode.Bottom, StaysOpen = true, AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade };
+            _keyPopup = new Popup { Child = Ui.Shadowed(_keyCard), Placement = PlacementMode.Bottom, StaysOpen = true, AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade };
             _keyPopup.Closed += (_, _) => { _sel.Clear(); _dragSel = false; ResetKeyBorders(); };
             // it stays open while keys are Ctrl-clicked; anything else closes it
             PreviewMouseLeftButtonDown += (_, e) => { if (_keyPopup.IsOpen && !IsMapKey(e.OriginalSource as DependencyObject)) CloseKeyPopup(); };

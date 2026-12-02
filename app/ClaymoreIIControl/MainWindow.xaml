@@ -8,7 +8,7 @@
          the shared keyboard map, then the page. The pages are UserControls in Pages\. -->
     <!-- the background sits on the root grid: Fluent windows draw the system backdrop behind Window.Background -->
     <!-- v1.18 (user: "texts look pixelated"): the root grid is opaque, so WPF may use ClearType even over the Fluent backdrop -->
-    <Grid x:Name="RootGrid" Background="{DynamicResource BgBrush}" RenderOptions.ClearTypeHint="Enabled" TextOptions.TextRenderingMode="ClearType">
+    <Grid x:Name="RootGrid" Background="{DynamicResource BgBrush}" >
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="RailColumn" Width="220"/>
             <ColumnDefinition Width="*"/>

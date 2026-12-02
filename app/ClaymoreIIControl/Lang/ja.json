@@ -1966,5 +1966,8 @@
  "System load bar shows": "システム負荷バーの表示内容",
  "Travel mode…": "トラベルモード…",
  "Writes the lighting and the simple key changes into the keyboard, so it works the same on a PC without the app": "ライティングと簡単なキー変更をキーボードに書き込み、アプリがない PC でも同じように使えるようにします",
- "Warn me the evening before it runs out": "電池切れの前日の夜に知らせる"
+ "Warn me the evening before it runs out": "電池切れの前日の夜に知らせる",
+ "finished": "完了",
+ "stopped": "停止",
+ "skipped": "スキップ"
 }

@@ -1966,5 +1966,8 @@
  "System load bar shows": "A barra de carga do sistema mostra",
  "Travel mode…": "Modo viagem…",
  "Writes the lighting and the simple key changes into the keyboard, so it works the same on a PC without the app": "Grava a iluminação e as alterações de teclas simples no teclado, para que funcione igual em um PC sem o app",
- "Warn me the evening before it runs out": "Avisar na noite antes de a bateria acabar"
+ "Warn me the evening before it runs out": "Avisar na noite antes de a bateria acabar",
+ "finished": "concluída",
+ "stopped": "interrompida",
+ "skipped": "pulada"
 }

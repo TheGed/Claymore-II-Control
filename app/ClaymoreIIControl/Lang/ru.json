@@ -1966,5 +1966,8 @@
  "System load bar shows": "Шкала загрузки системы показывает",
  "Travel mode…": "Режим поездки…",
  "Writes the lighting and the simple key changes into the keyboard, so it works the same on a PC without the app": "Записывает подсветку и простые изменения клавиш в клавиатуру, чтобы она работала так же на ПК без приложения",
- "Warn me the evening before it runs out": "Предупредить накануне вечером о разряде"
+ "Warn me the evening before it runs out": "Предупредить накануне вечером о разряде",
+ "finished": "завершена",
+ "stopped": "остановлена",
+ "skipped": "пропущена"
 }

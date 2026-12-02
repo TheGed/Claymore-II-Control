@@ -38,6 +38,7 @@ public partial class MainWindow : Window
     {
         Instance = this;
         InitializeComponent();
+        Ui.LiftShadow(UndoBar);   // v1.22: sharp text in the Undo bar
         // v1.18: Static colour picked inside the card, live on the keyboard; a finished pick goes to the recent colours
         BasePicker.Changed += c => Set("keyboard", "base_color", ColorPickerWindow.Hex(c));
         BasePicker.Committed += c => { FlushPending(); AddRecentColour(ColorPickerWindow.Hex(c)); };

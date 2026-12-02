@@ -34,7 +34,7 @@ public partial class MainWindow
         var card = Ui.Card(panel);
         _logoPopup = new Popup
         {
-            Child = card, PlacementTarget = anchor, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true,
+            Child = Ui.Shadowed(card), PlacementTarget = anchor, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true,
             PopupAnimation = PopupAnimation.Fade, IsOpen = true
         };
     }

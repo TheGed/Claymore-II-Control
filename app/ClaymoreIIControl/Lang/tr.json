@@ -1966,5 +1966,8 @@
  "System load bar shows": "Sistem yükü çubuğunun gösterdiği",
  "Travel mode…": "Seyahat modu…",
  "Writes the lighting and the simple key changes into the keyboard, so it works the same on a PC without the app": "Aydınlatmayı ve basit tuş değişikliklerini klavyeye yazar; böylece uygulamanın olmadığı bir PC'de de aynı çalışır",
- "Warn me the evening before it runs out": "Bitmeden önceki akşam beni uyar"
+ "Warn me the evening before it runs out": "Bitmeden önceki akşam beni uyar",
+ "finished": "tamamlandı",
+ "stopped": "durduruldu",
+ "skipped": "atlandı"
 }

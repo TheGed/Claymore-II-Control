@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -54,6 +54,25 @@ public static class L
             _map = JsonSerializer.Deserialize<Dictionary<string, string>>(s);
         }
         catch (Exception ex) { AppLog.Write("Language " + Code + " couldn't be read: " + ex.Message); _map = null; Code = "en"; }
+        if (Code != "en") UseLanguageDates();
+    }
+
+    /// <summary>v1.22 (owner: Türkçe app on an English Windows showed English day names in the focus sessions): day and
+    /// month names follow the app's language. Only the date names / patterns change; numbers, decimal points and the
+    /// rest keep the Windows format (ini values are written with the invariant culture anyway).</summary>
+    static void UseLanguageDates()
+    {
+        try
+        {
+            var cur = CultureInfo.CurrentCulture;
+            var lang = CultureInfo.GetCultureInfo(Code);
+            if (cur.TwoLetterISOLanguageName == lang.TwoLetterISOLanguageName) return;
+            var c = (CultureInfo)cur.Clone();
+            c.DateTimeFormat = (DateTimeFormatInfo)CultureInfo.CreateSpecificCulture(Code).DateTimeFormat.Clone();
+            CultureInfo.CurrentCulture = c;
+            CultureInfo.DefaultThreadCurrentCulture = c;
+        }
+        catch (CultureNotFoundException) { }
     }
 
     /// <summary>Translate a plain text.</summary>

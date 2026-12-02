@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -19,12 +20,48 @@ public static class Ui
     {
         var card = new Border
         {
-            Child = child, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Margin = new Thickness(8),
-            Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 3, Opacity = 0.35 }
+            Child = child, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Margin = new Thickness(8)
         };
         card.SetResourceReference(Border.BackgroundProperty, "SurfBrush");
         card.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
         return card;
+    }
+
+    /// <summary>v1.22 (owner: "the texts are never sharp, as if filtered"): an Effect on an element renders it and
+    /// everything inside it as a bitmap, so the texts lose ClearType and get soft. The shadow therefore lives on its own
+    /// empty layer that follows the card's size, place, corners, background and visibility; the card itself has no Effect.</summary>
+    public static Border ShadowLayer(Border card, DropShadowEffect? fx = null)
+    {
+        var s = new Border { Effect = fx ?? new DropShadowEffect { BlurRadius = 18, ShadowDepth = 3, Opacity = 0.35 }, IsHitTestVisible = false, Tag = "shadow" };
+        foreach (var (to, from) in new (DependencyProperty, DependencyProperty)[]
+        {
+            (FrameworkElement.MarginProperty, FrameworkElement.MarginProperty), (Border.CornerRadiusProperty, Border.CornerRadiusProperty),
+            (Border.BackgroundProperty, Border.BackgroundProperty), (FrameworkElement.HorizontalAlignmentProperty, FrameworkElement.HorizontalAlignmentProperty),
+            (FrameworkElement.VerticalAlignmentProperty, FrameworkElement.VerticalAlignmentProperty), (FrameworkElement.WidthProperty, FrameworkElement.ActualWidthProperty),
+            (FrameworkElement.HeightProperty, FrameworkElement.ActualHeightProperty), (UIElement.VisibilityProperty, UIElement.VisibilityProperty),
+            (UIElement.OpacityProperty, UIElement.OpacityProperty), (Grid.RowProperty, Grid.RowProperty), (Grid.ColumnProperty, Grid.ColumnProperty),
+            (Grid.RowSpanProperty, Grid.RowSpanProperty), (Grid.ColumnSpanProperty, Grid.ColumnSpanProperty),
+        })
+            s.SetBinding(to, new Binding { Source = card, Path = new PropertyPath(from), Mode = BindingMode.OneWay });
+        return s;
+    }
+
+    /// <summary>The card with its shadow layer behind it, ready to be a popup's or window's content.</summary>
+    public static Grid Shadowed(Border card, DropShadowEffect? fx = null)
+    {
+        var g = new Grid();
+        TextOptions.SetTextFormattingMode(g, TextFormattingMode.Display); TextOptions.SetTextRenderingMode(g, TextRenderingMode.Grayscale);   // code popups have no window to inherit it from
+        g.Children.Add(ShadowLayer(card, fx));
+        g.Children.Add(card);
+        return g;
+    }
+
+    /// <summary>Moves a XAML card's Effect onto a shadow layer placed just behind it in the same panel.</summary>
+    public static void LiftShadow(Border card)
+    {
+        if (card.Effect is not DropShadowEffect fx || card.Parent is not Panel p) return;
+        card.Effect = null;
+        p.Children.Insert(p.Children.IndexOf(card), ShadowLayer(card, fx));
     }
 
     public static TextBlock Title(string text) =>
@@ -92,6 +129,6 @@ public static class Ui
             if (e.OriginalSource != card && e.OriginalSource != stack && e.OriginalSource != head && e.OriginalSource != gap) return;
             if (e.ButtonState == MouseButtonState.Pressed) try { w.DragMove(); } catch { }
         };
-        w.Content = card;
+        w.Content = Shadowed(card);
     }
 }

@@ -455,13 +455,16 @@ public partial class MainWindow
         foreach (var e in shown)
             FP.FocusRecent.Children.Add(new TextBlock
             {
-                Text = L.F($"{e.Start:ddd d MMM HH:mm}  ·  {e.Real} min  ·  {e.Result}"),
+                Text = L.F($"{e.Start:ddd d MMM HH:mm}  ·  {e.Real} min  ·  {ResultWord(e.Result)}"),
                 Foreground = e.Result == "finished" ? (Brush)FindResource("TextFillColorPrimaryBrush") : hint, Margin = new Thickness(0, 1, 0, 1)
             });
         if (FP.FocusRecent.Children.Count == 0)
             FP.FocusRecent.Children.Add(new TextBlock { Text = !_app.FocusLog ? L.T("The log is off") : _focusDay is not null ? L.T("No sessions that day") : L.T("None yet"), Foreground = hint });
         ShowFocus();
     }
+
+    /// <summary>v1.22: the logged result ("finished" / "stopped" / "skipped", kept in English in the log) in the app's language.</summary>
+    static string ResultWord(string r) => r switch { "finished" => L.T("finished"), "stopped" => L.T("stopped"), "skipped" => L.T("skipped"), _ => r };
 
     int _focusWeek;            // v1.9.8: 0 = this week, -1 = last week, ...
     internal void FocusWeekMove(int by) { _focusWeek += by; _focusDay = null; ShowFocusLog(); }

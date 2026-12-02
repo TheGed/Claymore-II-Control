@@ -1966,5 +1966,8 @@
  "System load bar shows": "시스템 부하 바 표시 항목",
  "Travel mode…": "여행 모드…",
  "Writes the lighting and the simple key changes into the keyboard, so it works the same on a PC without the app": "조명과 간단한 키 변경을 키보드에 써서 앱이 없는 PC에서도 똑같이 작동하게 합니다",
- "Warn me the evening before it runs out": "배터리가 다 되기 전날 저녁에 알림"
+ "Warn me the evening before it runs out": "배터리가 다 되기 전날 저녁에 알림",
+ "finished": "완료",
+ "stopped": "중지",
+ "skipped": "건너뜀"
 }

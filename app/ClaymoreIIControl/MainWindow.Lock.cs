@@ -161,7 +161,7 @@ public partial class MainWindow
             {
                 WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, Topmost = true,
                 ShowInTaskbar = false, ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight,
-                Content = card, Title = L.T("Back to Work"), WindowStartupLocation = WindowStartupLocation.Manual
+                Content = Ui.Shadowed(card), Title = L.T("Back to Work"), WindowStartupLocation = WindowStartupLocation.Manual
             };
             _lockBanner.SourceInitialized += (_, _) => PlaceLockBanner();
             _lockBanner.SizeChanged += (_, _) => PlaceLockBanner();
