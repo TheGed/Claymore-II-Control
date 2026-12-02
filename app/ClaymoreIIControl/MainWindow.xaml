@@ -78,8 +78,8 @@
                     <TextBlock x:Name="StatusConn" Text="Connecting…" FontWeight="SemiBold" FontSize="13"/>
                 </StackPanel>
                 <Button x:Name="StatusRestart" Content="Start again" Visibility="Collapsed" Margin="16,6,0,0" Padding="10,3" FontSize="12"
-                        HorizontalAlignment="Left" Click="StatusRestart_Click" AutomationProperties.Name="Start the service again"
-                        ToolTip="Starts the background service (the keyboard driver) again. The app also tries this by itself."/>
+                        HorizontalAlignment="Left" Click="StatusRestart_Click" AutomationProperties.Name="Start the helper again"
+                        ToolTip="Starts the background helper (ClaymoreIIBridge.exe) again. The app also tries this by itself."/>
                 <StackPanel x:Name="StatusBatteryRow" Orientation="Horizontal" Margin="16,6,0,0">
                     <Grid x:Name="StatusBatteryBar" Width="56" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
                         <Border Background="{DynamicResource LineBrush}" CornerRadius="4"/>

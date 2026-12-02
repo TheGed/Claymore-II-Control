@@ -125,7 +125,7 @@ public sealed class KeyboardCheckWindow : Window
         try
         {
             string? r = await _bridge.CommandAsync("KEYS");
-            if (r is null || !r.StartsWith("KEYS")) { _profile.Text = L.T("The background service isn't running"); return; }
+            if (r is null || !r.StartsWith("KEYS")) { _profile.Text = L.T("The background helper isn't running"); return; }
             var kv = r.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(p => p.Split('=', 2)).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
             int prof = int.TryParse(kv.GetValueOrDefault("profile"), out int p) ? p : -1;
             int slot = int.TryParse(kv.GetValueOrDefault("slot"), out int sl) ? sl : 0;

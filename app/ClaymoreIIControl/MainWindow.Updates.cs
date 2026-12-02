@@ -65,7 +65,7 @@ public partial class MainWindow
     {
         if (_update is not { } rel || _updateBusy) return;
         if (!Dialog.Confirm(this, L.F($"Install version {rel.Version.ToString(3)}?"),
-                L.T("The setup is downloaded, its checksum is checked, then the installer opens. The app and the keyboard driver close while it installs; your settings stay."),
+                L.T("The setup is downloaded, its checksum is checked, then the installer opens. The app and its background helper close while it installs; your settings stay."),
                 L.T("Download and install"))) return;
         _updateBusy = true;
         SP.UpdateInstallBtn.IsEnabled = false;

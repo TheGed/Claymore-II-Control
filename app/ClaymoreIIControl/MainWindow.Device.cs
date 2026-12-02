@@ -62,7 +62,7 @@ public partial class MainWindow
                 L.T("Don't unplug anything meanwhile.\n\nIf it fails, the keyboard still works on the cable, and ASUS's Pairing Tool can pair them again."),
                 L.T("Re-pair"), danger: true)) return;
         string? r = await _bridge.CommandAsync("PAIR START");
-        if (r != "PAIR started") { Dialog.Info(this, L.T("Re-Pair Dongle"), L.T("Couldn't start: ") + (r ?? L.T("no answer from the bridge")).Replace("PAIR error=", "").Replace('_', ' ')); return; }
+        if (r != "PAIR started") { Dialog.Info(this, L.T("Re-Pair Dongle"), L.T("Couldn't start: ") + (r ?? L.T("no answer from the background helper")).Replace("PAIR error=", "").Replace('_', ' ')); return; }
         StatusText.Text = L.T("Pairing the dongle…");
         string state = "running";
         for (int i = 0; i < 40 && state == "running"; i++)

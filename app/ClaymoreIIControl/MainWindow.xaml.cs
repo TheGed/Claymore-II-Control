@@ -162,11 +162,11 @@ public partial class MainWindow : Window
     int _misses;
 
     // v1.20 (review UX-4): for the first 5 s after the window opens, before the pipe ever answered, the app says
-    // "Connecting…" instead of "Service not running" (every start used to open with that red line)
+    // "Connecting…" instead of "Helper not running" (every start used to open with that red line)
     readonly DateTime _openedAt = DateTime.Now;
     bool _everReachable;
     bool StillConnecting => !_everReachable && DateTime.Now - _openedAt < TimeSpan.FromSeconds(5);
-    string NotRunningText => StillConnecting ? L.T("Connecting…") : L.T("Service not running");
+    string NotRunningText => StillConnecting ? L.T("Connecting…") : L.T("Helper not running");
 
     async Task RefreshStatus()
     {
@@ -206,7 +206,7 @@ public partial class MainWindow : Window
         }
         // v1.9.4 (mockup 8): plain words in the sidebar; the service version is under Settings › More
         StatusText.Text = s.Connected ? (s.Usb == "wired" ? (s.DonglePresent ? L.T("Wired · dongle on standby") : L.T("Wired")) : s.Usb == "dongle" ? L.T("Wireless") : L.T("Connected")) : NoKeyboardHint;   // v1.9.5 (user): short, fits the card; v1.9.17 (U1): what to do
-        string about = L.F($"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  background service {s.Version}  ·  settings: {_ini.Path}")
+        string about = L.F($"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  background helper {s.Version}  ·  settings: {_ini.Path}")
             + Environment.NewLine + L.T("Unofficial, not affiliated with ASUS. No warranty (MIT licence).");   // v1.17: v2.0 checklist (About disclaimer)
         if (AboutText.Text != about) AboutText.Text = about;      // v1.18: status comes every few seconds, only re-lay out on a change
         // v1.9.11 (user): the value is one word; under it, on the dongle, the signal pill + ms (or "dongle on standby")

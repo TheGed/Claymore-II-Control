@@ -238,7 +238,7 @@ public partial class MainWindow
         try
         {
             string? r = await _bridge.OnboardAsync("SYNC");
-            if (r is null) { OnbSyncStatus.Text = L.T("No answer from the background service — is it running?"); return; }
+            if (r is null) { OnbSyncStatus.Text = L.T("No answer from the background helper — is it running?"); return; }
             if (!r.Contains("started")) { OnbSyncStatus.Text = L.T("Couldn't start: ") + r.Replace("ONBOARD", "").Replace('_', ' ').Trim(); return; }
             for (int i = 0; i < 60; i++)
             {
@@ -280,7 +280,7 @@ public partial class MainWindow
         if (HomePage.Visibility != Visibility.Visible) return;      // "Profiles on the Keyboard" card lives on Home
         if (!ok || s.Profiles <= 0)
         {
-            OnbInfo.Text = !s.Reachable ? L.T("The background service isn't running.") : !s.Connected ? L.T("Keyboard not connected.") : L.T("Waiting for the keyboard…");
+            OnbInfo.Text = !s.Reachable ? L.T("The background helper isn't running.") : !s.Connected ? L.T("Keyboard not connected.") : L.T("Waiting for the keyboard…");
             OnbSwitchPanel.Children.Clear();
             OnbSyncBtn.IsEnabled = false;
             return;

@@ -229,7 +229,7 @@ public partial class MainWindow
         var ly = _layers;
         if (ly is null)
         {
-            host.Children.Add(new TextBlock { Style = (Style)FindResource("Hint"), Text = L.T("The background service isn't answering, so the layers can't be shown now.") });
+            host.Children.Add(new TextBlock { Style = (Style)FindResource("Hint"), Text = L.T("The background helper isn't answering, so the layers can't be shown now.") });
             return;
         }
         foreach (var (id, name, page, tab, idle) in LayerList)
@@ -291,7 +291,7 @@ public partial class MainWindow
         int idx = _keyIndex.TryGetValue(_hoverKey, out int i) ? i
                 : _hoverKey.Length == 4 && _hoverKey.StartsWith("Bar") && char.IsDigit(_hoverKey[3]) && o.Length >= 4 ? o.Length - 4 + (_hoverKey[3] - '1') : -1;
         string label = _hoverKey;
-        if (ly is null) { LPl.LayerHover.Text = label; LPl.LayerHoverSub.Text = L.T("The background service isn't answering."); return; }
+        if (ly is null) { LPl.LayerHover.Text = label; LPl.LayerHoverSub.Text = L.T("The background helper isn't answering."); return; }
         if (idx < 0 || idx >= o.Length) { LPl.LayerHover.Text = label; LPl.LayerHoverSub.Text = o.Length == 0 ? L.T("Reading the keyboard's layers…") : L.T("This one has no light."); return; }
         string id = OwnerId(o[idx]);
         LPl.LayerHover.Text = $"{label}: {LayerName(id)}";
@@ -308,7 +308,7 @@ public partial class MainWindow
     DarkAnswer WhyDark(BridgeStatus? s)
     {
         if (s is not { Reachable: true })
-            return new(L.T("The background service isn't running, so nothing draws the lighting."), L.T("Start it"), () => _ = StartBridgeNow(true), false);
+            return new(L.T("The background helper isn't running, so nothing draws the lighting."), L.T("Start it"), () => _ = StartBridgeNow(true), false);
         if (!s.Connected) return new(L.T("The keyboard isn't connected. ") + NoKeyboardHint, null, null, false);
         if (s.Released) return new(L.T("The keyboard is released for an ASUS firmware update."), L.T("Take it back"), () => _ = _bridge.CommandAsync("RELEASE 0"), true);
         if (s.Blackout) return new(L.T("The PC is going to sleep or shutting down, so the keyboard is black."), null, null, true);

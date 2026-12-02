@@ -30,11 +30,11 @@ test before the fix counts as verified on real hardware.
 | UX-2 | open | Bridge texts (panic note, wheel hints) still English (M: needs `[texts]` from the app or an `EVENT PANIC`). |
 | UX-3 | fixed | `BackupPart` has an `Id`; "presets" / "profiles" translated; the risky lines are whole translated sentences; the "app options" hint uses the id. |
 | UX-4 | fixed | "Connecting…" (grey dot, no Start again) for the first 5 s before the pipe ever answered. |
-| UX-5 | owner | One user word for the bridge (not "service" / "driver"). README now says "no Windows services or kernel drivers". |
+| UX-5 | fixed | Owner (2026-12-02): **"background helper"** (short: "helper"). 19 UI texts in 12 languages, README, PRIVACY, CONTRIBUTING, both site pages; the promise reads "no Windows services, no kernel drivers". |
 | UX-6 | partly | Preset box: name only ("used by" moved to its tooltip); OpenRGB box: "Automatic (sign-in task)" + tooltip. Open: FitCheck measuring a ComboBox's shown text. |
 | UX-7 | open | First-run preset list size / theme (needs pictures). |
 | UX-8 | fixed | A preset that several profiles start with is "Standard preset" (new installs; existing data unchanged). |
-| UX-9 | owner | "Key set" vs "macro set": pick one word. |
+| UX-9 | owner | "Key set" vs "macro set": asked 2026-12-02, owner asked what is meant (explained again). |
 | UX-10 | fixed | Dongle on standby: "shown once it was used wirelessly" (that the dongle's version appears then is unverified, DT-9). |
 | UX-11 | fixed | While waiting, the Connect button says "Cancel sign-in" and cancels. |
 | UX-12 | fixed | File-dialog filters / titles, StartupManager texts, updater errors, "Vibrant" through `L.T`; 12 languages. |
@@ -54,10 +54,10 @@ test before the fix counts as verified on real hardware.
 | COD-12 | fixed | `ManualResetEventSlim` disposed after use; status compare without a regular expression. |
 | COD-13 | open | Edge spaces of `text:` are trimmed in the app's ini code and the bridge; needs both sides. |
 | COD-14 | fixed | `DispatcherUnhandledException` handled except out-of-memory and similar. |
-| PUB-1 | fixed | Both privacy pages: notification senders are stored (`app.json`, backups). Storing less instead → owner. |
+| PUB-1 | fixed | Both privacy pages: notification senders are stored (`app.json`, backups). Owner (2026-12-02): the corrected pages are enough, storage unchanged. |
 | PUB-2 | fixed | Clipboard, running programs, focus log, OpenRGB task / profile names, Drive zip contents added to both pages. |
 | PUB-3 | fixed | Bridge gets product / company / version from the csproj (`build\BridgeInfo.cs`, build fails on a mismatch); app: `<Company>`, no "+commit"; Setup: `VersionInfoProductName/ProductVersion/Company`. |
-| PUB-4 | owner | Tell SignPath about the build-time Google client and add the sentence to `site/code-signing.html`, or commit the client. |
+| PUB-4 | owner | Owner (2026-12-02): already settled in the v1.19 chat (client from repo secrets in the CI build). The one-sentence disclosure on `site/code-signing.html` was not added; add it only if the owner wants. |
 | PUB-5 | fixed | The five README lines. |
 | PUB-6 | partly | "Stored on the keyboard" in the comparison table marked "not yet checked"; the desk tests themselves remain. |
 | PUB-7 | partly | PUB-3, SEC-4/5 done; MFA, release text link, CI-only releases → owner / v2.0. |

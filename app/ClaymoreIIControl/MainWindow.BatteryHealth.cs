@@ -173,7 +173,7 @@ public partial class MainWindow
         _bhPts = pts.Select(r => (X(r.T), Y(r.Mv), r)).ToList();
         _bhHover = null;
         BhChartHint.Text = pts.Count == 0
-            ? (BatHistory.IsChecked == true ? L.T("No readings in this time yet. The service saves one a minute while the keyboard is connected.") : L.T("Recording is off."))
+            ? (BatHistory.IsChecked == true ? L.T("No readings in this time yet. The background helper saves one a minute while the keyboard is connected.") : L.T("Recording is off."))
             : L.T("Amber = charging, blue = on battery or charged. Dashed line = 4.35 V, the charger's end voltage. Point at the line for details.");
     }
 
@@ -328,7 +328,7 @@ public partial class MainWindow
     {
         bool release = _last is not { Released: true };
         string? r = await _bridge.CommandAsync(release ? "RELEASE 1" : "RELEASE 0");
-        if (r is null) { DevicePage.FwReleaseNote.Text = L.T("The background service didn't answer."); return; }
+        if (r is null) { DevicePage.FwReleaseNote.Text = L.T("The background helper didn't answer."); return; }
         await RefreshStatus();
     }
 

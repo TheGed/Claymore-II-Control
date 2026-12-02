@@ -5,7 +5,7 @@ you turn on one of the two optional online features below.
 
 ## Key presses
 
-The keyboard driver (`ClaymoreIIBridge.exe`, it runs in your Windows account without admin rights) has a Windows
+The background helper (`ClaymoreIIBridge.exe`, it runs in your Windows account without admin rights) has a Windows
 low-level keyboard hook. It uses key presses only, and only in memory, for:
 
 - **macros and key changes**: to spot the keys you gave a job and run that job;
@@ -36,7 +36,7 @@ A macro you write with `text:` is stored there as you typed it.
 
 ## Connections
 
-- **Local only (127.0.0.1, never reachable from other PCs):** the app talks to the driver over a named pipe that only
+- **Local only (127.0.0.1, never reachable from other PCs):** the app talks to its background helper over a named pipe that only
   your Windows account can open; OpenRGB sync uses E1.31 on 127.0.0.1:5568 and OpenRGB's SDK on 127.0.0.1:6742.
 - **Google Drive backup (off until you connect it):** a zip of your settings goes to one folder the app creates in
   your Google Drive. It is the same zip as a backup to a file: your `text:` macros as you typed them, and the names of
@@ -47,7 +47,7 @@ A macro you write with `text:` is stored there as you typed it.
 
 ## Logs and bug reports
 
-The driver and the app keep short logs of errors and connection changes (no key presses). **Settings › More › Save logs
+The background helper and the app keep short logs of errors and connection changes (no key presses). **Settings › More › Save logs
 for a bug report…** makes a zip you can look at before sharing; it leaves out key presses, macros and typed text and
 hides program names.
 

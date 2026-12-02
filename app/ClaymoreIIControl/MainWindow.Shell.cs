@@ -112,7 +112,7 @@ public partial class MainWindow
         if (!s.Reachable)
         {
             bool wait = _bridgeStarting || StillConnecting;
-            StatusConn.Text = StillConnecting ? L.T("Connecting…") : _bridgeStarting ? L.T("Starting the service…") : L.T("Service not running");
+            StatusConn.Text = StillConnecting ? L.T("Connecting…") : _bridgeStarting ? L.T("Starting the helper…") : L.T("Helper not running");
             StatusDot.Fill = StillConnecting ? Brushes.Gray : Brushes.IndianRed;
             StatusRestart.Visibility = wait ? Visibility.Collapsed : Visibility.Visible;
             StatusBatteryRow.Visibility = Visibility.Collapsed; return;
@@ -169,7 +169,7 @@ public partial class MainWindow
     {
         if (_bridgeStarting) return;
         _bridgeStarting = true; _bridgeTry = DateTime.Now; _bridgeTries++;
-        StatusConn.Text = L.T("Starting the service…"); StatusRestart.Visibility = Visibility.Collapsed;
+        StatusConn.Text = L.T("Starting the helper…"); StatusRestart.Visibility = Visibility.Collapsed;
         string? err = await Task.Run(StartupManager.StartBridge);
         AppLog.Write(err is null ? $"Bridge started again ({(byUser ? "button" : "by itself")})" : "Couldn't start the bridge: " + err);
         for (int i = 0; i < 20 && err is null; i++)
@@ -179,7 +179,7 @@ public partial class MainWindow
         }
         _bridgeStarting = false;
         await RefreshStatus();
-        if (err is not null && byUser) Dialog.Info(this, L.T("Claymore II Control"), L.T("The background service couldn't be started: ") + err);   // v1.19: the app's own dialog, not the Windows box
+        if (err is not null && byUser) Dialog.Info(this, L.T("Claymore II Control"), L.T("The background helper couldn't be started: ") + err);   // v1.19: the app's own dialog, not the Windows box
     }
 
     // ---- developer check: "--fitcheck <file> [width]" lists every wrapping text on every page / tab and exits ----

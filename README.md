@@ -15,8 +15,8 @@ profiles, battery and power, and the detachable numpad. It works on its own and 
 
 - **Keyboard only.** It never controls your other RGB devices itself; if you want them in sync, OpenRGB does that
   part (optional).
-- **No administrator rights.** Installing, running and every setting are per-user. No services, no drivers.
-- **Light.** The background service uses about 30–40 MB of RAM and next to no CPU (measured on our test PC). You only
+- **No administrator rights.** Installing, running and every setting are per-user. No Windows services, no kernel drivers.
+- **Light.** The background helper uses about 30–40 MB of RAM and next to no CPU (measured on our test PC). You only
   need the window to change settings.
 - **Private.** Key presses stay on this PC and are used only for ripples and macros. Nothing is logged or sent
   anywhere, and the app never connects to the internet, unless you turn on the optional Google Drive backup
@@ -59,7 +59,7 @@ sources listed under the table.
 | | Claymore II Control | Armoury Crate |
 |---|---|---|
 | **Admin rights** | ✅ None (per-user; "for all users" is optional) | ❌ Required: the installer asks for administrator rights |
-| **What runs in the background** | ✅ One small program for your account. No services, no drivers | ❌ Several Windows services: Armoury Crate (or Lite) Service, ASUS Framework Service, Aura Service, ROG Live Service [1] |
+| **What runs in the background** | ✅ One small program for your account. No Windows services, no kernel drivers | ❌ Several Windows services: Armoury Crate (or Lite) Service, ASUS Framework Service, Aura Service, ROG Live Service [1] |
 | **Kernel driver** | ✅ None | ❌ AsIO3.sys, which had a privilege-escalation flaw (CVE-2025-3464, fixed June 2025) [3] |
 | **Internet and account** | ✅ Never goes online unless you turn on the Google Drive backup or the update check; no account | Needs the internet to install [1]; offers sign-in with an ASUS, Google or Facebook account [1] |
 | **Memory and CPU** | ✅ About 30–40 MB of RAM and next to no CPU; the tray icon is optional (about 40 MB) | ⚠️ In our Windows 11 test machine, idle with its window closed and no keyboard attached: 10 programs and services, about 200 MB of RAM in use (about 1.2 GB reserved); ours on the same machine: 2 programs, about 65 MB. Users on ASUS's forum report high memory use too [5] |
@@ -138,7 +138,7 @@ powershell -ExecutionPolicy Bypass -File install\install-simple.ps1     # per-us
 
 `.\build.ps1 -Release` builds the installer and the portable zip into `.\release`. It needs
 [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer, which installs per-user with
-`winget install JRSoftware.InnoSetup --scope user`. The background service is compiled with the `csc.exe` that ships
+`winget install JRSoftware.InnoSetup --scope user`. The background helper is compiled with the `csc.exe` that ships
 with Windows (.NET Framework 4.8).
 
 > **Tip:** in Device Manager, open the keyboard's entry and turn on **Allow this device to wake the computer**.
@@ -380,7 +380,7 @@ keyboard don't change.
   dongle: how long the keyboard takes to answer (ms) and how many answers got lost, as good / fair / weak. **Firmware**: the versions of the keyboard,
   the dongle and the numpad, compared with the latest versions ASUS had when this app version came out (no online
   check). **How to update** lists ASUS's steps, opens ASUS's forum post with the standalone update (no Armoury
-  Crate needed) and lets the background service let go of the keyboard for 30 minutes while ASUS's updater runs (the
+  Crate needed) and lets the background helper let go of the keyboard for 30 minutes while ASUS's updater runs (the
   app never installs firmware itself). Also the keyboard's own **factory reset** (hold Fn + Esc).
 - **Battery:** the level, voltage, the **app's estimate from your usage** (the only place it is shown), how fast it
   drops and the time left. **Charge reminder**: tell me to
@@ -388,7 +388,7 @@ keyboard don't change.
   high, and show the battery on the tray icon (a bar under the logo, as long as the real %: green, yellow below 50 %,
   red below 20 %, cyan while charging, amber at a high charging voltage). A **voltage
   chart** for 24 hours, 7 or 30 days and a list of **charges** (one row each time the cable comes out). **Record
-  battery readings** lets the background service save one reading a minute (kept 90 days, no key data); switch it off
+  battery readings** lets the background helper save one reading a minute (kept 90 days, no key data); switch it off
   if you like. The reminders need the app in the tray.
 - **Layout & checks:** numpad side (automatic, left or right), ISO or ANSI, key labels. **Keyboard check…** shows live
   whether Fn + 1…5 / Default, M1–M4 and the wheel are recognised.
@@ -499,7 +499,7 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
 - **1.12:** a **typing-language light** (a key or the logo shows the keyboard language you type in, Lighting › Extra
   Lights) and **tap / hold keys** (a different job when a key is held, Macros & wheel › When held).
 - **1.11:** twelve languages.
-- **1.10:** the app and its background service talk over a private Windows pipe that only your account can open.
+- **1.10:** the app and its background helper talk over a private Windows pipe that only your account can open.
 
 ### 1.9.11: what we learned from Armoury Crate
 
@@ -522,7 +522,7 @@ Everything we learned from watching Armoury Crate drive the keyboard is now in t
   block) or export one for it (Profiles).
 - **Battery:** the level shown everywhere is now the keyboard's own; the app's estimate from your usage is on
   Device › Battery.
-- **The app keeps running:** if the background service runs, the tray icon comes back by itself (unless you chose
+- **The app keeps running:** if the background helper runs, the tray icon comes back by itself (unless you chose
   **Exit** in the tray menu).
 
 ## Using it with OpenRGB
@@ -551,7 +551,7 @@ Don't run Armoury Crate or SignalRGB at the same time: they fight over the keybo
 
 ## Start with Windows
 
-The background service (`ClaymoreIIBridge.exe`, the small program that drives the keyboard) starts at sign-in
+The background helper (`ClaymoreIIBridge.exe`, the small program that drives the keyboard) starts at sign-in
 through a per-user scheduled task named **Claymore II Control**. That needs no admin rights and avoids Windows' startup
 list, which can delay programs by up to a minute. In **Settings › Start keyboard lighting with Windows**, choose
 **Off**, **Right after I sign in**, or **After a delay** of 5–60 seconds.
@@ -559,13 +559,13 @@ list, which can delay programs by up to a minute. In **Settings › Start keyboa
 **Also put the Claymore II Control icon in the tray at sign-in** starts the app hidden in the tray. The tray icon is
 needed for the battery reminders and the battery bar.
 
-The background service also handles sleep: the keyboard goes black when the PC sleeps or shuts down (if you want),
-and the service reopens it and re-sends the lighting when the PC wakes up.
+The background helper also handles sleep: the keyboard goes black when the PC sleeps or shuts down (if you want),
+and the helper reopens it and re-sends the lighting when the PC wakes up.
 
 ## Reference
 
 All settings live in `%LOCALAPPDATA%\ClaymoreIIControl` (portable: `Data`). The app writes these files and the
-background service picks up changes within a second. You can edit them by hand, but every setting is also in the app.
+background helper picks up changes within a second. You can edit them by hand, but every setting is also in the app.
 In the files, a preset is still called a "look" and a per-key colour a "fixed" key.
 
 | File | Holds |
@@ -687,12 +687,12 @@ Some choices look odd until you know what the keyboard can and can't do. In shor
 
 Two programs:
 
-- **The background service** (`ClaymoreIIBridge.exe`, C# on the .NET Framework built into Windows) runs for your
+- **The background helper** (`ClaymoreIIBridge.exe`, C# on the .NET Framework built into Windows) runs for your
   account. It draws every frame (effect or OpenRGB colours, then ripples, battery lights, per-key colours and lock-key
   lights on top), runs the macros through a low-level keyboard hook, watches the front window for app rules, records
   the battery readings, and sends each frame to the keyboard over HID.
 - **The app** (`ClaymoreIIControl.exe`, WPF on .NET 10) is only the settings window and the tray icon. It talks to the
-  background service over a named pipe (no network port) and edits the settings files.
+  background helper over a named pipe (no network port) and edits the settings files.
 
 **Keyboard protocol**, re-implemented from public sources (see Credits): HID interface 1, usage page `0xFF00`. A frame
 is 8 packets of 65-byte reports, `00 C0 81 (0x90 - 0x0F*n) 00` followed by 15 × (key, R, G, B). The battery query
@@ -742,7 +742,7 @@ Open **Settings › General › More › Save logs for a bug report…**, save t
 [GitHub issue](https://github.com/TheGed/Claymore-II-Control/issues) with a few words on what happened.
 
 The zip holds a short summary (app and service version, Windows version, cable or dongle, firmware, numpad side, app
-or onboard control), the logs of the service and the app, and your settings. It never holds pressed keys, macros,
+or onboard control), the logs of the background helper and the app, and your settings. It never holds pressed keys, macros,
 typed text or the keyboard check. Program names from your app rules are shown as `app1.exe`, `app2.exe`…, apps that sent notifications as
 `notify1`, `notify2`… and your user
 folder as `%USERPROFILE%`. You can open the zip and read every file before you send it.

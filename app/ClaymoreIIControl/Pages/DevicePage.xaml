@@ -232,7 +232,7 @@
                 <StackPanel>
                     <DockPanel>
                         <CheckBox x:Name="BatHistory" DockPanel.Dock="Right" Style="{StaticResource SwitchRow}" Content="Record battery readings" Click="BatHistory_Click"
-                                  ToolTip="The background service saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses."/>
+                                  ToolTip="The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses."/>
                         <TextBlock Style="{StaticResource SectionTitle}" Text="Voltage" VerticalAlignment="Center"/>
                         <StackPanel Orientation="Horizontal" Margin="16,0,0,0">
                             <RadioButton x:Name="BhRange1" GroupName="bhrange" Tag="1" Content="24 h" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" IsChecked="True" Checked="BhRange_Changed"/>

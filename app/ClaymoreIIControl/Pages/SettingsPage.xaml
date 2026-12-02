@@ -87,7 +87,7 @@
                             <Button Content="Open settings file" Click="OpenIni_Click" Margin="0,0,8,8"/>
                             <Button Content="Open log folder" Click="OpenLogs_Click" Margin="0,0,8,8"/>
                             <Button Content="Save logs for a bug report…" Click="SaveLogs_Click" Margin="0,0,8,8"
-                                    ToolTip="One zip to attach to a GitHub issue: the app and keyboard-driver logs and a short summary. No pressed keys, macros or typed text."/>
+                                    ToolTip="One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text."/>
                             <Button Content="Run first-time setup" Click="FirstRun_Click" Margin="0,0,8,8"/>
                             <Button Content="Show the app tour" Click="Tour_Click" Margin="0,0,8,8" ToolTip="A short walk through every page"/>
                         </WrapPanel>
@@ -296,7 +296,7 @@
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="What it stands for"/>
                         <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• Only the keyboard: your other RGB devices are never touched."/>
                         <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• No admin rights, anywhere."/>
-                        <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• Light: one small background service."/>
+                        <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• Light: one small background helper."/>
                         <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• Private: nothing leaves this PC unless you turn it on."/>
                         <TextBlock TextWrapping="Wrap" Tag="wrap" Text="• Friends with OpenRGB for whole-PC lighting."/>
                     </StackPanel>
