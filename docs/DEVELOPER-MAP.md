@@ -1238,6 +1238,10 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   (user pick 2026-12-02: "C II" = Chakra Petch Bold C built at run time, widened by 6 font units (mockup 3) + two slanted bars, full 100 px height of the 200 x 100 frame; the C is
   LogoLeft, the II LogoRight, `MapLogo.Part(j, …)`; a user file is split down the middle) or every `d="…"` path of `logo.svg`, or the alpha of `logo.png` (≤ 1 MB, read ≤ 1024 px wide, opacity mask; svg wins) in the settings folder (`MapLogo.Shape`, re-read by file size + time;
   the map is built at start, so a restart shows it; Settings › Appearance says which one). LICENSE holder "Görkem Demir".
+  App icon (user pick 2026-12-02, option 7): the C II mark in a cyan → magenta gradient on a dark keycap tile.
+  `tools/make-icons.ps1` (Windows PowerShell, WPF) writes `app.ico` (16-256; ≤ 64 as DIB, 128/256 PNG), `Assets/logo.png`
+  (About), `docs/logo.png` (README) and the two setup wizard bitmaps. Tray: the app.ico frame for the small icon size
+  from the resource (was the 32 px exe icon scaled down).
   Installer: `install/info/<lang>.txt` = "unofficial, as is, no firmware change" page (`InfoBeforeFile` per language in
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.

@@ -1443,7 +1443,15 @@ public partial class MainWindow : Window
     {
         if (_tray is not null || UiTestMode.On) return;
         System.Drawing.Icon? icon = null;
-        try { icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!); } catch { }
+        // v1.17: the app.ico frame drawn for the tray's size (sharper than the 32 px exe icon scaled down); all frames stay
+        // in the icon, so the battery ring (MainWindow.Battery.cs) can still pick its own size
+        try
+        {
+            var res = Application.GetResourceStream(new Uri("pack://application:,,,/app.ico"));
+            if (res is not null) using (res.Stream) icon = new System.Drawing.Icon(res.Stream, WinForms.SystemInformation.SmallIconSize);
+        }
+        catch { }
+        try { icon ??= System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!); } catch { }
         _tray = new WinForms.NotifyIcon { Icon = icon ?? System.Drawing.SystemIcons.Application, Text = L.T("Claymore II Control"), Visible = true };
         _tray.DoubleClick += (_, _) => ShowFromTray();
         var menu = new WinForms.ContextMenuStrip();

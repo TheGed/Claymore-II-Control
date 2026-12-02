@@ -273,8 +273,13 @@
             <local:FillStack>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Claymore II Control" FontSize="24" FontWeight="SemiBold"/>
-                        <TextBlock Text="Control what you own…" FontSize="15" FontStyle="Italic" Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,14"/>
+                        <DockPanel Margin="0,0,0,14">
+                            <Image Source="/Assets/logo.png" Width="64" Height="64" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality" DockPanel.Dock="Left"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Claymore II Control" FontSize="24" FontWeight="SemiBold"/>
+                                <TextBlock Text="Control what you own…" FontSize="15" FontStyle="Italic" Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,6" Text="Why this app exists"/>
                         <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,10" Text="I love my Claymore II: a keyboard whose numpad moves to either side, with a light under every key. But to control it, I had to keep Armoury Crate running: a big suite with services, admin rights and background updates, all for one keyboard."/>
                         <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,10" Text="So I started a small side project: one app that does everything the keyboard can do and nothing it doesn't need. It needs no admin rights, keeps everything on this PC and works together with OpenRGB for the rest of the setup."/>

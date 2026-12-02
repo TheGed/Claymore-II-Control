@@ -39,6 +39,8 @@
 
   <ItemGroup Condition="Exists('app.ico')">
     <Resource Include="app.ico" />
+    <!-- v1.17: the C II logo for Settings > About (tools\make-icons.ps1) -->
+    <Resource Include="Assets\logo.png" />
     <!-- key font for the keyboard map: Chakra Petch (SIL Open Font License, Fonts\OFL.txt) -->
     <Resource Include="Fonts\ChakraPetch-SemiBold.ttf" />
     <Resource Include="Fonts\ChakraPetch-Bold.ttf" />

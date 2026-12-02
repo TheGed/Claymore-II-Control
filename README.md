@@ -1,6 +1,10 @@
-﻿# Claymore II Control
+﻿<img src="docs/logo.png" alt="Claymore II Control logo: C II" width="96" align="left">
+
+# Claymore II Control
 
 *Control what you own…*
+
+<br clear="left">
 
 A small, free replacement for Armoury Crate for the **ASUS ROG Claymore II** keyboard. It handles lighting, macros,
 profiles, battery and power, and the detachable numpad. It works on its own and can also sync with
