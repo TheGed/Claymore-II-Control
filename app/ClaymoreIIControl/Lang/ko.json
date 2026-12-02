@@ -1567,7 +1567,6 @@
  "Live": "실시간",
  "Minimise to the tray": "트레이로 최소화",
  "More": "기타",
- "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online.": "연결하기 전에는 꺼져 있습니다. 앱은 Drive의 자체 폴더 “Claymore II Control backups”만 볼 수 있으며 그 외에는 아무것도 온라인으로 전송되지 않습니다.",
  "Off — I start it manually": "꺼짐 — 직접 시작",
  "On the side": "옆면",
  "One zip to attach to a GitHub issue: the app and keyboard-driver logs and a short summary. No pressed keys, macros or typed text.": "GitHub 이슈에 첨부할 zip 하나: 앱과 키보드 드라이버 로그 및 간단한 요약. 누른 키, 매크로, 입력한 텍스트는 포함되지 않습니다.",
@@ -1921,5 +1920,6 @@
  "Standard preset": "표준 프리셋",
  "ClaymoreIIBridge.exe wasn't found next to the app.": "앱 옆에서 ClaymoreIIBridge.exe를 찾지 못했습니다.",
  "The download is larger than expected, so it isn't installed.": "다운로드가 예상보다 커서 설치하지 않습니다.",
- "The download stopped (no data for 30 seconds).": "다운로드가 멈췄습니다(30초 동안 데이터 없음)."
+ "The download stopped (no data for 30 seconds).": "다운로드가 멈췄습니다(30초 동안 데이터 없음).",
+ "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online. Text macros are backed up as you typed them: don't keep passwords in them.": "연결하기 전에는 꺼져 있습니다. 앱은 Drive의 자체 폴더 “Claymore II Control backups”만 볼 수 있으며 그 외에는 아무것도 온라인으로 전송되지 않습니다. 텍스트 매크로는 입력한 그대로 백업됩니다. 비밀번호는 넣지 마세요."
 }

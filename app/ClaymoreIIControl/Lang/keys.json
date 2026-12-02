@@ -1718,7 +1718,7 @@
  "Minimise to the tray": "Pages\\SettingsPage.xaml",
  "More": "Pages\\SettingsPage.xaml",
  "Notification Light": "Pages\\SettingsPage.xaml",
- "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online.": "Pages\\SettingsPage.xaml",
+ "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online. Text macros are backed up as you typed them: don't keep passwords in them.": "Pages\\SettingsPage.xaml",
  "Off — I start it manually": "Pages\\SettingsPage.xaml",
  "On the side": "Pages\\SettingsPage.xaml",
  "One zip to attach to a GitHub issue: the app and keyboard-driver logs and a short summary. No pressed keys, macros or typed text.": "Pages\\SettingsPage.xaml",

@@ -1567,7 +1567,6 @@
  "Live": "实时",
  "Minimise to the tray": "最小化到托盘",
  "More": "更多",
- "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online.": "连接前保持关闭。应用只能看到你 Drive 中自己的文件夹“Claymore II Control backups”；不会有其他内容上传。",
  "Off — I start it manually": "关：我手动启动",
  "On the side": "侧边竖排",
  "One zip to attach to a GitHub issue: the app and keyboard-driver logs and a short summary. No pressed keys, macros or typed text.": "一个可附到 GitHub issue 的 zip：应用和键盘驱动日志及简短摘要。不含按键、宏或输入的文本。",
@@ -1921,5 +1920,6 @@
  "Standard preset": "标准预设",
  "ClaymoreIIBridge.exe wasn't found next to the app.": "在应用旁边找不到 ClaymoreIIBridge.exe。",
  "The download is larger than expected, so it isn't installed.": "下载比预期大，因此不安装。",
- "The download stopped (no data for 30 seconds).": "下载已停止（30 秒没有数据）。"
+ "The download stopped (no data for 30 seconds).": "下载已停止（30 秒没有数据）。",
+ "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online. Text macros are backed up as you typed them: don't keep passwords in them.": "连接前保持关闭。应用只能看到你 Drive 中自己的文件夹“Claymore II Control backups”；不会有其他内容上传。文本宏按你输入的原样备份：不要在其中保存密码。"
 }

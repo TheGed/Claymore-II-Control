@@ -3,12 +3,18 @@
 # Needs repo secrets GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET (the Drive backup's desktop client; without them the
 # build works but Drive backup says "not set up"). The SignPath step is added once the project is approved
 # (SignPath gives the organization id, project slug and signing policy, and an API token secret).
+#
+# NEVER add another trigger (push, pull_request, …) to this file: it holds the secrets and, later, the signing token.
+# v1.20 (review SEC-4 / SEC-5 / SEC-13): builds the TAG named in the input (not whatever branch the run started on),
+# fails unless tag, csproj <Version> and the bridge's VERSION agree, every action pinned to a commit (Node 24 versions,
+# hashes checked with git ls-remote on 2026-12-02), Inno Setup and the .NET SDK pinned (global.json), secrets checked
+# before they go into source, artifact kept 7 days.
 name: Release
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version tag to build (e.g. v2.0.0); must match the version in the project'
+        description: 'Tag to build (e.g. v2.0.0 or v2.0); must exist and match the version in the project'
         required: true
 permissions:
   contents: read
@@ -16,16 +22,29 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
+          ref: refs/tags/${{ inputs.version }}
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - name: Tag and versions agree
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.version }}
+        run: |
+          $csproj = ([xml](Get-Content app/ClaymoreIIControl/ClaymoreIIControl.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $bridge = [regex]::Match((Get-Content bridge/ClaymoreIIBridge.cs -Raw), 'const string VERSION = "([^"]+)"').Groups[1].Value
+          $tag = $env:TAG.TrimStart('v')
+          if ($tag -notmatch '^\d+\.\d+(\.\d+)?$') { throw "tag $env:TAG is not a version tag" }
+          if (($tag.Split('.').Count) -eq 2) { $tag += '.0' }
+          if ($tag -ne $csproj -or $tag -ne $bridge) { throw "tag $env:TAG, csproj $csproj, bridge $bridge: they must agree" }
+          Write-Host "Building $env:TAG = $csproj"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73   # v6.1.0
         with:
-          dotnet-version: '10.0.x'
+          global-json-file: global.json
       - name: Inno Setup
         shell: pwsh
         # Chocolatey is on GitHub's Windows images (winget is not always); build.ps1 finds Program Files (x86)\Inno Setup 6
-        run: choco install innosetup -y --no-progress
+        run: choco install innosetup --version=6.7.1 -y --no-progress
       - name: Google client (from secrets, never committed)
         shell: pwsh
         env:
@@ -33,6 +52,8 @@ jobs:
           GSECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           if ($env:GID) {
+            # the values go into C# source: only the characters a Google client id / secret has
+            if ($env:GID -notmatch '^[A-Za-z0-9._\-]+$' -or $env:GSECRET -notmatch '^[A-Za-z0-9._\-]+$') { throw 'GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET hold unexpected characters' }
             $f = 'app/ClaymoreIIControl/Services/DriveClient.local.cs'
             Set-Content $f -Encoding utf8 -Value @(
               'namespace ClaymoreIIControl.Services;',
@@ -48,9 +69,10 @@ jobs:
       - name: Build release
         shell: pwsh
         run: ./build.ps1 -Release
-      # - name: Sign with SignPath   (added after approval: signpath/github-action-submit-signing-request)
-      - uses: actions/upload-artifact@v4
+      # - name: Sign with SignPath   (added after approval: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b, v3.2)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with:
           name: release-${{ inputs.version }}
           path: release/*
           if-no-files-found: error
+          retention-days: 7

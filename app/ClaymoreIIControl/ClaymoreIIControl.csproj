@@ -13,6 +13,10 @@
     <RootNamespace>ClaymoreIIControl</RootNamespace>
     <Version>1.19.0</Version>
     <Product>Claymore II Control</Product>
+    <!-- v1.20 (review PUB-3): the same product name, company and plain version in the app, the bridge and the Setup
+         (SignPath checks file metadata); no "+commit" in the product version -->
+    <Company>Claymore II Control</Company>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Description>Lightweight control app for the ASUS ROG Claymore II (works with OpenRGB)</Description>
     <!-- Fluent ThemeMode is still flagged experimental in WPF -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>

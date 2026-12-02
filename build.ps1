@@ -8,9 +8,25 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 New-Item -ItemType Directory -Force "$root\build" | Out-Null
 
+$proj = "$root\app\ClaymoreIIControl\ClaymoreIIControl.csproj"
+# v1.20 (review PUB-3): one version for the app, the bridge and the Setup. The csproj <Version> is the source; the
+# bridge's VERSION constant must agree, and the bridge gets its file details (product, company, version) from it.
+$verFull = ([xml](Get-Content $proj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+$bridgeVer = [regex]::Match((Get-Content "$root\bridge\ClaymoreIIBridge.cs" -Raw), 'const string VERSION = "([^"]+)"').Groups[1].Value
+if ($bridgeVer -ne $verFull) { throw "version mismatch: csproj $verFull, bridge/ClaymoreIIBridge.cs VERSION $bridgeVer" }
+Set-Content "$root\build\BridgeInfo.cs" -Encoding UTF8 -Value @(
+    'using System.Reflection;',
+    '[assembly: AssemblyTitle("Claymore II Control keyboard bridge")]',
+    '[assembly: AssemblyProduct("Claymore II Control")]',
+    '[assembly: AssemblyCompany("Claymore II Control")]',
+    '[assembly: AssemblyCopyright("MIT licence")]',
+    "[assembly: AssemblyVersion(`"$verFull.0`")]",
+    "[assembly: AssemblyFileVersion(`"$verFull.0`")]",
+    "[assembly: AssemblyInformationalVersion(`"$verFull`")]")
+
 Write-Host 'Bridge...'
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize /platform:x64 /target:winexe `
-    /r:System.Windows.Forms.dll /r:System.Management.dll /out:"$root\build\ClaymoreIIBridge.exe" "$root\bridge\*.cs"
+    /r:System.Windows.Forms.dll /r:System.Management.dll /out:"$root\build\ClaymoreIIBridge.exe" "$root\bridge\*.cs" "$root\build\BridgeInfo.cs"
 if ($LASTEXITCODE) { throw 'bridge build failed' }
 # renders every effect without a keyboard and compares basic expectations (no device, nothing is sent)
 $check = Start-Process "$root\build\ClaymoreIIBridge.exe" -ArgumentList '--selfcheck', "`"$root\build\selfcheck.txt`"" -Wait -PassThru
@@ -19,7 +35,6 @@ if ($check.ExitCode) { throw "bridge self-check failed, see $root\build\selfchec
 & "$root\tools\fuzz-bridge.ps1" -Bridge "$root\build\ClaymoreIIBridge.exe"
 if ($LASTEXITCODE) { throw 'bridge command check failed' }
 
-$proj = "$root\app\ClaymoreIIControl\ClaymoreIIControl.csproj"
 Write-Host "App$(if ($Release) { ' (self-contained)' })..."
 Remove-Item "$root\build\app" -Recurse -Force -ErrorAction SilentlyContinue
 if ($Release) {
@@ -35,7 +50,6 @@ Write-Host "Built into $root\build"
 if (-not $Release) { return }
 
 # release: the installer (Inno Setup, install\ClaymoreIIControl.iss) and the portable zip
-$verFull = ([xml](Get-Content $proj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 $ver = $verFull -replace '\.0$', ''
 New-Item -ItemType Directory -Force "$root\release" | Out-Null
 

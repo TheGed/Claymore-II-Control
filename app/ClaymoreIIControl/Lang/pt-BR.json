@@ -1567,7 +1567,6 @@
  "Live": "Ao vivo",
  "Minimise to the tray": "Minimizar para a bandeja",
  "More": "Mais",
- "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online.": "Desligado até você conectar. O app vê só a própria pasta “Claymore II Control backups” no seu Drive; nada mais vai online.",
  "Off — I start it manually": "Desligado — inicio manualmente",
  "On the side": "Na lateral",
  "One zip to attach to a GitHub issue: the app and keyboard-driver logs and a short summary. No pressed keys, macros or typed text.": "Um zip para anexar a uma issue do GitHub: os logs do app e do driver do teclado e um breve resumo. Sem teclas pressionadas, macros nem texto digitado.",
@@ -1921,5 +1920,6 @@
  "Standard preset": "Predefinição padrão",
  "ClaymoreIIBridge.exe wasn't found next to the app.": "ClaymoreIIBridge.exe não foi encontrado ao lado do app.",
  "The download is larger than expected, so it isn't installed.": "O download é maior que o esperado, então não é instalado.",
- "The download stopped (no data for 30 seconds).": "O download parou (30 segundos sem dados)."
+ "The download stopped (no data for 30 seconds).": "O download parou (30 segundos sem dados).",
+ "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online. Text macros are backed up as you typed them: don't keep passwords in them.": "Desligado até você conectar. O app vê só a própria pasta “Claymore II Control backups” no seu Drive; nada mais vai online. As macros de texto são salvas como você as digitou: não guarde senhas nelas."
 }

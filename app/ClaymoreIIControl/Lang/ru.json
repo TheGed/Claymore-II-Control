@@ -1567,7 +1567,6 @@
  "Live": "Вживую",
  "Minimise to the tray": "Свернуть в трей",
  "More": "Ещё",
- "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online.": "Выключено, пока вы не подключитесь. Приложение видит только свою папку «Claymore II Control backups» в вашем Drive; больше ничего не уходит в сеть.",
  "Off — I start it manually": "Выкл. — запускаю вручную",
  "On the side": "Сбоку",
  "One zip to attach to a GitHub issue: the app and keyboard-driver logs and a short summary. No pressed keys, macros or typed text.": "Один zip для приложения к обращению на GitHub: журналы приложения и драйвера клавиатуры и краткая сводка. Без нажатых клавиш, макросов и введённого текста.",
@@ -1921,5 +1920,6 @@
  "Standard preset": "Стандартный пресет",
  "ClaymoreIIBridge.exe wasn't found next to the app.": "ClaymoreIIBridge.exe не найден рядом с приложением.",
  "The download is larger than expected, so it isn't installed.": "Загрузка больше ожидаемой, поэтому она не устанавливается.",
- "The download stopped (no data for 30 seconds).": "Загрузка остановилась (30 секунд нет данных)."
+ "The download stopped (no data for 30 seconds).": "Загрузка остановилась (30 секунд нет данных).",
+ "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online. Text macros are backed up as you typed them: don't keep passwords in them.": "Выключено, пока вы не подключитесь. Приложение видит только свою папку «Claymore II Control backups» в вашем Drive; больше ничего не уходит в сеть. Текстовые макросы сохраняются в том виде, как вы их ввели: не храните в них пароли."
 }

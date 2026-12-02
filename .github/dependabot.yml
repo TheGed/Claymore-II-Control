@@ -1,0 +1,8 @@
+# v1.20 (review SEC-5): keeps the pinned actions in .github/workflows up to date (a pull request per update; review the
+# new commit before merging, the release workflow builds what gets signed)
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"

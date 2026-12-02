@@ -1567,7 +1567,6 @@
  "Live": "ライブ",
  "Minimise to the tray": "トレイに最小化",
  "More": "その他",
- "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online.": "接続するまでオフです。アプリが参照できるのは、Drive 内の自身のフォルダー「Claymore II Control backups」だけで、それ以外がオンラインに送られることはありません。",
  "Off — I start it manually": "オフ — 手動で開始する",
  "On the side": "側面に縦並び",
  "One zip to attach to a GitHub issue: the app and keyboard-driver logs and a short summary. No pressed keys, macros or typed text.": "GitHub の issue に添付する zip ファイルです。アプリとキーボードドライバーのログ、および短い概要が含まれます。押したキー、マクロ、入力したテキストは含まれません。",
@@ -1921,5 +1920,6 @@
  "Standard preset": "標準プリセット",
  "ClaymoreIIBridge.exe wasn't found next to the app.": "アプリの隣に ClaymoreIIBridge.exe が見つかりません。",
  "The download is larger than expected, so it isn't installed.": "ダウンロードが想定より大きいため、インストールしません。",
- "The download stopped (no data for 30 seconds).": "ダウンロードが止まりました (30 秒間データなし)。"
+ "The download stopped (no data for 30 seconds).": "ダウンロードが止まりました (30 秒間データなし)。",
+ "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online. Text macros are backed up as you typed them: don't keep passwords in them.": "接続するまでオフです。アプリが参照できるのは、Drive 内の自身のフォルダー「Claymore II Control backups」だけで、それ以外がオンラインに送られることはありません。テキスト マクロは入力したとおりにバックアップされます。パスワードは入れないでください。"
 }

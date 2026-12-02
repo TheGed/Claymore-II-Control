@@ -1567,7 +1567,6 @@
  "Live": "Canlı",
  "Minimise to the tray": "Tepsiye küçült",
  "More": "Diğer",
- "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online.": "Bağlanana kadar kapalı. Uygulama Drive'ınızda yalnızca kendi “Claymore II Control backups” klasörünü görür; başka hiçbir şey çevrimiçi olmaz.",
  "Off — I start it manually": "Kapalı — kendim başlatırım",
  "On the side": "Yanda",
  "One zip to attach to a GitHub issue: the app and keyboard-driver logs and a short summary. No pressed keys, macros or typed text.": "Bir GitHub sorununa eklenecek tek bir zip: uygulama ve klavye sürücüsü günlükleri ve kısa bir özet. Basılan tuşlar, makrolar veya yazılan metin yok.",
@@ -1921,5 +1920,6 @@
  "Standard preset": "Standart hazır ayar",
  "ClaymoreIIBridge.exe wasn't found next to the app.": "ClaymoreIIBridge.exe uygulamanın yanında bulunamadı.",
  "The download is larger than expected, so it isn't installed.": "İndirme beklenenden büyük, bu yüzden kurulmadı.",
- "The download stopped (no data for 30 seconds).": "İndirme durdu (30 saniyedir veri gelmiyor)."
+ "The download stopped (no data for 30 seconds).": "İndirme durdu (30 saniyedir veri gelmiyor).",
+ "Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online. Text macros are backed up as you typed them: don't keep passwords in them.": "Bağlanana kadar kapalı. Uygulama Drive'ınızda yalnızca kendi “Claymore II Control backups” klasörünü görür; başka hiçbir şey çevrimiçi olmaz. Metin makroları yazdığınız gibi yedeklenir: içlerinde parola tutmayın."
 }
