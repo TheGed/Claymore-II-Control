@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy: Claymore II Control</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="logo.png">
+</head>
+<body>
+<main>
+<!-- v1.19: the privacy policy Google's OAuth consent screen links to. Same facts as PRIVACY.md in the repo; change both together. -->
+<header>
+  <img src="logo.png" alt="Claymore II Control logo: C II">
+  <div>
+    <h1>Privacy policy</h1>
+    <p class="motto">Claymore II Control · last changed 2026-12-02</p>
+  </div>
+</header>
+
+<p>Claymore II Control is a free Windows app for the ASUS ROG Claymore II keyboard. It runs on your PC only. It has no
+account, no analytics and no servers of its own. Nothing is sent anywhere unless you turn on one of the two optional
+online features below. <a href="index.html">About the app</a>.</p>
+
+<h2>Key presses</h2>
+<p>The app's keyboard driver (it runs in your Windows account, without admin rights) uses a Windows keyboard hook to run
+your macros and key changes, to draw key ripples and the typing heatmap, and to switch profiles with Fn + number. Key
+presses are used in memory only. They are <strong>never written to a file, never logged and never sent</strong>.</p>
+
+<h2>What else the app reads on your PC</h2>
+<table>
+  <tr><th>What</th><th>Why</th><th>Stored</th></tr>
+  <tr><td>Name of the program in front</td><td>Profiles that switch with a program; "Lock me in"</td><td>No (only the rules you write)</td></tr>
+  <tr><td>Which app sent a Windows notification (never its text)</td><td>Notification light, only when you turn it on</td><td>No</td></tr>
+  <tr><td>Input language of the program in front</td><td>Typing-language light, only when on</td><td>No</td></tr>
+  <tr><td>Windows' output level meter (never a microphone)</td><td>Sound meter effect, only while it runs</td><td>No</td></tr>
+  <tr><td>Whether the default microphone is muted</td><td>Mic mute light, only when set up</td><td>No</td></tr>
+  <tr><td>Keyboard battery level, voltage, connection</td><td>Battery page and history</td><td>On your PC, one reading a minute, kept 90 days, can be turned off</td></tr>
+</table>
+<p>Settings, profiles and macros are plain text files in your Windows user folder
+(<code>%LOCALAPPDATA%\ClaymoreIIControl</code>).</p>
+
+<h2>Google Drive backup (optional, off until you connect it)</h2>
+<div class="card">
+  <p><strong>What the app accesses:</strong> only files it created itself in your Google Drive (Google's
+  <code>drive.file</code> permission). It cannot see, open or change any other file in your Drive, and it does not
+  read your name, e-mail address, contacts or anything else in your Google account.</p>
+  <p><strong>How it uses it:</strong> when you press "Back up now" (or, if you turn it on, automatically) the app puts
+  one zip of its own settings, profiles and macros into a folder it creates in your Drive, and it lists and downloads
+  those zips when you restore one. It keeps the newest 10 of its own backups there and deletes older ones it made.
+  Nothing else.</p>
+  <p><strong>Storage:</strong> the backups are stored in your own Google Drive, under your Google account. The
+  sign-in token Google gives the app is kept on your PC only, encrypted for your Windows account (Windows DPAPI).
+  The app's makers never receive your backups, your token or any data from your Google account; there is no server
+  in between.</p>
+  <p><strong>Sharing:</strong> data from your Google account is not shared with anyone, not sold, not used for
+  advertising and not used to train AI models. The app's use and transfer of information received from Google APIs
+  adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User
+  Data Policy</a>, including the Limited Use requirements.</p>
+  <p><strong>Removing it:</strong> press "Disconnect" in the app (it deletes the token on your PC and asks Google to remove the access), or remove the
+  app's access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Your backup
+  zips stay in your Drive until you delete them there.</p>
+</div>
+
+<h2>Update check (optional, off until you turn it on)</h2>
+<p>Asks GitHub for the latest release of the app. GitHub sees the request like any web visit
+(<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy
+statement</a>). Nothing is installed without your click.</p>
+
+<h2>Logs and bug reports</h2>
+<p>The app keeps short logs of errors and connection changes on your PC (no key presses). "Save logs for a bug report"
+makes a zip you can look at before sharing; it leaves out key presses, macros and typed text and hides program
+names. The app never sends logs by itself.</p>
+
+<h2>Children</h2>
+<p>The app collects no personal data from anyone, children included.</p>
+
+<h2>Changes and contact</h2>
+<p>Changes to this policy are listed in the app's
+<a href="https://github.com/TheGed/Claymore-II-Control/commits/main/site/privacy.html">change history</a>. Questions:
+<a href="https://github.com/TheGed/Claymore-II-Control/issues">GitHub issues</a> (for a security problem, the
+repository's private vulnerability report).</p>
+
+<footer>
+  <p>Unofficial. Not affiliated with, endorsed by or sponsored by ASUSTeK Computer Inc. ASUS, ROG and Claymore are
+  trademarks of ASUSTeK Computer Inc. · <a href="index.html">Home</a></p>
+</footer>
+</main>
+</body>
+</html>
