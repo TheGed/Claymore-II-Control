@@ -434,14 +434,12 @@ public partial class MainWindow
         double ox = (side == "left" ? 4.25 : side == "none" ? KeyboardLayout.NoNumpadShift : 0) * Unit + 2;   // Esc's left edge
         const double LogoW = 46, LogoH = 23, StackTop = 7, BarH = 6.2, BarPitch = 7.4, BarW = 32;
         double left = ox + 20;
-        var geo = MapLogo.Get();
-        geo.Freeze();
         // one clickable logo; its two halves are the two logo lights (each coloured live by its own LED)
         var logoCanvas = new Canvas { Width = LogoW, Height = LogoH };
         for (int j = 0; j < 2; j++)
         {
             var brush = LightBrush(j, live);
-            var path = new Path { Data = geo, Fill = brush, Stretch = Stretch.Uniform, Width = LogoW, Height = LogoH };
+            var path = MapLogo.Shape(brush, LogoW, LogoH);
             var holder = new Canvas { Width = LogoW / 2, Height = LogoH, ClipToBounds = true };
             Canvas.SetLeft(path, j == 0 ? 0 : -LogoW / 2);
             holder.Children.Add(path);

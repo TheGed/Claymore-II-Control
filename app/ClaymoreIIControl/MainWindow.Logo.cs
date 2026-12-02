@@ -45,14 +45,13 @@ public partial class MainWindow
     FrameworkElement LogoChoice(string label, string[] lights, int half)
     {
         const double W = 72, H = 40;
-        var geo = MapLogo.Get();
         var pic = new Canvas { Width = W, Height = H, Margin = new Thickness(0, 2, 0, 6) };
         for (int j = 0; j < 2; j++)
         {
             bool on = half < 0 || half == j;
             Brush fill = _fixed.TryGetValue(KeyboardLayout.Names[j], out var hx) ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#" + hx))
                        : _keys.TryGetValue(j, out var k) ? k.brush : Brushes.Gray;     // live: what the light shows now
-            var path = new Path { Data = geo, Fill = fill, Stretch = Stretch.Uniform, Width = W, Height = H, Opacity = on ? 1 : 0.18 };
+            var path = MapLogo.Shape(fill, W, H); path.Opacity = on ? 1 : 0.18;
             var clip = new Canvas { Width = W / 2, Height = H, ClipToBounds = true };
             Canvas.SetLeft(path, j == 0 ? 0 : -W / 2); clip.Children.Add(path);
             Canvas.SetLeft(clip, j * W / 2); pic.Children.Add(clip);

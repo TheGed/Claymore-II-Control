@@ -1883,7 +1883,9 @@
  "Licence": "Lisans",
  "Report a problem": "Sorun bildir",
  "Logo on the map: the app's own design": "Haritadaki logo: uygulamanın kendi tasarımı",
- "Logo on the map: your logo.svg": "Haritadaki logo: sizin logo.svg dosyanız",
- "Want a different logo, such as the official one? Put it as logo.svg in the settings folder and restart the app (see the README).": "Başka bir logo mu istiyorsunuz, örneğin resmî olanı? Ayarlar klasörüne logo.svg olarak koyun ve uygulamayı yeniden başlatın (README'ye bakın).",
- "Open settings folder": "Ayarlar klasörünü aç"
+ "Open settings folder": "Ayarlar klasörünü aç",
+ "I built it together with Claude, Anthropic's AI assistant: I tested every step on my keyboard and made the decisions, and Claude wrote most of the code with me.": "Uygulamayı Anthropic'in yapay zekâ asistanı Claude ile birlikte yaptım: her adımı kendi klavyemde test ettim ve kararları ben verdim, kodun çoğunu Claude benimle birlikte yazdı.",
+ "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "Resmî logo gibi başka bir logo mu istiyorsunuz? Ayarlar klasörüne bir logo.svg ya da logo.png koyun ve uygulamayı yeniden başlatın.",
+ "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: yalnızca yolları (path) çizilir. logo.png: saydam arka plan, yaklaşık 2:1 (örneğin 400 x 200 piksel), en fazla 1 MB. Dosyadaki renkler kullanılmaz: logo, iki ışığının renklerini gösterir.",
+ "Logo on the map: your own logo.{0}": "Haritadaki logo: sizin logo.{0} dosyanız"
 }

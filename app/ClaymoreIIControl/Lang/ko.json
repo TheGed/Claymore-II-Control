@@ -1883,7 +1883,9 @@
  "Licence": "라이선스",
  "Report a problem": "문제 신고",
  "Logo on the map: the app's own design": "맵의 로고: 앱 고유 디자인",
- "Logo on the map: your logo.svg": "맵의 로고: 내 logo.svg",
- "Want a different logo, such as the official one? Put it as logo.svg in the settings folder and restart the app (see the README).": "공식 로고 같은 다른 로고를 원하시나요? 설정 폴더에 logo.svg로 넣고 앱을 다시 시작하세요 (README 참조).",
- "Open settings folder": "설정 폴더 열기"
+ "Open settings folder": "설정 폴더 열기",
+ "I built it together with Claude, Anthropic's AI assistant: I tested every step on my keyboard and made the decisions, and Claude wrote most of the code with me.": "Anthropic의 AI 어시스턴트 Claude와 함께 만들었습니다. 모든 단계를 제 키보드로 시험하고 결정은 제가 내렸으며, 코드의 대부분은 Claude가 저와 함께 작성했습니다.",
+ "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "공식 로고 같은 다른 로고를 원하시나요? 설정 폴더에 logo.svg 또는 logo.png를 넣고 앱을 다시 시작하세요.",
+ "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: 경로(path)만 그려집니다. logo.png: 투명 배경, 약 2:1 비율(예: 400 x 200 px), 최대 1 MB. 파일의 색상은 무시되며, 로고는 두 조명의 색으로 표시됩니다.",
+ "Logo on the map: your own logo.{0}": "맵의 로고: 내 logo.{0}"
 }

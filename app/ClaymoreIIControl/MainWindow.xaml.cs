@@ -307,7 +307,7 @@ public partial class MainWindow : Window
         EndPreviewIfAway();                                       // v1.9.6: leaving Lighting › Presets ends a preset preview
         LayersShown();                                            // v1.9.18: Lighting › Layers / More Lights
         if (OnTab("Appearance"))                                  // v1.17: own logo or the user's logo.svg
-        { MapLogo.Get(); SettingsPage.LogoInfo.Text = MapLogo.FromFile ? L.T("Logo on the map: your logo.svg") : L.T("Logo on the map: the app's own design"); }
+        { MapLogo.Load(); SettingsPage.LogoInfo.Text = MapLogo.Source is { } src ? L.F($"Logo on the map: your own logo.{src}") : L.T("Logo on the map: the app's own design"); }
         UpdateTimers();
     }
 

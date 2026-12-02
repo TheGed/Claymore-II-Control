@@ -1883,7 +1883,9 @@
  "Licence": "许可证",
  "Report a problem": "报告问题",
  "Logo on the map: the app's own design": "地图上的徽标：应用自己的设计",
- "Logo on the map: your logo.svg": "地图上的徽标：你的 logo.svg",
- "Want a different logo, such as the official one? Put it as logo.svg in the settings folder and restart the app (see the README).": "想换个徽标，比如官方的？把它命名为 logo.svg 放进设置文件夹，然后重启应用（见 README）。",
- "Open settings folder": "打开设置文件夹"
+ "Open settings folder": "打开设置文件夹",
+ "I built it together with Claude, Anthropic's AI assistant: I tested every step on my keyboard and made the decisions, and Claude wrote most of the code with me.": "我和 Anthropic 的 AI 助手 Claude 一起完成了它：每一步都由我在自己的键盘上测试并做决定，大部分代码由 Claude 与我一起编写。",
+ "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "想换个徽标，比如官方的？把 logo.svg 或 logo.png 放进设置文件夹，然后重启应用。",
+ "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg：只绘制其中的路径。logo.png：透明背景，比例约 2:1（例如 400 x 200 像素），不超过 1 MB。文件中的颜色会被忽略：徽标显示它两盏灯的颜色。",
+ "Logo on the map: your own logo.{0}": "地图上的徽标：你的 logo.{0}"
 }

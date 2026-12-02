@@ -1232,10 +1232,10 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `AppComments`, `docs/protocol.md` provenance table, licence checks (OpenRGB GPL-2.0-or-later, SignalRGB plugins no
   licence) → ticks in `docs/publishing-research.md` §6.
 - v2.0 decisions (user, 2026-12-02): name stays + disclaimer; motto **"Control what you own…"** (rail under the app name,
-  Settings › About, README top); new tab **Settings › About** (story draft in the user's voice: the user edits it;
+  Settings › About, README top); new tab **Settings › About** (story in the user's voice, OK'd by the user 2026-12-02, with a line on building it with Claude;
   principles, links to the GitHub page / PRIVACY / LICENSE / issues via `OpenLink_Click` + `Updater.Repo`, the version +
   disclaimer line `AboutText` moved here from More). ROG logo gone from the repo: `Services/MapLogo.cs` = own design
-  (two blades + diamond, 200 x 100) or every `d="…"` path of `logo.svg` in the settings folder (re-read by file time;
+  (two blades + diamond, 200 x 100) or every `d="…"` path of `logo.svg`, or the alpha of `logo.png` (≤ 1 MB, read ≤ 1024 px wide, opacity mask; svg wins) in the settings folder (`MapLogo.Shape`, re-read by file size + time;
   the map is built at start, so a restart shows it; Settings › Appearance says which one). LICENSE holder "Görkem Demir".
   Installer: `install/info/<lang>.txt` = "unofficial, as is, no firmware change" page (`InfoBeforeFile` per language in
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when

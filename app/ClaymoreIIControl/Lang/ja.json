@@ -1883,7 +1883,9 @@
  "Licence": "ライセンス",
  "Report a problem": "問題を報告",
  "Logo on the map: the app's own design": "マップのロゴ: アプリ独自のデザイン",
- "Logo on the map: your logo.svg": "マップのロゴ: あなたの logo.svg",
- "Want a different logo, such as the official one? Put it as logo.svg in the settings folder and restart the app (see the README).": "公式ロゴなど別のロゴにしたい場合は、logo.svg として設定フォルダーに置き、アプリを再起動してください (README 参照)。",
- "Open settings folder": "設定フォルダーを開く"
+ "Open settings folder": "設定フォルダーを開く",
+ "I built it together with Claude, Anthropic's AI assistant: I tested every step on my keyboard and made the decisions, and Claude wrote most of the code with me.": "このアプリは Anthropic の AI アシスタント Claude と一緒に作りました。すべてのステップを自分のキーボードで試して判断は私が行い、コードの大部分は Claude が私と一緒に書きました。",
+ "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "公式ロゴなど別のロゴにしたい場合は、設定フォルダーに logo.svg か logo.png を置き、アプリを再起動してください。",
+ "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: パスだけが描画されます。logo.png: 背景は透明、縦横比は約 2:1 (例: 400 x 200 px)、1 MB まで。ファイルの色は使われず、ロゴは 2 つのライトの色で表示されます。",
+ "Logo on the map: your own logo.{0}": "マップのロゴ: あなたの logo.{0}"
 }

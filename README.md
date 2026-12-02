@@ -659,14 +659,27 @@ diamond) and does not ship the ASUS ROG logo, which is an ASUS trademark.
 
 If you'd rather see the official logo (or any other), you can add it yourself:
 
-1. Get an SVG file of the logo, for example from ASUS's own press material.
-2. Save it as `logo.svg` in the settings folder, `%LOCALAPPDATA%\ClaymoreIIControl` (Settings › Appearance ›
-   **Open settings folder**).
-3. Restart the app. Settings › Appearance then says "Logo on the map: your logo.svg".
+1. Get the logo as an SVG or PNG file, for example from ASUS's own press material.
+2. Save it as `logo.svg` or `logo.png` in the settings folder, `%LOCALAPPDATA%\ClaymoreIIControl` (Settings ›
+   Appearance › **Open settings folder**).
+3. Restart the app. Settings › Appearance then says "Logo on the map: your own logo.svg" (or .png).
 
-Every path (`d="…"`) in the file is drawn, scaled to fit; colours in the file are ignored, because the map paints the
-logo in the colours its two lights really show. Simple, flat SVGs work best. Delete the file to get the app's own logo
-back. The file stays on your PC and is not part of a backup.
+What the app accepts:
+
+| | `logo.svg` | `logo.png` |
+|---|---|---|
+| What is drawn | every path (`<path d="…">`) in the file | every pixel that isn't transparent |
+| Ignored | other shapes (`rect`, `circle`, text), transforms, colours, gradients | the pixels' colours (only their transparency counts) |
+| Background | none needed | **must be transparent**, or the whole box lights up |
+| Size | any (it is scaled) | about **2:1**, for example **400 x 200 px**; up to **1 MB**; wider than 1024 px is read at 1024 |
+
+- The logo is fitted into a 2:1 box (about 46 x 23 points on the map), keeping its own proportions.
+- It is painted in the colours its two lights really show: the left half of the box is the left light, the right half
+  the right light.
+- If both files are there, `logo.svg` is used. If a file can't be read (or the PNG is over 1 MB), the app's own logo is
+  shown. Delete the file to get the app's own logo back.
+- Simple, flat logos work best: an SVG made of plain paths, or a white shape on a transparent PNG.
+- The file stays on your PC and is not part of a backup.
 
 ## Reporting a problem
 

@@ -1883,7 +1883,9 @@
  "Licence": "Licença",
  "Report a problem": "Relatar um problema",
  "Logo on the map: the app's own design": "Logo no mapa: design próprio do app",
- "Logo on the map: your logo.svg": "Logo no mapa: seu logo.svg",
- "Want a different logo, such as the official one? Put it as logo.svg in the settings folder and restart the app (see the README).": "Quer outro logo, como o oficial? Coloque-o como logo.svg na pasta de configurações e reinicie o app (veja o README).",
- "Open settings folder": "Abrir a pasta de configurações"
+ "Open settings folder": "Abrir a pasta de configurações",
+ "I built it together with Claude, Anthropic's AI assistant: I tested every step on my keyboard and made the decisions, and Claude wrote most of the code with me.": "Eu o construí junto com o Claude, o assistente de IA da Anthropic: testei cada passo no meu teclado e tomei as decisões, e o Claude escreveu comigo a maior parte do código.",
+ "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "Quer outro logo, como o oficial? Coloque um logo.svg ou logo.png na pasta de configurações e reinicie o app.",
+ "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: só os caminhos são desenhados. logo.png: fundo transparente, cerca de 2:1 (por exemplo 400 x 200 px), até 1 MB. As cores do arquivo são ignoradas: o logo mostra as cores das suas duas luzes.",
+ "Logo on the map: your own logo.{0}": "Logo no mapa: seu próprio logo.{0}"
 }
