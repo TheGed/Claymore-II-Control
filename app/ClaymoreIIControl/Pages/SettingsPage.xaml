@@ -183,7 +183,7 @@
                                 <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Only when something changed; keeps the last 10"/></StackPanel>
                         </DockPanel>
                         <TextBlock Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online." Tag="wrap"/>
+                                   Text="Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online. Text macros are backed up as you typed them: don't keep passwords in them." Tag="wrap"/>
                         <Expander Header="Use your own Google client (advanced)" Margin="0,8,0,0">
                             <StackPanel Margin="0,6,0,0">
                                 <DockPanel><TextBlock Text="Client ID" Width="100" VerticalAlignment="Center"/><TextBox x:Name="DriveClientId"/></DockPanel>

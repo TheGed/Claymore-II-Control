@@ -7,6 +7,7 @@ What ships with Claymore II Control, and where its knowledge comes from.
 | Part | Licence | Where |
 |---|---|---|
 | .NET runtime and WPF (the release build bundles them: "self-contained") | MIT, © .NET Foundation and Contributors | <https://github.com/dotnet/runtime>, <https://github.com/dotnet/wpf> |
+| Windows SDK projection for .NET (`Microsoft.Windows.SDK.NET.dll`, `WinRT.Runtime.dll`: notifications, Windows events) | MIT, © Microsoft Corporation | <https://github.com/microsoft/CsWinRT> |
 | Chakra Petch font (keycap legends), SemiBold + Bold | SIL Open Font License 1.1, © 2018 The Chakra Petch Project Authors | `app/ClaymoreIIControl/Fonts/OFL.txt` |
 | Installer built with Inno Setup | Inno Setup licence (free, also for commercial use), © Jordan Russell and Martijn Laan | <https://jrsoftware.org/files/is/license.txt> |
 

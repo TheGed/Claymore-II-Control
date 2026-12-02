@@ -56,6 +56,7 @@ New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item "$root\build\ClaymoreIIBridge.exe" $stage
 Copy-Item "$root\build\app\*" $stage -Recurse
 Copy-Item "$root\LICENSE" "$stage\LICENSE.txt"
+Copy-Item "$root\THIRD-PARTY-NOTICES.md" "$stage\THIRD-PARTY-NOTICES.txt"     # v1.20 (review PUB-10)
 Set-Content "$stage\Portable.txt" -Encoding UTF8 -Value @(
     'Claymore II Control - portable copy',
     '',
@@ -64,7 +65,11 @@ Set-Content "$stage\Portable.txt" -Encoding UTF8 -Value @(
     '(ClaymoreIIBridge.exe) when it is not running. Settings > Start with Windows makes it start at sign-in',
     '(a per-user sign-in task that points at this folder - turn it off again before you delete the folder).',
     '',
-    'Delete this Portable.txt and the copy uses %LOCALAPPDATA%\ClaymoreIIControl like an installed one.')
+    'Delete this Portable.txt and the copy uses %LOCALAPPDATA%\ClaymoreIIControl like an installed one.',
+    '',
+    'Unzip it inside your own user folder (for example Documents or Downloads). In a folder such as C:\Tools or on a',
+    'second drive, other Windows accounts of this PC may be able to change the files, and the macros in the Data folder',
+    'run as you.')
 $zip = "$root\release\$name.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue
 Compress-Archive -Path $stage -DestinationPath $zip

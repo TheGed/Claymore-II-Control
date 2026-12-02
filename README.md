@@ -23,7 +23,7 @@ profiles, battery and power, and the detachable numpad. It works on its own and 
   (then it talks only to Google, and sees only its own backup folder) or the optional update check (then it asks
   GitHub for the latest release).
 
-Version 1.18.1. In short, compared with Armoury Crate: no admin rights, no services or drivers, a fraction of the
+In short, compared with Armoury Crate: no admin rights, no Windows services or kernel drivers, a fraction of the
 memory, and features Armoury lacks: per-key colours over effects, ripples, live and music effects, a numpad wheel
 with modes, battery history, a focus timer, OpenRGB sync and re-pairing the dongle. [Full comparison](#compared-with-armoury-crate).
 
@@ -76,7 +76,7 @@ sources listed under the table.
 | **Key-press ripples, lock-key lights, key groups** | ✅ Ripples over any effect; Caps / Num / Scroll Lock lights; WASD, arrows, F keys … and your own groups | ❌ Only a ripple effect of its own, on a black background |
 | **Profiles stored on the keyboard** | ✅ All six: edit and sync | ✅ All six **(tested)** |
 | **Profiles that follow the game in front** | ✅ Profile, macro set and wheel per program; a rule can have its own profile | ✅ "Scenario Profiles" link a profile to a program **(tested)** |
-| **Remap and macros** | ✅ Other key, combination, text (with date / time / clipboard fields), program or URL, media key, mouse button, off, recorded macros with waits and repeat (v1.9.19). Simple ones can also be **stored on the keyboard** (new in v1.9.11) | ✅ The same kinds; simple ones are stored on the keyboard, the rest need Armoury running **(tested)**. Recording macros needs an extra download **(tested)**; mine broke after updates (others report it too [4]) |
+| **Remap and macros** | ✅ Other key, combination, text (with date / time / clipboard fields), program or URL, media key, mouse button, off, recorded macros with waits and repeat (v1.9.19). Simple ones can also be **stored on the keyboard** (new in v1.9.11, not yet checked on a real keyboard) | ✅ The same kinds; simple ones are stored on the keyboard, the rest need Armoury running **(tested)**. Recording macros needs an extra download **(tested)**; mine broke after updates (others report it too [4]) |
 | **Block Alt + Tab / Alt + F4** | ✅ Per profile (new in v1.9.11) | ✅ "Gaming mode" **(tested)** |
 | **Numpad wheel and M1–M4** | ✅ Volume, scroll, sideways scroll, zoom, screen brightness or your own macros, per profile; switch modes on the fly | ❌ No wheel options |
 | **Battery** | ✅ The keyboard's level, plus voltage, an estimate from your own usage, time left, 90-day chart, charge reminders, a battery bar on the tray icon | ⚠️ Level, a taskbar notification **(tested)** |
@@ -679,7 +679,8 @@ Some choices look odd until you know what the keyboard can and can't do. In shor
   2 seconds: macros and key changes turn off at once and stay off until you turn them on again under Macros & Wheel.
   Keys stored in the keyboard itself are not touched.
 - **Private.** Nothing leaves your PC: settings, logs, the battery history and the focus log are local files. The
-  only optional exception is a backup you start yourself to your own Google Drive.
+  only optional exceptions are a backup you start yourself to your own Google Drive and the update check (off until
+  you turn it on).
 
 ## How it works
 
@@ -690,7 +691,7 @@ Two programs:
   lights on top), runs the macros through a low-level keyboard hook, watches the front window for app rules, records
   the battery readings, and sends each frame to the keyboard over HID.
 - **The app** (`ClaymoreIIControl.exe`, WPF on .NET 10) is only the settings window and the tray icon. It talks to the
-  background service over a local port and edits the settings files.
+  background service over a named pipe (no network port) and edits the settings files.
 
 **Keyboard protocol**, re-implemented from public sources (see Credits): HID interface 1, usage page `0xFF00`. A frame
 is 8 packets of 65-byte reports, `00 C0 81 (0x90 - 0x0F*n) 00` followed by 15 × (key, R, G, B). The battery query
@@ -702,8 +703,8 @@ the power settings and the firmware versions are in [`docs/protocol.md`](docs/pr
 through a named pipe that only your own Windows account can open (no network port).
 
 For developers: [`docs/DEVELOPER-MAP.md`](docs/DEVELOPER-MAP.md) explains how the code fits together, and
-`tools\selftest.ps1` / `tools\uitest.ps1` test an installed copy without anyone at the keyboard and restore your
-settings afterwards.
+`tools\uitest.ps1` tests the app with a simulated keyboard and its own settings folder (it never touches yours);
+`tools\selftest.ps1` drives the real keyboard through the running bridge and puts your settings back afterwards.
 
 ## The logo on the keyboard map
 

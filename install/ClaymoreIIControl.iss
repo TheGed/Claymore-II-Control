@@ -75,6 +75,9 @@ Type: dirifempty; Name: "{app}"
 [Files]
 Source: "{#Src}\ClaymoreIIBridge.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Src}\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; v1.20 (review PUB-10): MIT asks for the notice in every copy
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; DestName: "THIRD-PARTY-NOTICES.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\ClaymoreIIControl.exe"; WorkingDir: "{app}"; AppUserModelID: "ClaymoreIIControl"

@@ -65,9 +65,13 @@ next one checked.
    connection (cable, 2.4 GHz dongle, Bluetooth usually has no vendor interface).
 2. The lighting interface is a HID collection with **usage page 0xFF00, usage 1** and 65-byte output reports on the
    Claymore II. Other ROG keyboards often use the same; some use different report sizes.
-3. Read-only check: with your PID swapped in (step 3), build and start the app without effects or settings changes.
+3. First start: with your PID swapped in (step 3), build and start the app without effects or settings changes.
    Device › Overview should show "connected" and a firmware version: that comes from the read-only query `12 00`.
-   (The bridge also starts sending lighting frames; they are not stored in the keyboard.)
+   **This first start is not read-only** (v1.20, review PUB-9): besides lighting frames (not stored in the keyboard),
+   on connect the bridge **writes** the sleep timer (`51 38`, always) and may write power saving, the battery indicator
+   and the low-battery alert (`ApplyPower`, `bridge/Bridge.Numpad.cs`); on quit it sends the hand-back (`51 2C`, `51 00`,
+   `HandBack` in `bridge/Bridge.Keyboard.cs`). On another model these are untested setting writes: comment them out
+   for the first tries. A `[debug] read_only` switch is planned, not built yet.
 
 ## Step 2: map the LEDs
 
@@ -81,7 +85,7 @@ The bridge draws a 21 x 7 grid and sends each key's colour to an **LED id**:
 - Grid position per key: `POS_RIGHT` / `POS_LEFT` (x, y pairs in the same order). Effects, ripples and OpenRGB sync
   all use these positions.
 - No public table for your LEDs? The bridge has a finder for unknown lights (pipe requests `IND ROUND n` /
-  `IND SHOW ids`, handled in `bridge/Bridge.Loop.cs`; candidate ids `IND_GUESS` in `bridge/ClaymoreIIBridge.cs`; send
+  `IND SHOW ids`, handled in `bridge/Bridge.Keyboard.cs`; candidate ids `IND_GUESS` in `bridge/ClaymoreIIBridge.cs`; send
   them with `tools/bridge-pipe.ps1` `Ask-Bridge`): it lights candidate ids one round at a time so you can see which
   LED is which.
   This is how the Claymore II's battery bars were found.
@@ -90,7 +94,7 @@ The bridge draws a 21 x 7 grid and sends each key's colour to an **LED id**:
 
 | What | Where |
 |---|---|
-| Wired / dongle PID (`1934`, `196b`) | `bridge/Bridge.Keyboard.cs`: `WiredPresent` and the `pid_` choice when opening |
+| Wired / dongle PID (`1934`, `196b`) | `bridge/Bridge.Keyboard.cs`: `WiredPresent` and the `pid_` choice when opening; also `Bridge.Hardware.cs` (pairing) and `Bridge.Loop.cs` (device watch): search for `1934` / `196b` |
 | Dongle interface (pairing, link events) | `bridge/Bridge.Hardware.cs` (dongle open) |
 | Device name shown to the user | app texts ("Claymore II"), `install/ClaymoreIIControl.iss`, README; rename your fork |
 | Key table and positions | `bridge/ClaymoreIIBridge.cs` (step 2) |
@@ -104,13 +108,14 @@ Turn off or remove what your keyboard lacks. Each feature lives mostly in one pl
 | Feature | Code | Claymore II facts in |
 |---|---|---|
 | Detachable numpad, side detection | `bridge/Bridge.Numpad.cs`, `12 00` reply byte 17 | protocol.md "Transport", "Queries" |
+| Numpad side | `SetSide` in `bridge/Bridge.Keyboard.cs` | protocol.md "Queries" |
 | M1–M4 keys, volume wheel | `bridge/Bridge.Settings.cs` (`SPECIAL_DEFAULTS`), `Bridge.Numpad.cs` | protocol.md "Transport" |
-| Battery, sleep, power saving | `bridge/Bridge.Settings.cs`, queries `12 01` | protocol.md "Queries", "Settings" |
+| Battery, sleep, power saving | `QueryBattery` / `ApplyPower` in `bridge/Bridge.Numpad.cs`, queries `12 01` | protocol.md "Queries", "Settings" |
 | Battery indicator lights | `IND_FOUND` in `bridge/ClaymoreIIBridge.cs` | protocol.md "Software mode and the battery indicator" |
-| Onboard profiles (6 slots) | `bridge/Bridge.Keyboard.cs`, pipe `ONBOARD …` in `Bridge.Loop.cs`, app `MainWindow.Onboard.cs` | protocol.md "Onboard profiles" |
+| Onboard profiles (6 slots) | `bridge/Bridge.Keyboard.cs`, pipe `ONBOARD …` handled in `Bridge.Keyboard.cs` (`Bridge.Loop.cs` passes it on), app `MainWindow.Onboard.cs` | protocol.md "Onboard profiles" |
 | Key remap / macros stored in the keyboard | `bridge/Bridge.Hardware.cs` (`HW_IDS`, `51 20`, `53`) | protocol.md "Hardware macros" |
 | Dongle re-pairing | `bridge/Bridge.Hardware.cs` | protocol.md "Dongle pairing" |
-| Fn + number profile switch | `bridge/Bridge.Settings.cs` (report `03` bitmap) | protocol.md "Transport" |
+| Fn + number profile switch | `FnNumbers` in `bridge/Bridge.Numpad.cs` (report `03` bitmap) | protocol.md "Transport" |
 
 A keyboard answers `FF AA` to a command it doesn't support: ask with a **query** (`12 xx`) first; only then try the
 matching setting.

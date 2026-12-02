@@ -31,11 +31,15 @@ presses are used in memory only. They are <strong>never written to a file, never
 <table>
   <tr><th>What</th><th>Why</th><th>Stored</th></tr>
   <tr><td>Name of the program in front</td><td>Profiles that switch with a program; "Lock me in"</td><td>No (only the rules you write)</td></tr>
-  <tr><td>Which app sent a Windows notification (never its text)</td><td>Notification light, only when you turn it on</td><td>No</td></tr>
+  <tr><td>Which app sent a Windows notification (never its text)</td><td>Notification light, only when you turn it on</td><td>Yes: the names of the apps that sent one, so you can give each its own look (on your PC, and in your backups)</td></tr>
   <tr><td>Input language of the program in front</td><td>Typing-language light, only when on</td><td>No</td></tr>
   <tr><td>Windows' output level meter (never a microphone)</td><td>Sound meter effect, only while it runs</td><td>No</td></tr>
   <tr><td>Whether the default microphone is muted</td><td>Mic mute light, only when set up</td><td>No</td></tr>
   <tr><td>Keyboard battery level, voltage, connection</td><td>Battery page and history</td><td>On your PC, one reading a minute, kept 90 days, can be turned off</td></tr>
+  <tr><td>The clipboard's text</td><td>Only when a text macro with {clipboard} runs (at most 5,000 characters, typed out, never logged), and when you open "Paste a preset code"</td><td>No</td></tr>
+  <tr><td>List of running programs</td><td>"Running now" and "Lock me in", only while you look at them</td><td>No (only the rules you write)</td></tr>
+  <tr><td>Focus sessions (start, length, done or skipped)</td><td>Focus page and its statistics</td><td>On your PC</td></tr>
+  <tr><td>OpenRGB's sign-in task and profile names</td><td>To offer the profile OpenRGB starts with</td><td>No</td></tr>
 </table>
 <p>Settings, profiles and macros are plain text files in your Windows user folder
 (<code>%LOCALAPPDATA%\ClaymoreIIControl</code>).</p>
@@ -46,7 +50,9 @@ presses are used in memory only. They are <strong>never written to a file, never
   <code>drive.file</code> permission). It cannot see, open or change any other file in your Drive, and it does not
   read your name, e-mail address, contacts or anything else in your Google account.</p>
   <p><strong>How it uses it:</strong> when you press "Back up now" (or, if you turn it on, automatically) the app puts
-  one zip of its own settings, profiles and macros into a folder it creates in your Drive, and it lists and downloads
+  one zip of its own settings, profiles and macros into a folder it creates in your Drive (the same zip as a backup to a
+  file: text macros as you typed them, and the names of apps that sent a notification; don't keep passwords in text
+  macros), and it lists and downloads
   those zips when you restore one. It keeps the newest 10 of its own backups there and deletes older ones it made.
   Nothing else.</p>
   <p><strong>Storage:</strong> the backups are stored in your own Google Drive, under your Google account. The

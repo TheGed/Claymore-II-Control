@@ -21,11 +21,15 @@ the same way and never logged.
 | What | Why | Stored |
 |---|---|---|
 | Name of the program in front (`notepad.exe`) | App rules: a profile or macro set while that program is in front; Lock me in | No (only the rules you wrote) |
-| Which app sent a Windows notification (not its text) | Notification light, only when you turn it on (Windows asks you for access) | No |
+| Which app sent a Windows notification (not its text) | Notification light, only when you turn it on (Windows asks you for access) | Yes: the names of the apps that sent one, so you can give each its own look (`app.json`, and in your backups) |
 | Input language of the program in front | Typing language light, only when it is on | No |
 | Windows' output level meter (not the sound itself, never a microphone) | Sound meter effect, only while it runs | No |
 | Whether the default microphone is muted | Mic mute light, only when a key is picked | No |
 | Keyboard battery %, voltage, connection | Battery page and history | `battery-history.csv` (one reading a minute, kept 90 days, can be turned off) |
+| The clipboard's text | Only when a text macro with `{clipboard}` runs (at most 5,000 characters, typed out, never logged), and when you open "Paste a preset code" | No |
+| List of running programs | Apps › Running now and Lock me in, only while you look at them | No (only the rules you wrote) |
+| Focus sessions (start, length, done or skipped) | Focus page and its statistics | `focus-log.csv` |
+| OpenRGB's sign-in task and profile names | Settings › OpenRGB, to offer the profile OpenRGB starts with | No |
 
 Settings, profiles, presets and macro sets are plain text files in `%LOCALAPPDATA%\ClaymoreIIControl`.
 A macro you write with `text:` is stored there as you typed it.
@@ -35,7 +39,8 @@ A macro you write with `text:` is stored there as you typed it.
 - **Local only (127.0.0.1, never reachable from other PCs):** the app talks to the driver over a named pipe that only
   your Windows account can open; OpenRGB sync uses E1.31 on 127.0.0.1:5568 and OpenRGB's SDK on 127.0.0.1:6742.
 - **Google Drive backup (off until you connect it):** a zip of your settings goes to one folder the app creates in
-  your Google Drive. The app asks only for access to the files it made itself (`drive.file`); your sign-in token is
+  your Google Drive. It is the same zip as a backup to a file: your `text:` macros as you typed them, and the names of
+  apps that sent a notification. Don't keep passwords in text macros. The app asks only for access to the files it made itself (`drive.file`); your sign-in token is
   kept encrypted for your Windows account on this PC.
 - **Update check (off until you turn it on):** asks GitHub for the latest release. Nothing installs without your
   click; a download is checked against the release's `SHA256SUMS.txt`.
