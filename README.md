@@ -124,8 +124,9 @@ settings too (by default it keeps them).
 
 **Portable: `ClaymoreIIControl-<version>-Portable.zip`** (nothing installed)
 
-Unzip it anywhere and run `ClaymoreIIControl.exe`. Everything is kept in the `Data` folder next to it, so you can move
-or copy the folder. **Settings › Start with Windows** adds a sign-in task that points at that folder. Turn it off
+Unzip it inside your own user folder (Documents, Downloads…) and run `ClaymoreIIControl.exe`; in a folder such as
+`C:\Tools` other Windows accounts of the PC may be able to change its files and macros. Everything is kept in the
+`Data` folder next to it, so you can move or copy the folder. **Settings › Start with Windows** adds a sign-in task that points at that folder. Turn it off
 before you delete the folder.
 
 **From source** (needs the .NET 10 SDK)

@@ -1246,6 +1246,51 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
+### v1.20 (2026-12-02, in progress): fixes from the post-public review (`docs/review-2026-12-fable-public.md`)
+Status per finding: the table at the top of that file. Desk tests: `docs/desk-tests.md` section AA (DT-1…DT-10).
+- **Restore check = allow-list** (`MainWindow.Backup.cs` `IsRiskyJob`): reads the kind exactly like the bridge (text
+  before the first `:`, trimmed, lower case). Passes without a question: one-key `key:` / `media:`, `hw:`, `wheel:`,
+  `mouse:`, `focus:`, `mic:`, `disabled` / `own` / `none`, empty. Everything else (run, text, seq, combinations,
+  unknown) is listed unticked. A new job kind that is harmless must be added there, or restores will ask about it.
+  The bridge refuses a kind with a space / tab (`RunAction`). Restore limits: zip ≤ 20 MB, ≤ 2,000 entries, each entry
+  read through `CappedStream` (4 MB); a failed restore runs the undo snapshot. `BackupPart.Id` is fixed, `Short` shown.
+  uitest group `restore-risky`.
+- **Remaps remember what they pressed** (`Bridge.Hook.cs` `sentDown`, `PressRemap` / `ReleaseRemap` / `ReleaseRemaps`):
+  id `s:<scan>` (hook keys) or `n:<name>` (numpad keys). A key-up releases what is in the table, before any cfg check;
+  an up that is not in the table but reaches a remap passes through (Windows saw the key's own down). Everything is
+  let go on a settings swap (`LoadSettings`), `PAUSE 1`, `LEARN ON`, `ReleaseHeld` (link drop), quit and the fatal
+  exit. Tap / hold keeps its own release (`Bridge.Macros.cs`).
+- **Bridge keeps running:** `OpenE131` (port 5568 taken → run without, retry 30 s; packets redraw only while
+  `base = follow`); wake socket bound + `control.Connect` to it; `BridgeLoop` closes its sockets in `finally` and the
+  worker starts it again (exit after 5 errors in a minute); sign-in task `RestartCount 3` / `PT1M`.
+- **Key hook installed again** (`Rehook`, `RehookFilter` on the hook thread, thread message `WM_REHOOK` 0x8001): on
+  resume, unlock and after a hook call over 200 ms, at most every 10 s; the new hook goes in before the old one is
+  removed. `hookHandle` / `hookThreadId` set in `ClaymoreIIBridge.cs`.
+- **Clean close:** `PowerWindow` handles WM_CLOSE (`taskkill` without `/F`) like the tray's Exit (`quitByClose`). The
+  Setup (`CloseBridgeGently` in `[Code]`, also at `usUninstall`) and `install-simple.ps1` ask first, wait ≤ 3 s
+  (mutex `Local\ClaymoreIIBridge`), then `/F`.
+- **Pipe:** Deny rule for NETWORK; `PipeRequest.Done` is a `ManualResetEventSlim` disposed after use; status compare
+  `LitAsDark` (no regex).
+- **Updater** (`Services/Updater.cs`): GitHub API only (no `gh`); `FetchAsync` streams to disk, 30 s per read, no total
+  limit, ≤ 500 MB; `DownloadAsync(rel, IProgress<int>)` → "Downloading… n %".
+- **App:** `DispatcherUnhandledException` handled (except out-of-memory etc.); "Connecting…" for 5 s at start
+  (`StillConnecting`, `NotRunningText`); Drive sign-in can be cancelled (`_driveSignIn`, the Connect button);
+  `AppSettings.Save`, Drive state and token through tmp + move; bug-report scrubber catches non-ASCII names and the
+  whole "App rule -> …exe"; new installs' shared preset = "Standard preset" (`LookStore.Migrate`).
+- **One version everywhere (PUB-3):** `build.ps1` reads the csproj `<Version>`, fails unless `bridge/ClaymoreIIBridge.cs`
+  `VERSION` agrees, and writes `build\BridgeInfo.cs` (product, company, file version) into the bridge. csproj has
+  `<Company>` and no "+commit"; the Setup sets `VersionInfoProductName / ProductVersion / Company`.
+- **Release workflow:** builds `refs/tags/<input>` only, checks tag = csproj = bridge, actions pinned to commits,
+  Inno Setup 6.7.1, `global.json` (SDK 10.0.404, latestPatch — also used by local builds), secrets checked before they
+  go into source, artifact 7 days. `.github/dependabot.yml` (actions, monthly). Never add another trigger.
+- Installed folder and zip carry `LICENSE.txt` + `THIRD-PARTY-NOTICES.txt`. `L.RuntimeWords()` lists texts translated
+  only at run time ("Vibrant", "You can close this tab.") so `tools/i18n.py keys` keeps them.
+- Docs: PRIVACY.md + `site/privacy.html` (notification senders stored, clipboard, running programs, focus log, Drive
+  zip contents), README (no version in prose, pipe, selftest / uitest, portable folder), `docs/porting.md` (first
+  start writes settings), `docs/security-review.md`, CLAUDE.md.
+- **Open:** SEC-3 (v2.0), COD-4 (HID write limit: overlapped control handle), COD-9, COD-10, COD-13, UX-2, UX-7,
+  UX-13, PUB-8, `[debug] read_only`; owner decisions UX-5, UX-9, PUB-4, PUB-12, repo settings.
+
 ### v1.19 (released 2026-12-02): Macros selection, one dialog look, map / dialog checks
 - **Map size (measured, owner: settled in the v1.18.1 chat):** `--fitcheck <file> [width] [height]` now also writes a
   `MAP` line per page / tab (`MapBox` and `PreviewCard` size, MaxHeight, viewport); `tools/fitcheck.ps1 -Width 1570x1050`

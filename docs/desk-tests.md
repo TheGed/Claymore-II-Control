@@ -337,6 +337,23 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | Z4 | v1.19 dialogs: open First run (Settings › More), Keyboard check, a delete confirmation and the colour picker in a dark and a light theme | All four have the same card look and colours as the main window |
 | Z5 | v1.19 laptop screen brightness: on the laptop, Macros › Wheel (or Profiles) › wheel mode **Screen brightness**, turn the numpad wheel both ways | The laptop screen gets brighter / darker in steps; the bridge log has no "Brightness … failed" line. On a desktop monitor without DDC/CI, one log line, no change |
 
+## AA. v1.20 checks (added 2026-12-02) — fixes from the post-public review
+
+Steps in detail: `docs/review-2026-12-fable-public.md` section 6 (same DT numbers).
+
+| # | Check | Expect / write down |
+|---|---|---|
+| DT-1 | Held remap + profile change: remap A → B, an app rule for Notepad with another key set; hold A, Alt + Tab to Notepad, let go. Then hold A + both Ctrl + Esc for 2 s. Then the same with a `mouse:left` key, and an M key remapped to a key | Nothing stays down (no B repeating, no held mouse button); the log has "Let go of n remapped key(s)" |
+| DT-2 | Sleep / wake 10 times (5 cable, 5 dongle), after each wake press a remapped key | Lights back within 10 s; the remap works; the log has "Key hook installed again (resume)" and no "Slowest key hook call" over 200 ms left standing |
+| DT-3 | With an effect running, run the v1.20 Setup again (update), then uninstall | Bridge log ends with "Stopped: asked to close (Setup or uninstall)"; the keyboard shows its stored lighting, not a frozen frame |
+| DT-4 | Second Windows account signed in (Switch user), app installed there too | Its bridge log: "OpenRGB input: port 5568 is in use … running without it"; lighting and macros work in both accounts |
+| DT-5 | Tray start off, app closed; end `ClaymoreIIBridge.exe` in Task Manager | Is it back within a minute (task restart)? Write down yes / no (Task Scheduler may not count "ended" as failed) |
+| DT-6 | Laptop with Modern Standby (`powercfg /a`): close the lid, keyboard on the cable | Do the lights go off? (not fixed yet, COD-9) |
+| DT-7 | Drive: connect in Edge / Chrome / Firefox; once press "Cancel sign-in" while the browser waits | Answer page closes or changes its last line; Cancel shows "Sign-in cancelled." at once |
+| DT-8 | Update over a slow line (~5 Mbit/s) from Settings › Updates | "Downloading… n %" counts up, the installer starts |
+| DT-9 | Cable + dongle plugged in: Device › Overview › Firmware | Dongle version shown, or "shown once it was used wirelessly"; after one dongle session, is the version there on the cable? |
+| DT-10 | From a second PC with the same account: `[IO.Pipes.NamedPipeClientStream]::new('<pc>', 'ClaymoreIIControl-<SID>', 'InOut').Connect(2000)` | Access denied |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

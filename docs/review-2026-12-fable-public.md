@@ -3,6 +3,72 @@
 Reviewed: branch `claude/nervous-mclaren-6599b7` at `b0c6d5f` (v1.19.0 + 3 commits). Nothing in the code, the
 translations or the other docs was changed; this file is the only output (branch `review/fable-2026-12`).
 
+## Status after v1.20 (Opus, 2026-12-02)
+
+**fixed** = changed in v1.20 (built, bridge self-check + fuzz passed); **partly** = what is left is named; **open** =
+not done (reason); **owner** = needs the owner's decision or a repo / account setting. "DT-n" = still needs that desk
+test before the fix counts as verified on real hardware.
+
+| ID | State | Note |
+|---|---|---|
+| SEC-1 | fixed | Allow-list in `IsRiskyJob` (`MainWindow.Backup.cs`): only one-key `key:`/`media:`, `hw:`, `wheel:`, `mouse:`, `focus:`, `mic:`, `disabled`/`own`/`none` pass; everything else is listed unticked; `seq:` shown as "plays n key steps, starting with …". uitest group `restore-risky` (DT-11) runs at the release. |
+| SEC-2 | fixed | App parses the kind like the bridge (first `:`, trim, lower case); the bridge refuses a kind with a space or tab in it (`RunAction`). |
+| SEC-3 | open | Planned for v2.0, the first signed version (needs SignPath's certificate to compare against). |
+| SEC-4 | fixed | `release.yml`: checkout `refs/tags/<input>`, step fails unless tag, csproj `<Version>` and bridge `VERSION` agree. Protected "release" environment with the owner as reviewer → owner (repo setting). |
+| SEC-5 | partly | Actions pinned to the commits above (hashes re-checked with `git ls-remote`), `choco install innosetup --version=6.7.1`, `global.json` (SDK 10.0.404, latestPatch), `.github/dependabot.yml` for actions. Open: ISCC.exe hash check, NuGet lock file + `--locked-mode`. |
+| SEC-6 | fixed | Deny rule for NETWORK on the pipe. Unverified from a second PC (DT-10). |
+| SEC-7 | fixed | E1.31 packets set `dirty` only while `base = follow`; `docs/security-review.md` corrected. (Socket still open from the start: closing it while sync is off was not done.) |
+| SEC-8 | fixed | Wake socket bound, `control.Connect(wake socket)`, everything waiting read in one pass. |
+| SEC-9 | fixed | Zip over 20 MB or 2,000 entries refused; entries read and written through `CappedStream` (4 MB). |
+| SEC-10 | fixed | `gh` path removed from `Updater.cs`; CLAUDE.md updated. |
+| SEC-11 | fixed | Bridge's "App rule -> … .exe" line scrubbed whole; other names: any file-name characters before `.exe`. Names with spaces outside that line stay readable (rare). |
+| SEC-12 | fixed | Setup / uninstall / `install-simple.ps1` first `taskkill` without `/F` (WM_CLOSE → the bridge quits like the tray's Exit: hand-back + remaps let go), wait ≤ 3 s, then `/F`. Unverified that taskkill reaches the hidden window and what the keyboard shows (DT-3). |
+| SEC-13 | partly | (a) secrets checked against `^[A-Za-z0-9._\-]+$`, (b) `retention-days: 7`, (c) "never add triggers" comment. Environment with required reviewer → owner. |
+| SEC-14 | fixed | `Portable.txt` and README: unzip inside your own user folder. |
+| SEC-15 | fixed | Drive card + both privacy pages: text macros are backed up as typed, no passwords. |
+| UX-1 | fixed | `L.T("Skip")`, `L.T("Focus mode off")`. |
+| UX-2 | open | Bridge texts (panic note, wheel hints) still English (M: needs `[texts]` from the app or an `EVENT PANIC`). |
+| UX-3 | fixed | `BackupPart` has an `Id`; "presets" / "profiles" translated; the risky lines are whole translated sentences; the "app options" hint uses the id. |
+| UX-4 | fixed | "Connecting…" (grey dot, no Start again) for the first 5 s before the pipe ever answered. |
+| UX-5 | owner | One user word for the bridge (not "service" / "driver"). README now says "no Windows services or kernel drivers". |
+| UX-6 | partly | Preset box: name only ("used by" moved to its tooltip); OpenRGB box: "Automatic (sign-in task)" + tooltip. Open: FitCheck measuring a ComboBox's shown text. |
+| UX-7 | open | First-run preset list size / theme (needs pictures). |
+| UX-8 | fixed | A preset that several profiles start with is "Standard preset" (new installs; existing data unchanged). |
+| UX-9 | owner | "Key set" vs "macro set": pick one word. |
+| UX-10 | fixed | Dongle on standby: "shown once it was used wirelessly" (that the dongle's version appears then is unverified, DT-9). |
+| UX-11 | fixed | While waiting, the Connect button says "Cancel sign-in" and cancels. |
+| UX-12 | fixed | File-dialog filters / titles, StartupManager texts, updater errors, "Vibrant" through `L.T`; 12 languages. |
+| UX-13 | open | Label alignment, swatch border (needs pictures). |
+| UX-14 | open | Waits for desk tests P2 / P3. |
+| COD-1 | fixed | `sentDown` table (`Bridge.Hook.cs`): key-up lets go of what was sent, whatever cfg says; everything let go on settings swap, `PAUSE 1`, `LEARN ON`, link drop, quit, fatal exit. Numpad keys too. DT-1. |
+| COD-2 | fixed | `OpenE131`: a taken port is logged once, the bridge runs without E1.31 and retries every 30 s. DT-4. |
+| COD-3 | fixed | Streamed download, 30 s limit per read (none in total), ≤ 500 MB, "Downloading… n %". DT-8. |
+| COD-4 | open | Time limit inside `HidWrite` needs an overlapped control handle: core HID change, not done without the keyboard at hand. Next with a desk session (DT-2). |
+| COD-5 | fixed | Hook installed again (new first, then the old one removed) on resume, unlock and after a call over 200 ms (at most every 10 s). DT-2. |
+| COD-6 | fixed | Worker loop restarts after an error (sockets closed in `finally`); exits only after 5 errors within a minute. Sign-in task: `RestartCount 3`, `PT1M` (app + `install-simple.ps1`; existing tasks get it at the next update via `--startup keep`). Whether Task Scheduler restarts on a non-zero exit code: DT-5. |
+| COD-7 | fixed | A failed restore puts the settings from before back (the undo snapshot) and says so. |
+| COD-8 | fixed | Bridge `WriteAtomic` (panic keys, battery-history trim); app: Drive state + token through tmp + move; `AppSettings.Save` logs a failure once. |
+| COD-9 | open | Modern Standby: needs such a laptop (DT-6). |
+| COD-10 | open | Late `OpenKeyboard` (rare); generation number not done. |
+| COD-11 | fixed | Bridge line now "…so none stays down". |
+| COD-12 | fixed | `ManualResetEventSlim` disposed after use; status compare without a regular expression. |
+| COD-13 | open | Edge spaces of `text:` are trimmed in the app's ini code and the bridge; needs both sides. |
+| COD-14 | fixed | `DispatcherUnhandledException` handled except out-of-memory and similar. |
+| PUB-1 | fixed | Both privacy pages: notification senders are stored (`app.json`, backups). Storing less instead → owner. |
+| PUB-2 | fixed | Clipboard, running programs, focus log, OpenRGB task / profile names, Drive zip contents added to both pages. |
+| PUB-3 | fixed | Bridge gets product / company / version from the csproj (`build\BridgeInfo.cs`, build fails on a mismatch); app: `<Company>`, no "+commit"; Setup: `VersionInfoProductName/ProductVersion/Company`. |
+| PUB-4 | owner | Tell SignPath about the build-time Google client and add the sentence to `site/code-signing.html`, or commit the client. |
+| PUB-5 | fixed | The five README lines. |
+| PUB-6 | partly | "Stored on the keyboard" in the comparison table marked "not yet checked"; the desk tests themselves remain. |
+| PUB-7 | partly | PUB-3, SEC-4/5 done; MFA, release text link, CI-only releases → owner / v2.0. |
+| PUB-8 | open | README shortening (M), with the README open items. |
+| PUB-9 | partly | `docs/porting.md`: step 1.3 no longer says read-only, lists the writes; file pointers corrected. `[debug] read_only` switch not built. |
+| PUB-10 | fixed | `LICENSE.txt` + `THIRD-PARTY-NOTICES.txt` in the install folder and the zip; Windows SDK projection row added. |
+| PUB-11 | partly | CLAUDE.md and `docs/security-review.md` updated. `codeql.yml`, SECURITY.md supported versions, repo settings → owner. |
+| PUB-12 | owner | Real name in LICENSE / About: only to confirm it is intended. |
+
+---
+
 **What was run** (all in a sandbox: own data folder in `%TEMP%`, `ClaymoreIIBridge.exe --sandbox`, app `--uitest`;
 the owner's keyboard, bridge, app and settings were never touched):
 
