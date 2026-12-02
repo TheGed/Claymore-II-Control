@@ -164,11 +164,28 @@ begin
   WizardForm.RunList.Height := WizardForm.FinishedPage.ClientHeight - WizardForm.RunList.Top - ScaleY(8);
 end;
 
+{ v1.20 (review SEC-12): first ask the bridge to close (taskkill without /F sends WM_CLOSE; since v1.20 the bridge
+  then hands the lighting back to the keyboard and lets go of keys a remap holds), wait up to 3 s for it, and only then
+  end whatever is left with /F. }
+procedure CloseBridgeGently;
+var
+  Code, I: Integer;
+begin
+  if not Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM ClaymoreIIBridge.exe', '', SW_HIDE, ewWaitUntilTerminated, Code) then Exit;
+  if Code <> 0 then Exit;
+  for I := 1 to 12 do
+  begin
+    if not CheckForMutexes('Local\ClaymoreIIBridge') then Exit;
+    Sleep(250);
+  end;
+end;
+
 procedure KillRunning;
 var
   Code: Integer;
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ClaymoreIIControl.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  CloseBridgeGently;
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ClaymoreIIBridge.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Sleep(800);
 end;
@@ -191,6 +208,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Data: String;
 begin
+  if CurUninstallStep = usUninstall then CloseBridgeGently;     { v1.20 (SEC-12); [UninstallRun] still ends it with /F after }
   if (CurUninstallStep <> usPostUninstall) or UninstallSilent then Exit;
   Data := ExpandConstant('{localappdata}\ClaymoreIIControl');
   if not DirExists(Data) then Exit;

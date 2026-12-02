@@ -9,7 +9,7 @@ public partial class MainWindow
 {
     internal void RogImport_Click(object sender, RoutedEventArgs e)
     {
-        var d = new Microsoft.Win32.OpenFileDialog { Title = L.T("Import an Armoury Crate Profile"), Filter = "Armoury Crate profile (*.rog)|*.rog|All files (*.*)|*.*" };
+        var d = new Microsoft.Win32.OpenFileDialog { Title = L.T("Import an Armoury Crate Profile"), Filter = L.T("Armoury Crate profile") + " (*.rog)|*.rog|" + L.T("All files") + " (*.*)|*.*" };
         if (!UiTestMode.ShowDialog(d, this)) return;
         RogFile.Profile p;
         try { p = RogFile.Read(d.FileName); }
@@ -46,7 +46,7 @@ public partial class MainWindow
     {
         FlushPending();
         int n = _slot;
-        var d = new Microsoft.Win32.SaveFileDialog { Title = L.T("Export for Armoury Crate"), Filter = "Armoury Crate profile (*.rog)|*.rog", FileName = SlotStore.Name(n) + ".rog" };
+        var d = new Microsoft.Win32.SaveFileDialog { Title = L.T("Export for Armoury Crate"), Filter = L.T("Armoury Crate profile") + " (*.rog)|*.rog", FileName = SlotStore.Name(n) + ".rog" };
         if (!UiTestMode.ShowDialog(d, this)) return;
         var slots = OnboardStore.Load();
         var si = new IniFile(SlotStore.FileOf(n));

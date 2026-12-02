@@ -492,6 +492,7 @@ static partial class ClaymoreIIBridge
                 s.BuildSpecial();
                 appliedSig = sig;
                 cfg = s;
+                ReleaseRemaps("settings changed");               // v1.20 (COD-1): a held remap of the old settings lets go
                 ProfileSignal(s.Slot, s.RuleExe);
                 dirty = true; resendFrame = true;
                 lastBridgeActivity = DateTime.UtcNow;            // a settings change counts as activity (idle pause)

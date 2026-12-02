@@ -78,6 +78,10 @@ public static class L
     /// <see cref="Apply"/> translates those menus like any other.</summary>
     static string[] WpfMenuWords() => new[] { L.T("Cut"), L.T("Copy"), L.T("Paste") };
 
+    /// <summary>v1.20 (review UX-12): never called; names that are translated at run time (L.T(name)) but appear nowhere
+    /// else as a literal, so tools\i18n.py keys finds them.</summary>
+    static string[] RuntimeWords() => new[] { L.T("Vibrant") };
+
     /// <summary>Developer check: write the keys asked for that have no translation (one per line, JSON strings).</summary>
     public static void SaveMissing(string file)
     {

@@ -300,7 +300,7 @@ public partial class MainWindow
         if (s.Released) dp.FwHowTo.IsExpanded = true;
         if (!s.Reachable || !s.Connected) { FwText.Text = s.Released ? L.T("Released for a firmware update") : "—"; FwHint.Text = ""; return; }
         static string V(string v) => v.Length > 0 ? v : L.T("not known yet");
-        FwText.Text = L.F($"Keyboard {V(s.Firmware)} · Dongle {(s.DongleFirmware.Length > 0 ? s.DongleFirmware : L.T("plug it in to read"))} · Numpad {(s.Side == "none" ? L.T("not attached") : V(s.NumpadFirmware))}");
+        FwText.Text = L.F($"Keyboard {V(s.Firmware)} · Dongle {(s.DongleFirmware.Length > 0 ? s.DongleFirmware : (s.DonglePresent ? L.T("shown once it was used wirelessly") : L.T("plug it in to read")))} · Numpad {(s.Side == "none" ? L.T("not attached") : V(s.NumpadFirmware))}");
         // v1.9.4 firmware check: compare with the built-in list of ASUS's latest versions (no live checks)
         var older = new List<string>();
         bool unknown = false;

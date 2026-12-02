@@ -16,6 +16,11 @@ $run  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $lnk  = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Claymore II Control.lnk'
 $arp  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ClaymoreIIControl'
 
+# v1.20 (review SEC-12): ask the bridge to close first (WM_CLOSE: it hands the lighting back and lets go of held keys)
+if (Get-Process ClaymoreIIBridge -ErrorAction SilentlyContinue) {
+    & "$env:SystemRoot\System32\taskkill.exe" /IM ClaymoreIIBridge.exe 2>&1 | Out-Null
+    for ($i = 0; $i -lt 12 -and (Get-Process ClaymoreIIBridge -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 250 }
+}
 Get-Process ClaymoreIIBridge, ClaymoreIIControl -ErrorAction SilentlyContinue | Where-Object SessionId -ne 0 | Stop-Process -Force
 Start-Sleep 1
 if ($Uninstall) {
@@ -55,7 +60,7 @@ if (-not $startupOff) {
     Register-ScheduledTask -TaskName 'Claymore II Control' -Force -Description 'Claymore II keyboard lighting (per-user, starts at sign-in).' `
         -Principal (New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Limited) `
         -Trigger $trigger `
-        -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew) `
+        -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)) `
         -Action (New-ScheduledTaskAction -Execute "$dest\ClaymoreIIBridge.exe" -WorkingDirectory $dest) | Out-Null
 }
 # v1.9.8: the app's tray icon starts at sign-in by default (the app adds/keeps its own per-user Run entry once, see

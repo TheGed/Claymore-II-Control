@@ -39,18 +39,28 @@ public partial class MainWindow
         SP.DriveStatus.ToolTip = SP.DriveStatus.Text;
         bool on = _drive.Connected && !_driveBusy;
         SP.DriveConnectBtn.Visibility = _drive.Connected ? Visibility.Collapsed : Visibility.Visible;
-        SP.DriveConnectBtn.IsEnabled = _drive.SetUp && !_driveBusy;
+        SP.DriveConnectBtn.IsEnabled = _drive.SetUp && (!_driveBusy || _driveSignIn is not null);
+        SP.DriveConnectBtn.Content = _driveSignIn is not null ? L.T("Cancel sign-in") : L.T("Connect Google Drive…");   // v1.20 (UX-11)
         SP.DriveNowBtn.IsEnabled = SP.DriveRestoreBtn.IsEnabled = on;
         SP.DriveDisconnectBtn.Visibility = _drive.Connected ? Visibility.Visible : Visibility.Collapsed;
         SP.DriveAuto.IsEnabled = _drive.SetUp;
     }
 
+    /// <summary>v1.20 (review UX-11): while the browser sign-in waits, the Connect button cancels it.</summary>
+    CancellationTokenSource? _driveSignIn;
+
     internal async void DriveConnect()
     {
-        if (_drive is null || _driveBusy) return;
-        _driveBusy = true; ShowDrive(L.T("Waiting for Google sign-in in your browser…"));
-        string? err = await _drive.ConnectAsync();
+        if (_drive is null) return;
+        if (_driveSignIn is not null) { _driveSignIn.Cancel(); return; }
+        if (_driveBusy) return;
+        _driveBusy = true; _driveSignIn = new CancellationTokenSource();
+        ShowDrive(L.T("Waiting for Google sign-in in your browser…"));
+        string? err = await _drive.ConnectAsync(_driveSignIn.Token);
+        bool cancelled = _driveSignIn.IsCancellationRequested;
+        _driveSignIn.Dispose(); _driveSignIn = null;
         _driveBusy = false;
+        if (cancelled) { AppLog.Write("Google Drive sign-in cancelled"); ShowDrive(L.T("Sign-in cancelled.")); return; }
         AppLog.Write(err is null ? "Google Drive connected" : "Google Drive connect failed: " + err);
         ShowDrive(err);
         if (err is null) { if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal; Activate(); }   // back from the browser

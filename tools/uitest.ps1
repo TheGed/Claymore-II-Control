@@ -523,6 +523,32 @@ $tests['backup-restore'] = {
     Check 'restore asks for parts, takes only those' ($boxes.Count -ge 4 -and $info -eq 'Restored: main settings.') "parts=$($boxes.Count) info=$info"
     Remove-Item $zip -ErrorAction SilentlyContinue
 }
+$tests['restore-risky'] = {
+    # v1.20 (review SEC-1 / SEC-2, DT-11): a backup's recorded macro, key combination and "run :x" are listed unticked
+    # and left out; a one-key remap is restored without a question
+    Page 'Settings'; Tab 'Backup'
+    $ini = "$data\ClaymoreIIBridge.ini"; $keep = Get-Content $ini -Raw
+    $zip = "$data\uitest-risky.zip"; Remove-Item $zip -ErrorAction SilentlyContinue
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $z = [IO.Compression.ZipFile]::Open($zip, 'Create')
+    $w = New-Object IO.StreamWriter (($z.CreateEntry('ClaymoreIIBridge.ini')).Open())
+    $w.Write($keep + "`r`n[keys]`r`nSpace = seq:r1|+A|-A`r`nEnter = run :notepad.exe`r`nTab = key:Win+R`r`nB = key:C`r`n"); $w.Close(); $z.Dispose()
+    try {
+        FileAnswer $zip; Click (ByName $win 'Restore…')
+        $pick = AppWindow { param($w) $w.Current.Name -eq 'Restore settings' } 6000
+        if (-not $pick) { throw "the 'Restore settings' window did not open" }
+        Click ($pick.FindFirst($TS::Descendants, (Cond $AE::NameProperty 'Restore')))
+        $risk = AppWindow { param($w) $w.Current.Name -like '*Press Keys*' } 6000
+        if (-not $risk) { throw "the risky-macro list did not open" }
+        $boxes = @($risk.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::CheckBox))))
+        $on = @($boxes | Where-Object { (Pat $_ $TOG).Current.ToggleState -eq 'On' })
+        Click ($risk.FindFirst($TS::Descendants, (Cond $AE::NameProperty 'Restore')))
+        [void](Until { (ById $win 'BackupInfo').Current.Name -like 'Restored*' } 4000)
+        $after = Get-Content $ini -Raw
+        $gone = $after -notmatch 'seq:r1' -and $after -notmatch 'run :notepad' -and $after -notmatch 'key:Win\+R'
+        Check 'restore lists seq / combination / "run :x" unticked, leaves them out' ($boxes.Count -eq 3 -and $on.Count -eq 0 -and $gone -and $after -match 'B = key:C') "listed=$($boxes.Count) ticked=$($on.Count) gone=$gone"
+    } finally { Set-Content $ini $keep -NoNewline; Remove-Item $zip -ErrorAction SilentlyContinue }
+}
 $tests['log-export'] = {
     # v1.9.1 "Save logs for a bug report": zip written, no key data, no program names, no user folder
     $appLog = "$data\ClaymoreIIControl.log"; $probe = 'uitest-probe: LEARN pressed A'

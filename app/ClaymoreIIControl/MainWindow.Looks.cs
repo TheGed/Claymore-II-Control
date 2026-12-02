@@ -35,7 +35,8 @@ public partial class MainWindow
         foreach (var n in ProfileStore.List())
         {
             var used = LookStore.UsedBy(n);
-            LookBox.Items.Add(new ComboBoxItem { Content = used.Count > 0 ? L.F($"{n}  ·  used by {string.Join(", ", used)}") : n, Tag = n });
+            LookBox.Items.Add(new ComboBoxItem { Content = n, Tag = n,   // v1.20 (review UX-6): "used by" made the box cut off; the line beside it says "Shared by"
+                ToolTip = used.Count > 0 ? L.F($"{n}  ·  used by {string.Join(", ", used)}") : null });
             if (n.Equals(_look, StringComparison.OrdinalIgnoreCase)) LookBox.SelectedIndex = LookBox.Items.Count - 1;
         }
         var u = _look is null ? new List<string>() : LookStore.UsedBy(_look);

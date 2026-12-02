@@ -15,21 +15,24 @@ public partial class MainWindow
     static readonly string[] BackupDirs = { "Profiles", "Slots", "Macros", "Games" };
 
     /// <summary>The parts a restore can take (v1.9). Has = which zip entries belong to it; Label = its line with a count.</summary>
-    sealed record BackupPart(string Short, Func<string, bool> Has, Func<int, string> Label);
+    sealed record BackupPart(string Id, string Short, Func<string, bool> Has, Func<int, string> Label);   // v1.20 (UX-3): Id = fixed, Short = shown
     static readonly BackupPart[] BackupParts =
     {
-        new(L.T("main settings"), n => n == "ClaymoreIIBridge.ini", _ => L.T("Main settings (keyboard, power, battery, active profile)")),
-        new("looks", n => n.StartsWith("Profiles/"), c => L.F($"Lighting presets ({c})")),
-        new("profiles", n => n.StartsWith("Slots/"), c => L.F($"Profiles: names, presets, macro sets, wheel ({c})")),
-        new(L.T("macro sets"), n => n.StartsWith("Macros/"), c => L.F($"Macro sets ({c})")),
-        new(L.T("app rules"), n => n == "Apps.ini" || n.StartsWith("Games/"), _ => L.T("App and game rules, with their own profiles")),
-        new(L.T("key groups"), n => n == "Groups.ini", _ => L.T("Key groups")),
-        new(L.T("stored keyboard profiles"), n => n == "Onboard.ini", _ => L.T("Profiles stored on the keyboard (sent with Sync)")),
-        new(L.T("app options"), n => n == "app.json", _ => L.T("App options (theme, page list, key style)")),
+        new("main", L.T("main settings"), n => n == "ClaymoreIIBridge.ini", _ => L.T("Main settings (keyboard, power, battery, active profile)")),
+        new("presets", L.T("presets"), n => n.StartsWith("Profiles/"), c => L.F($"Lighting presets ({c})")),
+        new("profiles", L.T("profiles"), n => n.StartsWith("Slots/"), c => L.F($"Profiles: names, presets, macro sets, wheel ({c})")),
+        new("macros", L.T("macro sets"), n => n.StartsWith("Macros/"), c => L.F($"Macro sets ({c})")),
+        new("apps", L.T("app rules"), n => n == "Apps.ini" || n.StartsWith("Games/"), _ => L.T("App and game rules, with their own profiles")),
+        new("groups", L.T("key groups"), n => n == "Groups.ini", _ => L.T("Key groups")),
+        new("onboard", L.T("stored keyboard profiles"), n => n == "Onboard.ini", _ => L.T("Profiles stored on the keyboard (sent with Sync)")),
+        new("app", L.T("app options"), n => n == "app.json", _ => L.T("App options (theme, page list, key style)")),
     };
 
     /// <summary>v1.9.14 (security, Kaan's PR #3): no settings file comes near this; a larger entry isn't ours (and could fill the disk).</summary>
     const long MaxBackupEntryBytes = 4 * 1024 * 1024;
+    /// <summary>v1.20 (review SEC-9): a backup zip over 20 MB (the Drive limit) or with more than 2,000 entries isn't ours.</summary>
+    const long MaxBackupZipBytes = 20 * 1024 * 1024;
+    const int MaxBackupEntries = 2000;
 
     /// <summary>True for the files a backup holds: one of <see cref="BackupFiles"/>, or "dir/name.ini" directly in one of
     /// <see cref="BackupDirs"/>. The name must be a plain file name: a zip entry such as "Profiles/..\..\x.ini" has only one
@@ -64,7 +67,7 @@ public partial class MainWindow
     internal void Backup_Click(object sender, RoutedEventArgs e)
     {
         FlushPending();
-        var d = new Microsoft.Win32.SaveFileDialog { Filter = "Claymore II Control backup (*.zip)|*.zip", FileName = $"ClaymoreIIControl-backup-{DateTime.Now:yyyy-MM-dd}.zip" };
+        var d = new Microsoft.Win32.SaveFileDialog { Filter = L.T("Claymore II Control backup") + " (*.zip)|*.zip", FileName = $"ClaymoreIIControl-backup-{DateTime.Now:yyyy-MM-dd}.zip" };
         if (!UiTestMode.ShowDialog(d, this)) return;
         try { WriteBackup(d.FileName); BackupInfo.Text = L.T("Saved ") + Path.GetFileName(d.FileName); }
         catch (Exception ex) { BackupInfo.Text = L.T("Couldn't save the backup: ") + ex.Message; }
@@ -72,7 +75,7 @@ public partial class MainWindow
 
     internal void Restore_Click(object sender, RoutedEventArgs e)
     {
-        var d = new Microsoft.Win32.OpenFileDialog { Filter = "Claymore II Control backup (*.zip)|*.zip" };
+        var d = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Claymore II Control backup") + " (*.zip)|*.zip" };
         if (!UiTestMode.ShowDialog(d, this)) return;
         RestoreFromZip(d.FileName);
     }
@@ -81,9 +84,12 @@ public partial class MainWindow
     void RestoreFromZip(string zipPath)
     {
         FlushPending();
+        Action? undo = null;
         try
         {
+            if (new FileInfo(zipPath).Length > MaxBackupZipBytes) { BackupInfo.Text = L.T("That file isn't a Claymore II Control backup."); return; }
             using var z = ZipFile.OpenRead(zipPath);
+            if (z.Entries.Count > MaxBackupEntries) { BackupInfo.Text = L.T("That file isn't a Claymore II Control backup."); return; }
             // only our own files: no paths outside the settings folder
             var entries = z.Entries.Where(en => IsBackupEntry(en.FullName) && en.Length <= MaxBackupEntryBytes).ToList();
             if (!entries.Any(en => en.FullName == "ClaymoreIIBridge.ini")) { BackupInfo.Text = L.T("That file isn't a Claymore II Control backup."); return; }
@@ -107,13 +113,13 @@ public partial class MainWindow
             var keepRisky = new HashSet<(string, int)>();
             if (risky.Count > 0)
             {
-                var rp = Dialog.Pick(this, L.T("Macros That Open Programs or Type Text"),
-                    L.T("The backup has keys that open a program or link, or type text. Tick only the ones you made yourself; the others are left out."),
+                var rp = Dialog.Pick(this, L.T("Macros That Open Programs, Type or Press Keys"),
+                    L.T("The backup has keys that open a program or link, type text or press other keys for you. Tick only the ones you made yourself; the others are left out."),
                     risky.Select(r => r.Text).ToArray(), L.T("Restore"), risky.Select(_ => false).ToArray(), allowNone: true);
                 if (rp is null) return;
                 for (int i = 0; i < risky.Count; i++) if (rp[i]) keepRisky.Add((risky[i].Entry, risky[i].Line));
             }
-            var undo = UndoFiles();         // v1.9.17 (F19)
+            undo = UndoFiles();             // v1.9.17 (F19); v1.20 (COD-7): also put back when the restore fails half-way
             string auto = Path.Combine(DataDir, "Backups"); Directory.CreateDirectory(auto);
             WriteBackup(Path.Combine(auto, $"auto-{DateTime.Now:yyyy-MM-dd-HHmmss}.zip"));
             foreach (var dir in BackupDirs) if (entries.Any(en => en.FullName.StartsWith(dir + "/")))
@@ -130,7 +136,12 @@ public partial class MainWindow
                     var lines = ReadEntryLines(en);
                     File.WriteAllLines(target, lines.Where((_, i) => !risky.Any(r => r.Entry == name && r.Line == i) || keepRisky.Contains((name, i))));
                 }
-                else en.ExtractToFile(target, true);
+                else
+                {
+                    using var src = new CappedStream(en.Open(), MaxBackupEntryBytes);   // v1.20 (SEC-9): the zip's own size field can lie
+                    using var dst = File.Create(target);
+                    src.CopyTo(dst);
+                }
                 File.SetLastWriteTime(target, DateTime.Now);
             }
             ProfileStore.Index.Migrate(); MacroSetStore.Index.Migrate();   // v1.10 (D2): a backup from before v1.10 has name-files
@@ -138,15 +149,41 @@ public partial class MainWindow
             EditLook(LookStore.LookOf(_slot));
             LoadValues();
             BackupInfo.Text = L.T("Restored: ") + string.Join(", ", chosen.Select(pt => pt.Short)) +
-                              (chosen.Any(pt => pt.Short == "app options") ? L.T(". Some app options (theme, window) apply after a restart.") : ".");
+                              (chosen.Any(pt => pt.Id == "app") ? L.T(". Some app options (theme, window) apply after a restart.") : ".");
             OfferUndo(L.T("Settings restored"), undo);
         }
-        catch (Exception ex) { BackupInfo.Text = L.T("Couldn't restore: ") + ex.Message; }
+        catch (Exception ex)
+        {
+            // v1.20 (review COD-7): nothing half-written stays behind: the settings from before the restore are put back
+            if (undo is not null) { try { undo(); LoadValues(); } catch { } }
+            BackupInfo.Text = L.T("Couldn't restore (your settings are unchanged): ") + ex.Message;
+            AppLog.Write("Restore failed: " + ex.Message);
+        }
+    }
+
+    /// <summary>v1.20 (review SEC-9): a read-only stream that throws after <c>max</c> bytes.</summary>
+    sealed class CappedStream(Stream inner, long max) : Stream
+    {
+        long _read;
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            int n = inner.Read(buffer, offset, count);
+            if ((_read += n) > max) throw new InvalidDataException(L.T("A file in the backup is too large."));
+            return n;
+        }
+        public override bool CanRead => true; public override bool CanSeek => false; public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => _read; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long o, SeekOrigin s) => throw new NotSupportedException();
+        public override void SetLength(long v) => throw new NotSupportedException();
+        public override void Write(byte[] b, int o, int c) => throw new NotSupportedException();
+        protected override void Dispose(bool disposing) { if (disposing) inner.Dispose(); base.Dispose(disposing); }
     }
 
     static string[] ReadEntryLines(ZipArchiveEntry en)
     {
-        using var r = new StreamReader(en.Open());
+        using var r = new StreamReader(new CappedStream(en.Open(), MaxBackupEntryBytes));
         var list = new List<string>();
         for (string? l; (l = r.ReadLine()) is not null;) list.Add(l);
         return list.ToArray();
@@ -164,13 +201,48 @@ public partial class MainWindow
             int eq = t.IndexOf('=');
             if (eq <= 0 || section is not ("keys" or "special" or "hold")) continue;   // v1.12: [hold] (F5) too
             string key = t[..eq].Trim(), v = t[(eq + 1)..].Trim();
-            bool run = v.StartsWith("run:", StringComparison.OrdinalIgnoreCase), text = v.StartsWith("text:", StringComparison.OrdinalIgnoreCase);
-            if (!run && !text) continue;
-            string what = v[(v.IndexOf(':') + 1)..].Trim();
-            if (what.Length > 60) what = what[..57] + "…";
+            if (!IsRiskyJob(v, out string kind, out string arg)) continue;
+            string what = kind == "seq" ? arg : arg.Length > 60 ? arg[..57] + "…" : arg;
+            if (v.Length > 60) v = v[..57] + "…";
             string where = en.FullName == "ClaymoreIIBridge.ini" ? L.T("Default macros") : setNames.TryGetValue(en.FullName, out var sn) ? sn : Path.GetFileNameWithoutExtension(en.FullName);
-            yield return (en.FullName, i, $"{key} → {(run ? "opens" : "types")} {what}   ({where})");
+            yield return (en.FullName, i, kind switch
+            {
+                "run" => L.F($"{key} → opens {what}   ({where})"),
+                "text" => L.F($"{key} → types {what}   ({where})"),
+                "seq" => L.F($"{key} → plays {SeqSteps(what)} key steps, starting with {SeqStart(what)}   ({where})"),
+                "key" or "media" => L.F($"{key} → presses {what.Replace("+", " + ")}   ({where})"),
+                _ => L.F($"{key} → unknown job \"{v}\"   ({where})"),
+            });
         }
+    }
+
+    /// <summary>v1.20 (review SEC-1 / SEC-2): an allow-list. Only jobs that can't run a command are let through without a
+    /// question: a one-key remap, a mouse button, the wheel, the focus timer, the mic light, "disabled" / "own" / "none",
+    /// stored hardware remaps. Everything else (run:, text:, seq:, key combinations, unknown kinds) is listed. The kind is
+    /// read exactly as the bridge reads it (text before the first ':', trimmed, lower case), so "run :x" is caught too.</summary>
+    internal static bool IsRiskyJob(string v, out string kind, out string arg)
+    {
+        v = v.Trim();
+        int colon = v.IndexOf(':');
+        kind = (colon < 0 ? v : v[..colon]).Trim().ToLowerInvariant();
+        arg = colon < 0 ? "" : v[(colon + 1)..].Trim();
+        if (v.Length == 0) return false;
+        if (colon < 0) return kind is not ("disabled" or "own" or "none");
+        return kind switch
+        {
+            "hw" or "wheel" or "mouse" or "focus" or "mic" => false,
+            "key" or "media" => arg.Contains('+'),
+            _ => true,
+        };
+    }
+
+    static int SeqSteps(string arg) => arg.Split('|').Count(p => p.Trim() is { Length: >= 2 } s && (s[0] == '+' || s[0] == '-'));
+
+    /// <summary>The first keys a recorded macro presses, e.g. "LeftWin + R".</summary>
+    static string SeqStart(string arg)
+    {
+        var keys = arg.Split('|').Select(p => p.Trim()).Where(p => p.Length >= 2 && p[0] == '+').Select(p => p[1..].Trim()).Take(3).ToList();
+        return keys.Count == 0 ? "—" : string.Join(" + ", keys);
     }
 
     // ---- Profiles page: which look the active profile uses

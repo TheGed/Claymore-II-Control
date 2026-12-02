@@ -48,7 +48,11 @@ sealed partial class DriveBackup
     public State St { get; } = LoadState();
     static string StatePath => Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "drive-state.json");
     static State LoadState() { try { return JsonSerializer.Deserialize<State>(File.ReadAllText(StatePath)) ?? new(); } catch { return new(); } }
-    public void SaveState() { try { File.WriteAllText(StatePath, JsonSerializer.Serialize(St)); } catch { } }
+    public void SaveState()     // v1.20 (COD-8): through a temporary file
+    {
+        try { string tmp = StatePath + ".tmp"; File.WriteAllText(tmp, JsonSerializer.Serialize(St)); File.Move(tmp, StatePath, true); }
+        catch (Exception e) { AppLog.Write("Drive state couldn't be saved: " + e.Message); }
+    }
 
     static string TokenPath => Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "drive-token.bin");
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
@@ -281,7 +285,7 @@ sealed partial class DriveBackup
     {
         byte[] enc = Dpapi(Encoding.UTF8.GetBytes(token), protect: true);
         Directory.CreateDirectory(Path.GetDirectoryName(TokenPath)!);
-        File.WriteAllBytes(TokenPath, enc);
+        File.WriteAllBytes(TokenPath + ".tmp", enc); File.Move(TokenPath + ".tmp", TokenPath, true);   // v1.20 (COD-8)
     }
 
     static string? LoadToken()

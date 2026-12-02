@@ -211,9 +211,14 @@ public sealed class AppSettings
             string tmp = FilePath + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(this));
             File.Move(tmp, FilePath, true);
+            _saveFailLogged = false;
         }
-        catch { }
+        catch (Exception e)    // v1.20 (review COD-8): a full disk or a locked file is logged once, not swallowed
+        {
+            if (!_saveFailLogged) { _saveFailLogged = true; AppLog.Write("App options couldn't be saved: " + e.Message); }
+        }
     }
+    static bool _saveFailLogged;
 
     /// <summary>The portable zip: a Portable.txt next to the exe keeps all settings in a Data folder beside it.</summary>
     public static bool IsPortable => File.Exists(System.IO.Path.Combine(AppContext.BaseDirectory, "Portable.txt"));

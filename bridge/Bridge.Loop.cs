@@ -43,7 +43,7 @@ static partial class ClaymoreIIBridge
     // sign-in entry (HKCU Run "Claymore II Control (tray)"), so "start the tray icon with Windows" off = left alone.
     // A deliberate Exit from the tray / an update tells the bridge (APP EXIT); it then waits until the app is seen again.
     static DateTime appCheckAt = DateTime.UtcNow.AddSeconds(20);   // at sign-in the Run entry starts it first
-    static volatile bool appExitedByUser, quitRequested;
+    static volatile bool appExitedByUser, quitRequested, quitByClose;
     static string appStartFailed;
     static void KeepAppRunning(DateTime now)
     {
@@ -132,6 +132,7 @@ static partial class ClaymoreIIBridge
         {
             // the app records a key press for a macro: let keys through untouched for up to 30 s
             macrosPausedUntil = req == "PAUSE 1" ? DateTime.UtcNow.AddSeconds(30) : DateTime.MinValue;
+            if (req == "PAUSE 1") ReleaseRemaps("macros paused");        // v1.20 (COD-1)
             reply = "PAUSE ok";
         }
         else if (req == "RELEASE 1" || req == "RELEASE 0")
@@ -171,17 +172,44 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                                 " indleds=" + (cfg.IndicatorLeds == null ? "auto" : string.Join(",", Array.ConvertAll(cfg.IndicatorLeds, x => x.ToString()))) + LinkStatus();
     }
 
+    static bool e131Failed;
+    /// <summary>v1.20 (COD-2): the E1.31 socket on 127.0.0.1:5568, or null when the port is taken (logged once).</summary>
+    static Socket OpenE131(bool first)
+    {
+        var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        try
+        {
+            // v1.9.14 (Kaan's PR #3): exclusive, so no other program (or Windows user) can bind the same port beside us
+            s.ExclusiveAddressUse = true;
+            s.Bind(new IPEndPoint(IPAddress.Loopback, sandbox ? 0 : E131_PORT));     // sandbox: no OpenRGB input
+            if (e131Failed) Log("OpenRGB input: port " + E131_PORT + " is free again, listening");
+            e131Failed = false;
+            return s;
+        }
+        catch (SocketException e)
+        {
+            s.Close();
+            if (!e131Failed) Log("OpenRGB input: port " + E131_PORT + " is in use by another program or Windows user (" + e.SocketErrorCode + "); running without it, trying again every 30 s");
+            e131Failed = true;
+            return null;
+        }
+    }
+
     static void BridgeLoop()
     {
-        var e131 = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-        // v1.9.14 (Kaan's PR #3): exclusive, so no other program (or Windows user) can bind the same port beside us
-        e131.ExclusiveAddressUse = true;
-        e131.Bind(new IPEndPoint(IPAddress.Loopback, sandbox ? 0 : E131_PORT));     // sandbox: no OpenRGB input
+        // v1.20 (review COD-2): a taken port 5568 (a second signed-in Windows user, another sACN receiver) no longer
+        // ends the bridge: it runs without OpenRGB input and tries again every 30 s
+        Socket e131 = OpenE131(true);
+        DateTime e131Retry = DateTime.UtcNow.AddSeconds(30);
         var control = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         control.ExclusiveAddressUse = true;
         control.Bind(new IPEndPoint(IPAddress.Loopback, 0));           // v1.10: only wakes the loop (app control = named pipe)
         wakeTarget = (IPEndPoint)control.LocalEndPoint;
-        wakeSocket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        var ws = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        ws.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        // v1.20 (review SEC-8): connected to our own wake socket, so Windows drops datagrams from anyone else
+        control.Connect(ws.LocalEndPoint);
+        wakeSocket = ws;
         Log("Listening: E1.31 127.0.0.1:" + (sandbox ? "- (sandbox)" : E131_PORT.ToString()) + " universe " + universe + ", app control: named pipe");
         var buf = new byte[1500];
         var list = new List<Socket>(2);
@@ -191,6 +219,8 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
         // While the keyboard is gone the loop doesn't sleep: it waits for the next open try in Socket.Select, so app
         // commands are still answered and OpenRGB packets don't pile up.
         DateTime retryAt = DateTime.MinValue;
+        try   // v1.20 (COD-6): the sockets are closed when a pass throws, so the worker can start the loop again
+        {
         while (true)
         {
             DateTime now = DateTime.UtcNow;
@@ -198,7 +228,8 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             {
                 // the keyboard gets its own (onboard) lighting back, then the bridge ends (macros, remaps, effects stop)
                 try { if (ctrl != null && FramesReady() && activeProfile >= 1) HandBack(); } catch (Exception ex) { Log("Hand-back on quit failed: " + ex.Message); }
-                Log("Stopped: the user quit the app from the tray (the bridge starts again with the app or at the next sign-in)");
+                Log(quitByClose ? "Stopped: asked to close (Setup or uninstall)" : "Stopped: the user quit the app from the tray (the bridge starts again with the app or at the next sign-in)");
+                ReleaseRemaps("quit");                           // v1.20 (COD-1)
                 try { CloseKeyboard(); } catch { }
                 Environment.Exit(0);
             }
@@ -311,7 +342,8 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             if (ctrl != null && !kbIdlePaused) PollMic(now);   // v1.9.18 F4: mute flag once a second while a mic key is set
             if (ctrl != null && !kbIdlePaused) PollLang(now);  // v1.12 F3: input language in front, ~1 s (250 ms after a key-up)
 
-            list.Clear(); list.Add(e131); list.Add(control);
+            if (e131 == null && now >= e131Retry) { e131 = OpenE131(false); e131Retry = now.AddSeconds(30); }
+            list.Clear(); if (e131 != null) list.Add(e131); list.Add(control);
             // Wait: one frame time while animating. Otherwise until the next once-a-second frame is due - other threads
             // call Wake() when something changes - or 250 ms while something is pending that this loop has to time itself.
             int waitUs;
@@ -358,18 +390,22 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                             if (g == null) g = new byte[GRID_LEDS * 3];
                             Array.Copy(buf, 126, g, 0, count);
                             Array.Clear(g, count, g.Length - count);
-                            lastGrid = g; lastGridTime = now; dirty = true;
+                            lastGrid = g; lastGridTime = now;
+                            if (cfg.Base == "follow") dirty = true;   // v1.20 (review SEC-7): no redraws while sync is off
                         }
                         if (sock.Available <= 0) break;
                     }
                     continue;
                 }
-                try { len = sock.ReceiveFrom(buf, ref ep); } catch (SocketException) { continue; }
                 if (sock == control)
                 {
                     // v1.10 (D1): this socket only wakes the loop (Wake()); app requests come through the named pipe
-                    // (Bridge.Pipe.cs). Whatever else arrives here is read and dropped.
-                    continue;
+                    // (Bridge.Pipe.cs). v1.20 (SEC-8): everything waiting is read in one pass and dropped.
+                    for (int taken = 0; taken < 64; taken++)
+                    {
+                        try { sock.Receive(buf); } catch (SocketException) { break; }
+                        if (sock.Available <= 0) break;
+                    }
                 }
             }
             PipeService(now, ref retryAt);                 // v1.10 (D1): answer the app's requests, push status / frame
@@ -427,6 +463,13 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                 if (idleBlack) idleBlackSent = true;
             }
             catch (IOException ex) { dirty = true; Log("Keyboard write failed (" + ex.Message + "); reconnecting"); CloseKeyboard(); }
+        }
+        }
+        finally
+        {
+            try { if (e131 != null) e131.Close(); } catch { }
+            try { control.Close(); } catch { }
+            try { wakeSocket = null; ws.Close(); } catch { }
         }
     }
 
@@ -515,11 +558,15 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
         {
             const int WM_QUERYENDSESSION = 0x11, WM_ENDSESSION = 0x16, WM_POWERBROADCAST = 0x218, WM_WTSSESSION_CHANGE = 0x2B1, WM_DEVICECHANGE = 0x219;
             if (m.Msg == WM_DEVICECHANGE) { devicesChanged = true; Wake(); }          // v1.9.16 O3: DBT_DEVNODES_CHANGED etc. (top-level window, no registration)
+            // v1.20 (review SEC-12): "taskkill" without /F (Setup, uninstall) sends WM_CLOSE: quit the same way as the tray's
+            // Exit, so the keyboard gets its own lighting back and no remapped key stays down
+            if (m.Msg == 0x10) { quitByClose = true; quitRequested = true; Wake(); return; }
             if (sandbox) { base.WndProc(ref m); return; }                               // v1.9.10: a test run ignores lock / sleep
             if (m.Msg == WM_WTSSESSION_CHANGE)
             {
                 int what = m.WParam.ToInt32();                                              // 7 = locked, 8 = unlocked
                 if (what == 7 || what == 8) { sessionLocked = what == 7; dirty = true; Wake(); }
+                if (what == 8) Rehook("unlock");                                            // v1.20 (COD-5)
             }
             else if (m.Msg == WM_POWERBROADCAST && m.WParam.ToInt32() == 0x8013 && m.LParam != IntPtr.Zero)   // PBT_POWERSETTINGCHANGE
             {
@@ -546,6 +593,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                     // itself (03 81 03 00 01) and we start again 6 s after it; if Windows re-plugged the dongle, the
                     // failing read on the old handle reopens it (Reader).
                     blackout = false; dirty = true; resendFrame = true;
+                    Rehook("resume");                                                       // v1.20 (COD-5)
                     if (usbKind == "dongle" && ctrl != null) Log("Resume: waiting for the dongle to report the keyboard's link (link " + LinkWord() + ")");
                     else { reopenKeyboard = true; Log("Resume: reopening the keyboard and restoring the lighting"); }
                     Wake();

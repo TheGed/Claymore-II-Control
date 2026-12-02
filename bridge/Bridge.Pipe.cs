@@ -34,7 +34,7 @@ static partial class ClaymoreIIBridge
         public readonly BlockingCollection<string> Out = new BlockingCollection<string>(new ConcurrentQueue<string>(), 256);
         public volatile bool WatchFrame;
     }
-    class PipeRequest { public string Text, Reply; public readonly ManualResetEvent Done = new ManualResetEvent(false); }
+    class PipeRequest { public string Text, Reply; public readonly ManualResetEventSlim Done = new ManualResetEventSlim(false); }   // v1.20 (COD-12): disposed after use
 
     static readonly List<PipeClient> pipeClients = new List<PipeClient>();
     static readonly ConcurrentQueue<PipeRequest> pipeRequests = new ConcurrentQueue<PipeRequest>();
@@ -61,6 +61,8 @@ static partial class ClaymoreIIBridge
         var sec = new PipeSecurity();
         sec.SetAccessRuleProtection(true, false);                // no inherited rules: this user only
         sec.AddAccessRule(new PipeAccessRule(WindowsIdentity.GetCurrent().User, PipeAccessRights.FullControl, AccessControlType.Allow));
+        // v1.20 (review SEC-6): never from another PC, even signed in as the same account (deny wins over allow)
+        sec.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
         int fails = 0; bool told = false;
         while (true)
         {
@@ -132,7 +134,8 @@ static partial class ClaymoreIIBridge
                 var r = new PipeRequest { Text = line };
                 pipeRequests.Enqueue(r);
                 Wake();
-                if (!r.Done.WaitOne(15000)) r.Reply = "ERROR timeout";
+                if (!r.Done.Wait(15000)) r.Reply = "ERROR timeout";
+                else r.Done.Dispose();                       // a late Set() after a timeout must still find it
                 PipeSend(c, r.Reply ?? "ERROR unknown");
             }
         }
@@ -206,10 +209,21 @@ static partial class ClaymoreIIBridge
             statusPushNow = false; statusPushAt = now;
             string st = StatusLine();
             // "lit=" moves with every animated frame: compared only as dark / not dark (the app needs it for "Why dark?")
-            string cmp = System.Text.RegularExpressions.Regex.Replace(st, @" lit=(\d+)", m => m.Groups[1].Value == "0" ? " lit=0" : " lit=1");
+            string cmp = LitAsDark(st);                  // v1.20 (COD-12): no regular expression every 500 ms
             if (force || cmp != lastPushedStatus) { lastPushedStatus = cmp; PushAll("EVENT " + st, false); }
         }
         if (framePushPending) PushFrame(now);
+    }
+
+    /// <summary>The status line with " lit=n" cut down to " lit=0" or " lit=1".</summary>
+    static string LitAsDark(string st)
+    {
+        int i = st.IndexOf(" lit=", StringComparison.Ordinal);
+        if (i < 0) return st;
+        int a = i + 5, b = a;
+        while (b < st.Length && st[b] >= '0' && st[b] <= '9') b++;
+        if (b == a) return st;
+        return st.Substring(0, a) + (b - a == 1 && st[a] == '0' ? "0" : "1") + st.Substring(b);
     }
 
     /// <summary>After a frame was drawn: pushes it to the watching clients, at most every 66 ms (the rest later).</summary>

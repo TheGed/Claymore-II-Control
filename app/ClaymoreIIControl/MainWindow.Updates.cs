@@ -72,7 +72,9 @@ public partial class MainWindow
         SP.UpdateStatus.Text = L.T("Downloading…");
         try
         {
-            string setup = await Updater.DownloadAsync(rel);
+            // v1.20 (review COD-3): the download shows how far it is
+            var progress = new Progress<int>(p => SP.UpdateStatus.Text = p >= 0 ? L.F($"Downloading… {p} %") : L.T("Downloading…"));
+            string setup = await Updater.DownloadAsync(rel, progress);
             SP.UpdateStatus.Text = L.T("Checksum OK. Starting the installer…");
             AppLog.Write($"Installing update {rel.Version.ToString(3)}");
             await _bridge.CommandAsync("APP EXIT");          // v1.9.11: don't let the bridge restart the app during the update

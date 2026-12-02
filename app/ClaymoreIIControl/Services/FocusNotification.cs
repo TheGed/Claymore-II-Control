@@ -77,8 +77,8 @@ public static class FocusNotification
             string actions = $"""
                 <actions>
                   <action content="{E(startLabel)}" arguments="{link("toggle")}" activationType="protocol"/>
-                  <action content="Skip" arguments="{link("skip")}" activationType="protocol"/>
-                  <action content="Focus mode off" arguments="{link("off")}" activationType="protocol"/>
+                  <action content="{E(L.T("Skip"))}" arguments="{link("skip")}" activationType="protocol"/>
+                  <action content="{E(L.T("Focus mode off"))}" arguments="{link("off")}" activationType="protocol"/>
                 </actions>
                 """;
             var xml = new XmlDocument();

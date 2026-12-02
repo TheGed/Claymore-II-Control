@@ -48,7 +48,7 @@ public partial class MainWindow
         if (_focusExtrasLoading || sender is not ComboBox { Tag: string ev, SelectedItem: ComboBoxItem { Tag: string choice } }) return;
         if (choice == "pick")
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog { Title = L.T("Pick a Sound"), Filter = "Sounds (*.wav;*.mp3;*.wma;*.m4a)|*.wav;*.mp3;*.wma;*.m4a" };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Title = L.T("Pick a Sound"), Filter = L.T("Sounds") + " (*.wav;*.mp3;*.wma;*.m4a)|*.wav;*.mp3;*.wma;*.m4a" };
             if (!UiTestMode.ShowDialog(dlg, this)) { LoadFocusExtras(); return; }
             choice = "file:" + dlg.FileName;
         }

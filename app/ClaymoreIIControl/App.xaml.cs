@@ -87,7 +87,13 @@ public partial class App : Application
             if (err is not null) Services.AppLog.Write("Couldn't start the bridge: " + err);
         }
         // v1.9.1: crashes go to the app log (Settings › Save logs for a bug report)
-        DispatcherUnhandledException += (_, a) => Services.AppLog.Write("Error (UI): " + a.Exception);
+        // v1.20 (review COD-14): an error in a click handler no longer closes the window in the middle of editing; only
+        // errors that leave the process in a bad state (out of memory and the like) still end it
+        DispatcherUnhandledException += (_, a) =>
+        {
+            Services.AppLog.Write("Error (UI): " + a.Exception);
+            a.Handled = a.Exception is not (OutOfMemoryException or InsufficientExecutionStackException or AccessViolationException or System.Runtime.InteropServices.SEHException);
+        };
         AppDomain.CurrentDomain.UnhandledException += (_, a) => Services.AppLog.Write("Fatal: " + a.ExceptionObject);
         TaskScheduler.UnobservedTaskException += (_, a) => Services.AppLog.Write("Error (task): " + a.Exception);
         Services.AppLog.Write("Started " + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3));

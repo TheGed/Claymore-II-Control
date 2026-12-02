@@ -115,15 +115,23 @@ public static class LookStore
         var fixedKeys = main.Entries("fixed");
         var made = new Dictionary<string, string>();       // lighting signature -> look name
         Directory.CreateDirectory(Dir);
-        foreach (int n in todo)
+        var lighting = todo.ToDictionary(n => n, n =>
         {
             var slot = new IniFile(SlotStore.FileOf(n));
-            var values = ProfileStore.Keys.Select(k => (k.Section, k.Key, Value: slot.Get(k.Section, k.Key) ?? main.Get(k.Section, k.Key) ?? k.Default)).ToList();
-            string sig = string.Join("|", values.Select(v => v.Value));
+            return ProfileStore.Keys.Select(k => (k.Section, k.Key, Value: slot.Get(k.Section, k.Key) ?? main.Get(k.Section, k.Key) ?? k.Default)).ToList();
+        });
+        string Sig(int n) => string.Join("|", lighting[n].Select(v => v.Value));
+        foreach (int n in todo)
+        {
+            var values = lighting[n];
+            string sig = Sig(n);
             if (!made.TryGetValue(sig, out var name))
             {
-                name = SlotStore.Name(n) + " lighting preset";
-                for (int i = 2; ProfileStore.Exists(name); i++) name = $"{SlotStore.Name(n)} lighting preset {i}";
+                // v1.20 (review UX-8): a preset several profiles start with (every new install: all six) is "Standard
+                // preset", not "Profile 1 lighting preset" (changing "profile 2's lighting" changed it for all six)
+                string stem = todo.Count(m => Sig(m) == sig) > 1 ? L.T("Standard preset") : SlotStore.Name(n) + " lighting preset";
+                name = stem;
+                for (int i = 2; ProfileStore.Exists(name); i++) name = $"{stem} {i}";
                 var p = new IniFile(ProfileStore.NewFileOf(name));
                 foreach (var (s, k, v) in values) p.Set(s, k, v);
                 foreach (var (k, v) in fixedKeys) p.Set("fixed", k, v);

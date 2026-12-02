@@ -97,8 +97,13 @@ static partial class ClaymoreIIBridge
     {
         try
         {
+            action = action.Trim();
             int colon = action.IndexOf(':');
-            string kind = (colon < 0 ? action : action.Substring(0, colon)).Trim().ToLowerInvariant();
+            string rawKind = colon < 0 ? action : action.Substring(0, colon);
+            // v1.20 (review SEC-2): a kind is one plain word; "run :x" or "run\t:x" is refused, not read as "run"
+            if (rawKind.Length == 0) return;
+            if (rawKind.Trim().Length != rawKind.Length || rawKind.IndexOfAny(new[] { ' ', '\t' }) >= 0) { Log("Macro: refused a job with a space in its kind"); return; }
+            string kind = rawKind.ToLowerInvariant();
             string arg = colon < 0 ? "" : action.Substring(colon + 1).Trim();
             // v1.9.4: "focus:toggle|skip|stop" = a key job for the app's focus timer; the app reads the count
             if (kind == "focus") { CountFocus(arg); return; }
@@ -151,14 +156,52 @@ static partial class ClaymoreIIBridge
     static void ReleaseHeld(string why)
     {
         int[] keys;
+        ReleaseRemaps(why);                                // v1.20 (COD-1): their ups are lost too
         lock (held) { keys = new int[held.Count]; held.CopyTo(keys); held.Clear(); }
         if (keys.Length == 0) return;
         var list = new List<INPUT>();
         foreach (int sc in keys)
             list.Add(new INPUT { type = 1, wScan = (ushort)(sc & 0xFF), dwFlags = (uint)(0x8 | 0x2 | ((sc & 0x100) != 0 ? 0x1 : 0)), extra = (IntPtr)INJECT_MARK });
         try { SendInput((uint)list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT))); } catch { }
-        Log("Released " + keys.Length + " held key(s) so none stays pressed (" + why + ")");
+        Log("Released " + keys.Length + " held key(s) so none stays down (" + why + ")");   // v1.20 (COD-11): "pressed" is filtered out of bug reports
     }
+
+    // ---- v1.20 (review COD-1): what a one-key remap or a mouse-button key pressed for us, by physical key ("s:<scan>"
+    // for a key on the hook, "n:<name>" for a numpad key). Its key-up lets go of exactly that, whatever the settings say
+    // by then; a settings swap, a pause, the learn window, a link drop and quitting let go of everything in it, so no
+    // remap target or mouse button can stay down.
+    sealed class SentDown { public int Vk = -1; public string Mouse; }
+    static readonly Dictionary<string, SentDown> sentDown = new Dictionary<string, SentDown>();
+
+    static void PressRemap(string id, int vk, string mouse)
+    {
+        SentDown old, now = new SentDown { Vk = vk, Mouse = mouse };
+        lock (sentDown)
+        {
+            if (sentDown.TryGetValue(id, out old) && (old.Vk != vk || old.Mouse != mouse)) SendUp(old);   // the job changed while held
+            else if (old != null && mouse != null) return;          // a held mouse button: no auto-repeat clicks
+            sentDown[id] = now;
+        }
+        if (mouse != null) SendMouse(mouse, false); else SendVk(vk, false);
+    }
+
+    static bool ReleaseRemap(string id)
+    {
+        SentDown s;
+        lock (sentDown) { if (!sentDown.TryGetValue(id, out s)) return false; sentDown.Remove(id); }
+        SendUp(s);
+        return true;
+    }
+
+    static void ReleaseRemaps(string why)
+    {
+        SentDown[] all;
+        lock (sentDown) { if (sentDown.Count == 0) return; all = new SentDown[sentDown.Count]; sentDown.Values.CopyTo(all, 0); sentDown.Clear(); }
+        foreach (var s in all) try { SendUp(s); } catch { }
+        Log("Let go of " + all.Length + " remapped key(s) / button(s) (" + why + ")");
+    }
+
+    static void SendUp(SentDown s) { if (s.Mouse != null) SendMouse(s.Mouse, true); else if (s.Vk >= 0) SendVk(s.Vk, true); }
 
     // ---- v1.9.15 (review F9) panic keys: holding BOTH Ctrl keys + Esc for 2 s turns macros and key changes off (saved
     // in the settings, so they stay off until the user turns them on again in the app) and shows a note. A remap of
@@ -202,11 +245,23 @@ static partial class ClaymoreIIBridge
                 continue;
             }
             int eq = t.IndexOf('=');
-            if (sec >= 0 && eq > 0 && t.Substring(0, eq).Trim().Equals(key, StringComparison.OrdinalIgnoreCase)) { lines[i] = key + " = " + value; File.WriteAllLines(path, lines.ToArray()); return; }
+            if (sec >= 0 && eq > 0 && t.Substring(0, eq).Trim().Equals(key, StringComparison.OrdinalIgnoreCase)) { lines[i] = key + " = " + value; WriteAtomic(path, lines.ToArray()); return; }
         }
         if (sec < 0) { lines.Add(""); lines.Add("[" + section + "]"); lines.Add(key + " = " + value); }
         else lines.Insert(end, key + " = " + value);
-        File.WriteAllLines(path, lines.ToArray());
+        WriteAtomic(path, lines.ToArray());
+    }
+
+    /// <summary>v1.20 (review COD-8): writes a file through a temporary one, so a power cut leaves the old or the new
+    /// file, never half of one.</summary>
+    static void WriteAtomic(string path, string[] lines)
+    {
+        string tmp = path + ".tmp";
+        File.WriteAllLines(tmp, lines);
+        if (!File.Exists(path)) { File.Move(tmp, path); return; }
+        try { File.Replace(tmp, path, null); }
+        catch (IOException) { File.Copy(tmp, path, true); File.Delete(tmp); }
+        catch (PlatformNotSupportedException) { File.Copy(tmp, path, true); File.Delete(tmp); }
     }
 
     // the hook must stay fast (Windows drops a slow hook and keys feel stuck): the slowest call is logged once a minute
@@ -215,7 +270,45 @@ static partial class ClaymoreIIBridge
     {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         try { return KeyHookBody(code, wParam, lParam); }
-        finally { long d = System.Diagnostics.Stopwatch.GetTimestamp() - t0; if (d > hookMaxTicks) hookMaxTicks = d; }
+        finally
+        {
+            long d = System.Diagnostics.Stopwatch.GetTimestamp() - t0; if (d > hookMaxTicks) hookMaxTicks = d;
+            if (d * 1000 / System.Diagnostics.Stopwatch.Frequency > 200) Rehook("a slow hook call");   // Windows may have dropped it
+        }
+    }
+
+    // ---- v1.20 (review COD-5): Windows removes a low-level hook without a word when a call is too slow (a busy PC right
+    // after wake). The hook is installed again, on its own thread, after resume, unlock and a call over 200 ms.
+    [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr h);
+    [DllImport("user32.dll")] static extern bool PostThreadMessage(uint thread, uint msg, IntPtr w, IntPtr l);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    const int WM_REHOOK = 0x8001;                               // WM_APP + 1, a thread message to the hook thread
+    static volatile uint hookThreadId;
+    static IntPtr hookHandle;
+    static long lastRehook;
+
+    static void Rehook(string why)
+    {
+        if (hookThreadId == 0) return;
+        long now = DateTime.UtcNow.Ticks, last = Interlocked.Read(ref lastRehook);
+        if (now - last < TimeSpan.TicksPerSecond * 10 || Interlocked.CompareExchange(ref lastRehook, now, last) != last) return;
+        rehookWhy = why;
+        PostThreadMessage(hookThreadId, WM_REHOOK, IntPtr.Zero, IntPtr.Zero);
+    }
+    static volatile string rehookWhy;
+
+    sealed class RehookFilter : IMessageFilter
+    {
+        public bool PreFilterMessage(ref Message m)
+        {
+            if (m.Msg != WM_REHOOK || m.HWnd != IntPtr.Zero) return false;
+            IntPtr h = SetWindowsHookEx(13, hookDelegate, GetModuleHandle(null), 0);   // new one first: no gap without a hook
+            if (h == IntPtr.Zero) { Log("Key hook: installing it again failed (" + Marshal.GetLastWin32Error() + "); the old one stays"); return true; }
+            IntPtr old = hookHandle; hookHandle = h;
+            if (old != IntPtr.Zero) UnhookWindowsHookEx(old);
+            Log("Key hook installed again (" + rehookWhy + ")");
+            return true;
+        }
     }
     static void HookTimingLog()
     {
@@ -281,6 +374,9 @@ static partial class ClaymoreIIBridge
             if (down && (scan == 0x01 || scan == 0x1D || scan == 0x11D)) PanicCheck();   // v1.9.15 panic keys (key repeat keeps calling it)
             else if (up && panicSince != 0 && (scan == 0x01 || scan == 0x1D || scan == 0x11D)) panicSince = 0;
 
+            // v1.20 (COD-1): the up of a key a remap pressed for lets go of what was sent, whatever cfg says now
+            if (up && ReleaseRemap("s:" + scan)) return (IntPtr)1;
+
             // macros / remap
             var s = cfg;
             int idx = KeyIndex(scan);
@@ -328,15 +424,19 @@ static partial class ClaymoreIIBridge
                     if (first || up) WheelAction(a.Substring(6), !up);     // hold: while the key is down
                     return (IntPtr)1;
                 }
+                // v1.20 (COD-1): an up that reaches here was not pressed by us (the job came while the key was held):
+                // Windows saw the key's own down, so its own up goes through
                 if (a.StartsWith("mouse:", StringComparison.OrdinalIgnoreCase) && IsMouseButton(a.Substring(6)))
                 {
-                    if (first || up) SendMouse(a.Substring(6), up);   // held like the button (no auto-repeat clicks)
+                    if (up) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+                    if (down) PressRemap("s:" + scan, -1, a.Substring(6).Trim().ToLowerInvariant());   // held like the button (no auto-repeat clicks)
                     return (IntPtr)1;
                 }
                 int vk;
                 if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk))
                 {
-                    if (down || up) SendVk(vk, up);       // true remap: hold and auto-repeat work
+                    if (up) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+                    if (down) PressRemap("s:" + scan, vk, null);       // true remap: hold and auto-repeat work
                     return (IntPtr)1;
                 }
                 if (first) ThreadPool.QueueUserWorkItem(_ => RunAction(a));

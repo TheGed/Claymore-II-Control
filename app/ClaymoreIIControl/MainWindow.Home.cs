@@ -397,7 +397,7 @@ public partial class MainWindow
         int hb = BatteryMath.Shown(s);
         HP.HomeBatBar.Value = Math.Max(0, hb);
         HP.HomeBatBar.Foreground = hb is >= 0 and <= 20 ? Brushes.IndianRed : hb is > 20 and <= 40 ? Brushes.Goldenrod : (Brush)FindResource("AccentBrush");
-        HP.HomeBatState.Text = s is null || !s.Reachable ? L.T("Service not running") : BatteryMath.State(s) is { Length: > 0 } st ? st : L.T("Not reported");
+        HP.HomeBatState.Text = s is null || !s.Reachable ? NotRunningText : BatteryMath.State(s) is { Length: > 0 } st ? st : L.T("Not reported");
         HP.HomeBatVolt.Text = s is { Reachable: true } ? (s.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" + (s.BatteryState == 1 ? L.T(" (charging)") : "") : "") : "";
         HP.HomeBatVolt.Visibility = HP.HomeBatVolt.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateGlance(s);
@@ -485,7 +485,7 @@ public partial class MainWindow
     {
         if (!Ready) return;
         var sub = HP.GlConnSub;
-        if (s is null || !s.Reachable) { HP.GlConn.Text = L.T("Service not running"); sub.Inlines.Clear(); sub.Text = ""; }
+        if (s is null || !s.Reachable) { HP.GlConn.Text = NotRunningText; sub.Inlines.Clear(); sub.Text = ""; }
         else
         {
             HP.GlConn.Text = !s.Connected ? L.T("Not connected") : s.Usb == "wired" ? L.T("Wired") : s.Usb == "dongle" ? L.T("Wireless") : L.T("Connected");

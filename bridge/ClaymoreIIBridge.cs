@@ -215,7 +215,7 @@ static partial class ClaymoreIIBridge
                 var keep = new List<string>(lines.Length);
                 for (int i = 0; i < lines.Length; i++)
                     if (i == 0 || string.CompareOrdinal(lines[i], 0, cut, 0, cut.Length) >= 0) keep.Add(lines[i]);
-                if (keep.Count < lines.Length) File.WriteAllLines(historyPath, keep.ToArray());
+                if (keep.Count < lines.Length) WriteAtomic(historyPath, keep.ToArray());   // v1.20 (COD-8)
             }
         }
         catch (Exception ex) { Log("Battery history: " + ex.Message); }
@@ -394,8 +394,11 @@ static partial class ClaymoreIIBridge
                 {
                 var hookThread = new Thread(() =>
                 {
-                    if (SetWindowsHookEx(13, hookDelegate, GetModuleHandle(null), 0) == IntPtr.Zero)
+                    hookThreadId = GetCurrentThreadId();
+                    hookHandle = SetWindowsHookEx(13, hookDelegate, GetModuleHandle(null), 0);
+                    if (hookHandle == IntPtr.Zero)
                     { Log("Keyboard hook failed (ripples/macros off): " + Marshal.GetLastWin32Error()); return; }
+                    Application.AddMessageFilter(new RehookFilter());   // v1.20 (COD-5): "install the hook again" messages
                     Application.Run();                       // message loop: Windows delivers the hook calls through it
                 });
                 hookThread.IsBackground = true; hookThread.Name = "key hook"; hookThread.Start();
@@ -403,7 +406,26 @@ static partial class ClaymoreIIBridge
                 winEventDelegate = ForegroundChanged;
                 if (SetWinEventHook(3, 3, IntPtr.Zero, winEventDelegate, 0, 0, 0) == IntPtr.Zero) Log("Foreground hook failed (app rules off)");
                 }
-                var worker = new Thread(() => { try { BridgeLoop(); } catch (Exception e) { Log("Fatal: " + e); Environment.Exit(1); } });
+                // v1.20 (review COD-6): one unexpected error no longer ends the bridge: the loop starts again; only 5
+                // errors within a minute end it (the sign-in task then restarts it, up to 3 times)
+                var worker = new Thread(() =>
+                {
+                    var fails = new Queue<DateTime>();
+                    while (true)
+                    {
+                        try { BridgeLoop(); return; }
+                        catch (Exception e)
+                        {
+                            DateTime t = DateTime.UtcNow;
+                            fails.Enqueue(t);
+                            while (fails.Count > 0 && (t - fails.Peek()).TotalSeconds > 60) fails.Dequeue();
+                            if (fails.Count >= 5) { Log("Fatal (5 errors within a minute): " + e); ReleaseRemaps("fatal"); Environment.Exit(1); }
+                            Log("Worker loop error, starting it again: " + e);
+                            dirty = true; resendFrame = true;
+                            Thread.Sleep(1000);
+                        }
+                    }
+                });
                 worker.IsBackground = true; worker.Start();
                 Log(sandbox ? "Started in the sandbox (simulated keyboard, no key hook, sandbox id " + CONTROL_PORT + ")" : "Started (keyboard, effects, ripples, macros)");
                 uiWindow = new PowerWindow();

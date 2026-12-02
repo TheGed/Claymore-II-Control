@@ -64,7 +64,10 @@ public partial class MainWindow
                 string stem = name[..^4];   // "<Exe> look", Games\<exe>.ini
                 if (stem.Length >= 3) text = Regex.Replace(text, @"(?<![\w])" + Regex.Escape(stem) + @"(?![\w])", _exe[name][..^4], RegexOptions.IgnoreCase);
             }
-            return Regex.Replace(text, @"[A-Za-z0-9_.\-]+\.exe\b", m => Exe(m.Value), RegexOptions.IgnoreCase);
+            // v1.20 (review SEC-11): the bridge's "App rule -> <name>.exe" line may hold spaces and any letters; elsewhere
+            // any run of file-name characters before ".exe" (not only ASCII: "oyun_adı.exe")
+            text = Regex.Replace(text, @"(?<=App rule -> ).+?\.exe\b", m => Exe(m.Value), RegexOptions.IgnoreCase);
+            return Regex.Replace(text, @"[^\s\\/:*?""<>|()\[\]=,;']+\.exe\b", m => Exe(m.Value), RegexOptions.IgnoreCase);
         }
     }
 
@@ -198,7 +201,7 @@ public partial class MainWindow
 
     internal async void SaveLogs_Click(object sender, RoutedEventArgs e)
     {
-        var d = new Microsoft.Win32.SaveFileDialog { Filter = "Zip file (*.zip)|*.zip", FileName = $"ClaymoreIIControl-logs-{DateTime.Now:yyyy-MM-dd}.zip" };
+        var d = new Microsoft.Win32.SaveFileDialog { Filter = L.T("Zip file") + " (*.zip)|*.zip", FileName = $"ClaymoreIIControl-logs-{DateTime.Now:yyyy-MM-dd}.zip" };
         if (!UiTestMode.ShowDialog(d, this)) return;
         try { await WriteLogExport(d.FileName); LogsInfo.Text = L.T("Saved ") + Path.GetFileName(d.FileName) + L.T(". Attach it to your GitHub issue."); }
         catch (Exception ex) { LogsInfo.Text = L.T("Couldn't save the logs: ") + ex.Message; AppLog.Write("Log export failed: " + ex); }

@@ -161,6 +161,13 @@ public partial class MainWindow : Window
     BridgeStatus? _last;
     int _misses;
 
+    // v1.20 (review UX-4): for the first 5 s after the window opens, before the pipe ever answered, the app says
+    // "Connecting…" instead of "Service not running" (every start used to open with that red line)
+    readonly DateTime _openedAt = DateTime.Now;
+    bool _everReachable;
+    bool StillConnecting => !_everReachable && DateTime.Now - _openedAt < TimeSpan.FromSeconds(5);
+    string NotRunningText => StillConnecting ? L.T("Connecting…") : L.T("Service not running");
+
     async Task RefreshStatus()
     {
         var s = await _bridge.StatusAsync();
@@ -180,7 +187,7 @@ public partial class MainWindow : Window
 
     void ApplyStatus(BridgeStatus s)
     {
-        if (s.Reachable) { _last = s; _misses = 0; _bridgeTries = 0; }
+        if (s.Reachable) { _last = s; _misses = 0; _bridgeTries = 0; _everReachable = true; }
         AppLog.Change("bridge", !s.Reachable ? "Bridge not answering" : s.Connected ? $"Bridge {s.Version}: keyboard connected ({s.Usb})" : $"Bridge {s.Version}: keyboard not found");
         UpdateKeyboardReadback(s);
         UpdateStatusCard(s);
@@ -193,7 +200,8 @@ public partial class MainWindow : Window
         {
             BridgeGone();
             StatusText.Text = "";
-            HomeConn.Text = L.T("Service not running"); HomeSide.Text = "—"; UpdateGlance(s);   // v1.14 (D9)
+            HomeConn.Text = NotRunningText; HomeSide.Text = "—"; UpdateGlance(s);   // v1.14 (D9)
+            if (StillConnecting) _ = Task.Delay(5200).ContinueWith(_ => Dispatcher.BeginInvoke(() => { if (!_everReachable) ApplyStatus(new BridgeStatus(false, false, "right", -1, -1, false, "")); }));
             return;
         }
         // v1.9.4 (mockup 8): plain words in the sidebar; the service version is under Settings › More
@@ -1380,7 +1388,8 @@ public partial class MainWindow : Window
             ShowPathEnd(OrgbPathBox, exe);                         // v1.17: a long path shows its end (the file name) + full path as tooltip
             var (taskExe, taskProfile, taskName) = OpenRgbLocator.FromTask();
             OrgbProfileBox.Items.Clear();
-            OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = null, Content = taskProfile is null ? L.T("Automatic (none found)") : L.F($"Automatic — same as your sign-in task (“{taskProfile}”)") });
+            OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = null, Content = taskProfile is null ? L.T("Automatic (none found)") : L.T("Automatic (sign-in task)"),   // v1.20 (UX-6): shorter, fits the box
+                ToolTip = taskProfile is null ? null : L.F($"Automatic — same as your sign-in task (“{taskProfile}”)") });
             OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = "", Content = L.T("No profile") });
             foreach (var n in OpenRgbLocator.Profiles(exe)) OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = n, Content = n });
             OrgbProfileBox.SelectedItem = OrgbProfileBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, _app.OpenRgbProfile)) ?? OrgbProfileBox.Items[0];
@@ -1398,7 +1407,7 @@ public partial class MainWindow : Window
     {
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Where is OpenRGB.exe?", Filter = "OpenRGB|OpenRGB.exe|Programs (*.exe)|*.exe",
+            Title = L.T("Where is OpenRGB.exe?"), Filter = "OpenRGB|OpenRGB.exe|" + L.T("Programs") + " (*.exe)|*.exe",
             InitialDirectory = Path.GetDirectoryName(OpenRgbLocator.FindExe(_app) ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + "\\")
         };
         if (dlg.ShowDialog(this) != true) return null;

@@ -230,7 +230,7 @@ public partial class MainWindow
         var browse = new MenuItem { Header = L.T("Choose a program file…") };
         browse.Click += (_, _) =>
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Programs (*.exe)|*.exe", Title = L.T("Allowed Program") };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Programs") + " (*.exe)|*.exe", Title = L.T("Allowed Program") };
             if (UiTestMode.ShowDialog(dlg, this))
             {
                 string exe = System.IO.Path.GetFileName(dlg.FileName);

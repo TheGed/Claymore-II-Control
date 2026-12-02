@@ -46,7 +46,7 @@ public static class StartupManager
         if (BridgeRunning()) return null;
         try { Folder().GetTask(TaskName).Run(null); return null; } catch { }
         string? exe = BridgePath();
-        if (exe is null) return "ClaymoreIIBridge.exe wasn't found next to the app.";
+        if (exe is null) return L.T("ClaymoreIIBridge.exe wasn't found next to the app.");
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, UseShellExecute = true })?.Dispose();
@@ -155,7 +155,7 @@ public static class StartupManager
                 return null;
             }
             string? exe = BridgePath();
-            if (exe is null) return "ClaymoreIIBridge.exe wasn't found next to the app.";
+            if (exe is null) return L.T("ClaymoreIIBridge.exe wasn't found next to the app.");
             dynamic svc = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")!)!;
             svc.Connect();
             dynamic def = svc.NewTask(0);
@@ -167,6 +167,8 @@ public static class StartupManager
             def.Settings.StopIfGoingOnBatteries = false;
             def.Settings.ExecutionTimeLimit = "PT0S";
             def.Settings.MultipleInstances = 2;          // ignore new if already running
+            def.Settings.RestartCount = 3;               // v1.20 (review COD-6): the bridge ended with an error: start it again
+            def.Settings.RestartInterval = "PT1M";
             dynamic trig = def.Triggers.Create(9);       // at logon
             trig.UserId = User;
             if (delaySeconds > 0) trig.Delay = $"PT{delaySeconds}S";

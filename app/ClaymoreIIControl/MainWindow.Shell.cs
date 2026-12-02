@@ -111,8 +111,10 @@ public partial class MainWindow
         var ok = (Brush)FindResource("AccentBrush");
         if (!s.Reachable)
         {
-            StatusConn.Text = _bridgeStarting ? L.T("Starting the service…") : L.T("Service not running"); StatusDot.Fill = Brushes.IndianRed;
-            StatusRestart.Visibility = _bridgeStarting ? Visibility.Collapsed : Visibility.Visible;
+            bool wait = _bridgeStarting || StillConnecting;
+            StatusConn.Text = StillConnecting ? L.T("Connecting…") : _bridgeStarting ? L.T("Starting the service…") : L.T("Service not running");
+            StatusDot.Fill = StillConnecting ? Brushes.Gray : Brushes.IndianRed;
+            StatusRestart.Visibility = wait ? Visibility.Collapsed : Visibility.Visible;
             StatusBatteryRow.Visibility = Visibility.Collapsed; return;
         }
         StatusRestart.Visibility = Visibility.Collapsed;

@@ -383,7 +383,7 @@ public partial class MainWindow
 
     internal void AppBrowse_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new Microsoft.Win32.OpenFileDialog { Title = L.T("Pick the Game or Program"), Filter = "Programs (*.exe)|*.exe" };
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = L.T("Pick the Game or Program"), Filter = L.T("Programs") + " (*.exe)|*.exe" };
         if (UiTestMode.ShowDialog(dlg, this)) AppExe.Text = System.IO.Path.GetFileName(dlg.FileName).ToLowerInvariant();
     }
 

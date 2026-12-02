@@ -104,6 +104,11 @@ static partial class ClaymoreIIBridge
     {
         if (down && !name.StartsWith("Wheel")) CountSpecial(name);
         if (name == "WheelUp" || name == "WheelDown") return;      // steps come from the consumer interface (ConsumerReader)
+        if (!down && ReleaseRemap("n:" + name))                   // v1.20 (COD-1): let go of what its press sent, whatever cfg says now
+        {
+            int m = Array.IndexOf(SPECIAL_NAMES, name); if (m >= 0 && m < 4) Interlocked.Exchange(ref mJobHeldSince[m], 0);
+            return;
+        }
         var s = cfg;
         string action; int vk;
         if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil || !s.Keys.TryGetValue(name, out action)) return;
@@ -116,9 +121,9 @@ static partial class ClaymoreIIBridge
         string a = action.Trim();
         if (a.Equals("none", StringComparison.OrdinalIgnoreCase)) return;          // no job: only its media key is dropped
         if (a.StartsWith("focus:", StringComparison.OrdinalIgnoreCase)) { FocusKeyEdge(mi, a.Substring(6), down); return; }
-        if (a.StartsWith("mouse:", StringComparison.OrdinalIgnoreCase) && IsMouseButton(a.Substring(6))) { SendMouse(a.Substring(6), !down); return; }   // v1.9.11
+        if (a.StartsWith("mouse:", StringComparison.OrdinalIgnoreCase) && IsMouseButton(a.Substring(6))) { if (down) PressRemap("n:" + name, -1, a.Substring(6).Trim().ToLowerInvariant()); return; }   // v1.9.11; v1.20 held in sentDown
         if (a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase)) WheelAction(a.Substring(6), down);
-        else if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk)) SendVk(vk, !down);
+        else if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk)) { if (down) PressRemap("n:" + name, vk, null); }
         else if (down) ThreadPool.QueueUserWorkItem(_ => RunAction(a));
     }
 
@@ -463,7 +468,7 @@ static partial class ClaymoreIIBridge
     static string LearnCommand(string req)
     {
         // LEARN ON (60 s, renewed by GET) | LEARN GET | LEARN OFF. Macros are paused meanwhile.
-        if (req == "LEARN ON") { lock (learned) { learned.Clear(); learnCount = 0; } learnUntil = DateTime.UtcNow.AddSeconds(60); return "LEARN ok"; }
+        if (req == "LEARN ON") { ReleaseRemaps("learn window"); lock (learned) { learned.Clear(); learnCount = 0; } learnUntil = DateTime.UtcNow.AddSeconds(60); return "LEARN ok"; }
         if (req == "LEARN OFF") { learnUntil = DateTime.MinValue; lock (learned) learned.Clear(); return "LEARN ok"; }
         if (req == "LEARN GET")
         {
