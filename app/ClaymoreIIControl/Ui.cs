@@ -6,7 +6,7 @@ using System.Windows.Media.Effects;
 
 namespace ClaymoreIIControl;
 
-/// <summary>One look for every popup and dialog (user, 2026-11-13: "all pop ups should look like the ROG logo popup"):
+/// <summary>One look for every popup and dialog (user, 2026-11-13: "all pop ups should look like the keyboard logo popup"):
 /// a rounded card on SurfBrush with a LineBrush edge and a soft shadow, a 15 px title, a muted 12 px line under it and
 /// an 11 px muted footnote. Map popups use <see cref="Card"/> inside a WPF Popup; dialogs are chromeless windows made
 /// with <see cref="MakeCardWindow"/>.</summary>

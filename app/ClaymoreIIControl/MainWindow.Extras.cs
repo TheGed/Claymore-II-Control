@@ -15,7 +15,7 @@ public partial class MainWindow
         ("focus", L.T("Focus Timer"), L.T("A Pomodoro timer on the F-row, with focus keys, sounds and a history.")),
         ("lock", L.T("Lock Me In"), L.T("During a focus session only your work programs may be in front. Needs the Focus Timer.")),
         ("drive", L.T("Google Drive Backup"), L.T("A daily copy of your settings in your own Google Drive.")),
-        ("notify", L.T("Notification Light"), L.T("The ROG logo lights up when a Windows notification arrives.")),
+        ("notify", L.T("Notification Light"), L.T("The keyboard logo lights up when a Windows notification arrives.")),
     };
 
     internal bool ExtraOn(string id) => _app.Extras is null || _app.Extras.Contains(id);

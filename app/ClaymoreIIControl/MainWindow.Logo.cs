@@ -7,7 +7,7 @@ using ClaymoreIIControl.Services;
 
 namespace ClaymoreIIControl;
 
-/// <summary>The ROG logo on the map is one target; a click opens a small chooser: left light, right light or both,
+/// <summary>The keyboard logo on the map is one target; a click opens a small chooser: left light, right light or both,
 /// each shown as the logo with that part lit. Picking one opens the colour picker (live on the keyboard); the colour is
 /// a fixed colour of the look being edited. "Follow lighting" hands the light back to the look's effect.</summary>
 public partial class MainWindow
@@ -18,7 +18,7 @@ public partial class MainWindow
     {
         if (_logoPopup is { IsOpen: true }) { _logoPopup.IsOpen = false; return; }
         var panel = new StackPanel { Margin = new Thickness(14) };
-        panel.Children.Add(Themed(new TextBlock { Text = L.T("ROG logo"), FontSize = 15, FontWeight = FontWeights.SemiBold }, TextBlock.ForegroundProperty, "TextBrush"));
+        panel.Children.Add(Themed(new TextBlock { Text = L.T("Keyboard logo"), FontSize = 15, FontWeight = FontWeights.SemiBold }, TextBlock.ForegroundProperty, "TextBrush"));
         panel.Children.Add(Themed(new TextBlock { Text = L.T("The logo has two lights. Choose which one to colour:"), Margin = new Thickness(0, 2, 0, 10), FontSize = 12 },
                                   TextBlock.ForegroundProperty, "MutedBrush"));
         var row = new StackPanel { Orientation = Orientation.Horizontal };

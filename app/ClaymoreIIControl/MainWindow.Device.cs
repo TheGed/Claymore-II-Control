@@ -4,7 +4,7 @@ using System.Windows.Media;
 
 namespace ClaymoreIIControl;
 
-/// <summary>Device › Overview (v1.8, user mockup 2B): battery and power on one tab. "On the keyboard" shows the ROG logo
+/// <summary>Device › Overview (v1.8, user mockup 2B): battery and power on one tab. "On the keyboard" shows the keyboard logo
 /// and the 4 battery bars drawn exactly as on the map (BuildLogoAndBars with live = false: same shapes, sharing the real
 /// map's light brushes, so the colours are live while the frame timer runs — see UpdateTimers).</summary>
 public partial class MainWindow

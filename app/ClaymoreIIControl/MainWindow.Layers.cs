@@ -86,7 +86,7 @@ public partial class MainWindow
         if (_langTargetsSide == sig && LPl.LangTargetBox.Items.Count > 0) return;
         _langTargetsSide = sig;
         LPl.LangTargetBox.Items.Clear();
-        LPl.LangTargetBox.Items.Add(new ComboBoxItem { Content = L.T("ROG logo"), Tag = "logo" });
+        LPl.LangTargetBox.Items.Add(new ComboBoxItem { Content = L.T("Keyboard logo"), Tag = "logo" });
         foreach (var k in KeyboardLayout.Keys(_side, _iso).Where(k => k.Index >= 0 && !k.Name.StartsWith("Logo") && !k.Name.StartsWith("Bar")).GroupBy(k => k.Name).Select(g => g.First()))
             LPl.LangTargetBox.Items.Add(new ComboBoxItem { Content = k.Label.Length > 0 && k.Label != k.Name ? $"{k.Name} ({k.Label})" : k.Name, Tag = k.Name });
     }
@@ -162,7 +162,7 @@ public partial class MainWindow
     {
         ("flash", L.T("Focus flash"), "Focus", null, L.T("Only when a focus phase ends")),
         ("lang", L.T("Typing language light"), "Lighting", "MoreLights", L.T("On · colours the input language in front")),
-        ("logo", "ROG logo / notification light", "Lighting", "NotifyLight", L.T("Follows the lighting")),
+        ("logo", L.T("Keyboard logo / notification light"), "Lighting", "NotifyLight", L.T("Follows the lighting")),
         ("focus", L.T("Focus timer on F1–F12"), "Focus", null, L.T("Only during a focus session")),
         ("mic", L.T("Mic mute light"), "Lighting", "MoreLights", L.T("On · lit while the microphone is muted")),
         ("level", L.T("Wheel level bar on 1–0"), "Lighting", "MoreLights", L.T("On · shows while you turn the wheel")),

@@ -112,7 +112,7 @@ public partial class MainWindow
             if (pp.ProfileIndicatorBox.Items.Count == 0)
                 foreach (ComboBoxItem it in IndicatorBox.Items) pp.ProfileIndicatorBox.Items.Add(new ComboBoxItem { Content = it.Content, Tag = it.Tag });
             SelectTag(pp.ProfileIndicatorBox, Get("battery", "indicator", "default") is "lighting_levels" ? "lighting" : Get("battery", "indicator", "default"));
-            pp.ProfileIndicatorBox.ToolTip = L.T("What the 4 bars next to the ROG logo show in this profile");
+            pp.ProfileIndicatorBox.ToolTip = L.T("What the 4 bars next to the keyboard logo show in this profile");
 
             var onb = OnboardStore.Load();
             string fx = _slot - 1 < onb.Length ? onb[_slot - 1].Effect : "";

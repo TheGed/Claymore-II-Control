@@ -64,7 +64,7 @@ public partial class MainWindow
         "Macros" => L.T("What the keys do"),
         "Apps" => L.T("Profiles that switch with the program in front"),
         "Focus" => L.T("A Pomodoro timer on the F-row: focus, short breaks, long breaks"),
-        "Device" => L.T("ROG Claymore II: status, power, battery and layout"),
+        "Device" => L.T("Claymore II: status, power, battery and layout"),
         "Settings" => L.T("The app itself: startup, backup and appearance"),
         _ => ""
     };
@@ -116,7 +116,7 @@ public partial class MainWindow
             StatusBatteryRow.Visibility = Visibility.Collapsed; return;
         }
         StatusRestart.Visibility = Visibility.Collapsed;
-        StatusConn.Text = s.Connected ? L.T("ROG Claymore II") : L.T("Keyboard not connected");
+        StatusConn.Text = s.Connected ? L.T("Claymore II") : L.T("Keyboard not connected");
         StatusDot.Fill = s.Connected ? ok : Brushes.Goldenrod;
         StatusBatteryRow.Visibility = s.Connected && (s.Battery >= 0 || s.NoBattery) ? Visibility.Visible : Visibility.Collapsed;   // v1.9.4: no cut-off "not reported"
         StatusBatteryBar.Visibility = s.NoBattery ? Visibility.Collapsed : Visibility.Visible;   // v1.9.5: no bar for a missing battery

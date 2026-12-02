@@ -105,7 +105,7 @@ public sealed class AppSettings
     /// <summary>Old (v1.9.4) placeholder, unused since v1.9.13 (Lighting › Notification Light).</summary>
     public string NotifyFlash { get; set; } = "logo";
 
-    // v1.9.13 notification light (user, 2026-11-30): the ROG logo's two LEDs when a Windows notification arrives
+    // v1.9.13 notification light (user, 2026-11-30): the keyboard logo's two LEDs when a Windows notification arrives
     public bool NotifyOn { get; set; }
     /// <summary>static | split | flash | double | breathe | heartbeat | alternate | wave | rainbow (bridge LOGO_STYLES)</summary>
     public string NotifyStyle { get; set; } = "double";

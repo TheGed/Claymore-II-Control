@@ -7,7 +7,7 @@ using ClaymoreIIControl.Services;
 
 namespace ClaymoreIIControl;
 
-/// <summary>v1.7 key popup on the keyboard map (user, 2026-11-13; same card look as the ROG logo popup, see Ui.cs).
+/// <summary>v1.7 key popup on the keyboard map (user, 2026-11-13; same card look as the keyboard logo popup, see Ui.cs).
 /// Lighting: a click opens the colour popup for that key right there (swatches, "More colours…", group chips,
 /// Follow lighting, "Macro for this key →"); Ctrl-click or a drag picks several keys. Home / Profiles: the popup first
 /// asks "Colour" or "Macro or remap"; Colour edits the ACTIVE profile's look. Macros &amp; wheel keeps its own click

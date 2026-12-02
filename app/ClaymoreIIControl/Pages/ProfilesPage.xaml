@@ -41,7 +41,7 @@
                     <WrapPanel>
                         <TextBlock Text="Battery lights" Width="130" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <ComboBox x:Name="ProfileIndicatorBox" Width="240" Margin="0,0,8,8" SelectionChanged="ProfileIndicator_Changed"
-                                  ToolTip="What the 4 light bars next to the ROG logo show in this profile"/>
+                                  ToolTip="What the 4 light bars next to the keyboard logo show in this profile"/>
                         <Button Content="Edit battery lights" Click="ProfileEditBattery_Click" Margin="0,0,8,8" ToolTip="Key gauge, light bars and their colours on Lighting"/>
                     </WrapPanel>
                     <WrapPanel>

@@ -82,7 +82,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   key), XAML is translated by `L.Apply`; translations `app/…/Lang/<code>.json`; `tools/i18n.py keys|check|scan`,
   `tools/fitcheck.ps1 -Lang en,de,tr,ru`; installer texts `install/Languages.iss` (DEVELOPER-MAP "v1.11").
   v1.16: page columns end on one line
-  (`FillStack.cs`), Lighting tabs = Effects · Key Colours · Battery · ROG Logo · Extra Lights · Overview (Tags unchanged).
+  (`FillStack.cs`), Lighting tabs = Effects · Key Colours · Battery · Keyboard Logo · Extra Lights · Overview (Tags unchanged).
   v1.17: no scaling (user: texts stay one size); a wide window gets 3–4 card columns (`CardColumns.cs`, `MainWindow.Wide.cs`).
   The app targets `net10.0-windows10.0.19041.0` (Windows SDK pack from nuget.org at build time — user decision).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.

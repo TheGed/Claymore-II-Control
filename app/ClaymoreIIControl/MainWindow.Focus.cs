@@ -37,7 +37,7 @@ public partial class MainWindow
     Pages.FocusPage FP => FocusPage;
 
     static readonly (string Tag, string Label)[] FlashLights =
-        { ("esc", L.T("Esc key")), ("logo", L.T("ROG logo")), ("bars", L.T("Light bars")), ("frow", L.T("F-row")), ("all", L.T("Whole keyboard")), ("off", L.T("Off")) };
+        { ("esc", L.T("Esc key")), ("logo", L.T("Keyboard logo")), ("bars", L.T("Light bars")), ("frow", L.T("F-row")), ("all", L.T("Whole keyboard")), ("off", L.T("Off")) };
 
     void InitFocus()
     {

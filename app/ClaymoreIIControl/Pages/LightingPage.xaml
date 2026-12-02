@@ -310,7 +310,7 @@
             <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Stretch">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Light Bars"/>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="What the 4 light bars next to the ROG logo show."/>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="What the 4 light bars next to the keyboard logo show."/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <ComboBox x:Name="IndicatorBox" Width="220" SelectionChanged="Combo_Changed" Tag="battery:indicator">
                             <ComboBoxItem Tag="battery">Shows the battery level</ComboBoxItem>
@@ -352,8 +352,8 @@
             </Grid>
           </StackPanel>
         </TabItem>
-        <!-- v1.9.13 (user): the ROG logo's two LEDs light up when a Windows notification arrives (MainWindow.Notify.cs) -->
-        <TabItem Header="ROG Logo" Tag="NotifyLight">
+        <!-- v1.9.13 (user): the keyboard logo's two LEDs light up when a Windows notification arrives (MainWindow.Notify.cs) -->
+        <TabItem Header="Keyboard Logo" Tag="NotifyLight">
           <Grid>
           <!-- v1.9.16 D5: the "Turn on" card while the Notification Light extra is off (MainWindow.Extras.cs) -->
           <ContentControl x:Name="NotifyOff" Visibility="Collapsed" Focusable="False"/>
@@ -362,7 +362,7 @@
             <Border Style="{StaticResource Card}" Margin="0" VerticalAlignment="Stretch">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Windows Notifications"/>
-                    <CheckBox x:Name="NotifyOnBox" Style="{StaticResource SwitchRow}" Content="Light the ROG logo when a notification arrives" Click="Notify_Changed"
+                    <CheckBox x:Name="NotifyOnBox" Style="{StaticResource SwitchRow}" Content="Light the keyboard logo when a notification arrives" Click="Notify_Changed"
                               AutomationProperties.Name="Notification light on"/>
                     <TextBlock x:Name="NotifyAccess" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap" Tag="wrap"/>
                     <Button x:Name="NotifyAccessBtn" Content="Open Windows notification access" Click="NotifyAccess_Click" HorizontalAlignment="Left" Margin="0,6,0,0" Visibility="Collapsed"/>
@@ -414,7 +414,7 @@
             <local:FillStack Grid.Column="2">
             <Border Style="{StaticResource Card}" Margin="0">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="ROG Logo"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Keyboard Logo"/>
                     <CheckBox x:Name="LogoOwnBox" Style="{StaticResource SwitchRow}" Content="The logo has its own colours (presets don't change it)" Click="Notify_Changed"
                               AutomationProperties.Name="Logo has its own colours" ToolTip="Off: the logo follows the lighting, except while a notification plays."/>
                     <Grid x:Name="LogoLookGrid" Margin="0,8,0,0">

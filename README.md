@@ -69,7 +69,7 @@ sources listed under the table.
 | | Claymore II Control | Armoury Crate |
 |---|---|---|
 | **Effects** | ✅ 15 live effects (3 follow your music), 1–6 colours each with palettes, finer brightness and speed; plus 9 of the keyboard's built-in effects for its memory | ✅ The keyboard's 10 built-in effects; 5 brightness steps, 3 speeds **(tested)** |
-| **Per-key colours that stay over effects** | ✅ Any key, the ROG logo and the battery bars | ❌ I could never keep single keys in their own colour over an effect |
+| **Per-key colours that stay over effects** | ✅ Any key, the keyboard logo and the battery bars | ❌ I could never keep single keys in their own colour over an effect |
 | **Key-press ripples, lock-key lights, key groups** | ✅ Ripples over any effect; Caps / Num / Scroll Lock lights; WASD, arrows, F keys … and your own groups | ❌ Only a ripple effect of its own, on a black background |
 | **Profiles stored on the keyboard** | ✅ All six: edit and sync | ✅ All six **(tested)** |
 | **Profiles that follow the game in front** | ✅ Profile, macro set and wheel per program; a rule can have its own profile | ✅ "Scenario Profiles" link a profile to a program **(tested)** |
@@ -153,7 +153,9 @@ bigger, and a wide screen gives the pages more width (v1.16).
 - **Badges** at the bottom corners of a key show what is set, in every keyboard style and theme:
   - a **brush badge** in the key's own colour (bottom-left) = the key has a **per-key colour**;
   - an **M badge** (bottom-right) = the key has a **macro or remap**. M1–M4 show it too.
-- The **ROG logo** and the four **battery bars** next to it have their own lights. Click them to colour them.
+- The **keyboard logo** (drawn as **C II**: the C is the left logo light, the II the right one) and the four **battery
+  bars** next to it have their own lights. Click the C, the II or a bar to colour it; right-click the logo for both
+  lights at once or to give it back to the lighting.
 - **M1–M4** and the **numpad wheel** sit above the numpad, as on the keyboard. The wheel shows its current mode.
 - The map follows your layout (ISO or ANSI) and your Windows keyboard language for the key labels. It moves the
   numpad to the side where it is attached and shows only the main keys when the numpad is removed.
@@ -217,7 +219,7 @@ editing a preset changes every profile that uses it. Make new presets with **New
 **Delete** are there too. **New game preset…** keeps the keys a game uses (W A S D, Q E R F, 1–5, …) bright in one
 colour and dims the rest. **Copy as code** turns a preset into one line of text you can send to a friend or paste on
 another PC with **Paste code…**; a code holds only colours and effect settings, never names, macros or programs. The page has six tabs
-(v1.16 names): **Effects**, **Key Colours**, **Battery**, **ROG Logo**, **Extra Lights** and **Overview**:
+(v1.16 names): **Effects**, **Key Colours**, **Battery**, **Keyboard Logo**, **Extra Lights** and **Overview**:
 
 - **Effects:**
   - **Lighting mode:** an **effect**, a **solid colour**, **OpenRGB sync** (with your PC) or **Off** (v1.9.6: all
@@ -256,7 +258,7 @@ another PC with **Paste code…**; a code holds only colours and effect settings
 
   ![Lighting › Keys & groups: paint keys, key groups and what is coloured now](docs/screenshots/keys-groups.png)
 - **Battery lights:** the battery level on the keys (Esc pulses red when low, or F1–F10 always show the level), and
-  the keyboard's own **battery indicator** (the four bars next to the ROG logo). It can:
+  the keyboard's own **battery indicator** (the four bars next to the keyboard logo). It can:
   - **Show the battery level** the keyboard's own way (4 bars over 75 %, 3 bars 75–51 %, 2 bars 50–26 %, 1 bar
     25 % or less; these steps aren't published by ASUS and are still to be checked on the keyboard).
   - **Follow the lighting**, optionally with **Also show the charge**: the bars keep the lighting's colours, but only
@@ -355,12 +357,12 @@ keyboard don't change.
 
 - **Overview:** the charge as the keyboard reports it, on battery or charging, cable or dongle, and the battery voltage.
   **Low-battery alert** (v1.9.11) sets the keyboard's own light warning (25 %, 50 % or never). **Re-pair dongle…**
-  (v1.9.11) pairs the keyboard with its dongle again; plug in the cable and the dongle first. **Battery display** draws the ROG logo and the four bars as on the keyboard, with their
+  (v1.9.11) pairs the keyboard with its dongle again; plug in the cable and the dongle first. **Battery display** draws the keyboard logo and the four bars as on the keyboard, with their
   live colours, and says what the keys show. **Turn lights off** when the PC sleeps, shuts down or you sign out, and
   pause effects while the PC is locked or the screen is off. **Sleep and power**: lights off after a time without keyboard or mouse input — one time for wireless (1–10 min or never; the keyboard then really sleeps 1 minute later and only a key press wakes it) and one for plugged in (any number of minutes or never; on the cable the keyboard never sleeps by itself). Effects run normally until then. Power saving is stored in the keyboard and read back from it. **Connection** on the
   dongle: how long the keyboard takes to answer (ms) and how many answers got lost, as good / fair / weak. **Firmware**: the versions of the keyboard,
   the dongle and the numpad, compared with the latest versions ASUS had when this app version came out (no online
-  check). **How to update** lists ASUS's steps, opens ASUS's ROG forum post with the standalone update (no Armoury
+  check). **How to update** lists ASUS's steps, opens ASUS's forum post with the standalone update (no Armoury
 Crate needed) and lets the background service let go of
   the keyboard for 30 minutes while ASUS's updater runs. Also the keyboard's own **factory reset** (hold Fn + Esc).
 - **Battery:** the level, voltage, the **app's estimate from your usage** (the only place it is shown), how fast it
@@ -387,7 +389,7 @@ sessions, all changeable. **Focus mode** is a switch: on, F1–F12 belong to the
 lighting again and the timer stops (the rest of the keyboard never changes). Just switched on, all twelve keys breathe
 slowly in the next phase's colour ("press Start"). While it runs, **F1–F12 count down** (F12 goes out
 first, the last minute pulses); paused, the lit keys go dim and a bright spot sweeps over them and back. Colours are yours to pick (default red
-focus, green break, blue long break), or one of the **colour presets** (v1.9.6). At the end, a light of your choice **flashes** (Esc, the ROG logo, the battery
+focus, green break, blue long break), or one of the **colour presets** (v1.9.6). At the end, a light of your choice **flashes** (Esc, the keyboard logo, the battery
 bars, the F-row, the whole keyboard, or off) and a calm **sound** plays (v1.9.5: singing bowl, soft bell, wind chime,
 marimba or rain drops made by the app, a Windows sound or your own file; one for the end of a session, one for the
 end of a break, an optional one a minute before the end, and a volume). While focus mode is on, a **Windows

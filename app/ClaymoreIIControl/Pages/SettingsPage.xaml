@@ -124,7 +124,7 @@
                         <DockPanel>
                             <CheckBox x:Name="ExtraNotify" Tag="notify" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Extra_Click" AutomationProperties.Name="Notification Light"/>
                             <StackPanel><TextBlock Text="Notification Light"/>
-                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="The ROG logo lights up for notifications"/></StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="The keyboard logo lights up for notifications"/></StackPanel>
                         </DockPanel>
                     </StackPanel>
                 </Border>

@@ -700,7 +700,7 @@ public partial class MainWindow : Window
         IndicatorHint.Text = t switch
         {
             "battery" => L.T("The keyboard shows the charge itself, in its own steps: 4 bars over 75%, 3 bars 75–51%, 2 bars 50–26%, ")
-                + L.T("1 bar 25% or less (unverified on the keyboard; can't be changed). Below 25% the ROG logo breathes red (ASUS manual)."),
+                + L.T("1 bar 25% or less (unverified on the keyboard; can't be changed). Below 25% the keyboard logo breathes red (ASUS manual)."),
             "lighting" => charge
                 ? L.F($"The bars show the lighting's colours, and only as many light up as the charge: 4 bars over {st[0]}%, 3 bars {st[0]}–{st[1] + 1}%, 2 bars {st[1]}–{st[2] + 1}%, 1 bar {st[2]}% or less.")
                 : L.T("The bars show the lighting's colours, like the rest of the keyboard."),

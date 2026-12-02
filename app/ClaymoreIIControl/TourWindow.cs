@@ -23,7 +23,7 @@ public sealed class TourWindow : Window
         new("Lighting", null, L.T("Lighting"),
             L.T("Presets with an effect (1–6 colours, or a ready-made palette), a solid colour, OpenRGB sync or Off. Picking ") +
             L.T("another preset previews it on the keyboard. Click any key on the map to give it a per-key colour; Keys & groups ") +
-            L.T("colours whole sets of keys. The Battery lights tab sets what the 4 bars next to the ROG logo show.")),
+            L.T("colours whole sets of keys. The Battery lights tab sets what the 4 bars next to the keyboard logo show.")),
         new("Macros", null, L.T("Macros & Wheel"),
             L.T("Click a key to change what it does: another key or shortcut, typed text, open a program or website, a media ") +
             L.T("key, the wheel, or the focus timer. Macro sets keep different jobs per profile.")),

@@ -10,7 +10,7 @@ namespace ClaymoreIIControl;
 
 // v1.15 keyboard map (user, 2026-12-01): five key looks - 3D (one realistic style; replaced 3D, 3D soft, Real and Glow),
 // Neon line, Glass, Ink (a light board) and Minimal (colour as a bar on the key). Legends centred on the cap (the
-// shifted sign small above), Chakra Petch. The ROG logo in two halves (one per logo LED), the 4 stacked battery bars,
+// shifted sign small above), Chakra Petch. The keyboard logo in two halves (one per logo LED), the 4 stacked battery bars,
 // M1-M4 (never lit: they have no light) and the numpad wheel as a knurled roller with a mode badge.
 public partial class MainWindow
 {
@@ -423,7 +423,7 @@ public partial class MainWindow
         bd.fix.Visibility = Visibility.Visible;
     }
 
-    /// <summary>Top-left of the main keyboard: the ROG logo (key-table entries 0 = LogoLeft and 1 = LogoRight, drawn as
+    /// <summary>Top-left of the main keyboard: the keyboard logo (key-table entries 0 = LogoLeft and 1 = LogoRight, drawn as
     /// the left and right half of the logo — which LED lights which half is unverified) and the 4 battery-indicator
     /// bars stacked on top of each other (Bar1 at the bottom … Bar4 at the top), rendered by the bridge after the keys.</summary>
     void BuildLogoAndBars(Canvas c, string side, bool live)
