@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claymore II Control: a small, free lighting and macro app for the ROG Claymore II keyboard</title>
+<meta name="description" content="Claymore II Control is a small, free, open-source app for the ASUS ROG Claymore II keyboard: lighting, macros, profiles, battery and the numpad. No account, no admin rights, runs on your PC only.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="logo.png">
+</head>
+<body>
+<main>
+<!-- v1.19: home page for GitHub Pages (needed for the Google sign-in to leave "Testing"; ROADMAP "v2.0 = going public").
+     Publish at v2.0: see site/README.md. Keep it in step with README.md and PRIVACY.md. -->
+<header>
+  <img src="logo.png" alt="Claymore II Control logo: C II">
+  <div>
+    <h1>Claymore II Control</h1>
+    <p class="motto">Control what you own…</p>
+  </div>
+</header>
+
+<p>A small, free, open-source replacement for Armoury Crate for the <strong>ASUS ROG Claymore II</strong> keyboard.
+It handles lighting, macros, profiles, battery and power and the detachable numpad. It works on its own and can also
+sync with <a href="https://openrgb.org">OpenRGB</a>, so the keyboard joins the rest of your PC's lighting.</p>
+
+<p><a class="button" href="https://github.com/TheGed/Claymore-II-Control/releases/latest">Download for Windows</a>
+&nbsp; <a href="https://github.com/TheGed/Claymore-II-Control">Source code and documentation on GitHub</a></p>
+
+<img class="shot" src="https://raw.githubusercontent.com/TheGed/Claymore-II-Control/main/docs/screenshots/home.png"
+     alt="The app's Home page: the keyboard map with its live lighting and what the keyboard is doing right now">
+
+<h2>What it does</h2>
+<ul>
+  <li>Lighting effects, per-key colours, key ripples, battery lights and the keyboard logo light</li>
+  <li>Macros and key changes, profiles that switch with the program in front, the numpad keys and wheel</li>
+  <li>Battery level, history and charge reminders; the keyboard's sleep and power settings</li>
+  <li>Optional: OpenRGB sync, a focus timer, a backup of your settings to your own Google Drive</li>
+</ul>
+
+<h2>Private by design</h2>
+<div class="card">
+  <p>No account, no analytics, no admin rights. Key presses are used in memory for your macros and lighting only and
+  are never stored or sent. Nothing leaves your PC unless you turn on the Google Drive backup or the update check.
+  Details: <a href="privacy.html">Privacy policy</a>.</p>
+</div>
+
+<h2>Google Drive backup</h2>
+<p>If you connect it, the app saves a zip of its own settings into one folder it creates in your Google Drive. It asks
+only for access to the files it made itself (the <code>drive.file</code> permission), so it cannot see the rest of your
+Drive. You can disconnect at any time in the app or at
+<a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+
+<footer>
+  <p>Unofficial. Not affiliated with, endorsed by or sponsored by ASUSTeK Computer Inc. or the OpenRGB project. ASUS,
+  ROG and Claymore are trademarks of ASUSTeK Computer Inc.; they are used here only to say which keyboard the app is for.</p>
+  <p>Free software under the <a href="https://github.com/TheGed/Claymore-II-Control/blob/main/LICENSE">MIT licence</a>,
+  provided "as is", without warranty. · <a href="privacy.html">Privacy policy</a> ·
+  <a href="https://github.com/TheGed/Claymore-II-Control/issues">Contact (GitHub issues)</a></p>
+</footer>
+</main>
+</body>
+</html>

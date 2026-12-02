@@ -60,7 +60,7 @@ sources listed under the table.
 | **What runs in the background** | ✅ One small program for your account. No services, no drivers | ❌ Several Windows services: Armoury Crate (or Lite) Service, ASUS Framework Service, Aura Service, ROG Live Service [1] |
 | **Kernel driver** | ✅ None | ❌ AsIO3.sys, which had a privilege-escalation flaw (CVE-2025-3464, fixed June 2025) [3] |
 | **Internet and account** | ✅ Never goes online unless you turn on the Google Drive backup or the update check; no account | Needs the internet to install [1]; offers sign-in with an ASUS, Google or Facebook account [1] |
-| **Memory and CPU** | ✅ About 30–40 MB of RAM and next to no CPU; the tray icon is optional (about 40 MB) | ⚠️ Not measured in our test; users on ASUS's forum report high memory use [5] |
+| **Memory and CPU** | ✅ About 30–40 MB of RAM and next to no CPU; the tray icon is optional (about 40 MB) | ⚠️ In our Windows 11 test machine, idle with its window closed and no keyboard attached: 10 programs and services, about 200 MB of RAM in use (about 1.2 GB reserved); ours on the same machine: 2 programs, about 65 MB. Users on ASUS's forum report high memory use too [5] |
 | **Download and size** | ✅ Setup.exe about 52 MB, about 160 MB installed (.NET included) | Downloads the app and its services during setup [1]; extra features (Aura Sync, macro recording) are further downloads **(tested)** |
 | **Source code** | ✅ Open (MIT) | ❌ Not published |
 | **Uninstall** | ✅ Windows' Installed apps; asks whether to keep your settings | Each part in Installed apps, or a separate Uninstall Tool, then a restart [1] |
@@ -108,6 +108,9 @@ You need Windows 10 or 11 (x64). Nothing else: the installer and the portable zi
 2. Choose when the keyboard lighting starts with Windows: right after sign-in, 30 seconds later, or not at all. Add a
    desktop shortcut if you like.
 3. The last page has a short note on OpenRGB (optional) and on the keyboard's wake setting, and opens the app.
+
+**"Windows protected your PC"?** The Setup isn't code-signed yet, so Windows SmartScreen may stop a downloaded copy.
+Check the file against `SHA256SUMS.txt` from the release, then click **More info › Run anyway**.
 
 To update, run the newer Setup.exe. Your settings and your Start with Windows choice stay as they are.
 To uninstall, go to **Windows Settings › Apps › Installed apps › Claymore II Control**. It asks whether to delete your
@@ -341,7 +344,7 @@ function (previous track, next track, play/pause, mute).
   (profiles and app rules follow), **Reset all keys…** (every key of the set back to normal, after a warning) and
   **Delete…**. **Macros and remaps on** switches them all off at once.
 - **Wheel:** per profile, the numpad wheel does Volume (the keyboard's own), Scroll, Sideways scroll, Zoom, Screen
-  brightness (the monitor under the mouse, over DDC/CI; not tested yet) or your own up/down macros. A next-mode key
+  brightness (the monitor under the mouse over DDC/CI, or a laptop's own screen; neither tested on a screen that supports it yet) or your own up/down macros. A next-mode key
   (M3) and a hold key (M4) switch modes on the fly; both can be moved to other keys. A small note near the mouse can
   show the new mode.
 
@@ -743,7 +746,9 @@ folder as `%USERPROFILE%`. You can open the zip and read every file before you s
 - The 2.4 GHz dongle hasn't been tested as thoroughly as the cable yet.
 - The keyboard reports no signal strength (RSSI); the connection quality is the answer time and lost answers of the
   app's status questions, with thresholds of our own.
-- Whether the keyboard's own sleep timer now runs out while the app is in control is not yet checked on the keyboard.
+- Whether the keyboard's own sleep timer now runs out while the app is in control: the logs point to yes, a timed
+  test on the keyboard is still to do.
+- The Setup isn't code-signed yet (see Install).
 - Installed "for all users": the uninstaller runs as the administrator, so it can't remove another Windows user's
   tray startup entry or settings folder. Turn off Settings › Start with Windows in each account before uninstalling
   (a leftover entry only points to a missing file and does nothing).

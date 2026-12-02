@@ -10,7 +10,7 @@ New-Item -ItemType Directory -Force "$root\build" | Out-Null
 
 Write-Host 'Bridge...'
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize /platform:x64 /target:winexe `
-    /r:System.Windows.Forms.dll /out:"$root\build\ClaymoreIIBridge.exe" "$root\bridge\*.cs"
+    /r:System.Windows.Forms.dll /r:System.Management.dll /out:"$root\build\ClaymoreIIBridge.exe" "$root\bridge\*.cs"
 if ($LASTEXITCODE) { throw 'bridge build failed' }
 # renders every effect without a keyboard and compares basic expectations (no device, nothing is sent)
 $check = Start-Process "$root\build\ClaymoreIIBridge.exe" -ArgumentList '--selfcheck', "`"$root\build\selfcheck.txt`"" -Wait -PassThru

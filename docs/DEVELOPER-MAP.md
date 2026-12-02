@@ -1268,6 +1268,21 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   transparent window edge, not on screen). `Dialog.Preview` builds a dialog without showing it.
 - README title: GitHub's renderer (`gh api markdown`) gives `<h3>`; github-markdown-css draws `border-bottom` only on h1 /
   h2, so no line (h3 is 1.25em, smaller than the old h1). Final look still to be seen on the pushed README.
+- **Laptop screen brightness (wheel Brightness mode):** the owner's monitor answers no DDC/CI (dxva2 err 203), so the
+  bridge now falls back to Windows' own brightness (`WmiBrightness`, WMI `root\wmi` `WmiMonitorBrightness(Methods)`,
+  works on laptop panels only; `System.Management.dll` added to the bridge build). A desktop monitor answers "not
+  supported": logged once. **Unverified** on a laptop: desk test Z5.
+- **Developer check `--logexport <zip>`:** writes the bug-report zip without the UI (window off-screen). Checked on a
+  copy of the owner's real data: no user / PC / program / notification-app names, keys, macros or Google fields.
+- **`docs/security-review.md`:** first self-review of the hook, `run:` jobs, typed text, the pipe (DACL +
+  `CurrentUserOnly`), E1.31 and wake ports, tray start, logs and the Drive token. Independent review still open.
+- **`site/`** (owner: GitHub Pages): home page + privacy policy with Google's Limited Use statement, for the Google
+  sign-in to leave "Testing" at v2.0; publishing steps in `site/README.md` (only once the repo is public).
+- **Clean Windows 11 VM (2026-12-02):** the downloaded Setup (Mark of the Web) is stopped by SmartScreen (unsigned:
+  README Install note); a silent "for me" install, start and uninstall work without admin; the uninstaller leaves only
+  the settings folder (silent = keep). Armoury Crate idle there: 10 processes, ~200 MB working set (~1.2 GB private);
+  ours ~65 MB in 2 processes (README comparison table).
+- `ru.json`: "No listed program in front" shortened (wrapped at 1300).
 
 ### v1.18.1 (2026-12-02, not released — v1.19 checks and finishes it): logo click back, tray icon redrawn, Static picker in the card
 - **Map logo click (user: "back to the old way"):** one click on the logo opens `ShowLogoPopup` again (left / right / both,

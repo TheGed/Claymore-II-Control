@@ -121,6 +121,14 @@ public partial class App : Application
             w.Show();
             _ = w.SaveMapShots(args[ms + 1], themes);
         }
+        else if (Array.FindIndex(args, a => a.Equals("--logexport", StringComparison.OrdinalIgnoreCase)) is int le and >= 0 && le + 1 < args.Length)
+        {
+            // v1.19 developer check: the "Save logs for a bug report" zip of the current data folder, then exit
+            w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = -6000; w.Top = 0; w.ShowActivated = false; w.ShowInTaskbar = false;
+            w.Show();
+            string zip = args[le + 1];
+            _ = w.Dispatcher.InvokeAsync(async () => { await Task.Delay(1500); await w.WriteLogExport(zip); Shutdown(); });
+        }
         else if (Array.FindIndex(args, a => a.Equals("--dialogshots", StringComparison.OrdinalIgnoreCase)) is int ds and >= 0 && ds + 1 < args.Length)
         {
             // v1.19 developer check: every kind of dialog in each theme ("--dialogshots <folder> [theme,…]")

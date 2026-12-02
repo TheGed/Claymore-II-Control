@@ -327,6 +327,16 @@ Run them in this order; M1 matters most. The log is Settings › More › "Save 
 | Y3 | Maximise the window on the big screen; open every page and tab | Everything is bigger (scaled to the screen), nothing scrolls; drop-down lists, tooltips and the key pop-up are as big as the page |
 | Y4 | Lighting tabs: Effects · Key Colours · Battery · ROG Logo · Extra Lights · Overview | The names read well; the cards of a row end on one line on every tab |
 
+## Z. Before going public (v2.0, added 2026-12-02)
+
+| # | Check | Expect / write down |
+|---|---|---|
+| Z1 | **Fresh install on the owner's laptop** (never had the app, no source build): download the release Setup from GitHub like a stranger would, install "for me", go through the wizard and First run, plug in the keyboard (cable, then dongle), try each page once, then uninstall | No admin prompt; SmartScreen / Defender messages written down word for word; the app finds the keyboard on its own; nothing left in `%LOCALAPPDATA%` / Start menu / sign-in tasks after uninstall (except what uninstall says it keeps) |
+| Z2 | Same laptop: the portable zip in a folder of its own | Runs without installing; settings stay in `.\Data`; nothing written to `%LOCALAPPDATA%\ClaymoreIIControl` |
+| Z3 | v1.19 Macros: click a key on Macros › Keys, switch tab / page, come back | The key has an outline while picked; after the switch no outline and "Click a key on the map" (✅ 2026-12-02 on the installed app via UI Automation, keyboard asleep) |
+| Z4 | v1.19 dialogs: open First run (Settings › More), Keyboard check, a delete confirmation and the colour picker in a dark and a light theme | All four have the same card look and colours as the main window |
+| Z5 | v1.19 laptop screen brightness: on the laptop, Macros › Wheel (or Profiles) › wheel mode **Screen brightness**, turn the numpad wheel both ways | The laptop screen gets brighter / darker in steps; the bridge log has no "Brightness … failed" line. On a desktop monitor without DDC/CI, one log line, no change |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).

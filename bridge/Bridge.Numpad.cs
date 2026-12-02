@@ -337,7 +337,9 @@ static partial class ClaymoreIIBridge
     }
 
     // brightness over DDC/CI (dxva2, no admin) on the monitor under the mouse; steps are added up and sent by one
-    // worker because a DDC call takes ~50 ms. UNVERIFIED on a real monitor (the test PC's monitor wasn't tried).
+    // worker because a DDC call takes ~50 ms. v1.19: the owner's monitor (Generic PnP Monitor) doesn't answer DDC/CI
+    // (GetMonitorBrightness fails, error 203), so the DDC path is still UNVERIFIED on a monitor that has it; a laptop
+    // panel goes through WMI (WmiBrightness), also unverified until the laptop test (desk test Z5).
     [StructLayout(LayoutKind.Sequential)] struct POINT { public int x, y; }
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct PHYSICAL_MONITOR { public IntPtr h; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string desc; }
@@ -349,6 +351,35 @@ static partial class ClaymoreIIBridge
     [DllImport("dxva2.dll")] static extern bool GetMonitorBrightness(IntPtr h, out uint min, out uint cur, out uint max);
     [DllImport("dxva2.dll")] static extern bool SetMonitorBrightness(IntPtr h, uint value);
     static int brightnessPending, brightnessBusy;
+    static bool brightnessToldNone;
+
+    /// <summary>v1.19: brightness through WMI (root\wmi WmiMonitorBrightness), the way the Windows slider sets a laptop
+    /// screen. False when Windows has no such screen (a desktop monitor) or the call fails.</summary>
+    static bool WmiBrightness(int step)
+    {
+        try
+        {
+            int cur = -1;
+            using (var q = new System.Management.ManagementObjectSearcher(@"root\wmi", "SELECT CurrentBrightness FROM WmiMonitorBrightness WHERE Active=TRUE"))
+                foreach (System.Management.ManagementObject o in q.Get()) { using (o) { if (cur < 0) cur = Convert.ToInt32(o["CurrentBrightness"]); } }
+            if (cur < 0) return false;
+            int nv = Math.Max(0, Math.Min(100, cur + step));
+            bool set = false;
+            using (var q = new System.Management.ManagementObjectSearcher(@"root\wmi", "SELECT * FROM WmiMonitorBrightnessMethods WHERE Active=TRUE"))
+                foreach (System.Management.ManagementObject o in q.Get()) { using (o) { o.InvokeMethod("WmiSetBrightness", new object[] { (uint)1, (byte)nv }); set = true; } }
+            if (!set) return false;
+            monitorLevel = nv / 100.0;
+            dirty = true; Wake();
+            return true;
+        }
+        catch (Exception e)
+        {
+            // A desktop monitor has no Windows brightness ("not supported"): say it once, not on every wheel step.
+            if (!wmiBrightnessToldFail) { wmiBrightnessToldFail = true; Log("Brightness (Windows) failed: " + e.Message); }
+            return false;
+        }
+    }
+    static bool wmiBrightnessToldFail;
 
     static void Brightness(int step)
     {
@@ -364,24 +395,32 @@ static partial class ClaymoreIIBridge
                     POINT p; GetCursorPos(out p);
                     IntPtr mon = MonitorFromPoint(p, 2);
                     uint n;
-                    if (!GetNumberOfPhysicalMonitorsFromHMONITOR(mon, out n) || n == 0) { Log("Brightness: monitor not reachable over DDC/CI"); break; }
+                    bool done = false;
+                    if (!GetNumberOfPhysicalMonitorsFromHMONITOR(mon, out n) || n == 0) n = 0;
                     var arr = new PHYSICAL_MONITOR[n];
-                    if (!GetPhysicalMonitorsFromHMONITOR(mon, n, arr)) break;
+                    if (n > 0 && !GetPhysicalMonitorsFromHMONITOR(mon, n, arr)) n = 0;
                     try
                     {
-                        foreach (var m in arr)
+                        foreach (var m in n > 0 ? arr : new PHYSICAL_MONITOR[0])
                         {
                             uint min, cur, max;
-                            if (!GetMonitorBrightness(m.h, out min, out cur, out max)) { Log("Brightness: the monitor doesn't answer (DDC/CI off?)"); continue; }
+                            if (!GetMonitorBrightness(m.h, out min, out cur, out max)) continue;
                             int range = (int)(max - min);
                             int v = (int)cur + d * Math.Max(1, range) / 100;
                             uint nv = (uint)Math.Max((int)min, Math.Min((int)max, v));
                             SetMonitorBrightness(m.h, nv);
                             monitorLevel = range > 0 ? (nv - min) / (double)range : -1;     // v1.9.18 F2 level bar
-                            dirty = true; Wake();
+                            dirty = true; Wake(); done = true;
                         }
                     }
-                    finally { DestroyPhysicalMonitors(n, arr); }
+                    finally { if (n > 0) DestroyPhysicalMonitors(n, arr); }
+                    // v1.19: a screen without DDC/CI (a laptop's own panel, or DDC/CI switched off in the monitor's menu)
+                    // takes the brightness through Windows (WMI, no admin), like the Windows brightness slider
+                    if (!done && !WmiBrightness(d) && !brightnessToldNone)
+                    {
+                        brightnessToldNone = true;
+                        Log("Brightness: this screen answers neither DDC/CI nor Windows' brightness control (DDC/CI off in the monitor's menu?)");
+                    }
                 }
             }
             catch (Exception e) { Log("Brightness failed: " + e.Message); }
