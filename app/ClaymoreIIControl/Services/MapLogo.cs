@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows;
@@ -19,11 +20,40 @@ namespace ClaymoreIIControl.Services;
 /// lights show. The app never ships the ASUS logo itself.</summary>
 public static class MapLogo
 {
-    /// <summary>Own design, 200 x 100: an upper and a lower blade sweeping to the right, a diamond between them.</summary>
-    public const string Own =
-        "M2,64 C52,34 118,10 198,2 L168,26 C112,32 62,46 2,64 Z " +
-        "M26,84 C80,78 132,62 180,36 L162,66 C122,84 78,92 26,84 Z " +
-        "M90,52 L106,41 L122,52 L106,63 Z";
+    /// <summary>Own design (user, 2026-12-02): "C II" in a 200 x 100 frame. The C is the keycap font's C (Chakra Petch
+    /// Bold, the font the map's keys use) and lights with the LEFT logo light; the slanted II lights with the RIGHT one.</summary>
+    static Geometry[]? _own;
+    static Geometry[] OwnParts()
+    {
+        if (_own is not null) return _own;
+        var tf = new Typeface(new FontFamily(new Uri("pack://application:,,,/"), "./Fonts/#Chakra Petch, Bahnschrift, Segoe UI"),
+                              FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+        var ft = new FormattedText("C", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, tf, 100, Brushes.White, 1.0);
+        Geometry c = ft.BuildGeometry(new Point(0, 0));
+        Rect b = c.Bounds;
+        const double H = 80, Bar = 15, Slant = 14, Gap = 9, Between = 7;
+        double s = H / b.Height, cw = b.Width * s;
+        double x0 = cw + Gap, x1 = x0 + Bar + Between, total = x1 + Slant + Bar;
+        double dx = (200 - total) / 2, dy = (100 - H) / 2;
+        var tc = new TransformGroup();
+        tc.Children.Add(new TranslateTransform(-b.Left, -b.Top));
+        tc.Children.Add(new ScaleTransform(s, s));
+        tc.Children.Add(new TranslateTransform(dx, dy));
+        var cg = new GeometryGroup { FillRule = FillRule.Nonzero, Transform = tc };
+        cg.Children.Add(c);
+        var ii = new GeometryGroup { FillRule = FillRule.Nonzero };
+        foreach (double x in new[] { x0, x1 }) ii.Children.Add(Bar4(dx + x, dy, Bar, Slant, H));
+        cg.Freeze(); ii.Freeze();
+        return _own = new Geometry[] { cg, ii };
+    }
+
+    /// <summary>A bar leaning right: bottom-left at (x, y + h), top shifted right by <paramref name="slant"/>.</summary>
+    static Geometry Bar4(double x, double y, double w, double slant, double h)
+    {
+        var f = new PathFigure { StartPoint = new Point(x + slant, y), IsClosed = true, IsFilled = true };
+        f.Segments.Add(new PolyLineSegment(new[] { new Point(x + slant + w, y), new Point(x + w, y + h), new Point(x, y + h) }, false));
+        return new PathGeometry(new[] { f });
+    }
 
     public const long MaxPngBytes = 1024 * 1024;
     static string Folder => System.IO.Path.GetDirectoryName(AppSettings.BridgeIniPath())!;
@@ -45,8 +75,23 @@ public static class MapLogo
         _stamp = stamp; _geo = null; _mask = null; Source = null;
         if (File.Exists(SvgPath) && FromSvg(SvgPath) is { } g) { _geo = g; Source = "svg"; }
         else if (File.Exists(PngPath) && FromPng(PngPath) is { } m) { _mask = m; Source = "png"; }
-        _geo ??= Geometry.Parse(Own);
-        _geo.Freeze();
+        _geo?.Freeze();
+    }
+
+    /// <summary>The part of the logo that light <paramref name="j"/> (0 = left, 1 = right) shows, w x h: the own logo's
+    /// C or II; a user file is split down the middle.</summary>
+    public static FrameworkElement Part(int j, Brush fill, double w, double h)
+    {
+        Load();
+        if (Source is null)
+        {
+            var canvas = new System.Windows.Controls.Canvas { Width = 200, Height = 100 };
+            canvas.Children.Add(new System.Windows.Shapes.Path { Data = OwnParts()[j], Fill = fill });
+            return new System.Windows.Controls.Viewbox { Child = canvas, Width = w, Height = h, Stretch = Stretch.Uniform };
+        }
+        var e = Shape(fill, w, h);
+        e.Clip = new RectangleGeometry(new Rect(j == 0 ? 0 : w / 2, 0, w / 2, h));
+        return e;
     }
 
     /// <summary>The logo, w x h, filled with <paramref name="fill"/> (kept by reference, so a live brush stays live).</summary>

@@ -51,10 +51,8 @@ public partial class MainWindow
             bool on = half < 0 || half == j;
             Brush fill = _fixed.TryGetValue(KeyboardLayout.Names[j], out var hx) ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#" + hx))
                        : _keys.TryGetValue(j, out var k) ? k.brush : Brushes.Gray;     // live: what the light shows now
-            var path = MapLogo.Shape(fill, W, H); path.Opacity = on ? 1 : 0.18;
-            var clip = new Canvas { Width = W / 2, Height = H, ClipToBounds = true };
-            Canvas.SetLeft(path, j == 0 ? 0 : -W / 2); clip.Children.Add(path);
-            Canvas.SetLeft(clip, j * W / 2); pic.Children.Add(clip);
+            var part = MapLogo.Part(j, fill, W, H); part.Opacity = on ? 1 : 0.18;
+            pic.Children.Add(part);
         }
         bool anyFixed = lights.Any(_fixed.ContainsKey);
         string state = !anyFixed ? L.T("Follows lighting")

@@ -439,12 +439,9 @@ public partial class MainWindow
         for (int j = 0; j < 2; j++)
         {
             var brush = LightBrush(j, live);
-            var path = MapLogo.Shape(brush, LogoW, LogoH);
-            var holder = new Canvas { Width = LogoW / 2, Height = LogoH, ClipToBounds = true };
-            Canvas.SetLeft(path, j == 0 ? 0 : -LogoW / 2);
-            holder.Children.Add(path);
-            var half = new Border { Child = holder, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Tag = KeyboardLayout.Names[j], IsHitTestVisible = false };
-            Canvas.SetLeft(half, j * LogoW / 2);
+            // v1.17: the part of the logo this light shows (own logo: C = left light, II = right light)
+            var half = new Border { Child = MapLogo.Part(j, brush, LogoW, LogoH), Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+                                    Tag = KeyboardLayout.Names[j], IsHitTestVisible = false };
             logoCanvas.Children.Add(half);
             if (live) _keys[j] = (half, brush);
         }
