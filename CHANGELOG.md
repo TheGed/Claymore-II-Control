@@ -4,7 +4,9 @@ What changed in each version of Claymore II Control, newest first. Downloads: [R
 
 - **1.21:** the background helper's own notes (panic keys, wheel hints) in your language; a typed text can start or
   end with a space (`{space}`, added for you); a keyboard connection that finishes too late no longer leaves the lights
-  half set up; `[debug] read_only` for trying the code on another keyboard; a shorter README with a glossary, the
+  half set up; `[debug] read_only` for trying the code on another keyboard; with "When the PC sleeps" on, the keys also go dark
+  when the screen has been off for a minute (for laptops that never report sleep); every preset shows at once on the
+  first-run window; a shorter README with a glossary, the
   full history in `CHANGELOG.md` and the details in `docs/reference.md`.
 - **1.20:** fixes from a full review after going public: restoring a backup lists every key that opens a program,
   types text, plays recorded steps or presses a key combination (all unticked); a remapped key never stays held down

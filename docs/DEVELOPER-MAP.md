@@ -1246,7 +1246,7 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
-### v1.21 (2026-12-02, in progress): review leftovers, built without the owner
+### v1.21 (2026-12-02, released): review leftovers, built without the owner
 
 - **Helper texts (UX-2):** `Services/BridgeTexts.cs` writes `BridgeTexts.ini` next to the bridge's settings at every
   app start (only when the content changed): `wheel_<mode>`, `wheel_<mode>_held`, `panic_1`, `panic_2`, in the app's
@@ -1265,12 +1265,14 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   versions: add the line to both README "What's new" (drop the oldest of the two) and `CHANGELOG.md`.
 - **SEC-5:** `WindowsSdkPackageVersion` pinned in the csproj; no NuGet lock file (it stays empty for this project).
 - `HW` error "action_not_supported" text goes through `L.T` now.
-- COD-9 only as a README known limit (behaviour change = owner decision).
+- **Screen off (COD-9, owner: yes):** `screenDark` in the loop: `black_on_sleep` + `displayOff` + `IdleSeconds() >= 60`
+  joins the idle lights-off pause (`kbIdlePaused`, STATUS `idlepause=1`); its own log line. Desktops go dark too when the
+  monitor turns off. Unverified on Modern Standby (DT-6).
 - **UI (UX-7, UX-13):** first-run "Starting preset" = `UniformGrid` of radio buttons (`_pick`, null = keep); slider rows
   with a hint under the slider put their label / value at the top (`VerticalAlignment="Top"`, margin 10); colour
   buttons carry `BorderBrush="{DynamicResource LineBrush}"`. Pictures: `--shots <dir> paper`, `--dialogshots <dir> paper`
   (theme ids from `ThemeManager.Themes`, e.g. paper = light) with `CLAYMORE_DATA` / `CLAYMORE_PORT` and a sandbox bridge.
-- **Open:** SEC-3 (v2.0), COD-4 (keyboard), COD-9 behaviour (owner + laptop), UX-14 (desk tests P2 / P3), SEC-5 Inno
+- **Open:** SEC-3 (v2.0), COD-4 (keyboard), UX-14 (desk tests P2 / P3), SEC-5 Inno
   Setup hash; owner: repo settings (environment reviewer, CodeQL, MFA).
 
 ### v1.20 (2026-12-02, released): fixes from the post-public review (`docs/review-2026-12-fable-public.md`)

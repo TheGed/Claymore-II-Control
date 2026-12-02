@@ -348,11 +348,24 @@ Steps in detail: `docs/review-2026-12-fable-public.md` section 6 (same DT number
 | DT-3 | With an effect running, run the v1.20 Setup again (update), then uninstall | Bridge log ends with "Stopped: asked to close (Setup or uninstall)"; the keyboard shows its stored lighting, not a frozen frame |
 | DT-4 | Second Windows account signed in (Switch user), app installed there too | Its bridge log: "OpenRGB input: port 5568 is in use … running without it"; lighting and macros work in both accounts |
 | DT-5 | Tray start off, app closed; end `ClaymoreIIBridge.exe` in Task Manager | Is it back within a minute (task restart)? Write down yes / no (Task Scheduler may not count "ended" as failed) |
-| DT-6 | Laptop with Modern Standby (`powercfg /a`): close the lid, keyboard on the cable | Do the lights go off? (not fixed yet, COD-9) |
+| DT-6 | Laptop with Modern Standby (`powercfg /a`): close the lid, keyboard on the cable | Do the lights go off within about a minute (v1.21 COD-9), and come back on opening? |
 | DT-7 | Drive: connect in Edge / Chrome / Firefox; once press "Cancel sign-in" while the browser waits | Answer page closes or changes its last line; Cancel shows "Sign-in cancelled." at once |
 | DT-8 | Update over a slow line (~5 Mbit/s) from Settings › Updates | "Downloading… n %" counts up, the installer starts |
-| DT-9 | Cable + dongle plugged in: Device › Overview › Firmware | Dongle version shown, or "shown once it was used wirelessly"; after one dongle session, is the version there on the cable? |
+| DT-9 | Cable + dongle plugged in: Device › Overview › Firmware | Dongle version shown, or "not known yet" (tooltip explains); after one dongle session, is the version there on the cable? |
 | DT-10 | From a second PC with the same account: `[IO.Pipes.NamedPipeClientStream]::new('<pc>', 'ClaymoreIIControl-<SID>', 'InOut').Connect(2000)` | Access denied |
+
+## AB. v1.21 checks (added 2026-12-02) — review leftovers
+
+| # | Check | Expect / write down |
+|---|---|---|
+| DT-11 | App in Türkçe; hold both Ctrl + Esc for 2 s | The note is in Turkish ("Makrolar ve tuş değişiklikleri artık kapalı…"); turn macros on again afterwards |
+| DT-12 | App in Türkçe, wheel hints on; switch the wheel mode and hold the wheel-hold key | "Tekerlek: Ses" / "Tekerlek: … (basılı)" near the mouse |
+| DT-13 | Macros › Keys: a Text job "Merhaba, " (space at the end), save, open Notepad, press the key twice | "Merhaba, Merhaba, " (the space is kept); the value shows `Merhaba,{space}` |
+| DT-14 | Desktop, Device › Lights Off › "When the PC sleeps" on; let the monitor turn off by its Windows timer (or Win + L and wait) | About a minute after the screen goes off the keys go dark; a key press / mouse move brings screen and lights back; log "Screen off for a minute …" |
+| DT-15 | Same with "When the PC sleeps" off | The keys stay lit while the screen is off (the effect only pauses with "pause while locked") |
+| DT-16 | Unplug and replug the cable 10 times quickly, then the dongle the same | Lights always come back; if the log ever says "Keyboard found after the open's time limit", the next line reconnects |
+| DT-17 | `[debug] read_only = true` in the ini, restart the helper (tray › Exit, start the app) | Lighting works; the log lists "Read-only … not sent 51 38" once; Device › Power changes don't reach the keyboard. Set it back to false |
+| DT-18 | First start with a fresh settings folder (portable zip in a new folder) | The welcome window lists every starting preset in two columns, no scrolling |
 
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 

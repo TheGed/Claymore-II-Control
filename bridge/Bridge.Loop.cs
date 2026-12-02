@@ -298,10 +298,17 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             double limit = SleepLimit();
             bool idleNow = ctrl != null && !blackout && limit > 0 && cfg.Control != "onboard" &&
                            Math.Min(IdleSeconds(), (DateTime.UtcNow - lastBridgeActivity).TotalSeconds) >= limit;
+            // v1.21 (review COD-9, owner: yes): PCs with Modern Standby never send "suspend", only "display off". With
+            // "When the PC sleeps" on, a screen that is off with no input for a minute turns the lights off the same way
+            // (on a desktop too, whenever the monitor turns off); input / screen on brings them back. Unverified on a
+            // Modern Standby laptop (DT-6).
+            bool screenDark = ctrl != null && !blackout && cfg.BlackOnSleep && cfg.Control != "onboard" && displayOff && IdleSeconds() >= 60;
+            if (screenDark && !idleNow) { idleNow = true; if (!kbIdlePaused) screenDarkLogged = true; }
             if (idleNow != kbIdlePaused)
             {
                 kbIdlePaused = idleNow; idleBlackSent = false;
-                if (idleNow) { dirty = true; Log("No input for " + (limit / 60).ToString("0.#") + " min: lights off" + (usbKind == "wired" ? "" : ", the keyboard sleeps 1 min later")); }
+                if (idleNow && screenDarkLogged) { screenDarkLogged = false; dirty = true; Log("Screen off for a minute (\"When the PC sleeps\" is on): lights off"); }
+                else if (idleNow) { dirty = true; Log("No input for " + (limit / 60).ToString("0.#") + " min: lights off" + (usbKind == "wired" ? "" : ", the keyboard sleeps 1 min later")); }
                 else { dirty = true; resendFrame = true; lastQuery = DateTime.MinValue; LinkAfterSleep(); DiagReset(now); if (!blackout) Log("Input again: lighting back"); }
             }
             // v1.9.11: on the dongle a question waits until no frame went out for 100 ms (one in flight made the keyboard drop the answer)

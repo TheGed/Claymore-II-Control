@@ -493,7 +493,9 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
 
 - **1.21:** the background helper's own notes (panic keys, wheel hints) in your language; a typed text can start or
   end with a space (`{space}`, added for you); a keyboard connection that finishes too late no longer leaves the lights
-  half set up; `[debug] read_only` for trying the code on another keyboard; a shorter README with a glossary, the
+  half set up; `[debug] read_only` for trying the code on another keyboard; with "When the PC sleeps" on, the keys also go dark
+  when the screen has been off for a minute (for laptops that never report sleep); every preset shows at once on the
+  first-run window; a shorter README with a glossary, the
   full history in `CHANGELOG.md` and the details in `docs/reference.md`.
 - **1.20:** fixes from a full review after going public: restoring a backup lists every key that opens a program,
   types text, plays recorded steps or presses a key combination (all unticked); a remapped key never stays held down
@@ -587,8 +589,9 @@ Nothing has been tried on another keyboard yet. Verified notes for other models 
 - Whether the keyboard's own sleep timer now runs out while the app is in control: the logs point to yes, a timed
   test on the keyboard is still to do.
 - Laptops with Modern Standby (most new ones) don't tell programs that they go to sleep, only that the screen went
-  off: the effect pauses, but Device › Lights Off › "When the PC sleeps" may leave the keys lit until the keyboard's own sleep
-  timer. Not yet checked on such a laptop; desktops that sleep the classic way are not affected.
+  off. So with Device › Lights Off › "When the PC sleeps" on, the keys also go dark once the screen has been off for a
+  minute with no input (on a desktop too, whenever the monitor turns itself off), and light up again with the screen.
+  Not yet checked on a Modern Standby laptop.
 - The Setup isn't code-signed yet (see Install).
 - Installed "for all users": the uninstaller runs as the administrator, so it can't remove another Windows user's
   tray startup entry or settings folder. Turn off Settings › Start with Windows in each account before uninstalling

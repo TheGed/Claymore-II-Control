@@ -87,7 +87,7 @@ static partial class ClaymoreIIBridge
         if (!GetLastInputInfo(ref li)) return 0;
         return unchecked((uint)Environment.TickCount - li.dwTime) / 1000.0;
     }
-    static bool kbIdlePaused, idleBlackSent;
+    static bool kbIdlePaused, idleBlackSent, screenDarkLogged;   // v1.21 (COD-9): screenDarkLogged = this pause came from "screen off"
     static DateTime lastPowerFix = DateTime.MinValue;
     static DateTime lastBridgeActivity = DateTime.UtcNow;   // settings changes and app orders (PREVIEW, FOCUS, ...) also end the idle pause
     // v1.9.7 (user design, 2026-11-19): our own sleep timer. Effects run normally until the chosen time; then one

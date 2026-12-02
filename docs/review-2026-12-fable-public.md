@@ -48,7 +48,7 @@ test before the fix counts as verified on real hardware.
 | COD-6 | fixed | Worker loop restarts after an error (sockets closed in `finally`); exits only after 5 errors within a minute. Sign-in task: `RestartCount 3`, `PT1M` (app + `install-simple.ps1`; existing tasks get it at the next update via `--startup keep`). Whether Task Scheduler restarts on a non-zero exit code: DT-5. |
 | COD-7 | fixed | A failed restore puts the settings from before back (the undo snapshot) and says so. |
 | COD-8 | fixed | Bridge `WriteAtomic` (panic keys, battery-history trim); app: Drive state + token through tmp + move; `AppSettings.Save` logs a failure once. |
-| COD-9 | partly | v1.21: README "Known limits" says it. The behaviour change (black after a minute of display off) waits for the owner's decision and a Modern Standby laptop (DT-6): on a desktop it would also go dark whenever the monitor turns off. |
+| COD-9 | fixed | v1.21 (owner: yes): with `black_on_sleep`, display off + no input for 60 s = the same lights-off pause as the sleep timer (`screenDark` in `Bridge.Loop.cs`), back with input / screen on; also on desktops when the monitor turns off. README known limit rewritten. Unverified on a Modern Standby laptop (DT-6). |
 | COD-10 | fixed | v1.21: `Publish()` in `Bridge.Keyboard.cs`: the found handle becomes `ctrl` only while the loop still waits (`openWaiting`, under `openLock`); a late open lets go of everything it found and logs it. `LinkProbe` runs after, outside the lock. |
 | COD-11 | fixed | Bridge line now "…so none stays down". |
 | COD-12 | fixed | `ManualResetEventSlim` disposed after use; status compare without a regular expression. |
