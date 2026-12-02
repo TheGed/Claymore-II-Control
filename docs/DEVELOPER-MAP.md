@@ -1246,6 +1246,29 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
+### v1.21 (2026-12-02, in progress): review leftovers, built without the owner
+
+- **Helper texts (UX-2):** `Services/BridgeTexts.cs` writes `BridgeTexts.ini` next to the bridge's settings at every
+  app start (only when the content changed): `wheel_<mode>`, `wheel_<mode>_held`, `panic_1`, `panic_2`, in the app's
+  language. The bridge's `Text(key, english)` (`Bridge.Numpad.cs`) reads it when a note is shown (≤ 16 KB file, ≤ 300
+  characters a line), English when missing. New bridge texts: add a key there and a line in `BridgeTexts.Write`.
+- **Late open (COD-10):** `OpenKeyboard` collects the handles first; `Publish()` makes them `ctrl` + readers under
+  `openLock` only while `openWaiting` (set by the loop before `TimedIo`, cleared after it). An open that finishes after
+  the 3 s limit disposes what it found ("Keyboard found after the open's time limit"). The selftest / `--test` path
+  doesn't set `openGuarded`, so it publishes as before.
+- **Typed text (COD-13):** `{space}` field (bridge, filled in before the others); app `EdgeSpaces` on save; Keys page
+  field list has "Space (start or end)".
+- **`[debug] read_only` (PUB-9):** `Settings.ReadOnly`; `HidWrite` drops every command except `00 C0` frames and
+  `00 12` questions and logs each dropped command once. For porting (`docs/porting.md` step 1.3); ini only.
+- **README (PUB-8):** "Words the app uses" glossary, no version tags in the tour / table, "What's new" = two newest
+  versions + `CHANGELOG.md`, reference parts in `docs/reference.md` (links there are relative to `docs/`). New
+  versions: add the line to both README "What's new" (drop the oldest of the two) and `CHANGELOG.md`.
+- **SEC-5:** `WindowsSdkPackageVersion` pinned in the csproj; no NuGet lock file (it stays empty for this project).
+- `HW` error "action_not_supported" text goes through `L.T` now.
+- COD-9 only as a README known limit (behaviour change = owner decision).
+- **Open:** SEC-3 (v2.0), COD-4 (keyboard), COD-9 behaviour (owner + laptop), UX-7 / UX-13 (pictures), UX-14 (desk
+  tests P2 / P3), SEC-5 Inno Setup hash; owner: repo settings (environment reviewer, CodeQL, MFA).
+
 ### v1.20 (2026-12-02, released): fixes from the post-public review (`docs/review-2026-12-fable-public.md`)
 Status per finding: the table at the top of that file. Desk tests: `docs/desk-tests.md` section AA (DT-1…DT-10).
 - **Restore check = allow-list** (`MainWindow.Backup.cs` `IsRiskyJob`): reads the kind exactly like the bridge (text

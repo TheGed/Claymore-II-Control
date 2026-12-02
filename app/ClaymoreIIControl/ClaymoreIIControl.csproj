@@ -5,6 +5,10 @@
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <!-- v1.9.5: Windows SDK projection (Windows.UI.Notifications) for the focus notification; downloaded once at build time -->
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <!-- v1.21 (review SEC-5): the projection package pinned by name (a NuGet lock file records nothing here: the
+         projection and the runtime packs are SDK downloads, exact versions chosen by the SDK in global.json, signed by
+         Microsoft and checked by NuGet) -->
+    <WindowsSdkPackageVersion>10.0.19041.57</WindowsSdkPackageVersion>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>

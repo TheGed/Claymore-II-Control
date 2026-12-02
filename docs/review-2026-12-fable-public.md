@@ -3,9 +3,9 @@
 Reviewed: branch `claude/nervous-mclaren-6599b7` at `b0c6d5f` (v1.19.0 + 3 commits). Nothing in the code, the
 translations or the other docs was changed; this file is the only output (branch `review/fable-2026-12`).
 
-## Status after v1.20 (Opus, 2026-12-02)
+## Status after v1.20 and v1.21 (Opus, 2026-12-02)
 
-**fixed** = changed in v1.20 (built, bridge self-check + fuzz passed); **partly** = what is left is named; **open** =
+**fixed** = changed in v1.20 / v1.21 (built, bridge self-check + fuzz passed); **partly** = what is left is named; **open** =
 not done (reason); **owner** = needs the owner's decision or a repo / account setting. "DT-n" = still needs that desk
 test before the fix counts as verified on real hardware.
 
@@ -15,7 +15,7 @@ test before the fix counts as verified on real hardware.
 | SEC-2 | fixed | App parses the kind like the bridge (first `:`, trim, lower case); the bridge refuses a kind with a space or tab in it (`RunAction`). |
 | SEC-3 | open | Planned for v2.0, the first signed version (needs SignPath's certificate to compare against). |
 | SEC-4 | fixed | `release.yml`: checkout `refs/tags/<input>`, step fails unless tag, csproj `<Version>` and bridge `VERSION` agree. Protected "release" environment with the owner as reviewer → owner (repo setting). |
-| SEC-5 | partly | Actions pinned to the commits above (hashes re-checked with `git ls-remote`), `choco install innosetup --version=6.7.1`, `global.json` (SDK 10.0.404, latestPatch), `.github/dependabot.yml` for actions. Open: ISCC.exe hash check, NuGet lock file + `--locked-mode`. |
+| SEC-5 | partly | Actions pinned to commits (re-checked with `git ls-remote`), `choco install innosetup --version=6.7.1` (Chocolatey checks the installer's checksum stored in that package version), `global.json` (SDK 10.0.404, latestPatch), `.github/dependabot.yml`. v1.21: the Windows SDK projection is pinned by name (`WindowsSdkPackageVersion` 10.0.19041.57). A NuGet lock file was tried and records nothing here (the projection and runtime packs are SDK downloads with exact versions, Microsoft-signed, checked by NuGet), so it was not added. Open: an own SHA-256 check of the Inno Setup installer (needs the official file's hash). |
 | SEC-6 | fixed | Deny rule for NETWORK on the pipe. Unverified from a second PC (DT-10). |
 | SEC-7 | fixed | E1.31 packets set `dirty` only while `base = follow`; `docs/security-review.md` corrected. (Socket still open from the start: closing it while sync is off was not done.) |
 | SEC-8 | fixed | Wake socket bound, `control.Connect(wake socket)`, everything waiting read in one pass. |
@@ -27,7 +27,7 @@ test before the fix counts as verified on real hardware.
 | SEC-14 | fixed | `Portable.txt` and README: unzip inside your own user folder. |
 | SEC-15 | fixed | Drive card + both privacy pages: text macros are backed up as typed, no passwords. |
 | UX-1 | fixed | `L.T("Skip")`, `L.T("Focus mode off")`. |
-| UX-2 | open | Bridge texts (panic note, wheel hints) still English (M: needs `[texts]` from the app or an `EVENT PANIC`). |
+| UX-2 | fixed | v1.21: the app writes `BridgeTexts.ini` (panic note, wheel hints, in its language) at every start; the bridge shows those lines, English when missing (`Text()` in `Bridge.Numpad.cs`). |
 | UX-3 | fixed | `BackupPart` has an `Id`; "presets" / "profiles" translated; the risky lines are whole translated sentences; the "app options" hint uses the id. |
 | UX-4 | fixed | "Connecting…" (grey dot, no Start again) for the first 5 s before the pipe ever answered. |
 | UX-5 | fixed | Owner (2026-12-02): **"background helper"** (short: "helper"). 19 UI texts in 12 languages, README, PRIVACY, CONTRIBUTING, both site pages; the promise reads "no Windows services, no kernel drivers". |
@@ -48,11 +48,11 @@ test before the fix counts as verified on real hardware.
 | COD-6 | fixed | Worker loop restarts after an error (sockets closed in `finally`); exits only after 5 errors within a minute. Sign-in task: `RestartCount 3`, `PT1M` (app + `install-simple.ps1`; existing tasks get it at the next update via `--startup keep`). Whether Task Scheduler restarts on a non-zero exit code: DT-5. |
 | COD-7 | fixed | A failed restore puts the settings from before back (the undo snapshot) and says so. |
 | COD-8 | fixed | Bridge `WriteAtomic` (panic keys, battery-history trim); app: Drive state + token through tmp + move; `AppSettings.Save` logs a failure once. |
-| COD-9 | open | Modern Standby: needs such a laptop (DT-6). |
-| COD-10 | open | Late `OpenKeyboard` (rare); generation number not done. |
+| COD-9 | partly | v1.21: README "Known limits" says it. The behaviour change (black after a minute of display off) waits for the owner's decision and a Modern Standby laptop (DT-6): on a desktop it would also go dark whenever the monitor turns off. |
+| COD-10 | fixed | v1.21: `Publish()` in `Bridge.Keyboard.cs`: the found handle becomes `ctrl` only while the loop still waits (`openWaiting`, under `openLock`); a late open lets go of everything it found and logs it. `LinkProbe` runs after, outside the lock. |
 | COD-11 | fixed | Bridge line now "…so none stays down". |
 | COD-12 | fixed | `ManualResetEventSlim` disposed after use; status compare without a regular expression. |
-| COD-13 | open | Edge spaces of `text:` are trimmed in the app's ini code and the bridge; needs both sides. |
+| COD-13 | fixed | v1.21: `{space}` field (bridge `ExpandTextFields`, filled in first); the app turns spaces at the start / end of a typed text into `{space}` when saving (`EdgeSpaces`), and **Insert field…** has it. |
 | COD-14 | fixed | `DispatcherUnhandledException` handled except out-of-memory and similar. |
 | PUB-1 | fixed | Both privacy pages: notification senders are stored (`app.json`, backups). Owner (2026-12-02): the corrected pages are enough, storage unchanged. |
 | PUB-2 | fixed | Clipboard, running programs, focus log, OpenRGB task / profile names, Drive zip contents added to both pages. |
@@ -61,8 +61,8 @@ test before the fix counts as verified on real hardware.
 | PUB-5 | fixed | The five README lines. |
 | PUB-6 | partly | "Stored on the keyboard" in the comparison table marked "not yet checked"; the desk tests themselves remain. |
 | PUB-7 | partly | PUB-3, SEC-4/5 done; MFA, release text link, CI-only releases → owner / v2.0. |
-| PUB-8 | open | README shortening (M), with the README open items. |
-| PUB-9 | partly | `docs/porting.md`: step 1.3 no longer says read-only, lists the writes; file pointers corrected. `[debug] read_only` switch not built. |
+| PUB-8 | fixed | v1.21: glossary "Words the app uses", version tags removed from the table and the tour, "What's new" = the last two versions + `CHANGELOG.md` (all versions), Reference / Why / How it works / map logo moved to `docs/reference.md` ("More details" points there). README 821 → about 620 lines. |
+| PUB-9 | fixed | `docs/porting.md` step 1.3 corrected (v1.20); v1.21: `[debug] read_only = true` lets `HidWrite` send only frames (`00 C0`) and questions (`00 12`); everything else is dropped and named once in the log. Step 1.3 starts with it. |
 | PUB-10 | fixed | `LICENSE.txt` + `THIRD-PARTY-NOTICES.txt` in the install folder and the zip; Windows SDK projection row added. |
 | PUB-11 | partly | CLAUDE.md and `docs/security-review.md` updated. `codeql.yml`, SECURITY.md supported versions, repo settings → owner. |
 | PUB-12 | closed | Owner: keep as it is (2026-12-02). |

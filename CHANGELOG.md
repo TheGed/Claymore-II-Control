@@ -1,0 +1,63 @@
+# Changes
+
+What changed in each version of Claymore II Control, newest first. Downloads: [Releases](https://github.com/TheGed/Claymore-II-Control/releases).
+
+- **1.21:** the background helper's own notes (panic keys, wheel hints) in your language; a typed text can start or
+  end with a space (`{space}`, added for you); a keyboard connection that finishes too late no longer leaves the lights
+  half set up; `[debug] read_only` for trying the code on another keyboard; a shorter README with a glossary, the
+  full history in `CHANGELOG.md` and the details in `docs/reference.md`.
+- **1.20:** fixes from a full review after going public: restoring a backup lists every key that opens a program,
+  types text, plays recorded steps or presses a key combination (all unticked); a remapped key never stays held down
+  (settings change, sleep, pause); the background helper restarts its work after an error and puts its key hook back
+  after sleep (not yet tested on the keyboard); updates download without GitHub tools and show how far they are;
+  "Connecting…" instead of "not running" while the app starts; "macro set" is now **key set**; the bridge is called
+  the **background helper**; privacy pages list everything that is stored.
+- **1.19:** the project is public, with a home page and privacy policy; Google Drive backup can be connected by any
+  Google account (no longer only invited testers); on Macros › Keys a key you picked lets go when you change tab or
+  page; every dialog has the same card look in light and dark themes; the numpad wheel's Screen brightness also works
+  on a laptop's own screen (not yet tested); shorter texts where some languages wrapped; a guide for adapting the app
+  to other ASUS keyboards.
+- **1.18.1:** clicking the logo on the map opens the left / right / both chooser again (with Follow lighting), and the
+  C and the II paint and erase like keys; the II is as thick as the C everywhere (map, app icon, installer); the
+  **Static colour** picker sits right in its card; the tray icon is drawn for the tray's size, with a battery bar
+  under the logo instead of the ring; Lighting and Macros show the map at the same size; sharper text in the window.
+- **1.18:** a review of the 1.17 parts: the keyboard-logo titles and tooltips read right in every language (they were
+  put together from pieces), a logo file of your own is read more carefully (both files up to 1 MB, a big PNG is
+  never unpacked at full size), the version and "unofficial" line show on Settings › About before the background
+  service answers, a link to the third-party notices; README, contributing guide and issue forms brought up to date.
+- **1.17:** texts keep their size in a big window and a wide window shows three or four card columns instead;
+  Settings › About; the map draws the app's own "C II" logo; new
+  app icon; the installer shows a short "unofficial, as is" page on a fresh install.
+- **1.16:** fixes: Home card texts, the map remembers the numpad side, no stuck lights after a wake, a bigger map,
+  tidier card columns and the Lighting tab names.
+- **1.15:** a new keyboard map: real keycap shapes and legends, five keyboard styles, brush and M badges.
+- **1.14:** a simpler Home with **At a Glance**: connected or not, battery, and which profile and lighting are on.
+- **1.13:** **New game preset…** and presets as a short code to share (Lighting › Presets › Manage…).
+- **1.12:** a **typing-language light** (a key or the logo shows the keyboard language you type in, Lighting › Extra
+  Lights) and **tap / hold keys** (a different job when a key is held, Macros & wheel › When held).
+- **1.11:** twelve languages.
+- **1.10:** the app and its background helper talk over a private Windows pipe that only your account can open.
+
+### 1.9.11: what we learned from Armoury Crate
+
+Everything we learned from watching Armoury Crate drive the keyboard is now in the app:
+
+- **Wireless like Armoury:** the app listens for the dongle's own "keyboard linked / gone" message, sends nothing
+  while the keyboard sleeps and after a wake it draws again within a second but waits a few seconds before it asks the keyboard anything. Waking the keyboard is
+  quicker and quieter on the 2.4 GHz link.
+- **Re-pair dongle…** (Device › Overview): pairs the keyboard with its dongle again when the wireless link is lost
+  for good, with the cable and the dongle both plugged in. Armoury Crate can't do this; ASUS ships a separate
+  Pairing Tool for it. Tested on our keyboard: we broke the pairing on purpose (no typing over the dongle), and
+  **Re-pair dongle…** brought it back in about 3 seconds.
+- **Store on the keyboard** (Macros & wheel): a remap to one key, a mouse button, a media key, "off" or a short key
+  combination can be written into the keyboard itself, so it works without the app and on other PCs. Software stays
+  the default.
+- **Mouse button** as a key job: left, right, middle, back or forward.
+- **Block Alt + Tab / Alt + F4** per profile, for games.
+- **Low-battery alert:** the keyboard's own light warning at 25 % or 50 % (or never), on Device › Overview.
+- **Armoury `.rog` files:** import a profile exported from Armoury Crate (lighting, battery bars, power, Alt + Tab
+  block) or export one for it (Profiles).
+- **Battery:** the level shown everywhere is now the keyboard's own; the app's estimate from your usage is on
+  Device › Battery.
+- **The app keeps running:** if the background helper runs, the tray icon comes back by itself (unless you chose
+  **Exit** in the tray menu).
