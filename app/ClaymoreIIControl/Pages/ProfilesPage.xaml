@@ -85,14 +85,14 @@
                         <CheckBox x:Name="OnbRandom" Content="Random / rainbow colours" Margin="110,8,0,0" Click="OnbEdit_Click"/>
                         <StackPanel x:Name="OnbColours" Orientation="Horizontal" Margin="0,8,0,0">
                             <TextBlock Text="Colour" Width="110" VerticalAlignment="Center"/>
-                            <Button x:Name="OnbC1Btn" Width="64" Height="28" Click="OnbPickColor_Click" Tag="c1"/>
+                            <Button x:Name="OnbC1Btn" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Width="64" Height="28" Click="OnbPickColor_Click" Tag="c1"/>
                             <CheckBox x:Name="OnbUseC2" Content="Second colour" Margin="16,0,6,0" VerticalAlignment="Center" Click="OnbEdit_Click"/>
-                            <Button x:Name="OnbC2Btn" Width="64" Height="28" Click="OnbPickColor_Click" Tag="c2"/>
+                            <Button x:Name="OnbC2Btn" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Width="64" Height="28" Click="OnbPickColor_Click" Tag="c2"/>
                         </StackPanel>
                         <StackPanel x:Name="OnbBgRow" Orientation="Horizontal" Margin="0,8,0,0">
                             <TextBlock Text="Background" Width="110" VerticalAlignment="Center"/>
                             <CheckBox x:Name="OnbUseBg" Content="On" Margin="0,0,6,0" VerticalAlignment="Center" Click="OnbEdit_Click"/>
-                            <Button x:Name="OnbBgBtn" Width="64" Height="28" Click="OnbPickColor_Click" Tag="bg"/>
+                            <Button x:Name="OnbBgBtn" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Width="64" Height="28" Click="OnbPickColor_Click" Tag="bg"/>
                         </StackPanel>
                         <StackPanel x:Name="OnbDirRow" Orientation="Horizontal" Margin="0,8,0,0">
                             <TextBlock Text="Direction" Width="110" VerticalAlignment="Center"/>

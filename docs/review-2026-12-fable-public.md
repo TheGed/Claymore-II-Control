@@ -32,13 +32,13 @@ test before the fix counts as verified on real hardware.
 | UX-4 | fixed | "Connecting…" (grey dot, no Start again) for the first 5 s before the pipe ever answered. |
 | UX-5 | fixed | Owner (2026-12-02): **"background helper"** (short: "helper"). 19 UI texts in 12 languages, README, PRIVACY, CONTRIBUTING, both site pages; the promise reads "no Windows services, no kernel drivers". |
 | UX-6 | partly | Preset box: name only ("used by" moved to its tooltip); OpenRGB box: "Automatic (sign-in task)" + tooltip. Open: FitCheck measuring a ComboBox's shown text. |
-| UX-7 | open | First-run preset list size / theme (needs pictures). |
+| UX-7 | fixed | v1.21: the starting preset is two columns of theme radio buttons, every preset visible (checked with `--dialogshots`). |
 | UX-8 | fixed | A preset that several profiles start with is "Standard preset" (new installs; existing data unchanged). |
 | UX-9 | fixed | Owner chose "key set": every "macro set" text (22 UI texts, 12 languages), README, PRIVACY, desk tests now say "key set". |
 | UX-10 | fixed | Dongle on standby: "shown once it was used wirelessly" (that the dongle's version appears then is unverified, DT-9). |
 | UX-11 | fixed | While waiting, the Connect button says "Cancel sign-in" and cancels. |
 | UX-12 | fixed | File-dialog filters / titles, StartupManager texts, updater errors, "Vibrant" through `L.T`; 12 languages. |
-| UX-13 | open | Label alignment, swatch border (needs pictures). |
+| UX-13 | fixed | v1.21: Speed / Beam width / Frame rate labels and values sit level with their sliders; colour buttons (Lighting, onboard profile colours) have a 1 px `LineBrush` border, visible on white in light themes (checked with `--shots` in "paper"). |
 | UX-14 | open | Waits for desk tests P2 / P3. |
 | COD-1 | fixed | `sentDown` table (`Bridge.Hook.cs`): key-up lets go of what was sent, whatever cfg says; everything let go on settings swap, `PAUSE 1`, `LEARN ON`, link drop, quit, fatal exit. Numpad keys too. DT-1. |
 | COD-2 | fixed | `OpenE131`: a taken port is logged once, the bridge runs without E1.31 and retries every 30 s. DT-4. |

@@ -1266,8 +1266,12 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **SEC-5:** `WindowsSdkPackageVersion` pinned in the csproj; no NuGet lock file (it stays empty for this project).
 - `HW` error "action_not_supported" text goes through `L.T` now.
 - COD-9 only as a README known limit (behaviour change = owner decision).
-- **Open:** SEC-3 (v2.0), COD-4 (keyboard), COD-9 behaviour (owner + laptop), UX-7 / UX-13 (pictures), UX-14 (desk
-  tests P2 / P3), SEC-5 Inno Setup hash; owner: repo settings (environment reviewer, CodeQL, MFA).
+- **UI (UX-7, UX-13):** first-run "Starting preset" = `UniformGrid` of radio buttons (`_pick`, null = keep); slider rows
+  with a hint under the slider put their label / value at the top (`VerticalAlignment="Top"`, margin 10); colour
+  buttons carry `BorderBrush="{DynamicResource LineBrush}"`. Pictures: `--shots <dir> paper`, `--dialogshots <dir> paper`
+  (theme ids from `ThemeManager.Themes`, e.g. paper = light) with `CLAYMORE_DATA` / `CLAYMORE_PORT` and a sandbox bridge.
+- **Open:** SEC-3 (v2.0), COD-4 (keyboard), COD-9 behaviour (owner + laptop), UX-14 (desk tests P2 / P3), SEC-5 Inno
+  Setup hash; owner: repo settings (environment reviewer, CodeQL, MFA).
 
 ### v1.20 (2026-12-02, released): fixes from the post-public review (`docs/review-2026-12-fable-public.md`)
 Status per finding: the table at the top of that file. Desk tests: `docs/desk-tests.md` section AA (DT-1…DT-10).

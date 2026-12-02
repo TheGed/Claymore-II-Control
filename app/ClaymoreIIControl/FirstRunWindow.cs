@@ -17,7 +17,10 @@ public sealed class FirstRunWindow : Window
     readonly ComboBox _numpad = new() { Width = 220, HorizontalAlignment = HorizontalAlignment.Left };
     readonly CheckBox _start = new() { Content = L.T("Start keyboard lighting when I sign in"), IsChecked = true };
     readonly CheckBox _tray = new() { Content = L.T("Also put the Claymore II Control icon in the tray (quick switching)"), Margin = new Thickness(0, 6, 0, 0) };
-    readonly ListBox _looks = new() { Height = 170, Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
+    // v1.21 (review UX-7): every preset at once, two columns of radio buttons (the old list showed four rows, scrolled
+    // and kept the grey list look in light themes)
+    readonly System.Windows.Controls.Primitives.UniformGrid _looks = new() { Columns = 2, HorizontalAlignment = HorizontalAlignment.Left };
+    string? _pick;                      // the preset picked; null = keep the current lighting
 
     /// <summary>True when the chosen look is "Sync with OpenRGB" (the caller then opens the Lighting page).</summary>
     public bool WantsOpenRgb { get; private set; }
@@ -45,9 +48,18 @@ public sealed class FirstRunWindow : Window
         _start.IsChecked = StartupManager.GetDelaySeconds() is not null || !_app.FirstRunDone;
         _tray.IsChecked = StartupManager.TrayAtSignIn;          // v1.9.8: on by default (StartupManager.TrayDefault)
 
-        _looks.Items.Add(L.T("Keep my current lighting"));
-        foreach (var n in ProfileStore.List()) _looks.Items.Add(n);
-        _looks.SelectedIndex = 0;
+        foreach (var n in new string?[] { null }.Concat(ProfileStore.List()))
+        {
+            var rb = new RadioButton
+            {
+                GroupName = "firstrun-look", IsChecked = n is null, Margin = new Thickness(0, 0, 16, 6), MinWidth = 200,
+                Content = new TextBlock { Text = n ?? L.T("Keep my current lighting"), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 210 },
+                ToolTip = n,
+            };
+            string? name = n;
+            rb.Checked += (_, _) => _pick = name;
+            _looks.Children.Add(rb);
+        }
 
         var root = new StackPanel();
         root.Children.Add(new TextBlock { Text = L.T("Let's set up your Claymore II"), FontSize = 22, FontWeight = FontWeights.SemiBold });
@@ -92,7 +104,7 @@ public sealed class FirstRunWindow : Window
 
             // the profile in use gets the picked look (v1.6: profiles name their look)
             SlotStore.EnsureCreated(_ini);
-            if (_looks.SelectedIndex > 0 && _looks.SelectedItem is string look && ProfileStore.Exists(look))
+            if (_pick is string look && ProfileStore.Exists(look))
             {
                 LookStore.SetLook(SlotStore.ActiveFromIni(_ini), look);
                 _app.ActiveProfile = look;
