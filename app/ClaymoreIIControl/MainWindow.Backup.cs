@@ -197,6 +197,7 @@ public partial class MainWindow
         for (int i = 0; i < lines.Length; i++)
         {
             string t = lines[i].Trim();
+            if (t.Length == 0 || t[0] is ';' or '#') continue;   // v1.20: comments (the default file explains "<key> = <action>")
             if (t.StartsWith('[')) { section = t.Trim('[', ']').Trim().ToLowerInvariant(); continue; }
             int eq = t.IndexOf('=');
             if (eq <= 0 || section is not ("keys" or "special" or "hold")) continue;   // v1.12: [hold] (F5) too

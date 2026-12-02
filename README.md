@@ -475,6 +475,12 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
 
 ## What's new
 
+- **1.20:** fixes from a full review after going public: restoring a backup lists every key that opens a program,
+  types text, plays recorded steps or presses a key combination (all unticked); a remapped key never stays held down
+  (settings change, sleep, pause); the background helper restarts its work after an error and puts its key hook back
+  after sleep (not yet tested on the keyboard); updates download without GitHub tools and show how far they are;
+  "Connecting…" instead of "not running" while the app starts; "macro set" is now **key set**; the bridge is called
+  the **background helper**; privacy pages list everything that is stored.
 - **1.19:** the project is public, with a home page and privacy policy; Google Drive backup can be connected by any
   Google account (no longer only invited testers); on Macros › Keys a key you picked lets go when you change tab or
   page; every dialog has the same card look in light and dark themes; the numpad wheel's Screen brightness also works

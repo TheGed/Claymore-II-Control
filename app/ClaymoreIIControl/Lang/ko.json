@@ -1888,7 +1888,6 @@
  "{0} → presses {1}   ({2})": "{0} → {1} 누르기   ({2})",
  "{0} → types {1}   ({2})": "{0} → {1} 입력   ({2})",
  "{0} → unknown job \"{1}\"   ({2})": "{0} → 알 수 없는 작업 \"{1}\"   ({2})",
- "shown once it was used wirelessly": "무선으로 한 번 사용한 뒤 표시됨",
  "Cancel sign-in": "로그인 취소",
  "Sign-in cancelled.": "로그인이 취소되었습니다.",
  "Zip file": "Zip 파일",
@@ -1921,5 +1920,6 @@
  "Claymore II Control {0}  ·  background helper {1}  ·  settings: {2}": "Claymore II Control {0}  ·  백그라운드 도우미 {1}  ·  설정: {2}",
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "백그라운드 도우미가 1분에 한 번 측정값(잔량, 충전 여부, 전압, 케이블 또는 동글)을 battery-history.csv에 저장하며 90일간 보관합니다. 키 입력은 기록하지 않습니다.",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "GitHub 이슈에 첨부할 zip 하나: 앱과 백그라운드 도우미 로그 및 간단한 요약. 누른 키, 매크로, 입력한 텍스트는 포함되지 않습니다.",
- "• Light: one small background helper.": "• 가벼움: 작은 백그라운드 도우미 하나뿐."
+ "• Light: one small background helper.": "• 가벼움: 작은 백그라운드 도우미 하나뿐.",
+ "The dongle's version is read once the keyboard has been used wirelessly.": "동글 버전은 키보드를 한 번 무선으로 사용한 뒤에 읽힙니다."
 }

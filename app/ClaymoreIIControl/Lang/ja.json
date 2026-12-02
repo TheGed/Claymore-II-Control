@@ -1888,7 +1888,6 @@
  "{0} → presses {1}   ({2})": "{0} → {1} を押す   ({2})",
  "{0} → types {1}   ({2})": "{0} → {1} を入力   ({2})",
  "{0} → unknown job \"{1}\"   ({2})": "{0} → 不明な動作「{1}」   ({2})",
- "shown once it was used wirelessly": "一度ワイヤレスで使うと表示されます",
  "Cancel sign-in": "サインインを取り消す",
  "Sign-in cancelled.": "サインインを取り消しました。",
  "Zip file": "Zip ファイル",
@@ -1921,5 +1920,6 @@
  "Claymore II Control {0}  ·  background helper {1}  ·  settings: {2}": "Claymore II Control {0}  ·  バックグラウンド ヘルパー {1}  ·  設定: {2}",
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "バックグラウンド ヘルパーが 1 分に 1 回、残量、充電状態、電圧、ケーブルかドングルかを battery-history.csv に保存します。90 日間保持され、キー入力は含まれません。",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "GitHub の issue に添付する zip ファイルです。アプリとバックグラウンド ヘルパーのログ、および短い概要が含まれます。押したキー、マクロ、入力したテキストは含まれません。",
- "• Light: one small background helper.": "• 軽量: 小さなバックグラウンド ヘルパーが 1 つだけ。"
+ "• Light: one small background helper.": "• 軽量: 小さなバックグラウンド ヘルパーが 1 つだけ。",
+ "The dongle's version is read once the keyboard has been used wirelessly.": "ドングルのバージョンは、キーボードを一度ワイヤレスで使うと読み取られます。"
 }

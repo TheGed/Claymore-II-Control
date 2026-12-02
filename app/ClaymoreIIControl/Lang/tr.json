@@ -1888,7 +1888,6 @@
  "{0} → presses {1}   ({2})": "{0} → basar: {1}   ({2})",
  "{0} → types {1}   ({2})": "{0} → yazar: {1}   ({2})",
  "{0} → unknown job \"{1}\"   ({2})": "{0} → bilinmeyen iş \"{1}\"   ({2})",
- "shown once it was used wirelessly": "kablosuz bir kez kullanıldıktan sonra gösterilir",
  "Cancel sign-in": "Oturum açmayı iptal et",
  "Sign-in cancelled.": "Oturum açma iptal edildi.",
  "Zip file": "Zip dosyası",
@@ -1921,5 +1920,6 @@
  "Claymore II Control {0}  ·  background helper {1}  ·  settings: {2}": "Claymore II Control {0}  ·  arka plan yardımcısı {1}  ·  ayarlar: {2}",
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "Arka plan yardımcısı dakikada bir ölçümü (düzey, şarj, voltaj, kablo veya alıcı) battery-history.csv dosyasına kaydeder, 90 gün saklanır. Tuş basışları kaydedilmez.",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "Bir GitHub sorununa eklenecek tek bir zip: uygulama ve arka plan yardımcısı günlükleri ve kısa bir özet. Basılan tuşlar, makrolar veya yazılan metin yok.",
- "• Light: one small background helper.": "• Hafif: tek bir küçük arka plan yardımcısı."
+ "• Light: one small background helper.": "• Hafif: tek bir küçük arka plan yardımcısı.",
+ "The dongle's version is read once the keyboard has been used wirelessly.": "Alıcının sürümü, klavye bir kez kablosuz kullanıldıktan sonra okunur."
 }

@@ -479,9 +479,9 @@ $tests['macro-sets'] = {
     # v1.9.3 Duplicate and Rename through the real name dialog; v1.9.5 Reset all keys asks first
     $msets = "$data\Macros"
     Page 'Macros & Wheel'; Tab 'Keys'
-    MenuPick 'MacroSetMore' 'Duplicate…'; NameDialog 'Duplicate macro set' 'UiTest set'
+    MenuPick 'MacroSetMore' 'Duplicate…'; NameDialog 'Duplicate key set' 'UiTest set'
     $dupOk = (Test-Path (NamedPath $msets 'UiTest set')) -and ((SlotText) -match '(?m)^set = UiTest set\s*$')
-    MenuPick 'MacroSetMore' 'Rename…'; NameDialog 'Rename macro set' 'UiTest renamed'
+    MenuPick 'MacroSetMore' 'Rename…'; NameDialog 'Rename key set' 'UiTest renamed'
     $renOk = (Test-Path (NamedPath $msets 'UiTest renamed')) -and -not (Get-Content "$msets\index.ini" -Raw).Contains('= UiTest set') -and ((SlotText) -match '(?m)^set = UiTest renamed\s*$')
     Check 'macro set duplicated + renamed' ($dupOk -and $renOk) "dup=$dupOk rename=$renOk files=$((Get-ChildItem $msets -Name) -join ',')"
     $ms = Get-Content (NamedPath $msets 'UiTest renamed') -Raw
@@ -520,7 +520,7 @@ $tests['backup-restore'] = {
     Click ($pick.FindFirst($TS::Descendants, (Cond $AE::NameProperty 'Restore')))
     $info = Until { $i = (ById $win 'BackupInfo').Current.Name; if ($i -eq 'Restored: main settings.') { $i } } 4000
     if (-not $info) { $info = (ById $win 'BackupInfo').Current.Name }
-    Check 'restore asks for parts, takes only those' ($boxes.Count -ge 4 -and $info -eq 'Restored: main settings.') "parts=$($boxes.Count) info=$info"
+    Check 'restore asks for parts, takes only those' ($boxes.Count -ge 4 -and $info -eq 'Restored: main settings.') "parts=$($boxes.Count) info=$info open=$((AppWindow { param($w) $w.Current.Name -ne $win.Current.Name } 300).Current.Name)"
     Remove-Item $zip -ErrorAction SilentlyContinue
 }
 $tests['restore-risky'] = {
@@ -530,23 +530,27 @@ $tests['restore-risky'] = {
     $ini = "$data\ClaymoreIIBridge.ini"; $keep = Get-Content $ini -Raw
     $zip = "$data\uitest-risky.zip"; Remove-Item $zip -ErrorAction SilentlyContinue
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    # written to a file first, then added: a zip entry stream is write-only (StreamWriter on it failed in PowerShell 7)
+    $src = "$data\uitest-risky.ini"
+    Set-Content $src ($keep + "`r`n[keys]`r`nSpace = seq:r1|+A|-A`r`nEnter = run :notepad.exe`r`nTab = key:Win+R`r`nB = key:C`r`n") -NoNewline
     $z = [IO.Compression.ZipFile]::Open($zip, 'Create')
-    $w = New-Object IO.StreamWriter (($z.CreateEntry('ClaymoreIIBridge.ini')).Open())
-    $w.Write($keep + "`r`n[keys]`r`nSpace = seq:r1|+A|-A`r`nEnter = run :notepad.exe`r`nTab = key:Win+R`r`nB = key:C`r`n"); $w.Close(); $z.Dispose()
+    try { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $src, 'ClaymoreIIBridge.ini') }
+    finally { $z.Dispose(); Remove-Item $src -ErrorAction SilentlyContinue }
     try {
         FileAnswer $zip; Click (ByName $win 'Restore…')
         $pick = AppWindow { param($w) $w.Current.Name -eq 'Restore settings' } 6000
         if (-not $pick) { throw "the 'Restore settings' window did not open" }
         Click ($pick.FindFirst($TS::Descendants, (Cond $AE::NameProperty 'Restore')))
         $risk = AppWindow { param($w) $w.Current.Name -like '*Press Keys*' } 6000
-        if (-not $risk) { throw "the risky-macro list did not open" }
+        if (-not $risk) { throw "the risky-macro list did not open (info: $((ById $win 'BackupInfo').Current.Name))" }
         $boxes = @($risk.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::CheckBox))))
         $on = @($boxes | Where-Object { (Pat $_ $TOG).Current.ToggleState -eq 'On' })
         Click ($risk.FindFirst($TS::Descendants, (Cond $AE::NameProperty 'Restore')))
         [void](Until { (ById $win 'BackupInfo').Current.Name -like 'Restored*' } 4000)
         $after = Get-Content $ini -Raw
-        $gone = $after -notmatch 'seq:r1' -and $after -notmatch 'run :notepad' -and $after -notmatch 'key:Win\+R'
-        Check 'restore lists seq / combination / "run :x" unticked, leaves them out' ($boxes.Count -eq 3 -and $on.Count -eq 0 -and $gone -and $after -match 'B = key:C') "listed=$($boxes.Count) ticked=$($on.Count) gone=$gone"
+        # whole lines only: the file's own comments show a "seq:r1|…" example
+        $gone = $after -notmatch '(?m)^Space = seq:r1' -and $after -notmatch '(?m)^Enter = run :notepad' -and $after -notmatch '(?m)^Tab = key:Win\+R'
+        Check 'restore lists seq / combination / "run :x" unticked, leaves them out' ($boxes.Count -eq 3 -and $on.Count -eq 0 -and $gone -and $after -match '(?m)^B = key:C') "listed=$($boxes.Count) ticked=$($on.Count) gone=$gone items=$(($boxes | ForEach-Object { $_.Current.Name }) -join ' / ')"
     } finally { Set-Content $ini $keep -NoNewline; Remove-Item $zip -ErrorAction SilentlyContinue }
 }
 $tests['log-export'] = {

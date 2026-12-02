@@ -1888,7 +1888,6 @@
  "{0} → presses {1}   ({2})": "{0} → нажимает {1}   ({2})",
  "{0} → types {1}   ({2})": "{0} → печатает {1}   ({2})",
  "{0} → unknown job \"{1}\"   ({2})": "{0} → неизвестное действие «{1}»   ({2})",
- "shown once it was used wirelessly": "появится после одного беспроводного использования",
  "Cancel sign-in": "Отменить вход",
  "Sign-in cancelled.": "Вход отменён.",
  "Zip file": "ZIP-файл",
@@ -1921,5 +1920,6 @@
  "Claymore II Control {0}  ·  background helper {1}  ·  settings: {2}": "Claymore II Control {0}  ·  фоновый помощник {1}  ·  настройки: {2}",
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "Фоновый помощник сохраняет по одному показанию в минуту (заряд, зарядка, напряжение, кабель или приёмник) в battery-history.csv и хранит 90 дней. Нажатия клавиш не записываются.",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "Один zip для приложения к обращению на GitHub: журналы приложения и фонового помощника и краткая сводка. Без нажатых клавиш, макросов и введённого текста.",
- "• Light: one small background helper.": "• Лёгкое: один небольшой фоновый помощник."
+ "• Light: one small background helper.": "• Лёгкое: один небольшой фоновый помощник.",
+ "The dongle's version is read once the keyboard has been used wirelessly.": "Версия приёмника считывается после того, как клавиатура хотя бы раз работала без провода."
 }

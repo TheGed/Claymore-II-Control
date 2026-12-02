@@ -1246,7 +1246,7 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
-### v1.20 (2026-12-02, in progress): fixes from the post-public review (`docs/review-2026-12-fable-public.md`)
+### v1.20 (2026-12-02, released): fixes from the post-public review (`docs/review-2026-12-fable-public.md`)
 Status per finding: the table at the top of that file. Desk tests: `docs/desk-tests.md` section AA (DT-1…DT-10).
 - **Restore check = allow-list** (`MainWindow.Backup.cs` `IsRiskyJob`): reads the kind exactly like the bridge (text
   before the first `:`, trimmed, lower case). Passes without a question: one-key `key:` / `media:`, `hw:`, `wheel:`,
@@ -1291,6 +1291,10 @@ Status per finding: the table at the top of that file. Desk tests: `docs/desk-te
 - **Words (owner, UX-5):** the bridge is the **"background helper"** for users ("helper" where space is short:
   "Helper not running", "Start the helper again"); never "service" or "driver" in UI or user docs. Promise: "no
   Windows services, no kernel drivers". "Bridge" stays the developer word (files, logs, this map).
+- Release checks: the restore's risky-key list skips comment lines (the default file's "; <key> = <action>" was
+  listed); `tools/uitest.ps1` tests the **installed** app (`-Dir`), so install the new Setup before running it; the
+  Device › Overview dongle text is "not known yet" with the reason in the tooltip (fits at 1300). Fit check with the
+  owner's data: Home scrolls +178 (the owner's own board arrangement; fresh data fits).
 - **Open:** SEC-3 (v2.0), COD-4 (HID write limit: overlapped control handle), COD-9, COD-10, COD-13, UX-2, UX-7,
   UX-13, PUB-8, `[debug] read_only`; owner: repo settings (environment reviewer, CodeQL, MFA).
 - **Words (owner, UX-9):** "key set" for a named set of key jobs (files stay `Macros\macros-NN.ini`, ini `[macros] set`);

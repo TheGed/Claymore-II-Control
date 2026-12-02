@@ -1888,7 +1888,6 @@
  "{0} → presses {1}   ({2})": "{0} → pulsa {1}   ({2})",
  "{0} → types {1}   ({2})": "{0} → escribe {1}   ({2})",
  "{0} → unknown job \"{1}\"   ({2})": "{0} → tarea desconocida \"{1}\"   ({2})",
- "shown once it was used wirelessly": "se muestra tras usarlo una vez de forma inalámbrica",
  "Cancel sign-in": "Cancelar inicio de sesión",
  "Sign-in cancelled.": "Inicio de sesión cancelado.",
  "Zip file": "Archivo zip",
@@ -1921,5 +1920,6 @@
  "Claymore II Control {0}  ·  background helper {1}  ·  settings: {2}": "Claymore II Control {0}  ·  asistente en segundo plano {1}  ·  ajustes: {2}",
  "The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses.": "El asistente en segundo plano guarda una lectura por minuto (nivel, carga, voltaje, cable o dongle) en battery-history.csv, durante 90 días. Sin pulsaciones de teclas.",
  "One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text.": "Un zip para adjuntar a una incidencia de GitHub: los registros de la aplicación y del asistente en segundo plano y un breve resumen. Sin teclas pulsadas, macros ni texto escrito.",
- "• Light: one small background helper.": "• Ligera: un único asistente pequeño en segundo plano."
+ "• Light: one small background helper.": "• Ligera: un único asistente pequeño en segundo plano.",
+ "The dongle's version is read once the keyboard has been used wirelessly.": "La versión del receptor se lee cuando el teclado se ha usado una vez de forma inalámbrica."
 }
