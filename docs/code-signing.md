@@ -26,6 +26,26 @@ Prices and conditions from secondary sources, check the vendor's page before pay
 [Certum open source (cloud)](https://shop.certum.eu/open-source-code-signing-on-simplysign.html),
 [devclass on Artifact Signing](https://www.devclass.com/security/2026/01/14/code-signing-windows-apps-may-be-easier-and-more-secure-with-new-azure-artifact-service/4079554).
 
+## SignPath application (form at signpath.org/apply; the owner submits it: reCAPTCHA, own name / e-mail, consent boxes)
+
+Fields seen 2026-12-02 and the answers to paste:
+- Project Name: Claymore II Control
+- Repository URL: https://github.com/TheGed/Claymore-II-Control
+- Homepage URL: https://theged.github.io/Claymore-II-Control/
+- Download URL: https://github.com/TheGed/Claymore-II-Control/releases (the page must mention SignPath: README
+  Install and `site/` link the Code signing policy; release notes should say it too once signed)
+- Privacy Policy URL: https://theged.github.io/Claymore-II-Control/privacy.html
+- Tagline: A small, free, open-source lighting and macro app for the ASUS ROG Claymore II keyboard.
+- Category: Utilities / system tools (closest in the list)
+- Description: Claymore II Control replaces ASUS Armoury Crate for one keyboard, the ROG Claymore II: lighting
+  effects, per-key colours, macros and key remaps, profiles per program, battery and power settings, and optional
+  sync with OpenRGB. It runs per-user without admin rights, has no telemetry, and never logs key presses.
+- Reputation: honest: a young one-maintainer project (public since 2026-12-02), releases since v1.5, MIT, full
+  protocol notes and test docs in the repo; no download numbers yet.
+- Maintainer Type: Individual. Build System: GitHub Actions.
+- Conditions to keep: MFA on GitHub and SignPath for every team member; each signing request approved by hand;
+  "Code signing policy" linked from home and download pages; product name / version the same in every build.
+
 ## Prepared (v1.19, not run yet)
 - `.github/workflows/release.yml`: manual start only (no run on push), Windows runner, .NET 10 + Inno Setup
   (Chocolatey), Google client written from repo secrets `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, make-icons,

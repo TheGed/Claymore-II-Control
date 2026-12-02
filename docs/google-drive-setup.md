@@ -87,3 +87,13 @@ tested on 2026-12-02: the token endpoint answers `invalid_request: client_secret
 
 Sources: developers.google.com/identity/protocols/oauth2/native-app, support.google.com/cloud/answer/13463073 and
 13464321, developers.google.com/workspace/drive/api/guides/api-specific-auth, developers.google.com/identity/protocols/oauth2.
+
+**Done 2026-12-02 (Claude in the owner's browser, owner's OK):** repo public; GitHub Pages
+`https://theged.github.io/Claymore-II-Control/` (branch `gh-pages` = `site/`, push with
+`git subtree push --prefix site origin gh-pages`); root repo `TheGed/TheGed.github.io` holds the Search Console file
+`googlee09db23c5e0cf933.html` (keep it) and forwards to the project page; Search Console URL-prefix property
+`https://theged.github.io/` verified; Branding: home + privacy + authorised domain `theged.github.io` saved (Google
+accepted it); Data Access: only `drive.file` (non-sensitive); Audience: **In production**. Verification Center: data
+access verification "not required"; branding "not shown to users" until brand verification (optional, not
+submitted; no logo uploaded, a logo would require verification). **Still to test:** Connect Google Drive with an
+account that is not a test user, and that the sign-in still works after 7 days (desk test).
