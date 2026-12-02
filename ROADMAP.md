@@ -42,6 +42,8 @@ While a version is being built, the user can do the desk tests of the version be
 | **v1.14** (released 2026-12-01) | Home | **D9** simpler Home. | X1-X4 (in v1.15) |
 | **v1.15** (released 2026-12-01, desk tests postponed) | Desk-test release (D6) → keyboard map release | No new features: every open desk test in `docs/desk-tests.md` (N1-N11, O-V, no battery tests), combo-lag test, `[performance]` defaults from P2 / P3, F16 travel mode only after the stored key-change test. Fix or remove what fails, drop "unverified" from texts that pass. Then stop for the user (v2.0). | all |
 | **v1.16** (released 2026-12-01, desk tests postponed) | Bug fixes (user's list) | Home cards (black texts, Keyboard card spread), numpad side remembered, stuck lights after wake, window scales with its size, bigger map, tidy card columns, Lighting tab names. | Y1-Y4 |
+| **v1.17** (released 2026-12-02) | Wide windows + v2.0 decisions | Fixed text size, 3–4 card columns, Settings › About, own "C II" map logo, new icon, installer info page, LICENSE holder. | C / II clicks, tray icon, wizard look |
+| **v1.18** (released 2026-12-02, without the owner) | Review + docs | Review fixes of the v1.17 parts, hold time in the UI, README "What's new", CONTRIBUTING + issue forms. | none new |
 | **v2.0** | Going public | See "v2.0 = going public" below + **S4** signing (try the free open-source routes: SignPath Foundation or Certum open source; else a signed `SHA256SUMS.txt`), Google Drive out of "Testing", Google token server on Cloudflare Workers if still wanted (user decision 2026-11-30, needs the user's Cloudflare sign-in). | |
 
 **v1.9.16 notes:** O6 FileSystemWatcher tested and not usable (events only when Windows closes the store file,
@@ -133,6 +135,7 @@ under Edit Home › + Add card. Each glance item is a button that opens its page
 **Every existing Home was switched to the new standard once** (also custom layouts — the user's own had 10 cards);
 the old layout is kept in `app.json` `HomeCardsOld`, and Edit Home shows **"My old cards"** (with Undo) until it is used.
 Reset = the new standard. The es / pt-BR scroll on Home at 1360 is gone with the shorter standard Home.
+**v1.18 notes (2026-12-02, built without the owner):** review pass over the v1.17 parts (logo texts as whole translation keys, safer own-logo files, About disclaimer before the first status, third-party link), hold time for "When held" in the UI, README "What's new" per version, CONTRIBUTING + issue forms + PR template, publishing-research §6 ticks. Details: DEVELOPER-MAP "v1.18". Still waiting for the owner: see the v1.19 handoff list (signing, Drive "Testing", VirusTotal / Defender uploads, lawyer checks, git-history decision, desk tests, battery run-down, Cloudflare).
 **v1.17 notes (released 2026-12-02):** user: full screen keeps text sizes and fits more instead of zooming → no
 scaling, wide windows get 3–4 card columns (`CardColumns.cs`); Backup tab two cards; OpenRGB path shows its end.
 Checked with sandbox pictures at 1360x1000, 1920x1040, 2560x1400. Not released yet (user: commit, push, install only).

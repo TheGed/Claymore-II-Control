@@ -1,0 +1,26 @@
+name: Translation fix
+description: A text in the app reads wrong in your language.
+labels: [translation]
+body:
+  - type: input
+    id: lang
+    attributes:
+      label: Language
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where in the app? (page and tab)
+  - type: textarea
+    id: now
+    attributes:
+      label: The text as the app shows it
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: The better text
+    validations:
+      required: true

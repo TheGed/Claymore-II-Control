@@ -22,9 +22,9 @@ public partial class MainWindow
         panel.Children.Add(Themed(new TextBlock { Text = L.T("The logo has two lights. Choose which one to colour:"), Margin = new Thickness(0, 2, 0, 10), FontSize = 12 },
                                   TextBlock.ForegroundProperty, "MutedBrush"));
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(LogoChoice(L.T("Left light"), new[] { "LogoLeft" }, 0));
-        row.Children.Add(LogoChoice(L.T("Right light"), new[] { "LogoRight" }, 1));
-        row.Children.Add(LogoChoice(L.T("Both"), new[] { "LogoLeft", "LogoRight" }, -1));
+        row.Children.Add(LogoChoice(L.T("Left light"), L.T("Logo – left light"), L.T("Choose a colour for the left light"), new[] { "LogoLeft" }, 0));
+        row.Children.Add(LogoChoice(L.T("Right light"), L.T("Logo – right light"), L.T("Choose a colour for the right light"), new[] { "LogoRight" }, 1));
+        row.Children.Add(LogoChoice(L.T("Both"), L.T("Logo – both lights"), L.T("Choose a colour for both lights"), new[] { "LogoLeft", "LogoRight" }, -1));
         panel.Children.Add(row);
         panel.Children.Add(Themed(new TextBlock
         {
@@ -42,7 +42,7 @@ public partial class MainWindow
     static T Themed<T>(T e, DependencyProperty p, string key) where T : FrameworkElement { e.SetResourceReference(p, key); return e; }
 
     /// <summary>One choice: the logo with the chosen half (or all of it) in its colour, the other half dimmed.</summary>
-    FrameworkElement LogoChoice(string label, string[] lights, int half)
+    FrameworkElement LogoChoice(string label, string title, string tip, string[] lights, int half)
     {
         const double W = 72, H = 40;
         var pic = new Canvas { Width = W, Height = H, Margin = new Thickness(0, 2, 0, 6) };
@@ -61,8 +61,8 @@ public partial class MainWindow
         body.Children.Add(pic);
         body.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
         body.Children.Add(Themed(new TextBlock { Text = state, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center }, TextBlock.ForegroundProperty, "MutedBrush"));
-        var pick = new Button { Content = body, Width = 104, Padding = new Thickness(6, 8, 6, 8), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = L.T("Choose a colour for the ") + label.ToLowerInvariant() };
-        pick.Click += (_, _) => { _logoPopup!.IsOpen = false; PickFixedColour(L.T("Logo – ") + label.ToLowerInvariant(), lights); };
+        var pick = new Button { Content = body, Width = 104, Padding = new Thickness(6, 8, 6, 8), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = tip };
+        pick.Click += (_, _) => { _logoPopup!.IsOpen = false; PickFixedColour(title, lights); };
         var col = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
         col.Children.Add(pick);
         var reset = new Button

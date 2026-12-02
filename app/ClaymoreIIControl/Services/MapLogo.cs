@@ -12,9 +12,9 @@ namespace ClaymoreIIControl.Services;
 /// logo). Anyone who wants another logo, such as the official one, puts a file into the settings folder (README
 /// "The logo on the keyboard map"):
 /// <list type="bullet">
-/// <item><c>logo.svg</c>: every <c>d="…"</c> path is drawn (other SVG shapes, transforms and colours are ignored);</item>
+/// <item><c>logo.svg</c>: every <c>d="…"</c> path is drawn (other SVG shapes, transforms and colours are ignored), up to 1 MB;</item>
 /// <item><c>logo.png</c>: its non-transparent pixels are the shape (transparent background needed), up to 1 MB,
-/// read at most 1024 px wide.</item>
+/// read at most 1024 px on its longer side.</item>
 /// </list>
 /// logo.svg wins when both are there. The shape is scaled to fit a 2:1 box and painted in the colours the logo's two
 /// lights show. The app never ships the ASUS logo itself.</summary>
@@ -126,6 +126,7 @@ public static class MapLogo
     {
         try
         {
+            if (new FileInfo(file).Length > MaxPngBytes) return null;   // v1.18: same 1 MB limit as logo.png
             string text = File.ReadAllText(file);
             var group = new GeometryGroup { FillRule = FillRule.Nonzero };
             foreach (Match m in Regex.Matches(text, @"\sd\s*=\s*[""']([^""']+)[""']"))
@@ -141,18 +142,23 @@ public static class MapLogo
         try
         {
             if (new FileInfo(file).Length > MaxPngBytes) return null;
+            // v1.18 (review): read the size from the header first, so a small file with a huge picture is never
+            // unpacked at full size; the map needs ~100 px, so decode at most 1024 px on the longer side.
+            int pw, ph;
+            using (var fs = File.OpenRead(file))
+            {
+                var frame = BitmapDecoder.Create(fs, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+                pw = frame.PixelWidth; ph = frame.PixelHeight;
+            }
+            if (pw <= 0 || ph <= 0) return null;
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;            // don't keep the file open
             bmp.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+            if (pw >= ph && pw > 1024) bmp.DecodePixelWidth = 1024;
+            else if (ph > pw && ph > 1024) bmp.DecodePixelHeight = 1024;
             bmp.UriSource = new Uri(file);
             bmp.EndInit();
-            if (bmp.PixelWidth > 1024)                              // big pictures: read smaller, the map needs ~100 px
-            {
-                bmp = new BitmapImage();
-                bmp.BeginInit(); bmp.CacheOption = BitmapCacheOption.OnLoad; bmp.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-                bmp.DecodePixelWidth = 1024; bmp.UriSource = new Uri(file); bmp.EndInit();
-            }
             bmp.Freeze();
             var brush = new ImageBrush(bmp) { Stretch = Stretch.Uniform };
             brush.Freeze();

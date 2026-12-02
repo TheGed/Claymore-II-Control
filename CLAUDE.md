@@ -84,6 +84,8 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   v1.16: page columns end on one line
   (`FillStack.cs`), Lighting tabs = Effects · Key Colours · Battery · Keyboard Logo · Extra Lights · Overview (Tags unchanged).
   v1.17: no scaling (user: texts stay one size); a wide window gets 3–4 card columns (`CardColumns.cs`, `MainWindow.Wide.cs`).
+  v1.18: never glue a translated label into another text or lower-case it (whole sentence = own key); hold time
+  (`[macros] hold_ms`) on Macros › Keys; `CONTRIBUTING.md` + `.github/` issue forms (no Actions until public).
   The app targets `net10.0-windows10.0.19041.0` (Windows SDK pack from nuget.org at build time — user decision).
   Code-only windows: ColorPickerWindow (live preview), FirstRunWindow, InputDialog, IndicatorSetupWindow, LearnKeysWindow, KeyboardCheckWindow. Tray menu + `--tray` start in MainWindow/App.
   Do NOT enable InvariantGlobalization (crashes Fluent controls).

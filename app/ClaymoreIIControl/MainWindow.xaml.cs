@@ -102,7 +102,8 @@ public partial class MainWindow : Window
             InitBridgeWatch();      // v1.9.9 (MainWindow.Shell.cs)
         }
         InitBatteryWatch();
-        AboutText.Text = L.F($"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  settings: {_ini.Path}");
+        AboutText.Text = L.F($"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  settings: {_ini.Path}")
+            + Environment.NewLine + L.T("Unofficial, not affiliated with ASUS. No warranty (MIT licence).");   // v1.18: also before the service answers
     }
 
     // ---- timers: only work while the window is actually visible --------------------------------
@@ -194,8 +195,9 @@ public partial class MainWindow : Window
         }
         // v1.9.4 (mockup 8): plain words in the sidebar; the service version is under Settings › More
         StatusText.Text = s.Connected ? (s.Usb == "wired" ? (s.DonglePresent ? L.T("Wired · dongle on standby") : L.T("Wired")) : s.Usb == "dongle" ? L.T("Wireless") : L.T("Connected")) : NoKeyboardHint;   // v1.9.5 (user): short, fits the card; v1.9.17 (U1): what to do
-        AboutText.Text = L.F($"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  background service {s.Version}  ·  settings: {_ini.Path}")
+        string about = L.F($"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  background service {s.Version}  ·  settings: {_ini.Path}")
             + Environment.NewLine + L.T("Unofficial, not affiliated with ASUS. No warranty (MIT licence).");   // v1.17: v2.0 checklist (About disclaimer)
+        if (AboutText.Text != about) AboutText.Text = about;      // v1.18: status comes every few seconds, only re-lay out on a change
         // v1.9.11 (user): the value is one word; under it, on the dongle, the signal pill + ms (or "dongle on standby")
         HomeConn.Text = !s.Connected ? L.T("Not connected") : s.Usb == "wired" ? L.T("Wired") : s.Usb == "dongle" ? L.T("Wireless") : L.T("Connected");
         HomeConn.ToolTip = ConnWords(s);
@@ -1167,7 +1169,31 @@ public partial class MainWindow : Window
         var v = can ? Visibility.Visible : Visibility.Collapsed;
         MacrosPage.MacroHoldLabel.Visibility = MacrosPage.MacroHoldRow.Visibility = MacroButtons.Visibility == Visibility.Visible ? v : Visibility.Collapsed;
         string job = HoldJob;
+        ShowHoldTime(job.Length > 0);
         MacrosPage.MacroHoldHint.Text = job.Length == 0 ? "" : L.F($"tap: the action above · held {HoldMs()} ms or with another key: {DescribeAction(job)}");
+    }
+
+    // v1.18 (CLAUDE.md "every setting in the UI"): the hold time, one value for every key, next to "When held"
+    void ShowHoldTime(bool visible)
+    {
+        var box = MacrosPage.MacroHoldMs;
+        if (box.Items.Count == 0)
+            foreach (int ms in HoldTimes) box.Items.Add(new ComboBoxItem { Content = ms + " ms", Tag = ms });
+        int now = HoldMs();
+        _holdSync = true;
+        box.SelectedItem = box.Items.Cast<ComboBoxItem>().OrderBy(i => Math.Abs((int)i.Tag - now)).First();
+        _holdSync = false;
+        box.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    static readonly int[] HoldTimes = { 150, 200, 250, 300, 400, 500, 700, 1000 };
+
+    internal void MacroHoldMs_Changed()
+    {
+        if (_holdSync || MacrosPage.MacroHoldMs.SelectedItem is not ComboBoxItem { Tag: int ms } || ms == HoldMs()) return;
+        Set("macros", "hold_ms", ms.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        FlushPending();
+        ShowHoldRow();
     }
 
     int HoldMs() { try { return int.TryParse(_ini.Get("macros", "hold_ms"), out int ms) ? Math.Clamp(ms, 100, 1000) : 200; } catch { return 200; } }

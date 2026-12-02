@@ -1,0 +1,19 @@
+name: Feature idea
+description: Something the app could do for the Claymore II.
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The app stays keyboard-only, needs no admin rights, stays light and keeps everything on your PC.
+        Ideas that need one of those to change can't be taken, sorry.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like the app to do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why? What do you do today instead?

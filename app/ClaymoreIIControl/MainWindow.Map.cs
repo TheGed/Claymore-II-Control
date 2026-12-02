@@ -454,7 +454,7 @@ public partial class MainWindow
             for (int j = 0; j < 2; j++)
             {
                 var part = (Border)logoCanvas.Children[j];
-                string light = KeyboardLayout.Names[j], label = j == 0 ? L.T("Left light") : L.T("Right light");
+                string light = KeyboardLayout.Names[j];
                 var hit = new Border
                 {
                     Width = j == 0 ? split : LogoW - split, Height = LogoH, Background = Brushes.Transparent, Cursor = Cursors.Hand,
@@ -464,7 +464,7 @@ public partial class MainWindow
                 Canvas.SetLeft(hit, j == 0 ? 0 : split);
                 hit.MouseEnter += (_, _) => part.Effect = new DropShadowEffect { Color = ((SolidColorBrush)FindResource("AccentBrush")).Color, BlurRadius = 10, ShadowDepth = 0, Opacity = 0.95 };
                 hit.MouseLeave += (_, _) => part.Effect = null;
-                hit.MouseLeftButtonUp += (_, e) => { e.Handled = true; part.Effect = null; PickFixedColour(L.T("Logo – ") + label.ToLowerInvariant(), new[] { light }); };
+                hit.MouseLeftButtonUp += (_, e) => { e.Handled = true; part.Effect = null; PickFixedColour(j == 0 ? L.T("Logo – left light") : L.T("Logo – right light"), new[] { light }); };
                 hit.MouseRightButtonUp += (_, e) => { e.Handled = true; ShowLogoPopup(logo); };
                 logoCanvas.Children.Add(hit);
             }
@@ -483,7 +483,7 @@ public partial class MainWindow
             if (live)
             {
                 b.Cursor = Cursors.Hand;
-                b.ToolTip = L.F($"Battery bar {bar} of 4 ({(bar == 1 ? "bottom" : bar == 4 ? "top" : "middle")}) — click to set its colour");
+                b.ToolTip = L.F($"Battery bar {bar} of 4 ({(bar == 1 ? L.T("bottom") : bar == 4 ? L.T("top") : L.T("middle"))}) — click to set its colour");
                 b.MouseLeftButtonDown += Key_PaintDown; b.MouseEnter += Key_PaintEnter; b.MouseLeftButtonUp += Key_Click; b.MouseEnter += Key_LayerEnter;
                 _keys[idx] = (b, brush);
             }

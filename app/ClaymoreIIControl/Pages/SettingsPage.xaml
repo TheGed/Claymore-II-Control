@@ -308,6 +308,7 @@
                             <Button Content="GitHub page" Tag="" Click="OpenLink_Click" Margin="0,0,8,8"/>
                             <Button Content="Privacy" Tag="/blob/main/PRIVACY.md" Click="OpenLink_Click" Margin="0,0,8,8"/>
                             <Button Content="Licence" Tag="/blob/main/LICENSE" Click="OpenLink_Click" Margin="0,0,8,8"/>
+                            <Button Content="Third-party notices" Tag="/blob/main/THIRD-PARTY-NOTICES.md" Click="OpenLink_Click" Margin="0,0,8,8"/>
                             <Button Content="Report a problem" Tag="/issues" Click="OpenLink_Click" Margin="0,0,8,8"/>
                         </WrapPanel>
                         <TextBlock x:Name="AboutText" Style="{StaticResource Hint}" Margin="0,4,0,0" Tag="wrap" TextWrapping="Wrap"/>

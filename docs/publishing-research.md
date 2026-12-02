@@ -130,14 +130,14 @@ Source: [opensource.org MIT](https://opensource.org/license/mit).
 2. **Trademark**
    - [ ] Trademark search for the app name (USPTO, EUIPO, GitHub, Microsoft Store). Decide name; consider a distinct brand + "for ASUS ROG Claymore II" tagline. **[check with a lawyer]**
    - [x] Use the disclaimer in README, About window and installer; no ASUS logos or ROG art. 2026-12-02: README, Settings › About, installer info page + Programs-list comment; the ASUS svg left the repo, the map draws the app's own logo (the official one only as the user's own `logo.svg`).
-   - [ ] Re-read the comparison table with Armoury Crate: factual, no claims ASUS does not make, no "official" wording.
+   - [x] Re-read the comparison table with Armoury Crate: factual, no claims ASUS does not make, no "official" wording. 2026-12-02 (v1.18): every cell is our own test, a cited source or our own app; "official" only for ASUS's own app; the joke in the memory cell became a neutral line with its source.
 3. **Legal text**
-   - [ ] MIT `LICENSE` with the chosen copyright holder name.
-   - [ ] "As is / use at your own risk / warranty may be affected" wording in README and installer. 2026-12-01: README + About done; installer page = owner decision (licence page?).
+   - [x] MIT `LICENSE` with the chosen copyright holder name. 2026-12-02 (v1.17): "Görkem Demir" (owner's decision).
+   - [x] "As is / use at your own risk / warranty may be affected" wording in README and installer. 2026-12-01: README + About done; 2026-12-02 (v1.17): installer info page per language (no accept click, owner's decision).
    - [ ] Consumer-law check for the EU/UK. **[check with a lawyer]**
 4. **Privacy and security**
    - [x] Verify in the release build: no key logging, no network, logs cleaned. Write the privacy note to match. 2026-12-01: code audit (sockets on 127.0.0.1 only, pipe = this user, Drive + updater opt-in, hook logs no keys) → `PRIVACY.md`.
-   - [ ] Check that "Save logs" export contains no keys or program names.
+   - [x] Check that "Save logs" export contains no keys or program names. 2026-12-02 (v1.18) code review of `MainWindow.LogExport.cs`: logs drop any key-like line and macro error details; the ini drops `[keys] [special] [macros] [hold]`; every `*.exe` (and app-rule names without .exe) becomes app1.exe…; notification apps → notify1…, Lock me in list → a count; user folder, user name and PC name hidden; Google client fields hidden; the Drive token, macro sets, keyboard check and key log are never read. Still worth one look at a real zip before going public (owner).
    - [ ] Security review of the hook and the 127.0.0.1 control port (key-protected, local only).
 5. **Distribution**
    - [x] Compute SHA-256 for each release; publish with release notes. (`SHA256SUMS.txt` since v1.9.5)
@@ -145,7 +145,7 @@ Source: [opensource.org MIT](https://opensource.org/license/mit).
    - [ ] Decide on code signing: SignPath (free, after going public) or paid option; confirm eligibility first.
 6. **Repo hygiene**
    - [ ] No personal data in commits or screenshots. 2026-12-01: current files clean (two paths in fable-review-prompt.md removed); **git history** has it in 10 places → owner decides (rewrite history before going public, or start the public repo from a fresh squashed commit) (paths, names, serials). Check `20261113_003251.jpg` and the zip files in the repo root before any public push; they are untracked now.
-   - [ ] Contributor guidance and a security-contact address (use a neutral address). 2026-12-01: `SECURITY.md` uses GitHub private vulnerability reporting (turn it on in the repo settings once public; no address needed); CONTRIBUTING open.
+   - [x] Contributor guidance and a security-contact address (use a neutral address). 2026-12-01: `SECURITY.md` uses GitHub private vulnerability reporting (turn it on in the repo settings once public; no address needed). 2026-12-02 (v1.18): `CONTRIBUTING.md`, issue forms (bug / idea / translation, security link) and a pull-request checklist in `.github/` (no Actions until public).
 7. **Attribution**
    - [ ] Credit OpenRGB, SignalRGB (as protocol reference), and ASUS only as "not affiliated" references. Credit SignPath if signed.
 

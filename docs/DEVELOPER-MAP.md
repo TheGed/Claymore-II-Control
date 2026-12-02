@@ -1245,3 +1245,26 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   Installer: `install/info/<lang>.txt` = "unofficial, as is, no firmware change" page (`InfoBeforeFile` per language in
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
+
+### v1.18 (2026-12-02): review of the v1.17 parts, hold time in the UI, v2.0 docs (built without the owner)
+- **Review fixes (Fable-style pass over MapLogo, map hit areas, About):** logo titles / tooltips were built as
+  `L.T("Logo – ") + label.ToLowerInvariant()` (wrong in German nouns, Turkish İ/ı, word order): now whole keys
+  (`"Logo – left light"`, `"Choose a colour for both lights"`…; `LogoChoice(label, title, tip, lights, half)`). The battery
+  bar tooltip translates bottom / top / middle; Device's "keyboard reports" line translates never / off.
+  **Rule:** never glue a translated label into another translated text or lower-case it; give the whole sentence its own key.
+- `MapLogo.FromSvg`: 1 MB limit like the PNG (an svg over it falls back to `logo.png`, then the own logo).
+  `MapLogo.FromPng`: reads the size from the header first (`BitmapDecoder`, `DelayCreation`) and decodes at most 1024 px on
+  the longer side, so a small file holding a huge picture is never unpacked at full size (was: full decode, then a second
+  decode when wider than 1024).
+- Settings › About: the "unofficial / no warranty" line shows before the first STATUS too; `AboutText` is set only when it
+  changed (STATUS arrives every few seconds); new link **Third-party notices** (`/blob/main/THIRD-PARTY-NOTICES.md`).
+- Macros › Keys: **hold time** combo `MacroHoldMs` next to "When held" (150–1000 ms, `HoldTimes`), shown while a hold job is
+  picked; writes `[macros] hold_ms` of the main settings (one value for every key; the bridge already re-reads it live).
+  Before, it was ini-only (CLAUDE.md: every setting in the UI).
+- Docs: README "What's new" per version (1.10–1.18) instead of the 1.9.11 list (kept as a subsection), typing-language light,
+  When held and Settings › About in the tour, logo-file rules updated, the comparison table's memory cell made neutral.
+  `CONTRIBUTING.md`, `.github/ISSUE_TEMPLATE` (bug / idea / translation forms, security link) and
+  `.github/pull_request_template.md`; no workflows (Actions + CodeQL only when public). `docs/publishing-research.md` §6 ticks:
+  LICENSE holder, warranty wording, comparison table, Save-logs review, contributor guidance.
+- Translations: `tools/i18n.py check` keeps 0 missing / 0 unused (the three stale keys Keys & Groups / More Lights /
+  Presets were dropped). Lang files are written in their own order, CRLF, no newline at the end.

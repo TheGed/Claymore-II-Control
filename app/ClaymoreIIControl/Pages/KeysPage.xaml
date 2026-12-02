@@ -163,6 +163,9 @@
                                 <ComboBoxItem Tag="mic:toggle">Microphone mute on / off</ComboBoxItem>
                                 <ComboBoxItem Tag="custom">Another key or shortcut…</ComboBoxItem>
                             </ComboBox>
+                            <!-- v1.18: the hold time ([macros] hold_ms) in the UI, shown while a hold job is picked -->
+                            <ComboBox x:Name="MacroHoldMs" Width="96" Margin="8,0,0,0" Visibility="Collapsed" SelectionChanged="MacroHoldMs_Changed" AutomationProperties.Name="Hold time"
+                                      ToolTip="How long a press must last to count as held (for every key)"/>
                             <TextBlock x:Name="MacroHoldHint" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                         </StackPanel>
                         <TextBlock x:Name="MacroColourLabel" Grid.Row="5" Text="Key colour" VerticalAlignment="Center" Margin="0,8,0,0"/>

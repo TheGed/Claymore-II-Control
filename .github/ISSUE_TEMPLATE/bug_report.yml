@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in Claymore II Control doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Security problems go to the Security tab (Report a vulnerability), never here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings > About shows it, for example 1.18.0.
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - Cable
+        - 2.4 GHz dongle
+        - Both / not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: control
+    attributes:
+      label: Who controls the lighting?
+      options:
+        - Claymore II Control (app)
+        - Stored on keyboard (onboard)
+        - OpenRGB sync
+        - Not sure
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Settings > General > More > "Save logs for a bug report..." and drag the zip here.
+        It holds no key presses, macros or typed text; you can open it and read every file first.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: Armoury Crate and SignalRGB are not running at the same time (they fight over the keyboard).

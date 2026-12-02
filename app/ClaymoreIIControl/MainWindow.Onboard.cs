@@ -269,8 +269,8 @@ public partial class MainWindow
         IndicatorNow.Text = ok && s.Indicator >= 0 ? L.T("Keyboard now: ") + (s.Indicator == 1 ? L.T("shows battery level") : L.T("follows the lighting")) : "";
         if (ok && s.Idle >= 0)
         {
-            string idle = s.Idle switch { 0 => L.T("1 minute"), 1 => L.T("2 minutes"), 2 => L.T("3 minutes"), 3 => L.T("5 minutes"), 4 => L.T("10 minutes"), 255 => "never", _ => L.T("code ") + s.Idle };
-            string saving = s.Saving switch { 0 => "off", 1 => L.T("lights off"), 2 => L.T("dim the lights"), _ => L.T("code ") + s.Saving };
+            string idle = s.Idle switch { 0 => L.T("1 minute"), 1 => L.T("2 minutes"), 2 => L.T("3 minutes"), 3 => L.T("5 minutes"), 4 => L.T("10 minutes"), 255 => L.T("never"), _ => L.T("code ") + s.Idle };
+            string saving = s.Saving switch { 0 => L.T("off"), 1 => L.T("lights off"), 2 => L.T("dim the lights"), _ => L.T("code ") + s.Saving };
             // v1.9.7: in app mode the keyboard is set to 1 minute on purpose (it sleeps 1 min after our lights go off)
             KbPowerNow.Text = L.F($"The keyboard reports: {(s.Idle == 255 ? L.T("never sleeps") : L.T("sleeps ") + idle + L.T(" after the last light change"))} · battery saving {saving}") +
                               (s.LowLevel is > 0 and <= 100 ? L.F($" · low-battery warning at {s.LowLevel}%") : "");

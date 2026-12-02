@@ -21,7 +21,7 @@ profiles, battery and power, and the detachable numpad. It works on its own and 
   (then it talks only to Google, and sees only its own backup folder) or the optional update check (then it asks
   GitHub for the latest release).
 
-Version 1.9.11. In short, compared with Armoury Crate: no admin rights, no services or drivers, a fraction of the
+Version 1.18. In short, compared with Armoury Crate: no admin rights, no services or drivers, a fraction of the
 memory, and features Armoury lacks: per-key colours over effects, ripples, live and music effects, a numpad wheel
 with modes, battery history, a focus timer, OpenRGB sync and re-pairing the dongle. [Full comparison](#compared-with-armoury-crate).
 
@@ -34,7 +34,7 @@ with modes, battery history, a focus timer, OpenRGB sync and re-pairing the dong
 - [Compared with Armoury Crate](#compared-with-armoury-crate)
 - [Install](#install)
 - [A tour of the app](#a-tour-of-the-app)
-- [What's new in 1.9.11](#whats-new-in-1911)
+- [What's new](#whats-new)
 - [Using it with OpenRGB](#using-it-with-openrgb)
 - [Start with Windows](#start-with-windows)
 - [Reference: settings files, key names, macro syntax](#reference)
@@ -59,7 +59,7 @@ sources listed under the table.
 | **What runs in the background** | ✅ One small program for your account. No services, no drivers | ❌ Several Windows services: Armoury Crate (or Lite) Service, ASUS Framework Service, Aura Service, ROG Live Service [1] |
 | **Kernel driver** | ✅ None | ❌ AsIO3.sys, which had a privilege-escalation flaw (CVE-2025-3464, fixed June 2025) [3] |
 | **Internet and account** | ✅ Never goes online unless you turn on the Google Drive backup or the update check; no account | Needs the internet to install [1]; offers sign-in with an ASUS, Google or Facebook account [1] |
-| **Memory and CPU** | ✅ About 30–40 MB of RAM and next to no CPU; the tray icon is optional (about 40 MB) | ❌ If you're reading this, you know 😄 (users on ASUS's forum report high memory use [5]) |
+| **Memory and CPU** | ✅ About 30–40 MB of RAM and next to no CPU; the tray icon is optional (about 40 MB) | ⚠️ Not measured in our test; users on ASUS's forum report high memory use [5] |
 | **Download and size** | ✅ Setup.exe about 52 MB, about 160 MB installed (.NET included) | Downloads the app and its services during setup [1]; extra features (Aura Sync, macro recording) are further downloads **(tested)** |
 | **Source code** | ✅ Open (MIT) | ❌ Not published |
 | **Uninstall** | ✅ Windows' Installed apps; asks whether to keep your settings | Each part in Installed apps, or a separate Uninstall Tool, then a restart [1] |
@@ -287,6 +287,8 @@ the old one back, and a double-click picks a colour at once.
   level for a second (volume green to red, brightness white). It reads the Windows volume number, never sound.
 - **Mic mute light:** pick a key; it glows red while the default microphone is muted, and pressing it turns the mute
   on and off. "Microphone mute on / off" is also a job for any key under Macros & wheel. It reads only the mute flag.
+- **Typing language light** (v1.12): a key or the keyboard logo shows which keyboard language you type in, one colour
+  per language installed in Windows. It reads only the language of the window in front, never what you type.
 
 **Overview** (v1.9.18; called Layers before v1.16): every light layer in the order it is drawn (top wins): focus flash, logo / notification light,
 focus timer, mic light, wheel level bar, lock-key lights, painted keys, light bars, battery key gauge, ripples and the
@@ -321,6 +323,9 @@ click **Stop**. Only key presses in that window are recorded, never in other pro
 and every wait changed; **Add a wait** adds one. **Plays** = once, 2–10 times, or again and again until the key is
 pressed again. Pressing the key while the macro plays always stops it, and keys it still holds are let go. Holding
 both Ctrl keys + Esc for 2 s (panic keys) stops it too.
+
+**When held** (v1.12) gives a key a second job: a short tap does the normal job, holding it (200 ms by default) does
+the other one, for example Caps Lock tapped = Caps Lock, held = Ctrl.
 
 **Record** captures a key combination as you press it (Esc cancels), and **Pick a key…** lists every key, including
 F13–F24 and the media keys. **Per-key colour for this key** gives a macro key a per-key colour in the same step.
@@ -453,8 +458,29 @@ working right now. Durations and "start by itself" sit under the timer; looks, s
   when Windows uses another one); **Restart now** switches. The installer follows the Windows language too (its wizard
   has no Chinese, so it is in English there). The translations were made by AI and are being checked: wording fixes
   are welcome.
+- **About** (new in 1.17): why the app exists, what it stands for, links to the GitHub page, the privacy note, the
+  licence, the third-party notices and the issue list, and the version numbers with the "unofficial" line.
 
-## What's new in 1.9.11
+## What's new
+
+- **1.18:** a review of the 1.17 parts: the keyboard-logo titles and tooltips read right in every language (they were
+  put together from pieces), a logo file of your own is read more carefully (both files up to 1 MB, a big PNG is
+  never unpacked at full size), the version and "unofficial" line show on Settings › About before the background
+  service answers, a link to the third-party notices; README, contributing guide and issue forms brought up to date.
+- **1.17:** texts keep their size in a big window and a wide window shows three or four card columns instead;
+  Settings › About; the map draws the app's own "C II" logo (click the C or the II to colour that logo light); new
+  app icon; the installer shows a short "unofficial, as is" page on a fresh install.
+- **1.16:** fixes: Home card texts, the map remembers the numpad side, no stuck lights after a wake, a bigger map,
+  tidier card columns and the Lighting tab names.
+- **1.15:** a new keyboard map: real keycap shapes and legends, five keyboard styles, brush and M badges.
+- **1.14:** a simpler Home with **At a Glance**: connected or not, battery, and which profile and lighting are on.
+- **1.13:** **New game preset…** and presets as a short code to share (Lighting › Presets › Manage…).
+- **1.12:** a **typing-language light** (a key or the logo shows the keyboard language you type in, Lighting › Extra
+  Lights) and **tap / hold keys** (a different job when a key is held, Macros & wheel › When held).
+- **1.11:** twelve languages.
+- **1.10:** the app and its background service talk over a private Windows pipe that only your account can open.
+
+### 1.9.11: what we learned from Armoury Crate
 
 Everything we learned from watching Armoury Crate drive the keyboard is now in the app:
 
@@ -677,13 +703,13 @@ What the app accepts:
 | What is drawn | every path (`<path d="…">`) in the file | every pixel that isn't transparent |
 | Ignored | other shapes (`rect`, `circle`, text), transforms, colours, gradients | the pixels' colours (only their transparency counts) |
 | Background | none needed | **must be transparent**, or the whole box lights up |
-| Size | any (it is scaled) | about **2:1**, for example **400 x 200 px**; up to **1 MB**; wider than 1024 px is read at 1024 |
+| Size | any shape size (it is scaled); the file up to **1 MB** | about **2:1**, for example **400 x 200 px**; up to **1 MB**; larger than 1024 px is read at 1024 px on its longer side |
 
 - The logo is fitted into a 2:1 box (about 46 x 23 points on the map), keeping its own proportions.
 - It is painted in the colours its two lights really show: for your own file, the left half of the box is the left
   light and the right half the right light.
-- If both files are there, `logo.svg` is used. If a file can't be read (or the PNG is over 1 MB), the app's own logo is
-  shown. Delete the file to get the app's own logo back.
+- If both files are there, `logo.svg` is used. If it can't be read (or is over 1 MB), `logo.png` is tried, then the app's
+  own logo is shown. Delete the file to get the app's own logo back.
 - Simple, flat logos work best: an SVG made of plain paths, or a white shape on a transparent PNG.
 - The file stays on your PC and is not part of a backup.
 
