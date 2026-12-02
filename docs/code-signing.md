@@ -28,6 +28,10 @@ Prices and conditions from secondary sources, check the vendor's page before pay
 
 ## SignPath application (form at signpath.org/apply; the owner submits it: reCAPTCHA, own name / e-mail, consent boxes)
 
+**Sent 2026-12-02 evening by the owner** (account e-mail = the owner's GitHub e-mail, not the Google Cloud one). The form
+says Build System = GitHub Actions: `.github/workflows/release.yml` has **not run yet** (releases so far were built on
+the owner's PC with `build.ps1 -Release`), so a first test run is due before SignPath's answer.
+
 Fields seen 2026-12-02 and the answers to paste:
 - Project Name: Claymore II Control
 - Repository URL: https://github.com/TheGed/Claymore-II-Control
