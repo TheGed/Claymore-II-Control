@@ -1418,6 +1418,8 @@
  "Opens Macros & Wheel with the wheel selected: give turning up and turning down any shortcut or macro": "Pages\\KeysPage.xaml",
  "Opens Profiles, where Sync to keyboard writes your 6 profiles back": "Pages\\KeysPage.xaml",
  "Pick a key from the list — also keys that are hard to press, such as F13–F24 or media keys. After Ctrl / Shift / Alt / Win the next key is added to the combination.": "Pages\\KeysPage.xaml",
+ "Pick no key": "Pages\\KeysPage.xaml",
+ "Pick no key (as when the page opens)": "Pages\\KeysPage.xaml",
  "Play / pause": "Pages\\KeysPage.xaml",
  "Previous track": "Pages\\KeysPage.xaml",
  "Profiles, game profiles and app rules that use it keep using it": "Pages\\KeysPage.xaml",

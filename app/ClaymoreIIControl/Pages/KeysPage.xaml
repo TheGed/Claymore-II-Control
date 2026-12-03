@@ -47,6 +47,9 @@
                     <TextBlock Text="Key" VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <ComboBox x:Name="MacroKey" Width="200" SelectionChanged="MacroKey_Changed"/>
+                        <!-- v1.23 (owner): back to "no key picked", as when the page opens -->
+                        <Button x:Name="MacroKeyClear" Content="✕" Margin="8,0,0,0" Padding="10,4" Visibility="Collapsed" Click="MacroKeyClear_Click"
+                                ToolTip="Pick no key (as when the page opens)" AutomationProperties.Name="Pick no key"/>
                     </StackPanel>
                     <TextBlock x:Name="MacroEmpty" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,14,0,4" FontSize="15"
                                Text="Click a key on the map to change what it does." ToolTip="Works in every app except ones running as administrator."/>
@@ -178,7 +181,7 @@
                         </StackPanel>
                         <StackPanel x:Name="MacroButtons" Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,14,0,0">
                             <Button Content="Save" Width="90" Click="MacroSave_Click" Style="{DynamicResource AccentButtonStyle}"/>
-                            <Button Content="Remove" Width="90" Margin="8,0,0,0" Click="MacroRemove_Click"/>
+                            <Button x:Name="MacroRemoveBtn" Content="Remove" Width="90" Margin="8,0,0,0" Click="MacroRemove_Click"/>
                             <!-- v1.9.11 (user decision: per-key toggle): store the job in the keyboard itself (51 20 / 53 + 50 55) -->
                             <CheckBox x:Name="MacroOnKeyboard" Content="Store on the keyboard" Margin="16,0,0,0" VerticalAlignment="Center"
                                       ToolTip="Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile (unverified)."/>

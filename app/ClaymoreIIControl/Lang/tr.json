@@ -1975,5 +1975,7 @@
  "Open Device › Layout": "Cihaz › Düzen'i aç",
  "Lighting - open Lighting": "Aydınlatma – Aydınlatma sayfasını aç",
  "Numpad - open Device › Layout": "Numpad – Cihaz › Düzen'i aç",
- "App rule now - open Apps & games": "Şu anki uygulama kuralı – Uygulamalar ve oyunlar'ı aç"
+ "App rule now - open Apps & games": "Şu anki uygulama kuralı – Uygulamalar ve oyunlar'ı aç",
+ "Pick no key (as when the page opens)": "Tuş seçimini kaldır (sayfa ilk açıldığındaki gibi)",
+ "Pick no key": "Tuş seçimini kaldır"
 }

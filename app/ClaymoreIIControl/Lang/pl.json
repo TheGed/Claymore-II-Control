@@ -1975,5 +1975,7 @@
  "Open Device › Layout": "Otwórz Urządzenie › Układ",
  "Lighting - open Lighting": "Podświetlenie – otwórz Podświetlenie",
  "Numpad - open Device › Layout": "Klawiatura numeryczna – otwórz Urządzenie › Układ",
- "App rule now - open Apps & games": "Bieżąca reguła aplikacji – otwórz Aplikacje i gry"
+ "App rule now - open Apps & games": "Bieżąca reguła aplikacji – otwórz Aplikacje i gry",
+ "Pick no key (as when the page opens)": "Nie wybieraj klawisza (jak po otwarciu strony)",
+ "Pick no key": "Nie wybieraj klawisza"
 }

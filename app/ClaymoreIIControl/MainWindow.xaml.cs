@@ -789,6 +789,7 @@ public partial class MainWindow : Window
 
     void RefreshMacroList()
     {
+        UpdateMacroRemove();
         MacroList.Items.Clear();
         // v1.9.2 (mockup 2): rows in words ("PageDown → remapped to Tab"), the key name in the Tag
         var kini = KeysIni();
@@ -854,6 +855,21 @@ public partial class MainWindow : Window
 
     internal void WheelDir_Changed(object sender, SelectionChangedEventArgs e) { if (MacroKey is not null && MacroKey.SelectedItem is "Wheel") ShowMacro(); }
 
+    /// <summary>v1.23 (owner): Remove only shows while the picked key has something to remove (a job or a hold job).</summary>
+    void UpdateMacroRemove()
+    {
+        bool has = EditKey is string k && (!string.IsNullOrWhiteSpace(KeysIni().Get("keys", k)) || !string.IsNullOrWhiteSpace(KeysIni().Get("hold", k)));
+        MacrosPage.MacroRemoveBtn.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
+        MacrosPage.MacroOnKeyboard.Margin = new Thickness(has ? 16 : 8, 0, 0, 0);
+    }
+
+    /// <summary>v1.23 (owner): the ✕ next to the key list - no key picked, as when the page opens.</summary>
+    internal void MacroKeyClear_Click(object sender, RoutedEventArgs e)
+    {
+        MacroList.SelectedItem = null;
+        MacroKey.SelectedItem = null;
+    }
+
     void ShowMacro()
     {
         StopRecording();
@@ -868,6 +884,8 @@ public partial class MainWindow : Window
         MacrosPage.MacroEmpty.Visibility = picked ? Visibility.Collapsed : Visibility.Visible;
         MacrosPage.MacroEditRows.Visibility = picked ? Visibility.Visible : Visibility.Collapsed;
         MacrosPage.MacroSaved.Text = "";
+        MacrosPage.MacroKeyClear.Visibility = picked ? Visibility.Visible : Visibility.Collapsed;
+        UpdateMacroRemove();
         if (MacroKey.SelectedItem is not string sel || EditKey is not string key) return;
         string a = KeysIni().Get("keys", key) ?? "";
         bool onKb = a.TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase);     // v1.9.11 stored in the keyboard

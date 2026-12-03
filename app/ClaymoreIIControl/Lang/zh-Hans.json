@@ -1975,5 +1975,7 @@
  "Open Device › Layout": "打开 设备 › 布局",
  "Lighting - open Lighting": "灯光 – 打开灯光",
  "Numpad - open Device › Layout": "数字键盘 – 打开 设备 › 布局",
- "App rule now - open Apps & games": "当前应用规则 – 打开应用和游戏"
+ "App rule now - open Apps & games": "当前应用规则 – 打开应用和游戏",
+ "Pick no key (as when the page opens)": "取消选择按键（与打开页面时相同）",
+ "Pick no key": "取消选择按键"
 }

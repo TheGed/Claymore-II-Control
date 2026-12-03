@@ -1975,5 +1975,7 @@
  "Open Device › Layout": "Ouvrir Appareil › Disposition",
  "Lighting - open Lighting": "Éclairage – ouvrir Éclairage",
  "Numpad - open Device › Layout": "Pavé numérique – ouvrir Appareil › Disposition",
- "App rule now - open Apps & games": "Règle d'app actuelle – ouvrir Applis et jeux"
+ "App rule now - open Apps & games": "Règle d'app actuelle – ouvrir Applis et jeux",
+ "Pick no key (as when the page opens)": "Ne choisir aucune touche (comme à l'ouverture de la page)",
+ "Pick no key": "Ne choisir aucune touche"
 }

@@ -1975,5 +1975,7 @@
  "Open Device › Layout": "デバイス › レイアウトを開く",
  "Lighting - open Lighting": "ライティング – ライティングを開く",
  "Numpad - open Device › Layout": "テンキー – デバイス › レイアウトを開く",
- "App rule now - open Apps & games": "現在のアプリルール – アプリとゲームを開く"
+ "App rule now - open Apps & games": "現在のアプリルール – アプリとゲームを開く",
+ "Pick no key (as when the page opens)": "キーの選択を解除（ページを開いたときと同じ）",
+ "Pick no key": "キーの選択を解除"
 }

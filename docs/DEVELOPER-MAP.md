@@ -1256,6 +1256,9 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   Keyboard card (`CardStatus`, id `status`) is gone from Home; its Lighting / Numpad / App rule items are clickable
   GlanceItem buttons in At a Glance (`HomeGo_Click`, Tag "Page|Tab"), 6 / 3 / 2 columns for L / M / S, values 18 pt, less
   padding. A saved `status` card is read as `glance`. `CardStatus` stays hidden in the XAML only for `HomeConn`.
+- **Macros › Keys editor** (owner 2026-12-03): Remove (`MacroRemoveBtn`) only shows while the key has a job or a hold job
+  (`UpdateMacroRemove`, also run by `RefreshMacroList`); ✕ next to the key list (`MacroKeyClear`) = no key picked, as
+  when the page opens.
 
 - **No code signing (owner 2026-12-03):** SignPath Foundation declined; signing dropped for good. README Install note
   and the site footer no longer mention SignPath, `site/code-signing.html` removed, `release.yml` comments tidied,

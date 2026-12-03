@@ -1975,5 +1975,7 @@
  "Open Device › Layout": "Открыть Устройство › Раскладка",
  "Lighting - open Lighting": "Подсветка – открыть Подсветку",
  "Numpad - open Device › Layout": "Цифровой блок – открыть Устройство › Раскладка",
- "App rule now - open Apps & games": "Текущее правило – открыть Приложения и игры"
+ "App rule now - open Apps & games": "Текущее правило – открыть Приложения и игры",
+ "Pick no key (as when the page opens)": "Снять выбор клавиши (как при открытии страницы)",
+ "Pick no key": "Снять выбор клавиши"
 }

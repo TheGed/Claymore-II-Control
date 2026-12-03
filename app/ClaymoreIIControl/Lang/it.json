@@ -1975,5 +1975,7 @@
  "Open Device › Layout": "Apri Dispositivo › Layout",
  "Lighting - open Lighting": "Illuminazione – apri Illuminazione",
  "Numpad - open Device › Layout": "Tastierino – apri Dispositivo › Layout",
- "App rule now - open Apps & games": "Regola app attuale – apri App e giochi"
+ "App rule now - open Apps & games": "Regola app attuale – apri App e giochi",
+ "Pick no key (as when the page opens)": "Nessun tasto scelto (come all'apertura della pagina)",
+ "Pick no key": "Nessun tasto"
 }

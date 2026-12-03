@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 
 namespace ClaymoreIIControl.Pages;
@@ -18,6 +18,7 @@ public partial class KeysPage : UserControl
     void MacroField_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroField_Changed(sender, e); }
     void MacroRecord_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroRecord_Click(sender, e); }
     void MacroRemove_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroRemove_Click(sender, e); }
+    void MacroKeyClear_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroKeyClear_Click(sender, e); }   // v1.23
     void MacroSave_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSave_Click(sender, e); }
     void MacroSetDuplicate_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSetDuplicate_Click(sender, e); }
     void MacroSetRename_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.MacroSetRename_Click(sender, e); }
