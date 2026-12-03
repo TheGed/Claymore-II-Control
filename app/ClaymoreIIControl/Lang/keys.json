@@ -723,6 +723,7 @@
  "Add": "MainWindow.Notify.cs",
  "Add App": "MainWindow.Notify.cs",
  "Breathe": "MainWindow.Notify.cs",
+ "Colour (left for left / right effects)": "MainWindow.Notify.cs",
  "Couldn't find more apps in the Start menu.": "MainWindow.Notify.cs",
  "Double blink": "MainWindow.Notify.cs",
  "Flash": "MainWindow.Notify.cs",

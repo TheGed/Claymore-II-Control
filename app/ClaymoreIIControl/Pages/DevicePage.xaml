@@ -80,7 +80,7 @@
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Sleep and Power"/>
                     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Text="Lights go off after this long without keyboard or mouse input. Effects run until then. On the dongle the keyboard then sleeps 1 minute later (only a key press wakes it)."/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Lights off after (wireless)" Width="200" VerticalAlignment="Center"/>
+                        <TextBlock Text="Lights off after (wireless)" Width="220" VerticalAlignment="Center"/>
                         <ComboBox x:Name="KbSleep" Width="280" SelectionChanged="Combo_Changed" Tag="power:keyboard_sleep">
                             <ComboBoxItem Tag="default">Keep the keyboard's setting</ComboBoxItem>
                             <ComboBoxItem Tag="1">1 minute</ComboBoxItem>
@@ -92,7 +92,7 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Lights off after (plugged in)" Width="200" VerticalAlignment="Center"/>
+                        <TextBlock Text="Lights off after (plugged in)" Width="220" VerticalAlignment="Center"/>
                         <ComboBox x:Name="CableSleep" Width="250" SelectionChanged="CableSleep_Changed" Tag="power:cable_sleep"
                                   ToolTip="On the USB cable the keyboard never sleeps by itself; this only turns the lights off.">
                             <ComboBoxItem Tag="never">Never</ComboBoxItem>
@@ -108,7 +108,7 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Battery saving" Width="200" VerticalAlignment="Center"/>
+                        <TextBlock Text="Battery saving" Width="220" VerticalAlignment="Center"/>
                         <ComboBox x:Name="KbSaving" Width="280" SelectionChanged="Combo_Changed" Tag="power:power_saving"
                                   ToolTip="The keyboard's own power saving (Armoury Crate's setting). When exactly it starts is unverified.">
                             <ComboBoxItem Tag="default">Keep the keyboard's setting</ComboBoxItem>
@@ -119,7 +119,7 @@
                     </StackPanel>
                     <!-- v1.9.11: 51 3A (Armoury's "lighting alert when the battery reaches"), verified on the wire -->
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Low-battery warning at" Width="200" VerticalAlignment="Center"/>
+                        <TextBlock Text="Low-battery warning at" Width="220" VerticalAlignment="Center"/>
                         <ComboBox x:Name="KbLowAlert" Width="280" SelectionChanged="Combo_Changed" Tag="power:low_alert"
                                   ToolTip="The keyboard's own lighting alert when the battery gets low (works without the app).">
                             <ComboBoxItem Tag="default">Keep the keyboard's setting</ComboBoxItem>
@@ -260,7 +260,7 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard Layout"/>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Numpad side" Width="120" VerticalAlignment="Center"/>
+                        <TextBlock Text="Numpad side" Width="140" VerticalAlignment="Center"/>
                         <ComboBox x:Name="NumpadSide" Width="230" SelectionChanged="Combo_Changed" Tag="keyboard:numpad">
                             <ComboBoxItem Tag="auto">Detect automatically</ComboBoxItem>
                             <ComboBoxItem Tag="left">Always left</ComboBoxItem>
@@ -268,14 +268,14 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="ISO / ANSI" Width="120" VerticalAlignment="Center"/>
+                        <TextBlock Text="ISO / ANSI" Width="140" VerticalAlignment="Center"/>
                         <ComboBox x:Name="LayoutBox" Width="225" SelectionChanged="Layout_Changed">
                             <ComboBoxItem Tag="iso">ISO (tall Enter)</ComboBoxItem>
                             <ComboBoxItem Tag="ansi">ANSI (wide Enter)</ComboBoxItem>
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Key labels" Width="120" VerticalAlignment="Center"/>
+                        <TextBlock Text="Key labels" Width="140" VerticalAlignment="Center"/>
                         <ComboBox x:Name="LabelsBox" Width="320" SelectionChanged="Labels_Changed"
                                   ToolTip="Which keyboard language the preview and the macro editor use for the key labels. Pick the one printed on your keycaps if Windows types in another language."/>
                     </StackPanel>

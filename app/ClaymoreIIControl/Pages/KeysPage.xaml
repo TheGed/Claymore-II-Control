@@ -8,7 +8,7 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <WrapPanel>
-                        <TextBlock Text="Key set" Width="110" VerticalAlignment="Center"/>
+                        <TextBlock Text="Key set" Width="120" VerticalAlignment="Center"/>
                         <ComboBox x:Name="MacroSetBox" Width="200" SelectionChanged="MacroSet_Changed" AutomationProperties.Name="Key set"
                                   ToolTip="The keys of the active profile. Pick another profile's set to share it; Manage… makes a new one."/>
                         <Button x:Name="MacroSetMore" Content="Manage…" Margin="8,0,0,0" Click="MacroSetMore_Click" AutomationProperties.Name="Key set actions"
@@ -233,13 +233,13 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Wheel Modes"/>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Next-mode key" Width="130" VerticalAlignment="Center"/>
+                        <TextBlock Text="Next-mode key" Width="160" VerticalAlignment="Center"/>
                         <ComboBox x:Name="WheelCycleKeyBox" Width="200" SelectionChanged="WheelKeyBox_Changed" Tag="cycle_key"/>
                     </StackPanel>
                     <TextBlock Margin="130,8,0,0" Text="Steps through:"/>
                     <WrapPanel x:Name="WheelCyclePanel" Margin="130,4,0,0" MaxWidth="560" HorizontalAlignment="Left"/>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                        <TextBlock Text="Hold key" Width="130" VerticalAlignment="Center"/>
+                        <TextBlock Text="Hold key" Width="160" VerticalAlignment="Center"/>
                         <ComboBox x:Name="WheelHoldKeyBox" Width="200" SelectionChanged="WheelKeyBox_Changed" Tag="hold_key"/>
                         <TextBlock Text="while held, the wheel does" VerticalAlignment="Center" Margin="12,0,8,0"/>
                         <ComboBox x:Name="WheelHoldBox" Width="210" SelectionChanged="WheelHold_Changed"/>

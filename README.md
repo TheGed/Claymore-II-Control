@@ -122,12 +122,10 @@ You need Windows 10 or 11 (x64). Nothing else: the installer and the portable zi
    desktop shortcut if you like.
 3. The last page has a short note on OpenRGB (optional) and on the keyboard's wake setting, and opens the app.
 
-**"Windows protected your PC"?** The Setup isn't code-signed yet, so Windows SmartScreen may stop a downloaded copy.
+**"Windows protected your PC"?** The Setup isn't code-signed, so Windows SmartScreen may stop a downloaded copy.
 Download it only from this project's GitHub releases page and check it first: in PowerShell,
 `Get-FileHash .\ClaymoreIIControl-<version>-Setup.exe` must print the same number as `SHA256SUMS.txt` from the same
 release. Then click **More info › Run anyway**.
-Code signing is on its way through the SignPath Foundation's free program for open-source projects:
-[Code signing policy](https://theged.github.io/Claymore-II-Control/code-signing.html).
 
 To update, run the newer Setup.exe. Your settings and your Start with Windows choice stay as they are.
 To uninstall, go to **Windows Settings › Apps › Installed apps › Claymore II Control**. It asks whether to delete your

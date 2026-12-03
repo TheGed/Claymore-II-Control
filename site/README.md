@@ -7,8 +7,6 @@ GitHub Pages.
 - `index.html` — what the app is, download link, privacy summary, Google Drive paragraph, disclaimer.
 - `privacy.html` — the privacy policy (same facts as `PRIVACY.md`; change both together). Holds the Google
   "Limited Use" statement.
-- `code-signing.html` — the code signing policy the SignPath Foundation program asks for (team, roles, what is
-  signed, the attribution line).
 - `style.css` — no scripts, no trackers, no web fonts; light / dark from the browser.
 
 ## Publishing (only after the repo is public; GitHub Pages of a private repo needs a paid plan)

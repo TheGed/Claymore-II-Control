@@ -1,10 +1,9 @@
-# v1.19 (test runs green 2026-12-02, docs/code-signing.md): builds a release from the public source on GitHub's Windows runner, for SignPath
-# Foundation signing (docs/code-signing.md, site/code-signing.html). Started by hand only (Actions › Release › Run).
-# Needs repo secrets GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET (the Drive backup's desktop client; without them the
-# build works but Drive backup says "not set up"). The SignPath step is added once the project is approved
-# (SignPath gives the organization id, project slug and signing policy, and an API token secret).
+# v1.19 (test runs green 2026-12-02): builds a release from the public source on GitHub's Windows runner. Started by
+# hand only (Actions › Release › Run). Needs repo secrets GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET (the Drive backup's
+# desktop client; without them the build works but Drive backup says "not set up"). v1.23: no code signing (owner
+# 2026-12-03, SignPath Foundation declined; docs/code-signing.md is history only).
 #
-# NEVER add another trigger (push, pull_request, …) to this file: it holds the secrets and, later, the signing token.
+# NEVER add another trigger (push, pull_request, …) to this file: it holds the secrets.
 # v1.20 (review SEC-4 / SEC-5 / SEC-13): builds the TAG named in the input (not whatever branch the run started on),
 # fails unless tag, csproj <Version> and the bridge's VERSION agree, every action pinned to a commit (Node 24 versions,
 # hashes checked with git ls-remote on 2026-12-02), Inno Setup and the .NET SDK pinned (global.json), secrets checked
@@ -82,7 +81,6 @@ jobs:
       - name: Build release
         shell: pwsh
         run: ./build.ps1 -Release
-      # - name: Sign with SignPath   (added after approval: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b, v3.2)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with:
           name: release-${{ inputs.version }}

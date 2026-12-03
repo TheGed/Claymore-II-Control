@@ -27,25 +27,46 @@ public partial class MainWindow
     bool OnDeviceBattery => _page == "Device" && OnTab("Battery");
     static string HistoryPath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "battery-history.csv");
 
+    // v1.23 (optimisation): the file grows by one line a minute and holds up to 90 days (~130 000 lines, ~4.5 MB), and
+    // Home, Device › Battery, the curve learner and the evening reminder all read it. The rows are kept here and only the
+    // new lines are read on the next call; when the bridge rewrites the file (daily 90-day trim) its first line or size
+    // changes and it is read again from the start (the trim keeps the header, so the oldest data row is compared too). Callers get their own copy (the learner runs on a worker thread).
+    static readonly object _histLock = new();
+    static readonly List<BhRow> _histRows = new();
+    static long _histPos;
+    static string _histFirst = "";
+
     static List<BhRow> ReadHistory()
     {
-        var list = new List<BhRow>();
-        try
+        lock (_histLock)
         {
-            if (!File.Exists(HistoryPath)) return list;
-            using var fs = new FileStream(HistoryPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using var r = new StreamReader(fs);
-            string? line;
-            while ((line = r.ReadLine()) is not null)
+            try
             {
-                var p = line.Split(',');
-                if (p.Length < 5 || !DateTime.TryParseExact(p[0], "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)) continue;
-                if (!int.TryParse(p[1], out int pct) || !int.TryParse(p[2], out int st) || !int.TryParse(p[3], out int mv)) continue;
-                list.Add(new BhRow(t, pct, st, mv, p[4].Trim()));
+                if (!File.Exists(HistoryPath)) { _histRows.Clear(); _histPos = 0; _histFirst = ""; return new(); }
+                using var fs = new FileStream(HistoryPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                string first = "";
+                using (var head = new StreamReader(fs, leaveOpen: true)) first = (head.ReadLine() ?? "") + "\n" + (head.ReadLine() ?? "");   // header + oldest row
+                if (first != _histFirst || fs.Length < _histPos) { _histRows.Clear(); _histPos = 0; _histFirst = first; }
+                fs.Position = _histPos;
+                var buf = new byte[fs.Length - _histPos];
+                int got = 0, n;
+                while (got < buf.Length && (n = fs.Read(buf, got, buf.Length - got)) > 0) got += n;
+                int end = got > 0 ? Array.LastIndexOf(buf, (byte)'\n', got - 1) : -1;   // only whole lines; a half-written one waits
+                if (end >= 0)
+                {
+                    foreach (var line in System.Text.Encoding.UTF8.GetString(buf, 0, end + 1).Split('\n'))
+                    {
+                        var p = line.TrimEnd('\r').Split(',');
+                        if (p.Length < 5 || !DateTime.TryParseExact(p[0], "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)) continue;
+                        if (!int.TryParse(p[1], out int pct) || !int.TryParse(p[2], out int st) || !int.TryParse(p[3], out int mv)) continue;
+                        _histRows.Add(new BhRow(t, pct, st, mv, p[4].Trim()));
+                    }
+                    _histPos += end + 1;
+                }
             }
+            catch (IOException) { }
+            return new List<BhRow>(_histRows);
         }
-        catch (IOException) { }
-        return list;
     }
 
     /// <summary>Called when the tab is shown and from RefreshStatus while it is open (the file is re-read at most once a minute).</summary>

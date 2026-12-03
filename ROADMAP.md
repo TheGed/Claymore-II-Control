@@ -48,7 +48,7 @@ While a version is being built, the user can do the desk tests of the version be
 | **v1.19** (released 2026-12-02) | Finish v1.18.1 + going public | Macros key selection, one dialog look, laptop brightness (WMI), pipe line cap, fresh-data texts, repo public, Pages site, Google sign-in in production, porting guide, signing prepared (SignPath). | Z1-Z5, Drive sign-in with a non-test account |
 | **v1.18.1** (built 2026-12-02, NOT released: owner says not fixed yet, v1.19 finishes it) | Owner fixes | Logo click chooser back, thick II everywhere, tray icon redrawn with a battery bar, Static picker in its card, equal map size, ClearType. | tray icon + logo clicks on the real PC |
 | **v1.18** (released 2026-12-02, without the owner) | Review + docs | Review fixes of the v1.17 parts, hold time in the UI, README "What's new", CONTRIBUTING + issue forms. | none new |
-| **v2.0** | Going public | See "v2.0 = going public" below + **S4** signing (try the free open-source routes: SignPath Foundation or Certum open source; else a signed `SHA256SUMS.txt`), Google Drive out of "Testing", Google token server on Cloudflare Workers if still wanted (user decision 2026-11-30, needs the user's Cloudflare sign-in). | |
+| **v2.0** | Going public | See "v2.0 = going public" below (no code signing: owner 2026-12-03), Google Drive out of "Testing", Google token server on Cloudflare Workers if still wanted (user decision 2026-11-30, needs the user's Cloudflare sign-in). | |
 
 **v1.9.16 notes:** O6 FileSystemWatcher tested and not usable (events only when Windows closes the store file,
 12 s+ late) → 500 ms check. O2 / O3 are in, behind `[performance] still_resend` / `device_watch` (ini, off) until desk
@@ -730,8 +730,11 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
   README and texts for search. Open: Claude's note that a one-letter respelling sounds the same as the mark, so it
   likely doesn't lower the trademark risk. Owner's final word (same day): **the name stays "Claymore II Control"**, no
   lawyer (a small GitHub tool); keep the "not affiliated with ASUS" notes and "ASUS ROG Claymore II" in the texts.
-- **Code signing before the public release (owner, 2026-12-02): SignPath Foundation** (free OSS program; apply right
-  after the repo goes public, needs a GitHub Actions build). Options and needs: `docs/code-signing.md`.
+- ~~Code signing before the public release (owner, 2026-12-02): SignPath Foundation~~ — **dropped (owner,
+  2026-12-03):** SignPath Foundation turned the application down (not enough public visibility yet: stars, forks,
+  outside mentions). Owner: no code signing at all, no paid certificate, no Certum; people who download from GitHub
+  get past SmartScreen themselves. Releases stay unsigned; `SHA256SUMS.txt` stays the check. S4 / SEC-3 (signature
+  check in the updater) are dropped with it. `docs/code-signing.md` kept only as history.
 - **Quiet public before v2.0, announcement at v2.0 (owner, 2026-12-02):** the repo is made public before v2.0 with
   no announcement, so SignPath (and GitHub Pages for `site/`, Google verification) can start; v2.0 is then the first
   signed release and the public announcement. Checked before the switch: no keys / tokens / passwords in the git

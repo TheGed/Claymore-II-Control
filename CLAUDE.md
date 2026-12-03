@@ -7,7 +7,8 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 ## Working rules (from the user)
 - **Release workflow:** when a release/milestone is complete, start a **new chat** for the next version with a full
   handoff (state, decisions, open items), named after the next version (e.g. "Claymore II Control v1.2 — M3 …").
-  The user sets `/autocompact 400k` in each new chat themselves.
+  The user sets `/autocompact 400k` in each new chat themselves. The new chat starts fully separate (owner 2026-12-03):
+  right after starting it, `detach_session` it; never message or notify parent / older chats in this project.
 - Ask the user before important decisions; don't decide them alone. Small/low-effort jobs (README edits, research,
   icons) go to cheap subagents (haiku) — always check their work. Be token-efficient.
 - Principles (non-negotiable, see ROADMAP): keyboard only (never control other RGB devices), **no admin rights**
@@ -16,9 +17,9 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   `.\build.ps1 -Release` → `gh release create v<ver>` with the Setup, the portable zip and `SHA256SUMS.txt` (the
   app's updater needs it), short English notes. Then the next version starts in a new chat (if the app refuses to start it, e.g. a side session under Remote
   Control, leave the handoff in the shared notes folder and tell the user to open the chat in the desktop app). Other commits only when
-  the user asks. GitHub repo stays **private** until shortly before **v2.0**: made public
-  quietly (no announcement) so SignPath signing / GitHub Pages can start; v2.0 = first signed release + announcement
-  (owner 2026-12-02, ROADMAP "v2.0 = going public").
+  the user asks. GitHub repo is **public** (quietly, no announcement yet); v2.0 = the announcement (ROADMAP
+  "v2.0 = going public"). **No code signing at all** (owner 2026-12-03, after SignPath Foundation said no): releases
+  stay unsigned, `SHA256SUMS.txt` is the check; don't bring signing up again unless the owner does.
 - Every important setting must be reachable in the app's UI (not only the .ini).
 - Never write a hardware behaviour down as fact unless it was confirmed on the keyboard; mark guesses "unverified"
   and give the user a way to check them (the user is often away from the desk — queue keyboard tests for later).

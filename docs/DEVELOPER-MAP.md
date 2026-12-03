@@ -1246,6 +1246,28 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
+### v1.23 (in progress, built without the owner 2026-12-03; desk tests of 1.22 still to come)
+
+- **No code signing (owner 2026-12-03):** SignPath Foundation declined; signing dropped for good. README Install note
+  and the site footer no longer mention SignPath, `site/code-signing.html` removed, `release.yml` comments tidied,
+  `docs/code-signing.md` kept as history. SEC-3 / S4 dropped.
+- **Battery history read once (`MainWindow.BatteryHealth.cs` `ReadHistory`):** the rows stay in memory and only the new
+  lines are read on each call (whole lines only; a half-written line waits). The bridge's daily 90-day trim rewrites the
+  file with the same header, so header + oldest row are compared and a change (or a shorter file) reads it again from the
+  start. Callers get their own copy (the curve learner runs on a worker thread; `_histLock`). Checked on a copy of the
+  owner's file: same rows as a plain read, after an append, a half line and a trim; a repeat read 21 ms -> 0 ms.
+- **12-language fitcheck LABEL / CLIP / COMBO (handoff open item):** label columns widened, siblings kept aligned:
+  Profiles card 130 -> 154, Macros › Wheel 130 -> 160, Macros › Keys "Key set" 110 -> 120, Device › Overview 200 -> 220,
+  Device › Layout 120 -> 140, Settings › General 110 -> 130; Notification Light per-app boxes 135 -> 160 (mode) and
+  165 -> 180 (style). Shorter translations where a wider column wasn't enough: it / es / pt-BR "Lighting mode", ru
+  "Next-mode key" / "Low-battery warning at" / "Numpad side" / "Start with profile", fr "Numpad side" / "Start with
+  profile" / "No listed program in front", es "Numpad side", zh-Hans "Start with profile", es / pt-BR "Left, then right"
+  ("Alternando"). The per-app colour button's tooltip now goes through `L.T` (11 translations). Result: 12 languages at
+  1300 + 1360 without wraps, SCROLL (except the owner's Home layout, +180, still undecided), COMBO or a cut LABEL; the
+  "+1..+6" LABEL lines left are within the column (fitcheck asks for 6 px to spare).
+- Reviewed with no change needed: `Bridge.Load.cs` (first CPU reading after a switch / off-on is skipped; one P/Invoke a
+  second), `MainWindow.Travel.cs` (a key removed on Macros already gets `HW key default` there).
+
 ### v1.22 (released 2026-12-03, desk tests postponed to the next chat): travel mode, PC load bar, evening battery reminder
 
 - **Travel mode (F16, owner):** `MainWindow.Travel.cs`, button "Travel mode…" on Profiles › Keyboard Memory. Lighting:

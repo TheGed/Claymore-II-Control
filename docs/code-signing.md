@@ -1,5 +1,8 @@
 # Code signing before going public (research 2026-12-02)
 
+> **Dropped (owner, 2026-12-03):** SignPath Foundation declined (not enough public visibility yet). The owner chose
+> no code signing at all; releases stay unsigned with `SHA256SUMS.txt`. This file is kept only as history.
+
 **Owner's pick (2026-12-02): SignPath Foundation.** Apply as soon as the repo is public; until it is approved the
 first public release may be unsigned (README Install note covers SmartScreen). Certum stays the fallback if
 SignPath says no (owner to decide then).

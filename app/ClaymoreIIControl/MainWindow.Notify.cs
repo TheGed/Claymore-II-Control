@@ -343,15 +343,15 @@ public partial class MainWindow
         {
             var rule = _app.NotifyApps.FirstOrDefault(r => string.Equals(r.Id, id, StringComparison.OrdinalIgnoreCase));
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            var mode = new ComboBox { Width = 135, Margin = new Thickness(0, 0, 8, 0) };
+            var mode = new ComboBox { Width = 160, Margin = new Thickness(0, 0, 8, 0) };
             AutomationPropertiesName(mode, name + L.T(" notification light"));
             foreach (var (t, l) in new[] { ("off", L.T("No light")), ("normal", L.T("Normal colours")), ("own", L.T("Own colours")) })
                 mode.Items.Add(new ComboBoxItem { Content = l, Tag = t });
             SelectByTag(mode, rule?.Mode is "normal" or "own" ? rule.Mode : "off");   // v1.9.14: off unless turned on
-            var style = new ComboBox { Width = 165, Margin = new Thickness(0, 0, 8, 0) };   // v1.22: 135 cut "Önce sol, sonra sağ"
+            var style = new ComboBox { Width = 180, Margin = new Thickness(0, 0, 8, 0) };   // v1.22: 135 cut "Önce sol, sonra sağ"; v1.23: 165 cut fr / pl / ru
             foreach (var (t, l) in NotifyStyles) style.Items.Add(new ComboBoxItem { Content = l, Tag = t });
             SelectByTag(style, rule?.Style ?? _app.NotifyStyle);
-            var c1 = new Button { Width = 40, Height = 26, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Colour (left for left / right effects)" };
+            var c1 = new Button { Width = 40, Height = 26, Margin = new Thickness(0, 0, 6, 0), ToolTip = L.T("Colour (left for left / right effects)") };
             var c2 = new Button { Width = 40, Height = 26, Margin = new Thickness(0, 0, 6, 0), ToolTip = L.T("Second colour (right)") };
             SetSwatch(c1, rule?.Color ?? _app.NotifyColor); SetSwatch(c2, rule?.Color2 ?? _app.NotifyColor2);
             // v1.9.14 (user): an app with its own look gets its own Try it
