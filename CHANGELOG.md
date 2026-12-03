@@ -4,7 +4,7 @@ What changed in each version of Claymore II Control, newest first. Downloads: [R
 
 - **1.23 (coming):** the battery history is read only once and then just its new lines (lighter on long histories);
   labels and drop-downs that were cut off in German, Spanish, French, Italian, Polish, Portuguese, Russian and Chinese
-  fit now; code signing is no longer planned.
+  fit now; cards no longer end in a big empty space (columns are balanced); code signing is no longer planned.
 - **1.22:** **Travel mode** writes each profile's lighting and the simple key jobs into the keyboard for PCs
   without the app; a **PC load bar** on 1–0 or F1–F12; a warning **the evening before the battery runs out**; sharper,
   even text everywhere (the two strokes of "II" are the same now); bigger, centred labels on the keyboard map (numpad

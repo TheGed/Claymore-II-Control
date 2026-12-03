@@ -39,7 +39,8 @@
             <!-- v1.9.2 (user picked mockup 2): click a key first, then choose what it does; changed keys on the right -->
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="340"/></Grid.ColumnDefinitions>
-            <Border Style="{StaticResource Card}" VerticalAlignment="Stretch">
+            <!-- v1.23 (user: empty space under the card): the editor is as tall as what it shows -->
+            <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>

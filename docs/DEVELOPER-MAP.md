@@ -1247,6 +1247,11 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   the repo goes public.
 
 ### v1.23 (in progress, built without the owner 2026-12-03; desk tests of 1.22 still to come)
+- **Card columns without empty bottoms** (owner 2026-12-03: "the empty space under the cards looks bad"): `FillStack`
+  shares a column's extra height over all its cards, at most `FillStack.MaxGrow` (24 px) each, so a shorter column ends
+  earlier instead of one card with a big empty bottom; `CardColumns` now also rebuilds the 2-column layout and moves
+  cards at the border (reading order kept) when that evens the columns by more than 40 px. Macros › Keys: the key editor
+  card is as tall as its content (`VerticalAlignment="Top"`).
 
 - **No code signing (owner 2026-12-03):** SignPath Foundation declined; signing dropped for good. README Install note
   and the site footer no longer mention SignPath, `site/code-signing.html` removed, `release.yml` comments tidied,
