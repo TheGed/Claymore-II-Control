@@ -1252,6 +1252,10 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   earlier instead of one card with a big empty bottom; `CardColumns` now also rebuilds the 2-column layout and moves
   cards at the border (reading order kept) when that evens the columns by more than 40 px. Macros › Keys: the key editor
   card is as tall as its content (`VerticalAlignment="Top"`).
+- **Home: one status card** (owner 2026-12-03: "two cards for the same job, one clickable, both too tall"): the old
+  Keyboard card (`CardStatus`, id `status`) is gone from Home; its Lighting / Numpad / App rule items are clickable
+  GlanceItem buttons in At a Glance (`HomeGo_Click`, Tag "Page|Tab"), 6 / 3 / 2 columns for L / M / S, values 18 pt, less
+  padding. A saved `status` card is read as `glance`. `CardStatus` stays hidden in the XAML only for `HomeConn`.
 
 - **No code signing (owner 2026-12-03):** SignPath Foundation declined; signing dropped for good. README Install note
   and the site footer no longer mention SignPath, `site/code-signing.html` removed, `release.yml` comments tidied,

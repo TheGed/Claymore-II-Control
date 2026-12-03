@@ -1971,5 +1971,9 @@
  "Warn me the evening before it runs out": "Ostrzeż wieczorem, zanim bateria padnie",
  "finished": "ukończona",
  "stopped": "przerwana",
- "skipped": "pominięta"
+ "skipped": "pominięta",
+ "Open Device › Layout": "Otwórz Urządzenie › Układ",
+ "Lighting - open Lighting": "Podświetlenie – otwórz Podświetlenie",
+ "Numpad - open Device › Layout": "Klawiatura numeryczna – otwórz Urządzenie › Układ",
+ "App rule now - open Apps & games": "Bieżąca reguła aplikacji – otwórz Aplikacje i gry"
 }

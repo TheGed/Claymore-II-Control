@@ -1971,5 +1971,9 @@
  "Warn me the evening before it runs out": "電池切れの前日の夜に知らせる",
  "finished": "完了",
  "stopped": "停止",
- "skipped": "スキップ"
+ "skipped": "スキップ",
+ "Open Device › Layout": "デバイス › レイアウトを開く",
+ "Lighting - open Lighting": "ライティング – ライティングを開く",
+ "Numpad - open Device › Layout": "テンキー – デバイス › レイアウトを開く",
+ "App rule now - open Apps & games": "現在のアプリルール – アプリとゲームを開く"
 }

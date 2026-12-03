@@ -1971,5 +1971,9 @@
  "Warn me the evening before it runs out": "배터리가 다 되기 전날 저녁에 알림",
  "finished": "완료",
  "stopped": "중지",
- "skipped": "건너뜀"
+ "skipped": "건너뜀",
+ "Open Device › Layout": "장치 › 레이아웃 열기",
+ "Lighting - open Lighting": "조명 – 조명 열기",
+ "Numpad - open Device › Layout": "숫자 키패드 – 장치 › 레이아웃 열기",
+ "App rule now - open Apps & games": "현재 앱 규칙 – 앱 및 게임 열기"
 }

@@ -1971,5 +1971,9 @@
  "Warn me the evening before it runs out": "Avisarme la noche antes de que se agote",
  "finished": "terminada",
  "stopped": "detenida",
- "skipped": "omitida"
+ "skipped": "omitida",
+ "Open Device › Layout": "Abrir Dispositivo › Diseño",
+ "Lighting - open Lighting": "Iluminación – abrir Iluminación",
+ "Numpad - open Device › Layout": "Teclado numérico – abrir Dispositivo › Diseño",
+ "App rule now - open Apps & games": "Regla de app actual – abrir Apps y juegos"
 }

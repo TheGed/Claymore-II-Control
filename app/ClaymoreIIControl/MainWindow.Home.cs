@@ -27,7 +27,7 @@ public partial class MainWindow
     Pages.HomePage HP => HomePage;
     Dictionary<string, Border> HomeCardMap() => new()
     {
-        ["status"] = HP.CardStatus, ["control"] = HP.CardControl, ["profiles"] = HP.CardProfiles,
+        ["control"] = HP.CardControl, ["profiles"] = HP.CardProfiles,
         ["look"] = HP.CardLook, ["battery"] = HP.CardBattery, ["quick"] = HP.CardQuick, ["map"] = HP.CardMap, ["focus"] = HP.CardFocus,
         ["history"] = HP.CardHistory, ["macros"] = HP.CardMacros, ["glance"] = HP.CardGlance,
     };
@@ -43,7 +43,7 @@ public partial class MainWindow
         foreach (var part in (s ?? HomeStandard).Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
             var kv = part.Split(':');
-            string id = kv[0].Trim(), size = kv.Length > 1 && kv[1].Trim() is "S" or "M" or "L" ? kv[1].Trim() : "M";
+            string id = kv[0].Trim() is "status" ? "glance" : kv[0].Trim(), size = kv.Length > 1 && kv[1].Trim() is "S" or "M" or "L" ? kv[1].Trim() : "M";
             if (known.Contains(id) && !list.Any(x => x.Item1 == id)) list.Add((id, size));
         }
         return list;
@@ -212,8 +212,7 @@ public partial class MainWindow
     {
         switch (id)
         {
-            case "status": StatusLayout(span == 1 ? 2 : 4); break;
-            case "glance": HP.HomeGlanceGrid.Columns = span == 1 ? 1 : 3; break;
+            case "glance": HP.HomeGlanceGrid.Columns = span == 1 ? 2 : span == 2 ? 3 : 6; break;   // v1.23: 6 items (the old Keyboard card joined)
             case "macros": SideBySide(HP.HomeMacroBtn, span > 1); break;
             case "history": HP.HomeHistCanvas.Height = span == 1 ? 70 : span == 2 ? 90 : 110; DrawHomeHistory(); break;
             case "map": if (_page == "Home") MapBox.MaxHeight = HomeMapMax(); break;
@@ -227,28 +226,6 @@ public partial class MainWindow
             case "focus": SideBySide(HP.HomeFocusBtns, span > 1); HP.HomeFocusBtns.VerticalAlignment = span > 1 ? VerticalAlignment.Bottom : VerticalAlignment.Top; break;
         }
     }
-
-    /// <summary>Keyboard card: items in 2 or 4 columns with the same gap between them (Auto columns; the last one fills
-    /// the rest so a long app name is cut with "…" instead of leaving the card).</summary>
-    void StatusLayout(int cols)
-    {
-        var g = HP.HomeStatusGrid; int i = 0;
-        for (int c = 0; c < g.ColumnDefinitions.Count; c++)
-            g.ColumnDefinitions[c].Width = c < cols ? new GridLength(1, GridUnitType.Star) : new GridLength(0);   // v1.16 (user): spread like the glance card, not packed left
-        foreach (UIElement e in g.Children) { Grid.SetColumn(e, i % cols); Grid.SetRow(e, i / cols); i++; }
-        _statusCols = cols;
-        if (!_statusWatch)
-        {   // v1.11: with longer translated texts the first Auto columns can leave the last one almost no room (its text
-            // then wraps one letter per line): fall back to 2 columns while it is narrower than 150 px
-            _statusWatch = true;
-            g.LayoutUpdated += (_, _) =>
-            {
-                if (_statusCols == 4 && g.ActualWidth > 0 && g.ColumnDefinitions[3].ActualWidth < 130)
-                    Dispatcher.BeginInvoke(() => { if (_statusCols == 4) StatusLayout(2); });
-            };
-        }
-    }
-    int _statusCols; bool _statusWatch;
 
     /// <summary>A card's button under its content (1 column) or to the right of it (2-3 columns).</summary>
     static void SideBySide(FrameworkElement button, bool wide)
@@ -360,6 +337,13 @@ public partial class MainWindow
     internal void HomeEditLook_Click(object sender, RoutedEventArgs e) => ProfileEditLook_Click(sender, e);
     internal void HomeDevice_Click(object sender, RoutedEventArgs e) => Select("Device");
     internal void HomeProfiles_Click(object sender, RoutedEventArgs e) => Select("Profiles", "Profiles");
+    /// <summary>v1.23: an At a Glance item whose Tag is "Page|Tab" opens that page (and tab).</summary>
+    internal void HomeGo_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not string t) return;
+        var p = t.Split('|');
+        Select(p[0], p.Length > 1 && p[1].Length > 0 ? p[1] : null);
+    }
 
     internal void HomeQuickPick_Click(object sender, RoutedEventArgs e)
     {

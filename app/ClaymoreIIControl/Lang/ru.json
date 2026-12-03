@@ -1971,5 +1971,9 @@
  "Warn me the evening before it runs out": "Предупредить накануне вечером о разряде",
  "finished": "завершена",
  "stopped": "остановлена",
- "skipped": "пропущена"
+ "skipped": "пропущена",
+ "Open Device › Layout": "Открыть Устройство › Раскладка",
+ "Lighting - open Lighting": "Подсветка – открыть Подсветку",
+ "Numpad - open Device › Layout": "Цифровой блок – открыть Устройство › Раскладка",
+ "App rule now - open Apps & games": "Текущее правило – открыть Приложения и игры"
 }

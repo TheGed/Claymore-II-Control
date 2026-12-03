@@ -1971,5 +1971,9 @@
  "Warn me the evening before it runs out": "电量耗尽前一晚提醒我",
  "finished": "已完成",
  "stopped": "已停止",
- "skipped": "已跳过"
+ "skipped": "已跳过",
+ "Open Device › Layout": "打开 设备 › 布局",
+ "Lighting - open Lighting": "灯光 – 打开灯光",
+ "Numpad - open Device › Layout": "数字键盘 – 打开 设备 › 布局",
+ "App rule now - open Apps & games": "当前应用规则 – 打开应用和游戏"
 }

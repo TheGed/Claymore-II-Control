@@ -1971,5 +1971,9 @@
  "Warn me the evening before it runs out": "Prévenir la veille d’une batterie vide",
  "finished": "terminée",
  "stopped": "arrêtée",
- "skipped": "passée"
+ "skipped": "passée",
+ "Open Device › Layout": "Ouvrir Appareil › Disposition",
+ "Lighting - open Lighting": "Éclairage – ouvrir Éclairage",
+ "Numpad - open Device › Layout": "Pavé numérique – ouvrir Appareil › Disposition",
+ "App rule now - open Apps & games": "Règle d'app actuelle – ouvrir Applis et jeux"
 }

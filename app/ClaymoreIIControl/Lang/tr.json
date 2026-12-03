@@ -1971,5 +1971,9 @@
  "Warn me the evening before it runs out": "Bitmeden önceki akşam beni uyar",
  "finished": "tamamlandı",
  "stopped": "durduruldu",
- "skipped": "atlandı"
+ "skipped": "atlandı",
+ "Open Device › Layout": "Cihaz › Düzen'i aç",
+ "Lighting - open Lighting": "Aydınlatma – Aydınlatma sayfasını aç",
+ "Numpad - open Device › Layout": "Numpad – Cihaz › Düzen'i aç",
+ "App rule now - open Apps & games": "Şu anki uygulama kuralı – Uygulamalar ve oyunlar'ı aç"
 }

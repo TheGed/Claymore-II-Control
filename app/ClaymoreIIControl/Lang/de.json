@@ -1971,5 +1971,9 @@
  "Warn me the evening before it runs out": "Am Vorabend vor leerem Akku warnen",
  "finished": "beendet",
  "stopped": "abgebrochen",
- "skipped": "übersprungen"
+ "skipped": "übersprungen",
+ "Open Device › Layout": "Gerät › Layout öffnen",
+ "Lighting - open Lighting": "Beleuchtung – Beleuchtung öffnen",
+ "Numpad - open Device › Layout": "Ziffernblock – Gerät › Layout öffnen",
+ "App rule now - open Apps & games": "Aktuelle App-Regel – Apps & Spiele öffnen"
 }
