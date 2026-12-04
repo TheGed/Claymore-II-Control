@@ -1259,6 +1259,8 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **Macros › Keys editor** (owner 2026-12-03): Remove (`MacroRemoveBtn`) only shows while the key has a job or a hold job
   (`UpdateMacroRemove`, also run by `RefreshMacroList`); ✕ next to the key list (`MacroKeyClear`) = no key picked, as
   when the page opens.
+- **Map: numpad 5** (owner 2026-12-04: the 5 sat lower than the other numbers): `Legend` gives Num5 the same size as
+  the numpad numbers with a second function (13.5), so all numbers sit at one height.
 
 - **No code signing (owner 2026-12-03):** SignPath Foundation declined; signing dropped for good. README Install note
   and the site footer no longer mention SignPath, `site/code-signing.html` removed, `release.yml` comments tidied,

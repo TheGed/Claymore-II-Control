@@ -274,7 +274,10 @@ public partial class MainWindow
         string? above = KeyboardLayout.ShiftLabel(name), below = NumSubs.GetValueOrDefault(name);
         var lines = new List<TextBlock>();
         if (above is not null) lines.Add(LegendLine(above, 8.5, fg, 1.0));     // v1.22 (user: map texts too small): every size up ~15 %
-        double size = above is not null ? 12 : below is not null ? 13.5 : main.Length <= 1 ? 15 : main.Length == 2 ? 12.5 : main.Length <= 4 ? 10.5 : 9;
+        // v1.23 (owner: the 5 sat lower than the other numbers): Num5 has no second function, but it gets the same size and
+        // line as the other numpad numbers, so all of them sit at one height
+        bool numDigit = below is not null || name == "Num5";
+        double size = above is not null ? 12 : numDigit ? 13.5 : main.Length <= 1 ? 15 : main.Length == 2 ? 12.5 : main.Length <= 4 ? 10.5 : 9;
         lines.Add(LegendLine(main, size, fg, lines.Count > 0 ? 1.0 : 1.08));
         if (lines.Count > 1) lines[0].Opacity = 0.85;
         foreach (var l in lines) sp.Children.Add(l);
