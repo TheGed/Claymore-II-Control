@@ -1,4 +1,4 @@
-﻿<img src="docs/logo.png" alt="Claymore II Control logo: C II" width="96" align="left">
+<img src="docs/logo.png" alt="Claymore II Control logo: C II" width="96" align="left">
 
 <!-- v1.18 (user): no "#" title here: GitHub draws a line under every h1 / h2, right through the logo row -->
 <h3>Claymore II Control</h3>
@@ -10,6 +10,10 @@
 A free, lightweight Armoury Crate alternative for the **ASUS ROG Claymore II** on Windows. Set up the lighting, remap keys, give the numpad wheel a new job, or see how long your battery actually lasts. It works on its own; [OpenRGB](https://openrgb.org) is optional.
 
 **[Download the latest release](https://github.com/TheGed/Claymore-II-Control/releases/latest)** · [Install and verify](#install) · [Explore the app](#explore-the-app) · [Privacy](PRIVACY.md)
+
+In short, compared with Armoury Crate: no admin rights for per-user use, no Windows services or kernel drivers, a fraction of the memory, and features Armoury lacks: per-key colours and ripples over effects, live and music effects, a numpad wheel with modes, battery history, a focus timer, OpenRGB sync and re-pairing the dongle. [Full comparison](#compared-with-armoury-crate).
+
+**Contents:** [Built for one keyboard](#built-for-one-keyboard) · [Words the app uses](#words-the-app-uses) · [Compared with Armoury Crate](#compared-with-armoury-crate) · [Install](#install) · [Explore the app](#explore-the-app) · [What's new](#whats-new) · [Sync with OpenRGB](#sync-with-openrgb) · [Start with Windows](#start-with-windows) · [Known limits](#known-limits) · [Help and project notes](#help-and-project-notes) · [Contributors](#contributors) · [Credits](#credits) · [License](#license)
 
 ![Home page showing a rainbow-lit keyboard with the numpad on the left, plus quick switches and battery, macro and timer cards](docs/screenshots/home.png)
 
@@ -23,6 +27,71 @@ A free, lightweight Armoury Crate alternative for the **ASUS ROG Claymore II** o
 - **Local by default.** No account is needed, and key presses are not logged or uploaded. Battery history and diagnostic logs are local. The app only goes online for optional Google Drive backups or GitHub update checks and downloads you choose. See [Privacy](PRIVACY.md) for what is read and stored.
 
 This is an unofficial project. It is not affiliated with, endorsed by or sponsored by ASUSTeK Computer Inc. or the OpenRGB project. ASUS, ROG, Claymore and Armoury Crate are trademarks of their respective owners.
+
+## Words the app uses
+
+- **Profile:** one of the keyboard's six slots (Fn + 1…5 and Default). A profile has a preset, a key set, a wheel mode
+  and battery lights.
+- **Preset:** a lighting look (effect or colour, speed, brightness, ripples). Profiles can share one.
+- **Key set:** a named set of key jobs (remaps, macros, typed text). Profiles can share one.
+- **App rule:** while a program is in front, it gets its own profile.
+- **Stored on keyboard:** the six profiles' lighting kept in the keyboard itself, shown when the app isn't running.
+- **Battery lights:** the logo and the four light bars at the top left that show the charge or follow the lighting.
+- **Features:** tools beyond the keyboard (focus timer, Lock me in, Google Drive backup, notification light), each one
+  switched on or off in Settings › Features.
+- **Background helper:** the small program that talks to the keyboard while the app's window is closed.
+
+## Compared with Armoury Crate
+
+Armoury Crate is ASUS's official app for the Claymore II (and for many other ASUS devices). In November 2026 I
+installed Armoury Crate 6.7.6 in a clean virtual machine, connected my own Claymore II to it (cable and dongle) and
+recorded what it sends to the keyboard. Cells marked **(tested)** come from that test; numbers in brackets are
+sources listed below the tables.
+
+**Installing and running**
+
+| | Claymore II Control | Armoury Crate |
+|---|---|---|
+| **Admin rights** | ✅ None (per-user; "for all users" is optional) | ❌ Required: the installer asks for administrator rights |
+| **What runs in the background** | ✅ One small program for your account. No Windows services, no kernel drivers | ❌ Several Windows services: Armoury Crate (or Lite) Service, ASUS Framework Service, Aura Service, ROG Live Service [1] |
+| **Kernel driver** | ✅ None | ❌ AsIO3.sys, which had a privilege-escalation flaw (CVE-2025-3464, fixed June 2025) [3] |
+| **Internet and account** | ✅ Never goes online unless you turn on the Google Drive backup or the update check; no account | Needs the internet to install [1]; offers sign-in with an ASUS, Google or Facebook account [1] |
+| **Memory and CPU** | ✅ About 30–40 MB of RAM and next to no CPU; the tray icon is optional (about 40 MB) | ⚠️ In our Windows 11 test machine, idle with its window closed and no keyboard attached: 10 programs and services, about 200 MB of RAM in use (about 1.2 GB reserved); ours on the same machine: 2 programs, about 65 MB. Users on ASUS's forum report high memory use too [5] |
+| **Download and size** | ✅ Setup.exe about 52 MB, about 160 MB installed (.NET included) | Downloads the app and its services during setup [1]; extra features (Aura Sync, macro recording) are further downloads **(tested)** |
+| **Source code** | ✅ Open (MIT) | ❌ Not published |
+| **Uninstall** | ✅ Windows' Installed apps; asks whether to keep your settings | Each part in Installed apps, or a separate Uninstall Tool, then a restart [1] |
+
+**Keyboard features**
+
+| | Claymore II Control | Armoury Crate |
+|---|---|---|
+| **Effects** | ✅ 15 live effects (3 follow your music), 1–6 colours each with palettes, finer brightness and speed; plus 9 of the keyboard's built-in effects for its memory | ✅ The keyboard's 10 built-in effects; 5 brightness steps, 3 speeds **(tested)** |
+| **Per-key colours that stay over effects** | ✅ Any key, the keyboard logo and the battery bars | ❌ I could never keep single keys in their own colour over an effect |
+| **Key-press ripples, lock-key lights, key groups** | ✅ Ripples over any effect; Caps / Num / Scroll Lock lights; WASD, arrows, F keys … and your own groups | ❌ Only a ripple effect of its own, on a black background |
+| **Profiles stored on the keyboard** | ✅ All six: edit and sync | ✅ All six **(tested)** |
+| **Profiles that follow the game in front** | ✅ Profile, key set and wheel per program; a rule can have its own profile | ✅ "Scenario Profiles" link a profile to a program **(tested)** |
+| **Remap and macros** | ✅ Other key, combination, text (with date / time / clipboard fields), program or URL, media key, mouse button, off, recorded macros with waits and repeat. Simple ones can also be **stored on the keyboard** (not yet checked on a real keyboard) | ✅ The same kinds; simple ones are stored on the keyboard, the rest need Armoury running **(tested)**. Recording macros needs an extra download **(tested)**; mine broke after updates (others report it too [4]) |
+| **Block Alt + Tab / Alt + F4** | ✅ Per profile | ✅ "Gaming mode" **(tested)** |
+| **Numpad wheel and M1–M4** | ✅ Volume, scroll, sideways scroll, zoom, screen brightness or your own macros, per profile; switch modes on the fly | ❌ No wheel options |
+| **Battery** | ✅ The keyboard's level, plus voltage, an estimate from your own usage, time left, 90-day chart, charge reminders, a battery bar on the tray icon | ⚠️ Level, a taskbar notification **(tested)** |
+| **Low-battery lighting alert** (25 % / 50 % / never) | ✅ Yes | ✅ Yes **(tested)** |
+| **Sleep and power saving** | ✅ The keyboard's sleep timer and power saving, plus a separate timer when plugged in, and lights off when the PC sleeps or shuts down | ✅ The keyboard's sleep timer and power saving **(tested)** |
+| **Wireless wake-up** | ✅ Waits for the dongle to report the keyboard, then stays quiet a few seconds, like Armoury | ✅ Sends nothing on wake; but when the keyboard switches cable ↔ dongle it rewrites the whole profile, which reset my sleep setting **(tested)** |
+| **Re-pair the dongle** | ✅ A button on Device (tested: unpaired the keyboard on purpose, then paired it again in 3 s) | ❌ Not in Armoury; ASUS has a separate Pairing Tool **(tested)** |
+| **Profile files** | ✅ Imports and exports Armoury's `.rog` files (lighting, battery bars, power, Alt + Tab block), plus a full backup to a zip or Google Drive | ✅ `.rog` export / import (without macros) **(tested)** |
+| **Sync with your other RGB** | ✅ Through [OpenRGB](https://openrgb.org): free, open source, many brands [6]. Optional | ⚠️ Aura Sync: ASUS and Aura-compatible devices only [2]; an extra download **(tested)** |
+| **Firmware updates** | ❌ Shows the versions and links ASUS's own updater | ✅ Checks and installs the keyboard firmware (not the dongle or numpad). One of my checks failed with "Unable to retrieve updates" **(tested)** |
+| **Fast charging / USB passthrough (Fn + F12)** | ❌ No (no command found) | ❌ No setting; the keyboard switches it with Fn + F12 [2] |
+
+Sources:
+[1] ASUS, [Armoury Crate FAQ](https://www.asus.com/us/support/FAQ/1041654) ·
+[2] ASUS, [ROG Claymore II product page](https://rog.asus.com/keyboards/keyboards/aura-rgb/rog-claymore-ii-model) ·
+[3] Cisco Talos, [TALOS-2025-2150](https://talosintelligence.com/vulnerability_reports/TALOS-2025-2150) ·
+[4] ROG forum, [Armory Crate macro not working](https://rog-forum.asus.com/t5/armoury-crate/armory-crate-macro-not-working-problem/m-p/966122/highlight/true) ·
+[5] ROG forum, [ASUS framework uses a lot of RAM](https://rog-forum.asus.com/t5/intel-700-600-series/process-asus-framework-exe-use-a-lot-of-ram/m-p/1066890) ·
+[6] [OpenRGB](https://openrgb.org): "Open source RGB lighting control that doesn't depend on manufacturer software".
+Our sizes, memory and CPU figures were measured on the test PC. The full test notes are in
+[docs/armoury-crate-findings.md](docs/armoury-crate-findings.md).
 
 ## Install
 
@@ -43,9 +112,40 @@ Compare the hash with the entry for that exact file in `SHA256SUMS.txt`. If it d
 
 Connect by USB cable or the 2.4 GHz dongle. You can leave the dongle plugged in while charging: the app prefers the cable when both are connected and returns to the dongle when you unplug the cable. Don't run Armoury Crate or SignalRGB alongside it; they'll compete for the keyboard.
 
+**From source** (needs the .NET 10 SDK)
+
+```powershell
+.\build.ps1
+powershell -ExecutionPolicy Bypass -File install\install-simple.ps1     # per-user; -Uninstall removes it
+```
+
+`.\build.ps1 -Release` builds the installer and the portable zip into `.\release`. It needs
+[Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer, which installs per-user with
+`winget install JRSoftware.InnoSetup --scope user`. The background helper is compiled with the `csc.exe` that ships
+with Windows (.NET Framework 4.8).
+
 ## Explore the app
 
-[Home](#home) · [Profiles](#profiles) · [Lighting](#lighting) · [Macros & Wheel](#macros--wheel) · [Apps & Games](#apps--games) · [Focus](#focus) · [Device](#device) · [Settings](#settings)
+[The keyboard map](#the-keyboard-map) · [Home](#home) · [Profiles](#profiles) · [Lighting](#lighting) · [Macros & Wheel](#macros--wheel) · [Apps & Games](#apps--games) · [Focus](#focus) · [Device](#device) · [Settings](#settings)
+
+### The keyboard map
+
+- **Click a key** to change it right there. On Lighting, a small popup offers colour swatches, your recent colours,
+  key groups (WASD, arrows, numpad, F keys, …, plus groups you save yourself) and **Follow lighting**, which gives the
+  key back to the effect. On Home and Profiles, the popup first asks whether you want to change the colour or the
+  macro. **Ctrl-click** or drag to pick several keys at once.
+- **Badges** at the bottom corners of a key show what is set, in every keyboard style and theme:
+  - a **brush badge** in the key's own colour (bottom-left) = the key has a **per-key colour**;
+  - an **M badge** (bottom-right) = the key has a **macro or remap**. M1–M4 show it too.
+- The **keyboard logo** (drawn as **C II**: the C is the left logo light, the II the right one) and the four **battery
+  bars** next to it have their own lights. Click a bar to colour it; click the logo to choose the left light, the right
+  light or both, or to give them back to the lighting (**Follow lighting**). While painting or erasing on Key Colours,
+  the C and the II work like keys.
+- **M1–M4** and the **numpad wheel** sit above the numpad, as on the keyboard. The wheel shows its current mode.
+- The map follows your layout (ISO or ANSI) and your Windows keyboard language for the key labels. It moves the
+  numpad to the side where it is attached and shows only the main keys when the numpad is removed.
+- The **brush button** at the top left of the map opens Settings › Appearance (keyboard style).
+- **From the keyboard:** Tab to the map, move with the arrow keys, Home / End, and press Enter or Space to click a key.
 
 ### Home
 
@@ -138,6 +238,19 @@ The optional session log stays on your PC and can be cleared or disabled. **Lock
 - **Language:** The app comes in **12 languages**: English, Deutsch, Türkçe, Русский, Français, Español, Italiano, Português (Brasil), Polski, 日本語, 한국어 and 中文（简体）. Change it under **Appearance** and restart the app. The AI-assisted translations are being checked; wording fixes are welcome.
 - **About:** Find the version (also shown at the bottom of the page list), project links, privacy information and third-party notices.
 
+## What's new
+
+- **1.24:** a cleaner look everywhere (one set of text sizes, calmer cards, new switches and tab strips, **Paper** and
+  **Mono** themes); the version always shows at the bottom of the page list; the status card at the bottom left is one
+  button with the battery %, a bar and the time left; Home has a fixed board (move cards with a grip or the arrow
+  keys, a ⋯ menu per card); redrawn battery charts and Statistics (zoom keeps the gaps); the keyboard map works from
+  the keyboard and is one size on every tab; clear outlines on the logo and light bars; a new README.
+- **1.23:** new keyboard map styles (Switchyard, Porcelain, Key Atlas, Signal Mosaic and a clearer 3D); a Statistics
+  tab and Home card; battery charts that show when there were no readings and why.
+- **1.22:** Travel mode, a PC load bar and an evening battery warning.
+
+Older versions: [CHANGELOG.md](CHANGELOG.md).
+
 ## Sync with OpenRGB
 
 Skip this section if you only want to light the keyboard. Claymore II Control handles the keyboard; [OpenRGB](https://openrgb.org) handles any other devices you want to sync.
@@ -147,6 +260,19 @@ Skip this section if you only want to light the keyboard. Claymore II Control ha
 3. Choose **OpenRGB sync** as the lighting mode. To put the keyboard in a shared layout with other devices, use OpenRGB's official **Visual Map** plugin.
 
 For manual setup, use **OpenRGB › Settings › E1.31 Devices**: IP `127.0.0.1`, 147 LEDs, start universe `1`, start channel `1`, universe size `512`, and optionally a 21 × 7 row-major matrix. When OpenRGB stops sending, the keyboard can keep the last colours or fall back to an app effect. The E1.31 listener is local-only; another program on the same PC can send colours to it, but can't read anything back through it.
+
+## Start with Windows
+
+The background helper (`ClaymoreIIBridge.exe`, the small program that drives the keyboard) starts at sign-in
+through a per-user scheduled task named **Claymore II Control**. That needs no admin rights and avoids Windows' startup
+list, which can delay programs by up to a minute. In **Settings › General › Start keyboard lighting with Windows**, choose
+**Off**, **Right after I sign in**, or **After a delay** of 5–60 seconds.
+
+**Also put the Claymore II Control icon in the tray at sign-in** starts the app hidden in the tray. The tray icon is
+needed for the battery reminders and the battery bar.
+
+The background helper also handles sleep: the keyboard goes black when the PC sleeps or shuts down (if you want),
+and the helper reopens it and re-sends the lighting when the PC wakes up.
 
 ## Known limits
 
