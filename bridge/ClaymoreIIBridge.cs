@@ -1,4 +1,4 @@
-// Claymore II Control bridge — keyboard driver for the ASUS ROG Claymore II (keyboard only).
+﻿// Claymore II Control bridge — keyboard driver for the ASUS ROG Claymore II (keyboard only).
 //
 // Runs in the signed-in user's session, no admin rights. Drives the Claymore II (0B05:1934 wired,
 // 0B05:196B 2.4 GHz dongle) over HID: built-in effects, key-press "droplet" ripples on top of any
@@ -41,7 +41,7 @@ static partial class ClaymoreIIBridge
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568;
     static int CONTROL_PORT = 5570;                      // v1.10: only the sandbox id (CLAYMORE_PORT, default 5580) in its pipe name
-    const string VERSION = "1.24.0";
+    const string VERSION = "1.24.1";
     static volatile byte[] lastFrame;
 
     // ---- key tables (same order everywhere) -------------------------------------------------
@@ -136,6 +136,9 @@ static partial class ClaymoreIIBridge
     [DllImport("kernel32.dll", SetLastError = true)] static extern bool WriteFile(SafeFileHandle h, byte[] buf, int len, out int written, IntPtr ov);
     [DllImport("kernel32.dll", SetLastError = true)] static extern bool ReadFile(SafeFileHandle h, byte[] buf, int len, out int read, IntPtr ov);
     [DllImport("kernel32.dll")] static extern bool CancelIoEx(SafeFileHandle h, IntPtr ov);
+    // v1.24 (review COD-4): overlapped writes on the control handle, so every write has a time limit
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool WriteFile(SafeFileHandle h, IntPtr buf, int len, IntPtr written, IntPtr ov);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetOverlappedResult(SafeFileHandle h, IntPtr ov, out int done, bool wait);
 
     static IEnumerable<string> HidPaths()
     {

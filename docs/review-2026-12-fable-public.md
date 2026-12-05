@@ -43,7 +43,7 @@ test before the fix counts as verified on real hardware.
 | COD-1 | fixed | `sentDown` table (`Bridge.Hook.cs`): key-up lets go of what was sent, whatever cfg says; everything let go on settings swap, `PAUSE 1`, `LEARN ON`, link drop, quit, fatal exit. Numpad keys too. DT-1. |
 | COD-2 | fixed | `OpenE131`: a taken port is logged once, the bridge runs without E1.31 and retries every 30 s. DT-4. |
 | COD-3 | fixed | Streamed download, 30 s limit per read (none in total), ≤ 500 MB, "Downloading… n %". DT-8. |
-| COD-4 | open | Time limit inside `HidWrite` needs an overlapped control handle: core HID change, not done without the keyboard at hand. Next with a desk session (DT-2). |
+| COD-4 | fixed | v1.24.1: the control handle is an overlapped twin (`OverlappedTwin`), every `HidWrite` waits at most 1 s (`WriteLimited`, then `CancelIoEx`), `CloseKeyboard` cancels a stuck write. Checked: bridge restart with the dongle link down answers STATUS in < 80 ms from the start. |
 | COD-5 | fixed | Hook installed again (new first, then the old one removed) on resume, unlock and after a call over 200 ms (at most every 10 s). DT-2. |
 | COD-6 | fixed | Worker loop restarts after an error (sockets closed in `finally`); exits only after 5 errors within a minute. Sign-in task: `RestartCount 3`, `PT1M` (app + `install-simple.ps1`; existing tasks get it at the next update via `--startup keep`). Whether Task Scheduler restarts on a non-zero exit code: DT-5. |
 | COD-7 | fixed | A failed restore puts the settings from before back (the undo snapshot) and says so. |

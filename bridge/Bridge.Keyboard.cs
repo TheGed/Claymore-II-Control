@@ -1,4 +1,4 @@
-// Claymore II Control bridge — The keyboard itself: reading its reports (status, battery, profile), onboard memory, the indicator-light finder,
+﻿// Claymore II Control bridge — The keyboard itself: reading its reports (status, battery, profile), onboard memory, the indicator-light finder,
 // opening it and writing to it (with time limits), the v1.9.10 sandbox (simulated keyboard), link quality.
 // Part of the ClaymoreIIBridge class (v1.9.10: the one 3,600-line file was split by area; see ClaymoreIIBridge.cs).
 
@@ -543,7 +543,7 @@ static partial class ClaymoreIIBridge
         if (mine == null || ctrl != null) { dropAll(); return false; }
         bool ok = Publish(() =>
         {
-            ctrl = mine; reportLen = mineLen; kbOpenedAt = DateTime.UtcNow;
+            ctrl = OverlappedTwin(mine, minePath); reportLen = mineLen; kbOpenedAt = DateTime.UtcNow;
             usbKind = minePath.IndexOf("pid_196b", StringComparison.OrdinalIgnoreCase) >= 0 ? "dongle" : "wired";   // v1.9.1: for the bug-report summary
             Log("Opened Claymore II: " + minePath);
             StartReaders(listen, consumer);
@@ -637,12 +637,65 @@ static partial class ClaymoreIIBridge
     static void CloseKeyboard()
     {
         var h = ctrl; ctrl = null; openGen++;
-        if (h != null) h.Dispose();
+        if (h != null) { if (!sandbox) CancelIoEx(h, IntPtr.Zero); h.Dispose(); }     // v1.24 (COD-4): a stuck write ends too
         foreach (var r in readers) { CancelIoEx(r, IntPtr.Zero); r.Dispose(); }
         readers.Clear();
     }
 
     static readonly HashSet<int> readOnlyLogged = new HashSet<int>();
+
+    // ---- v1.24 (review COD-4): a time limit on every write -------------------------------------------------------
+    // Before, only frames and the open went through TimedIo; status questions, the link probe, the battery query,
+    // ApplyPower and the hand-back wrote straight from the worker loop on a blocking handle, and a write that met a
+    // suspended keyboard could stop the loop (no frames, no answers to the app: "Helper not responding"). Now the control
+    // handle is a second, overlapped handle on the same interface: each write waits at most WRITE_LIMIT_MS, then it is
+    // cancelled and fails like any other write (callers already handle IOException).
+    const int WRITE_LIMIT_MS = 1000;
+    static volatile bool ctrlOverlapped;
+    static readonly ManualResetEvent writeEvent = new ManualResetEvent(false);
+    static IntPtr writeOv, writeBuf;                     // unmanaged: the driver may touch them until the write completes
+    static int writeBufLen;
+
+    /// <summary>The handle writes go through: an overlapped twin of <paramref name="h"/> when Windows gives one (the
+    /// blocking handle is then closed), else <paramref name="h"/> itself.</summary>
+    static SafeFileHandle OverlappedTwin(SafeFileHandle h, string path)
+    {
+        ctrlOverlapped = false;
+        if (sandbox || h == null) return h;
+        var o = CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0x40000000 /* FILE_FLAG_OVERLAPPED */, IntPtr.Zero);
+        if (o.IsInvalid) { Log("Keyboard writes: no overlapped handle (" + Marshal.GetLastWin32Error() + "), writes have no time limit"); return h; }
+        h.Dispose();
+        ctrlOverlapped = true;
+        return o;
+    }
+
+    /// <summary>One overlapped write with a time limit (called under writeLock, so one at a time).</summary>
+    static void WriteLimited(SafeFileHandle h, byte[] buf)
+    {
+        if (writeOv == IntPtr.Zero) writeOv = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(NativeOverlapped)));
+        if (writeBufLen < buf.Length) { if (writeBuf != IntPtr.Zero) Marshal.FreeHGlobal(writeBuf); writeBuf = Marshal.AllocHGlobal(buf.Length); writeBufLen = buf.Length; }
+        Marshal.Copy(buf, 0, writeBuf, buf.Length);
+        writeEvent.Reset();
+        var ov = new NativeOverlapped { EventHandle = writeEvent.SafeWaitHandle.DangerousGetHandle() };
+        Marshal.StructureToPtr(ov, writeOv, false);
+        int done;
+        if (!WriteFile(h, writeBuf, buf.Length, IntPtr.Zero, writeOv))
+        {
+            int err = Marshal.GetLastWin32Error();
+            if (err != 997) throw new IOException("HID write failed: " + err);       // 997 = ERROR_IO_PENDING
+            if (!writeEvent.WaitOne(WRITE_LIMIT_MS))
+            {
+                CancelIoEx(h, writeOv);
+                if (!writeEvent.WaitOne(1000))
+                {
+                    // the driver didn't finish the cancel yet: it may still use these blocks, so never reuse them
+                    writeOv = IntPtr.Zero; writeBuf = IntPtr.Zero; writeBufLen = 0;
+                }
+                throw new IOException("keyboard write timed out (" + WRITE_LIMIT_MS + " ms)");
+            }
+        }
+        if (!GetOverlappedResult(h, writeOv, out done, false)) throw new IOException("HID write failed: " + Marshal.GetLastWin32Error());
+    }
 
     static void HidWrite(byte[] data)
     {
@@ -672,7 +725,9 @@ static partial class ClaymoreIIBridge
         {
             var h = ctrl;
             if (sandbox) { if (h == null) throw new IOException("HID write failed: closed"); }
-            else if (h == null || !WriteFile(h, buf, buf.Length, out w, IntPtr.Zero)) throw new IOException("HID write failed: " + Marshal.GetLastWin32Error());
+            else if (h == null) throw new IOException("HID write failed: closed");
+            else if (ctrlOverlapped) WriteLimited(h, buf);
+            else if (!WriteFile(h, buf, buf.Length, out w, IntPtr.Zero)) throw new IOException("HID write failed: " + Marshal.GetLastWin32Error());
             if (data.Length >= 2 && data[1] == 0x12) { LinkQuerySent(); Interlocked.Exchange(ref queryQuietUntil, DateTime.UtcNow.Ticks + QUERY_QUIET_MS * TimeSpan.TicksPerMillisecond); }
             if (sandbox) Sandbox.Write(buf);
         }

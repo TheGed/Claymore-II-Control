@@ -14,6 +14,11 @@ $proj = "$root\app\ClaymoreIIControl\ClaymoreIIControl.csproj"
 $verFull = ([xml](Get-Content $proj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 $bridgeVer = [regex]::Match((Get-Content "$root\bridge\ClaymoreIIBridge.cs" -Raw), 'const string VERSION = "([^"]+)"').Groups[1].Value
 if ($bridgeVer -ne $verFull) { throw "version mismatch: csproj $verFull, bridge/ClaymoreIIBridge.cs VERSION $bridgeVer" }
+# v1.24.1: v1.24 was released from a git worktree without the git-ignored Google client file, so Drive backup said
+# "Not set up in this copy of the app". A release never builds without it (CI writes it from the repo secrets).
+if ($Release -and -not (Test-Path "$root\app\ClaymoreIIControl\Services\DriveClient.local.cs")) {
+    throw 'app\ClaymoreIIControl\Services\DriveClient.local.cs is missing (Google client, git-ignored): copy it from the main checkout before a release build'
+}
 Set-Content "$root\build\BridgeInfo.cs" -Encoding UTF8 -Value @(
     'using System.Reflection;',
     '[assembly: AssemblyTitle("Claymore II Control keyboard bridge")]',

@@ -9,7 +9,9 @@
 param([string]$Out = "$PSScriptRoot\..\docs\screenshots",
       [string[]]$Pages = @('Home', 'Profiles', 'Lighting', 'Keys', 'Apps', 'Device', 'Settings'),
       [switch]$Sandbox,
-      [string]$Effect = '')     # -Sandbox only: every preset in the copy shows this effect (e.g. rainbow, for README pictures)
+      [string]$Effect = '',     # -Sandbox only: every preset in the copy shows this effect (e.g. rainbow, for README pictures)
+      [string]$Style = '',      # -Sandbox only: keyboard style in the copy (3d | neon | glass | ink | minimal)
+      [string]$Theme = '')      # -Sandbox only: window theme in the copy (windows | paper | mono | …)
 $ErrorActionPreference = 'Stop'
 $Pages = $Pages -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }    # "-Pages a,b" arrives as one string with -File
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
@@ -50,6 +52,13 @@ if ($Sandbox) {
     $data = "$env:TEMP\ClaymoreShots"; Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
     Copy-Item "$env:LOCALAPPDATA\ClaymoreIIControl" $data -Recurse
     Get-ChildItem $data -Filter *.log -Recurse | Remove-Item -Force
+    $aj = Join-Path $data "app.json"
+    if (($Style -or $Theme) -and (Test-Path $aj)) {
+        $t = [IO.File]::ReadAllText($aj)
+        if ($Style) { $t = $t -replace '"KeyStyle":"[^"]*"', ('"KeyStyle":"' + $Style + '"') }
+        if ($Theme) { $t = $t -replace '"Theme":"[^"]*"', ('"Theme":"' + $Theme + '"') }
+        [IO.File]::WriteAllText($aj, $t)
+    }
     if ($Effect) {
         foreach ($f in Get-ChildItem "$data\Profiles" -Filter 'preset-*.ini') {
             $t = [IO.File]::ReadAllText($f.FullName)

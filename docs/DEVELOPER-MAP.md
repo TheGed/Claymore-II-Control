@@ -1319,7 +1319,14 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **Tools:** `tools/screenshots.ps1 -Sandbox [-Effect rainbow]` takes README pictures from a copy of the data folder with the sandbox
   bridge (works while the keyboard sleeps; your own app and bridge keep running). `tools/uitest.ps1` must keep its
   UTF-8 BOM: Windows PowerShell 5.1 reads a file without one as ANSI and every "·" / "…" name check fails.
-- Open: the bridge answers nothing for up to ~40 s after its own start while the dongle link is down (seen after
+- **v1.24.1:** COD-4 done - the control handle is an overlapped twin of the write interface (`OverlappedTwin` in
+  `Bridge.Keyboard.cs`), every `HidWrite` waits at most `WRITE_LIMIT_MS` (1 s, `WriteLimited`, then `CancelIoEx`;
+  blocks the driver may still hold are never reused), `CloseKeyboard` cancels a stuck write. Checked on the keyboard
+  (dongle, link down = asleep): a fresh bridge answers STATUS in < 80 ms from the start, the app showed "Wireless" at
+  once. `build.ps1 -Release` stops without `Services\DriveClient.local.cs` (v1.24 shipped without it from a worktree:
+  copy that git-ignored file into every new worktree before a release). Owner (2026-12-06): the battery gaps stay
+  DASHED (v1.24 look), not the v1.23 flat lines.
+- Was open: the bridge answers nothing for up to ~40 s after its own start while the dongle link is down (seen after
   reinstalls; desk check). With the link up a fresh bridge answers STATUS in < 40 ms from 0.1 s on (measured), so it
   is link-down only. The bridge now logs "Slow loop pass: N ms (in: <part>, link …)" when one pass holds the loop for
   over 2 s (`SlowPass` / `loopPhase` in `Bridge.Loop.cs`): read the log after the next restart with a sleeping keyboard.

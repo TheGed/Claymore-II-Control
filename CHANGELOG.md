@@ -2,6 +2,10 @@
 
 What changed in each version of Claymore II Control, newest first. Downloads: [Releases](https://github.com/TheGed/Claymore-II-Control/releases).
 
+- **1.24.1:** **Google Drive backup works again** (1.24 was built without the app's Google sign-in, so Drive said "Not
+  set up in this copy of the app"); every write to the keyboard now has a 1-second limit, so a sleeping keyboard can
+  no longer stall the background helper (the app said "Helper not responding" for up to half a minute after a
+  restart); the release build stops if the Google sign-in file is missing.
 - **1.24:** **a cleaner look everywhere** - one set of text sizes, calmer cards with one lead card per page, new
   switches, segmented choices and tab strips (Settings › Appearance: Baseline / Separate / Joined), two new themes
   (**Paper**, light, and **Mono**) and theme tiles with a small preview; the **version** always shows at the bottom of
