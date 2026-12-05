@@ -2024,5 +2024,14 @@
  "Keyboard Usage": "Klavye Kullanımı",
  "PC on": "PC açık",
  "{0:0} h": "{0:0} sa",
- "{0} ({1}×)": "{0} ({1}×)"
+ "{0} ({1}×)": "{0} ({1}×)",
+ "Key Atlas": "Tuş Atlası",
+ "Porcelain": "Porselen",
+ "Signal Mosaic": "Sinyal Mozaiği",
+ "Switchyard": "Switchyard",
+ " · total {0}": " · toplam {0}",
+ "{0}: cable {1} ({2:P0})": "{0}: kablo {1} ({2:P0})",
+ "{0}: dongle {1} ({2:P0})": "{0}: dongle {1} ({2:P0})",
+ "Time on Battery": "Pilde geçen süre",
+ "Painted keys keep their colour whatever the effect does (saved in this preset). Turn on Paint keys, then click or drag over keys in the preview.": "Boyanan tuşlar efekt ne olursa olsun rengini korur (renkler bu hazır ayarda saklanır). “Tuşları boya”yı aç, ardından önizlemede tuşlara tıkla veya imleci tuşların üzerinde sürükle."
 }

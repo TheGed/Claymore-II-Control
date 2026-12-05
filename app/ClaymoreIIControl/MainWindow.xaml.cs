@@ -166,7 +166,26 @@ public partial class MainWindow : Window
     // "Connecting…" instead of "Helper not running" (every start used to open with that red line)
     readonly DateTime _openedAt = DateTime.Now;
     bool _everReachable;
-    bool StillConnecting => !_everReachable && DateTime.Now - _openedAt < TimeSpan.FromSeconds(5);
+    // v1.23 (review: "Helper not running · Start again" showed for a few seconds while the helper ran - after the app
+    // restarts, the helper's pipe can take ~10 s to take the new window): while the helper's process exists, say
+    // "Connecting…" for up to 30 s after the last answer (a helper that hangs longer gets "not running" + Start again);
+    // the process is looked up at most every 3 s
+    bool StillConnecting => !_everReachable && DateTime.Now - _openedAt < TimeSpan.FromSeconds(5)
+                            || DateTime.Now - (_lastReachAt ?? _openedAt) < TimeSpan.FromSeconds(30) && BridgeProcessAlive;
+    DateTime? _lastReachAt;
+    DateTime _aliveAt; bool _alive;
+    bool BridgeProcessAlive
+    {
+        get
+        {
+            if (DateTime.Now - _aliveAt < TimeSpan.FromSeconds(3)) return _alive;
+            _aliveAt = DateTime.Now;
+            var ps = System.Diagnostics.Process.GetProcessesByName("ClaymoreIIBridge");
+            _alive = ps.Length > 0;
+            foreach (var p in ps) p.Dispose();
+            return _alive;
+        }
+    }
     string NotRunningText => StillConnecting ? L.T("Connecting…") : L.T("Helper not running");
 
     async Task RefreshStatus()
@@ -188,7 +207,7 @@ public partial class MainWindow : Window
 
     void ApplyStatus(BridgeStatus s)
     {
-        if (s.Reachable) { _last = s; _misses = 0; _bridgeTries = 0; _everReachable = true; }
+        if (s.Reachable) { _last = s; _misses = 0; _bridgeTries = 0; _everReachable = true; _lastReachAt = DateTime.Now; }
         AppLog.Change("bridge", !s.Reachable ? "Bridge not answering" : s.Connected ? $"Bridge {s.Version}: keyboard connected ({s.Usb})" : $"Bridge {s.Version}: keyboard not found");
         UpdateKeyboardReadback(s);
         UpdateStatusCard(s);
@@ -795,13 +814,27 @@ public partial class MainWindow : Window
         var kini = KeysIni();
         var holds = kini.Entries("hold").ToDictionary(e => e.Key, e => e.Value, StringComparer.OrdinalIgnoreCase);
         foreach (var (k, v) in kini.Entries("keys"))
-            MacroList.Items.Add(new ListBoxItem { Tag = k, Content = $"{KeyWord(k)}  →  {Cap(DescribeAction(v))}" + (holds.TryGetValue(k, out var h) ? L.T(", held: ") + DescribeAction(h) : ""), ToolTip = $"{k} = {v}" });
+            MacroList.Items.Add(MacroRow(k, Cap(DescribeAction(v)) + (holds.TryGetValue(k, out var h) ? L.T(", held: ") + DescribeAction(h) : "")));
         // v1.12 F5: keys with only a hold job (a tap types the key itself)
         foreach (var (k, h) in holds)
             if (kini.Get("keys", k) is null)
-                MacroList.Items.Add(new ListBoxItem { Tag = k, Content = $"{KeyWord(k)}  →  " + L.T("held: ") + DescribeAction(h), ToolTip = $"{k} (hold) = {h}" });
+                MacroList.Items.Add(MacroRow(k, L.T("held: ") + DescribeAction(h)));
         MacrosPage.MacroListEmpty.Visibility = MacroList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateKeyTips();
+    }
+
+    /// <summary>v1.23 (review: the actions were cut off under a sideways scrollbar): one row = the key in Bold in its own
+    /// column, the action cut with "…" in the rest; the whole text is the tooltip.</summary>
+    static ListBoxItem MacroRow(string key, string action)
+    {
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(86) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var kt = new TextBlock { Text = KeyWord(key), FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        var at = new TextBlock { Text = action, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+        Grid.SetColumn(at, 1);
+        g.Children.Add(kt); g.Children.Add(at);
+        return new ListBoxItem { Tag = key, Content = g, ToolTip = $"{KeyWord(key)} → {action}", HorizontalContentAlignment = HorizontalAlignment.Stretch };
     }
 
     static string KeyWord(string k) => k switch { "WheelUp" => L.T("Wheel up"), "WheelDown" => L.T("Wheel down"), _ => k };

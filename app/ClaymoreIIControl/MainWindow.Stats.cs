@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
@@ -146,6 +147,11 @@ public partial class MainWindow
             var a = new Border { Background = LineBrush(LineKind.Battery), CornerRadius = new CornerRadius(4, 0, 0, 4) };
             var b = new Border { Background = LineBrush(LineKind.Plugged), CornerRadius = new CornerRadius(0, 4, 4, 0) };
             Grid.SetColumn(b, 1); bar.Children.Add(a); bar.Children.Add(b);
+            if (total > 0)
+            {
+                Hover(a, new[] { a, b }, L.F($"{label}: dongle {Mins(dongle)} ({dongle / total:P0})"));
+                Hover(b, new[] { a, b }, L.F($"{label}: cable {Mins(wired)} ({wired / total:P0})"));
+            }
             var bed = new Border { CornerRadius = new CornerRadius(4), ClipToBounds = true, Child = bar };
             bed.SetResourceReference(Border.BackgroundProperty, "LineBrush");
             if (total == 0) bar.Visibility = Visibility.Hidden;
@@ -213,19 +219,22 @@ public partial class MainWindow
         var top = new TextBlock { Text = L.F($"{maxH:0} h"), FontSize = 10, Foreground = muted };
         Canvas.SetLeft(top, 0); Canvas.SetTop(top, 0); c.Children.Add(top);
         c.Children.Add(new Line { X1 = 0, X2 = w, Y1 = Y(maxH * 60), Y2 = Y(maxH * 60), Stroke = Brushes.Gray, StrokeThickness = 0.5, Opacity = 0.35 });
+        var parts = new List<FrameworkElement>();
         for (int i = 0; i < 14; i++)
         {
             double x = i * colW + (colW - barW) / 2;
             double dg = u.DayDongle[i], wd = u.DayWired[i];
-            void Bar(double from, double len, Brush b)
+            // v1.23 (owner): pointing at a part shows that part's own time (and the day's total); the part stays bright
+            void Bar(double from, double len, Brush b, string what)
             {
                 if (len <= 0) return;
-                var r = new Rectangle { Width = barW, Height = Math.Max(1, Y(from) - Y(from + len)), Fill = b, RadiusX = 2, RadiusY = 2,
-                                        ToolTip = $"{u.Days[i]:ddd d MMM}: {Mins(dg + wd)}" };
+                var r = new Rectangle { Width = barW, Height = Math.Max(1, Y(from) - Y(from + len)), Fill = b, RadiusX = 2, RadiusY = 2 };
+                Hover(r, parts, $"{u.Days[i]:ddd d MMM} · {what} {Mins(len)}" + (dg > 0 && wd > 0 ? L.F($" · total {Mins(dg + wd)}") : ""));
+                parts.Add(r);
                 Canvas.SetLeft(r, x); Canvas.SetTop(r, Y(from + len)); c.Children.Add(r);
             }
-            Bar(0, dg, LineBrush(LineKind.Battery));
-            Bar(dg, wd, LineBrush(LineKind.Plugged));
+            Bar(0, dg, LineBrush(LineKind.Battery), L.T("Dongle"));
+            Bar(dg, wd, LineBrush(LineKind.Plugged), L.T("Cable"));
             if (i % 2 == 1 || i == 13)
             {
                 var tb = new TextBlock { Text = i == 13 ? L.T("Today") : u.Days[i].ToString("d MMM"), FontSize = 10, Foreground = muted };
@@ -233,6 +242,18 @@ public partial class MainWindow
                 Canvas.SetLeft(tb, Math.Clamp(i * colW + colW / 2 - tb.DesiredSize.Width / 2, 0, w - tb.DesiredSize.Width)); Canvas.SetTop(tb, h - 13); c.Children.Add(tb);
             }
         }
+    }
+
+    /// <summary>v1.23 (owner): a chart part shows its value at once when pointed at, and the other parts of the same
+    /// chart fade, so the pointed part stands out.</summary>
+    static void Hover(FrameworkElement part, IEnumerable<FrameworkElement> group, string text)
+    {
+        part.ToolTip = text;
+        ToolTipService.SetInitialShowDelay(part, 0);
+        ToolTipService.SetBetweenShowDelay(part, 0);
+        part.Cursor = Cursors.Hand;
+        part.MouseEnter += (_, _) => { foreach (var o in group) o.Opacity = o == part ? 1 : 0.35; };
+        part.MouseLeave += (_, _) => { foreach (var o in group) o.Opacity = 1; };
     }
 
     // ---- Device › Battery › Summary ------------------------------------------------------------------------------------

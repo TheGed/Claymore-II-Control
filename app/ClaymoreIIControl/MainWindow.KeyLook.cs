@@ -13,7 +13,7 @@ namespace ClaymoreIIControl;
 public partial class MainWindow
 {
     static readonly (string Tag, string Name)[] KeyStyles =
-        { ("3d", "3D"), ("neon", L.T("Neon line")), ("glass", L.T("Glass")), ("ink", L.T("Ink")), ("minimal", L.T("Minimal")) };   // v1.15: 5 looks (user)
+        { ("3d", "3D"), ("neon", L.T("Switchyard")), ("glass", L.T("Porcelain")), ("ink", L.T("Key Atlas")), ("minimal", L.T("Signal Mosaic")) };   // v1.23: new looks (GPT design, owner), saved tags kept
 
     readonly Dictionary<string, RadioButton> _skinButtons = new();
 
@@ -37,6 +37,7 @@ public partial class MainWindow
                 var colours = _keys.ToDictionary(k => k.Key, k => k.Value.brush.Color);   // no dark flash until the next frame
                 BuildKeys(_side.Length > 0 ? _side : LastSide);
                 foreach (var (i, c) in colours) if (_keys.TryGetValue(i, out var k)) k.brush.Color = c;
+                RefreshLightParts();
             };
             KeySkinList.Children.Add(rb);
             _skinButtons[tag] = rb;

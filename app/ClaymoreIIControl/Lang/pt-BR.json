@@ -2024,5 +2024,14 @@
  "Keyboard Usage": "Uso do teclado",
  "PC on": "PC ligado",
  "{0:0} h": "{0:0} h",
- "{0} ({1}×)": "{0} ({1}×)"
+ "{0} ({1}×)": "{0} ({1}×)",
+ "Key Atlas": "Atlas de teclas",
+ "Porcelain": "Porcelana",
+ "Signal Mosaic": "Mosaico de sinais",
+ "Switchyard": "Switchyard",
+ " · total {0}": " · total {0}",
+ "{0}: cable {1} ({2:P0})": "{0}: cabo {1} ({2:P0})",
+ "{0}: dongle {1} ({2:P0})": "{0}: dongle {1} ({2:P0})",
+ "Time on Battery": "Tempo na bateria",
+ "Painted keys keep their colour whatever the effect does (saved in this preset). Turn on Paint keys, then click or drag over keys in the preview.": "As teclas pintadas mantêm a cor com qualquer efeito (a cor fica salva nesta predefinição). Ative “Pintar teclas” e clique nas teclas da prévia ou arraste o cursor sobre elas."
 }

@@ -2024,5 +2024,14 @@
  "Keyboard Usage": "键盘使用情况",
  "PC on": "电脑开机",
  "{0:0} h": "{0:0} 小时",
- "{0} ({1}×)": "{0} ({1}×)"
+ "{0} ({1}×)": "{0} ({1}×)",
+ "Key Atlas": "按键图谱",
+ "Porcelain": "瓷器",
+ "Signal Mosaic": "信号马赛克",
+ "Switchyard": "Switchyard",
+ " · total {0}": " · 共 {0}",
+ "{0}: cable {1} ({2:P0})": "{0}：线缆 {1}（{2:P0}）",
+ "{0}: dongle {1} ({2:P0})": "{0}：接收器 {1}（{2:P0}）",
+ "Time on Battery": "电池供电时长",
+ "Painted keys keep their colour whatever the effect does (saved in this preset). Turn on Paint keys, then click or drag over keys in the preview.": "上色后的按键不受灯效影响，颜色保存在此预设中。开启“绘制按键”，然后在预览中单击按键或按住鼠标拖过按键。"
 }

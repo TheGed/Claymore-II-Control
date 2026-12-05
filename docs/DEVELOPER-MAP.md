@@ -1301,6 +1301,32 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   ("Alternando"). The per-app colour button's tooltip now goes through `L.T` (11 translations). Result: 12 languages at
   1300 + 1360 without wraps, SCROLL (except the owner's Home layout, +180, still undecided), COMBO or a cut LABEL; the
   "+1..+6" LABEL lines left are within the column (fitcheck asks for 6 px to spare).
+- **Outside UI review, part 1 (2026-12-05, OpenCode gpt-6.2-sol "medium"; owner: GPT does the creative visual work,
+  Claude implements it, all its suggestions are taken; part 2 = app-wide polish in the next chat):** Macros › Keys ›
+  Changed Keys rows = key (Bold, 86 px column) + action cut with "…", full text as tooltip, no sideways scrollbar
+  (`MacroRow`). Lighting › Key Colours hint: painted keys are saved in the preset (was "in every profile"; `_fixed`
+  comes from the preset ini). Profiles: "Edit stored lighting…" only on the Active Profile row; Keyboard Memory's
+  `OnbEditBtn` = "Close the editor", shown only while the editor is open; a greyed-out Sync to keyboard says why
+  (tooltip, shown when disabled). Lighting › Battery: the low level's number next to its slider. Device › Battery: the
+  table card is "Time on Battery" (Statistics keeps "Charges"); Reset zoom sits after the 24 h / 7 / 30 days buttons
+  (owner). Statistics: every bar part and share-bar part shows its own time at once (tooltip, no delay) and the other
+  parts of that chart fade (`Hover`). Status corner: "Connecting…" also while the helper's process exists, up to 30 s
+  after its last answer (after an app restart the pipe took ~10 s; it said "Helper not running" meanwhile).
+  Lock lamps (`MainWindow.MapLocks.cs`): Caps / Num / Scroll Lock show a lamp on the map from Windows' toggle state
+  (`Keyboard.IsKeyToggled`, read when a frame arrives), look per style in `LockLampLook`.
+- **Keyboard map styles (owner 2026-12-05: GPT-6.2 designed them, Claude built them; specs + SVG mockups in the
+  session notes folder, `design1/`):** `MainWindow.MapSkins.cs` `Skin` = every static colour / size of a style for dark
+  or Paper (`MakeSkin`, built once in `BuildKeys`); `MainWindow.Map.cs` reads it (`CapRadius`, `KeyEdge`, `DrawUnder`,
+  `KeyFace`, `AddBadges`, `LockLampLook`, `BuildSpecialKeys`). Saved tags kept: `3d`, `neon` = Switchyard (light in a
+  channel down the right side and along the bottom), `glass` = Porcelain v2 (cream caps, a warm-grey groove with a
+  glaze whose opacity is (max channel / 160)², `_glazes`; owner rejected black-on-white), `ink` = Key Atlas (a 5 px live
+  sample square top-left), `minimal` = Signal Mosaic (a live field inside the cap; off = see-through, legend near-black
+  or white by WCAG contrast). 3D: a well behind each cap, a live lip at the base + 20 % spill under it (both hidden while
+  the key is black, `_offParts`), fixed legend ink. All: Bold legends, fixed cap edge (the light never draws the
+  outline), the two case halves meet at a 2 px gasket, paint tab = assigned colour with a rim + brush glyph, hover = a
+  1 px outline overlay, selection = corner marks (`ShowSelectionMarks`, no border change), wheel = mode name only.
+  Not built yet (part 2 / later): ISO Enter as one silhouette, a rim around the logo, the confirmed-dock witness mark,
+  a dashed keyboard-focus outline, the specs' exact legend baselines.
 - Reviewed with no change needed: `Bridge.Load.cs` (first CPU reading after a switch / off-on is skipped; one P/Invoke a
   second), `MainWindow.Travel.cs` (a key removed on Macros already gets `HW key default` there).
 

@@ -102,7 +102,10 @@ public partial class MainWindow
     void ShowOnbEditor(bool show)
     {
         OnbEditor.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        OnbEditBtn.Content = show ? L.T("Close the editor") : L.T("Edit stored lighting…");
+        // v1.23 (review: "Edit stored lighting…" was on the page twice): the Active Profile row opens the editor, this
+        // button only shows while it is open, to close it
+        OnbEditBtn.Content = L.T("Close the editor");
+        OnbEditBtn.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (show) OnbEditor.BringIntoView();
     }
 
@@ -296,9 +299,11 @@ public partial class MainWindow
             OnbInfo.Text = !s.Reachable ? L.T("The background helper isn't running.") : !s.Connected ? L.T("Keyboard not connected.") : L.T("Waiting for the keyboard…");
             OnbSwitchPanel.Children.Clear();
             OnbSyncBtn.IsEnabled = false;
+            OnbSyncBtn.ToolTip = OnbInfo.Text;       // v1.23 (review): a greyed-out Sync says why
             return;
         }
         if (!_syncing) OnbSyncBtn.IsEnabled = true;
+        OnbSyncBtn.ToolTip = null;
         // v1.9.17 (no scrolling at 1300): one short line, the rest in the tooltip
         OnbInfo.Text = L.F($"Active: {SlotStore.Label(s.Profile)} · stored effect: {OnboardStore.FxName(s.OnboardFx)}");
         OnbInfo.ToolTip = L.F($"{s.Profiles} profiles stored on the keyboard") + (s.Firmware.Length > 0 ? L.F($" · firmware {s.Firmware}") : "");

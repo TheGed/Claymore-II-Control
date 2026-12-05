@@ -2024,5 +2024,14 @@
  "Keyboard Usage": "키보드 사용",
  "PC on": "PC 켜짐",
  "{0:0} h": "{0:0}시간",
- "{0} ({1}×)": "{0} ({1}×)"
+ "{0} ({1}×)": "{0} ({1}×)",
+ "Key Atlas": "키 지도",
+ "Porcelain": "도자기",
+ "Signal Mosaic": "신호 모자이크",
+ "Switchyard": "Switchyard",
+ " · total {0}": " · 합계 {0}",
+ "{0}: cable {1} ({2:P0})": "{0}: 케이블 {1} ({2:P0})",
+ "{0}: dongle {1} ({2:P0})": "{0}: 동글 {1} ({2:P0})",
+ "Time on Battery": "배터리 사용 시간",
+ "Painted keys keep their colour whatever the effect does (saved in this preset). Turn on Paint keys, then click or drag over keys in the preview.": "칠한 키는 어떤 효과에서도 색이 바뀌지 않습니다(색은 이 프리셋에 저장됩니다). ‘키 칠하기’를 켠 다음 미리 보기에서 키를 클릭하거나 키 위로 드래그하세요."
 }

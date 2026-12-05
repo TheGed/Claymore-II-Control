@@ -2024,5 +2024,14 @@
  "Keyboard Usage": "Tastaturnutzung",
  "PC on": "PC an",
  "{0:0} h": "{0:0} h",
- "{0} ({1}×)": "{0} ({1}×)"
+ "{0} ({1}×)": "{0} ({1}×)",
+ "Key Atlas": "Tastenatlas",
+ "Porcelain": "Porzellan",
+ "Signal Mosaic": "Signalmosaik",
+ "Switchyard": "Switchyard",
+ " · total {0}": " · gesamt {0}",
+ "{0}: cable {1} ({2:P0})": "{0}: Kabel {1} ({2:P0})",
+ "{0}: dongle {1} ({2:P0})": "{0}: Dongle {1} ({2:P0})",
+ "Time on Battery": "Zeit im Akkubetrieb",
+ "Painted keys keep their colour whatever the effect does (saved in this preset). Turn on Paint keys, then click or drag over keys in the preview.": "Gefärbte Tasten behalten bei jedem Effekt ihre Farbe (in diesem Preset gespeichert). Aktiviere „Tasten färben“, dann klicke auf Tasten in der Vorschau oder ziehe die Maus darüber."
 }

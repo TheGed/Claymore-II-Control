@@ -2024,5 +2024,14 @@
  "Keyboard Usage": "Использование клавиатуры",
  "PC on": "ПК включён",
  "{0:0} h": "{0:0} ч",
- "{0} ({1}×)": "{0} ({1}×)"
+ "{0} ({1}×)": "{0} ({1}×)",
+ "Key Atlas": "Атлас клавиш",
+ "Porcelain": "Фарфор",
+ "Signal Mosaic": "Мозаика сигналов",
+ "Switchyard": "Switchyard",
+ " · total {0}": " · всего {0}",
+ "{0}: cable {1} ({2:P0})": "{0}: кабель {1} ({2:P0})",
+ "{0}: dongle {1} ({2:P0})": "{0}: донгл {1} ({2:P0})",
+ "Time on Battery": "Время от батареи",
+ "Painted keys keep their colour whatever the effect does (saved in this preset). Turn on Paint keys, then click or drag over keys in the preview.": "Цвет раскрашенных клавиш не меняется при любом эффекте и сохраняется в этом пресете. Включите «Раскрашивать клавиши», затем щёлкайте по клавишам на схеме или проводите по ним с зажатой кнопкой мыши."
 }

@@ -62,10 +62,10 @@
                     </DockPanel>
                     <TextBlock x:Name="OnbOverview" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                        <Button x:Name="OnbEditBtn" Content="Edit stored lighting…" Click="OnbEditToggle_Click"/>
-                        <Button x:Name="OnbSyncBtn" Content="Sync to keyboard" Click="OnbSync_Click" Padding="16,6" Margin="8,0,0,0" Style="{DynamicResource AccentButtonStyle}"/>
+                        <Button x:Name="OnbSyncBtn" Content="Sync to keyboard" Click="OnbSync_Click" Padding="16,6" Style="{DynamicResource AccentButtonStyle}" ToolTipService.ShowOnDisabled="True"/>
                         <Button x:Name="OnbTravelBtn" Content="Travel mode…" Click="OnbTravel_Click" Margin="8,0,0,0"
                                 ToolTip="Writes the lighting and the simple key changes into the keyboard, so it works the same on a PC without the app"/>
+                        <Button x:Name="OnbEditBtn" Content="Close the editor" Click="OnbEditToggle_Click" Margin="8,0,0,0" Visibility="Collapsed"/>
                         <TextBlock x:Name="OnbSyncStatus" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="560"/>
                     </StackPanel>
                     <StackPanel x:Name="OnbEditor" Visibility="Collapsed" Margin="0,8,0,0">

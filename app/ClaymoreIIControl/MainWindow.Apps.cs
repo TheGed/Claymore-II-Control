@@ -40,14 +40,16 @@ public partial class MainWindow
         {
             if (b.Tag is "LogoLeft" or "LogoRight") { b.BorderBrush = Brushes.Transparent; continue; }    // the logo never gets a box
             bool bar = b.Tag is string t && t.StartsWith("Bar");
-            b.BorderBrush = bar ? MapEdge : KeyEdge(brush);          // v1.15: each key look has its own cap edge
+            b.BorderBrush = bar ? _skin.BarRim : KeyEdge(brush);    // v1.23: each style has its own cap edge and bar rim
             b.BorderThickness = new Thickness(bar ? 0.6 : EdgeWidth);
         }
         foreach (var n in _badges.Keys) ShowFixedBadge(n, _fixed.GetValueOrDefault(n));
-        foreach (var (n, b) in _specialTiles) { b.BorderBrush = n == "Wheel" ? MapEdge : UnlitEdge; b.BorderThickness = new Thickness(n == "Wheel" ? 1 : EdgeWidth); }
-        // keys picked for the key popup: an accent outline over everything else
+        foreach (var (n, b) in _specialTiles) { b.BorderBrush = n == "Wheel" ? _skin.WheelRim : UnlitEdge; b.BorderThickness = new Thickness(EdgeWidth); }
+        // v1.23: picked keys show the style's selection marks (an overlay, so nothing moves); the wheel keeps an accent rim
+        ShowSelectionMarks();
         foreach (var n in _sel)
         {
+            if (_keyStates.ContainsKey(n)) continue;
             Border? sb = _keys.TryGetValue(KeyboardLayout.LightIndex(n), out var kb) ? kb.border : _specialTiles.GetValueOrDefault(n);
             if (sb is null) continue;
             sb.BorderBrush = (Brush)FindResource("AccentBrush"); sb.BorderThickness = new Thickness(2);

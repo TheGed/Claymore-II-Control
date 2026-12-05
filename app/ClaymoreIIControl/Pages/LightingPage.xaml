@@ -247,7 +247,7 @@
             <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Paint Keys"/>
-                    <TextBlock Style="{StaticResource Hint}" Text="Painted keys keep their colour whatever the lighting does, in every profile. Turn on Paint keys, then click or drag over keys in the preview."/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Painted keys keep their colour whatever the effect does (saved in this preset). Turn on Paint keys, then click or drag over keys in the preview."/>
                     <WrapPanel Margin="0,6,0,0">
                         <ToggleButton x:Name="PaintToggle" Content="Paint keys" Click="Paint_Click" Margin="0,0,8,0"/>
                         <Button x:Name="PaintColorBtn" Width="64" Height="28" Click="PaintColor_Click" ToolTip="Colour to paint with" Margin="0,0,8,0"/>
@@ -299,8 +299,12 @@
                     <RadioButton x:Name="GaugeOff" GroupName="gauge" Content="Off" Checked="Gauge_Changed"/>
                     <RadioButton x:Name="GaugeLow" GroupName="gauge" Content="Warn when low (Esc pulses red)" Checked="Gauge_Changed" Margin="0,6,0,0"/>
                     <RadioButton x:Name="GaugeAlways" GroupName="gauge" Content="Always show level on F1–F10" Checked="Gauge_Changed" Margin="0,6,0,0"/>
+                    <!-- v1.23 (review): the level's number shows next to the slider, as on the other sliders -->
                     <TextBlock Text="Low battery level (%)" Margin="0,12,0,0"/>
-                    <Slider x:Name="GaugeLowLevel" Minimum="5" Maximum="50" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="battery:low:F0" AutoToolTipPlacement="TopLeft"/>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource RowValue}" MinWidth="44" Text="{Binding Value, ElementName=GaugeLowLevel, StringFormat={}{0:F0}%}"/>
+                        <Slider x:Name="GaugeLowLevel" Minimum="5" Maximum="50" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" Tag="battery:low:F0" AutoToolTipPlacement="TopLeft"/>
+                    </DockPanel>
                 </StackPanel>
             </Border>
             <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Stretch">

@@ -2024,5 +2024,14 @@
  "Keyboard Usage": "Utilisation du clavier",
  "PC on": "PC allumé",
  "{0:0} h": "{0:0} h",
- "{0} ({1}×)": "{0} ({1}×)"
+ "{0} ({1}×)": "{0} ({1}×)",
+ "Key Atlas": "Atlas des touches",
+ "Porcelain": "Porcelaine",
+ "Signal Mosaic": "Mosaïque de signaux",
+ "Switchyard": "Switchyard",
+ " · total {0}": " · total {0}",
+ "{0}: cable {1} ({2:P0})": "{0} : câble {1} ({2:P0})",
+ "{0}: dongle {1} ({2:P0})": "{0} : dongle {1} ({2:P0})",
+ "Time on Battery": "Temps sur batterie",
+ "Painted keys keep their colour whatever the effect does (saved in this preset). Turn on Paint keys, then click or drag over keys in the preview.": "Les touches peintes gardent leur couleur quel que soit l’effet (la couleur est enregistrée dans ce préréglage). Activez « Peindre les touches », puis cliquez sur les touches dans l’aperçu ou faites glisser le pointeur dessus."
 }

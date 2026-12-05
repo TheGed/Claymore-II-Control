@@ -2024,5 +2024,14 @@
  "Keyboard Usage": "キーボード使用状況",
  "PC on": "PC 起動中",
  "{0:0} h": "{0:0} 時間",
- "{0} ({1}×)": "{0} ({1}×)"
+ "{0} ({1}×)": "{0} ({1}×)",
+ "Key Atlas": "キー図鑑",
+ "Porcelain": "磁器",
+ "Signal Mosaic": "シグナルモザイク",
+ "Switchyard": "Switchyard",
+ " · total {0}": " · 合計 {0}",
+ "{0}: cable {1} ({2:P0})": "{0}：ケーブル {1}（{2:P0}）",
+ "{0}: dongle {1} ({2:P0})": "{0}：ドングル {1}（{2:P0}）",
+ "Time on Battery": "バッテリー駆動時間",
+ "Painted keys keep their colour whatever the effect does (saved in this preset). Turn on Paint keys, then click or drag over keys in the preview.": "色を塗ったキーは、どのエフェクトでも色が変わりません（色はこのプリセットに保存されます）。「キーをペイント」をオンにし、プレビューでキーをクリックするか、キーの上をドラッグしてください。"
 }
