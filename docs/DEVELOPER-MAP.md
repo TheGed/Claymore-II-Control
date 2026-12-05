@@ -1264,7 +1264,9 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **Battery charts: gaps + zoom** (owner 2026-12-05): the bridge writes `battery-events.csv` (`PowerEvent`: start, exit,
   close, fatal, shutdown, sleep, wake; trimmed to 90 days at start). `MainWindow.BatteryGaps.cs` cuts a stretch without
   readings (> 10 min) into kinds (`GapParts`: keyboard asleep = helper running, PC asleep, PC off, app closed, no record =
-  before the first event or the helper ended without saying) and draws them as flat lines at the last level, one colour
+  before the first event or the helper ended without saying) - the legend always lists the four kinds (owner: a user can't know a colour
+  before seeing it), "no record" only when shown. Owner: the app never reads Windows' own logs (new users could take it
+  the wrong way); the owner's older gaps were filled once by hand from the System log (`boot` event, file only) and draws them as flat lines at the last level, one colour
   each, with a legend under the chart (Home `HomeHistLegend`, Device `BhLegend`, which replaces the long hint). Both
   charts zoom the level axis to the readings in view (Home: 5 % steps, at least 10 %; Device: 50 mV steps, at least
   0.2 V; voltage median of 15 instead of 7).

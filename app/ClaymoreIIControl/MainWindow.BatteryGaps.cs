@@ -10,40 +10,43 @@ namespace ClaymoreIIControl;
 
 /// <summary>v1.23 (owner 2026-12-05: "the gaps in the battery chart look broken; draw them as a flat line with a colour
 /// for PC off, app off and sleep, the meanings small underneath"). The bridge writes battery-events.csv ("time,event":
-/// start, exit, close, fatal, shutdown, sleep, wake). A stretch without readings is split by those events into kinds;
-/// a stretch with the background helper running but no readings = the keyboard was asleep or away. Times before the
-/// first event (older history) are "no record".</summary>
+/// start, exit, close, fatal, shutdown, sleep, wake; "boot" = Windows started, only in a file filled by hand). Between
+/// those events the PC was on and the background helper running, so a stretch without readings there = the keyboard
+/// was asleep or away. Times before the file's first event are "no record". Owner: the app never reads Windows' own
+/// logs (a new user could take it the wrong way).</summary>
 public partial class MainWindow
 {
     internal enum GapKind { Keyboard, Sleep, Off, App, Unknown }
 
     static string EventsPath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "battery-events.csv");
-    static List<(DateTime T, string E)> _events = new();
+    static List<(DateTime T, string E)> _fileEvents = new();
     static long _eventsLen = -1;
 
-    /// <summary>The events, re-read only when the file changed size.</summary>
+    /// <summary>The bridge's events in time order (re-read only when the file changed size).</summary>
     static List<(DateTime T, string E)> ReadEvents()
     {
         try
         {
             var fi = new FileInfo(EventsPath);
-            if (!fi.Exists) { _events = new(); _eventsLen = -1; return _events; }
-            if (fi.Length == _eventsLen) return _events;
-            var list = new List<(DateTime, string)>();
-            using var fs = new FileStream(EventsPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using var rd = new StreamReader(fs);
-            string? line;
-            while ((line = rd.ReadLine()) is not null)
+            if (!fi.Exists) { _fileEvents = new(); _eventsLen = -1; }
+            else if (fi.Length != _eventsLen)
             {
-                int c = line.IndexOf(',');
-                if (c > 0 && DateTime.TryParseExact(line[..c], "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t))
-                    list.Add((t, line[(c + 1)..].Trim()));
+                var list = new List<(DateTime, string)>();
+                using var fs = new FileStream(EventsPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var rd = new StreamReader(fs);
+                string? line;
+                while ((line = rd.ReadLine()) is not null)
+                {
+                    int c = line.IndexOf(',');
+                    if (c > 0 && DateTime.TryParseExact(line[..c], "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t))
+                        list.Add((t, line[(c + 1)..].Trim()));
+                }
+                list.Sort((x, y) => x.Item1.CompareTo(y.Item1));
+                _fileEvents = list; _eventsLen = fi.Length;
             }
-            list.Sort((a, b) => a.Item1.CompareTo(b.Item1));
-            _events = list; _eventsLen = fi.Length;
         }
         catch (IOException) { }
-        return _events;
+        return _fileEvents;
     }
 
     static GapKind AfterEvent(string e, GapKind cur) => e switch
@@ -51,7 +54,7 @@ public partial class MainWindow
         "sleep" => GapKind.Sleep,
         "shutdown" => GapKind.Off,
         "exit" or "close" or "fatal" => GapKind.App,
-        "start" or "wake" => GapKind.Keyboard,
+        "start" or "wake" or "boot" => GapKind.Keyboard,
         _ => cur,
     };
 
@@ -61,25 +64,23 @@ public partial class MainWindow
         var ev = ReadEvents();
         var parts = new List<(DateTime, DateTime, GapKind)>();
         if (b <= a) return parts;
-        DateTime first = ev.Count > 0 ? ev[0].T : DateTime.MaxValue;
-        GapKind cur = GapKind.Unknown;
-        if (a >= first)
-        {
-            cur = GapKind.Keyboard;
-            foreach (var e in ev) { if (e.T > a) break; cur = AfterEvent(e.E, cur); }
-        }
+        GapKind cur = ev.Count > 0 && a >= ev[0].T ? GapKind.Keyboard : GapKind.Unknown;
+        string lastE = "";
+        foreach (var e in ev) { if (e.T > a) break; cur = AfterEvent(e.E, cur); lastE = e.E; }
         DateTime t = a;
         foreach (var e in ev)
         {
             if (e.T <= a) continue;
             if (e.T >= b) break;
-            // a start without a quit / shutdown before it: the helper ended without saying (power cut, crash) - unknown;
-            // a start after "sleep" without "wake": the PC went from sleep to off (hibernate, battery)
-            if (e.E == "start" && cur == GapKind.Keyboard) cur = GapKind.Unknown;
-            if (e.E == "start" && cur == GapKind.Sleep) cur = GapKind.Off;
+            // Windows started without a shut-down before it: the PC went off without saying (power cut, sleep that
+            // ended in hibernate or a flat laptop battery) - it was off up to here
+            if (e.E == "boot" && cur != GapKind.Off) cur = GapKind.Off;
+            // the helper started again without a quit, a Windows start or a wake before it: it ended without saying
+            if (e.E == "start" && cur == GapKind.Keyboard && lastE is not ("boot" or "wake" or "start")) cur = GapKind.Unknown;
             if (e.T > t) parts.Add((t, e.T, cur));
             t = e.T;
             cur = AfterEvent(e.E, cur);
+            lastE = e.E;
         }
         parts.Add((t, b, cur));
         var joined = new List<(DateTime, DateTime, GapKind)>();
@@ -138,6 +139,10 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>The gap colours for the legend (owner: "all of them, from the start - a user can't know one until they
+    /// see it"): the four kinds always, "no record" only when the chart shows one.</summary>
     internal static IEnumerable<(Brush, string)> GapLegend(IEnumerable<GapKind> drawn)
-        => drawn.Distinct().OrderBy(k => (int)k).Select(k => (GapBrush(k), GapWord(k)));
+        => new[] { GapKind.Keyboard, GapKind.Sleep, GapKind.Off, GapKind.App }
+            .Concat(drawn.Contains(GapKind.Unknown) ? [GapKind.Unknown] : Array.Empty<GapKind>())
+            .Select(k => (GapBrush(k), GapWord(k)));
 }
