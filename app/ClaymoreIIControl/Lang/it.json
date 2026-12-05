@@ -1981,8 +1981,7 @@
  "PC off": "PC spento",
  "App closed": "App chiusa",
  "No record": "Nessun dato",
- "Readings": "Letture",
- "On battery or charged": "A batteria o carica",
  "4.35 V = charger's end": "4,35 V = fine carica",
- "Point at the line for details.": "Punta la linea per i dettagli."
+ "Point at the line for details.": "Punta la linea per i dettagli.",
+ "Plugged in, full": "Collegato, carico"
 }

@@ -1981,8 +1981,7 @@
  "PC off": "PC aus",
  "App closed": "App geschlossen",
  "No record": "Keine Aufzeichnung",
- "Readings": "Messwerte",
- "On battery or charged": "Auf Akku oder geladen",
  "4.35 V = charger's end": "4,35 V = Ladeende",
- "Point at the line for details.": "Für Details auf die Linie zeigen."
+ "Point at the line for details.": "Für Details auf die Linie zeigen.",
+ "Plugged in, full": "Angeschlossen, voll"
 }

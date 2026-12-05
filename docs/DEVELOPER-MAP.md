@@ -1266,7 +1266,10 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   readings (> 10 min) into kinds (`GapParts`: keyboard asleep = helper running, PC asleep, PC off, app closed, no record =
   before the first event or the helper ended without saying) - the legend always lists the four kinds (owner: a user can't know a colour
   before seeing it), "no record" only when shown. Owner: the app never reads Windows' own logs (new users could take it
-  the wrong way); the owner's older gaps were filled once by hand from the System log (`boot` event, file only) and draws them as flat lines at the last level, one colour
+  the wrong way); the owner's older gaps were filled once by hand from the System log (`boot` event, file only). Readings are coloured too
+  (`LineOf`: on battery blue, charging amber, plugged in + full green); gaps light grey (keyboard asleep), violet (PC
+  asleep), teal (PC off), pink (app closed); the legend is two short rows (readings, no readings) — owner: distinct
+  colours, every case, but not a crowded legend and draws them as flat lines at the last level, one colour
   each, with a legend under the chart (Home `HomeHistLegend`, Device `BhLegend`, which replaces the long hint). Both
   charts zoom the level axis to the readings in view (Home: 5 % steps, at least 10 %; Device: 50 mV steps, at least
   0.2 V; voltage median of 15 instead of 7).

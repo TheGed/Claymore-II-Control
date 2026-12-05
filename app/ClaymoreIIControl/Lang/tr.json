@@ -1981,8 +1981,7 @@
  "PC off": "PC kapalı",
  "App closed": "Uygulama kapalı",
  "No record": "Kayıt yok",
- "Readings": "Ölçümler",
- "On battery or charged": "Pilde veya dolu",
  "4.35 V = charger's end": "4,35 V = şarj sonu",
- "Point at the line for details.": "Ayrıntılar için çizginin üzerine gelin."
+ "Point at the line for details.": "Ayrıntılar için çizginin üzerine gelin.",
+ "Plugged in, full": "Takılı, dolu"
 }

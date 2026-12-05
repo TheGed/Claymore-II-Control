@@ -90,14 +90,39 @@ public partial class MainWindow
         return joined;
     }
 
+    // v1.23 (owner: "keyboard asleep and PC off are far too alike; people use it plugged in too - think of every case,
+    // but don't crowd the legend"): seven hues that stay apart on dark and light cards. Readings: blue / amber / green;
+    // no readings: light grey (the common, calm case), violet, teal, pink.
     internal static Brush GapBrush(GapKind k) => k switch
     {
-        GapKind.Keyboard => GapFrozen(Color.FromRgb(0x8E, 0x9A, 0xAB)),   // slate: keyboard asleep / away
-        GapKind.Sleep => GapFrozen(Color.FromRgb(0xA3, 0x84, 0xF0)),      // violet: PC asleep
-        GapKind.Off => GapFrozen(Color.FromRgb(0x6E, 0x6E, 0x6E)),        // grey: PC off
-        GapKind.App => GapFrozen(Color.FromRgb(0xE0, 0x7A, 0x5F)),        // coral: app closed
+        GapKind.Keyboard => GapFrozen(Color.FromRgb(0xB4, 0xBB, 0xC6)),   // light grey: keyboard asleep / away
+        GapKind.Sleep => GapFrozen(Color.FromRgb(0x9F, 0x7A, 0xEA)),      // violet: PC asleep
+        GapKind.Off => GapFrozen(Color.FromRgb(0x2E, 0xC4, 0xB6)),        // teal: PC off
+        GapKind.App => GapFrozen(Color.FromRgb(0xEC, 0x5F, 0xB4)),        // pink: app closed
         _ => GapFrozen(Color.FromArgb(0x70, 0x90, 0x90, 0x90)),            // faint: no record
     };
+
+    internal enum LineKind { Battery, Charging, Plugged }
+
+    /// <summary>What a reading was: on battery, charging, or on the cable and full (the charging flag stays on at 100 %
+    /// while USB powers it).</summary>
+    internal static LineKind LineOf(int state, int pct, string usb)
+        => state == 1 || usb == "wired" ? (state == 1 && pct < 100 ? LineKind.Charging : LineKind.Plugged) : LineKind.Battery;
+
+    internal static Brush LineBrush(LineKind k) => k switch
+    {
+        LineKind.Charging => GapFrozen(Color.FromRgb(0xF0, 0xA0, 0x30)),  // amber
+        LineKind.Plugged => GapFrozen(Color.FromRgb(0x45, 0xC4, 0x6B)),   // green
+        _ => GapFrozen(Color.FromRgb(0x4C, 0x9B, 0xFF)),                   // blue
+    };
+
+    internal static string LineWord(LineKind k) => k switch
+    {
+        LineKind.Charging => L.T("Charging"),
+        LineKind.Plugged => L.T("Plugged in, full"),
+        _ => L.T("On battery"),
+    };
+
     static SolidColorBrush GapFrozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
 
     internal static string GapWord(GapKind k) => k switch
@@ -126,23 +151,25 @@ public partial class MainWindow
         return kinds;
     }
 
-    /// <summary>The small legend under a chart: a colour bar + word per item.</summary>
-    internal static void FillLegend(WrapPanel p, IEnumerable<(Brush B, string Word)> items, Brush fg)
+    /// <summary>The legend under a chart, two short rows: what a reading was, then why there were none. Every kind is
+    /// listed from the start (owner: a user can't know a colour before seeing it); "no record" only when shown.</summary>
+    internal static void FillLegend(StackPanel p, bool unknownShown, Brush fg)
     {
         p.Children.Clear();
-        foreach (var (b, w) in items)
+        var lines = new[] { LineKind.Battery, LineKind.Charging, LineKind.Plugged }.Select(k => (LineBrush(k), LineWord(k)));
+        var gaps = new[] { GapKind.Keyboard, GapKind.Sleep, GapKind.Off, GapKind.App }
+            .Concat(unknownShown ? [GapKind.Unknown] : Array.Empty<GapKind>()).Select(k => (GapBrush(k), GapWord(k)));
+        foreach (var row in new[] { lines, gaps })
         {
-            var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 12, 0) };
-            sp.Children.Add(new Border { Width = 12, Height = 3, CornerRadius = new CornerRadius(1.5), Background = b, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 5, 0) });
-            sp.Children.Add(new TextBlock { Text = w, FontSize = 11, Foreground = fg });
-            p.Children.Add(sp);
+            var wp = new WrapPanel();
+            foreach (var (b, w) in row)
+            {
+                var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 12, 0) };
+                sp.Children.Add(new Border { Width = 12, Height = 3, CornerRadius = new CornerRadius(1.5), Background = b, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 5, 0) });
+                sp.Children.Add(new TextBlock { Text = w, FontSize = 11, Foreground = fg });
+                wp.Children.Add(sp);
+            }
+            p.Children.Add(wp);
         }
     }
-
-    /// <summary>The gap colours for the legend (owner: "all of them, from the start - a user can't know one until they
-    /// see it"): the four kinds always, "no record" only when the chart shows one.</summary>
-    internal static IEnumerable<(Brush, string)> GapLegend(IEnumerable<GapKind> drawn)
-        => new[] { GapKind.Keyboard, GapKind.Sleep, GapKind.Off, GapKind.App }
-            .Concat(drawn.Contains(GapKind.Unknown) ? [GapKind.Unknown] : Array.Empty<GapKind>())
-            .Select(k => (GapBrush(k), GapWord(k)));
 }

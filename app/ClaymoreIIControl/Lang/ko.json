@@ -1981,8 +1981,7 @@
  "PC off": "PC 꺼짐",
  "App closed": "앱 종료",
  "No record": "기록 없음",
- "Readings": "측정값",
- "On battery or charged": "배터리 사용 또는 충전 완료",
  "4.35 V = charger's end": "4.35 V = 충전 종료",
- "Point at the line for details.": "선 위에 마우스를 올리면 자세히 표시됩니다."
+ "Point at the line for details.": "선 위에 마우스를 올리면 자세히 표시됩니다.",
+ "Plugged in, full": "연결됨, 완충"
 }

@@ -10,7 +10,7 @@ namespace ClaymoreIIControl;
 /// last 24 hours, from battery-history.csv) and Macros (active macro set, changed keys, on / off).</summary>
 public partial class MainWindow
 {
-    List<(DateTime T, int Pct, bool Charging)> _homeHist = new();
+    List<(DateTime T, int Pct, LineKind K)> _homeHist = new();
     DateTime _homeHistRead = DateTime.MinValue;
     bool _homeHistHooked;
 
@@ -83,7 +83,7 @@ public partial class MainWindow
         {
             _homeHistRead = DateTime.Now;
             var from = DateTime.Now.AddHours(-24);
-            _homeHist = ReadHistory().Where(r => r.T >= from && r.Pct >= 0).Select(r => (r.T, r.Pct, r.State == 1)).ToList();
+            _homeHist = ReadHistory().Where(r => r.T >= from && r.Pct >= 0).Select(r => (r.T, r.Pct, LineOf(r.State, r.Pct, r.Usb))).ToList();
         }
         DrawHomeHistory();
     }
@@ -136,16 +136,19 @@ public partial class MainWindow
                 kinds.AddRange(DrawGap(c, p.T, r.T, Y(p.Pct), Y(r.Pct), X));
                 line = null;
             }
-            if (line is null)
+            if (line is null || (i > 0 && r.K != _homeHist[i - 1].K))
             {
-                line = new Polyline { Stroke = accent, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
+                // v1.23: coloured by what the reading was (on battery / charging / plugged in, full), joined to the last point
+                var prevPt = line is not null ? line.Points[^1] : (Point?)null;
+                line = new Polyline { Stroke = LineBrush(r.K), StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
+                if (prevPt is Point pp) line.Points.Add(pp);
                 c.Children.Add(line);
             }
             line.Points.Add(new Point(X(r.T), Y(r.Pct)));
         }
         var lastRow = _homeHist[^1];
         if ((DateTime.Now - lastRow.T).TotalMinutes > 10) kinds.AddRange(DrawGap(c, lastRow.T, DateTime.Now, Y(lastRow.Pct), null, X));
-        FillLegend(HP.HomeHistLegend, new[] { (accent, L.T("Readings")) }.Concat(GapLegend(kinds)), muted);
+        FillLegend(HP.HomeHistLegend, kinds.Contains(GapKind.Unknown), muted);
         var first = _homeHist[0]; var now = _homeHist[^1];
         // v1.9.17 (U13): "Now" is the same number as the Battery card (the history may be a minute old)
         int nowPct = _last is { } ls && Services.BatteryMath.Shown(ls) is >= 0 and var live ? live : now.Pct;

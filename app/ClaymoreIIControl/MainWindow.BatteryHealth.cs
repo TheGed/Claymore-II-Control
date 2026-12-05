@@ -147,8 +147,6 @@ public partial class MainWindow
         if (w < 50 || h < 50) return;
         var muted = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray);
         var line = (Brush)(TryFindResource("LineBrush") ?? Brushes.DimGray);
-        var amber = new SolidColorBrush(Color.FromRgb(0xE7, 0xA5, 0x30));
-        var blue = new SolidColorBrush(Color.FromRgb(0x5A, 0xA7, 0xFF));
         var green = new SolidColorBrush(Color.FromRgb(0x4C, 0xC2, 0x6A));
         DateTime to = DateTime.Now, from = to.AddDays(-BhDays);
         var raw = _bhRows.Where(r => r.T >= from && r.Mv > 0).ToList();
@@ -183,7 +181,8 @@ public partial class MainWindow
         }
         bool showFull = 4350 >= vmin && 4350 <= vmax;
         if (showFull)
-            c.Children.Add(new Line { X1 = PadL, X2 = w - 4, Y1 = Y(4350), Y2 = Y(4350), Stroke = green, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 4 } });
+            c.Children.Add(new Line { X1 = PadL, X2 = w - 4, Y1 = Y(4350), Y2 = Y(4350), Stroke = green, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 4 },
+                                      ToolTip = L.T("4.35 V = charger's end") });
         // time ticks: every 4 h (24 h), every day (7 days), every 5 days (30 days)
         DateTime tick = BhDays == 1 ? from.Date.AddHours((from.Hour / 4 + 1) * 4) : from.Date.AddDays(1);
         var stepT = BhDays == 1 ? TimeSpan.FromHours(4) : TimeSpan.FromDays(BhDays == 7 ? 1 : 5);
@@ -195,13 +194,13 @@ public partial class MainWindow
         for (int i = 0; i < pts.Count; i++)
         {
             var r = pts[i];
-            int st = r.State == 1 && r.Pct < 100 ? 1 : 0;   // v1.9.5: the flag stays on at 100 % (= on USB power), so 100 % counts as charged
+            int st = (int)LineOf(r.State, r.Pct, r.Usb);   // v1.23: on battery / charging / plugged in, full (the flag stays on at 100 % on USB power)
             bool gap = i > 0 && r.T - pts[i - 1].T > TimeSpan.FromMinutes(10 * step);
             if (gap) kinds.AddRange(DrawGap(c, pts[i - 1].T, r.T, Y(pts[i - 1].Mv), Y(r.Mv), t => X(t)));
             if (pl is null || st != curState || gap)
             {
                 var prev = pl is not null && !gap && i > 0 ? pts[i - 1] : null;
-                pl = new Polyline { Stroke = st == 1 ? amber : blue, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
+                pl = new Polyline { Stroke = LineBrush((LineKind)st), StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
                 if (prev is not null) pl.Points.Add(new Point(X(prev.T), Y(prev.Mv)));
                 c.Children.Add(pl); curState = st;
             }
@@ -214,10 +213,8 @@ public partial class MainWindow
             ? (BatHistory.IsChecked == true ? L.T("No readings in this time yet. The background helper saves one a minute while the keyboard is connected.") : L.T("Recording is off."))
             : "";
         BhChartHint.Visibility = pts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        var legend = new List<(Brush, string)> { (amber, L.T("Charging")), (blue, L.T("On battery or charged")) };
-        if (showFull) legend.Add((green, L.T("4.35 V = charger's end")));
         DevicePage.BhLegend.Visibility = pts.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        FillLegend(DevicePage.BhLegend, pts.Count == 0 ? [] : legend.Concat(GapLegend(kinds)), muted);
+        FillLegend(DevicePage.BhLegend, kinds.Contains(GapKind.Unknown), muted);
     }
 
     // ---- v1.9.8 (user): pointing at the chart shows that reading ------------------------------------------------------
