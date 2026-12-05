@@ -221,23 +221,41 @@
                                Text="No command to limit charging was found. Reminders need the app in the tray."/>
                 </StackPanel>
             </Border>
-            <!-- v1.9.5 (user): which battery to buy + the iFixit guide -->
+            <!-- v1.23 (owner: written statistics on the battery page, all without scrolling) -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Replacing the Battery"/>
-                    <TextBlock x:Name="BatteryPartText" Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap"
-                               Text="Battery: ASUS C11P1707 (part 0B200-02880000), the same cell as the ASUS Zenfone Max (M1) ZB555KL phone: lithium-polymer, 3.85 V, 4000 mAh. Search for &#x201C;C11P1707&#x201D;. Many replacements are sold as 3700&#x2013;3820 mAh; they fit but last a little shorter. Check the plug matches before you buy."/>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,6,0,0"
-                               Text="The battery is glued to the bottom of the case. Never bend, cut or puncture it: a damaged lithium cell can catch fire."/>
-                    <WrapPanel Margin="0,8,0,0">
-                        <Button Content="Open the iFixit guide" Click="BatteryGuide_Click" Margin="0,0,8,0"/>
-                    </WrapPanel>
+                    <Grid Margin="0,0,0,6">
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Summary"/>
+                        <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"><Hyperlink Click="StatsOpen_Click">More in Statistics</Hyperlink></TextBlock>
+                    </Grid>
+                    <StackPanel x:Name="BhSummary"/>
                 </StackPanel>
+            </Border>
+            <!-- v1.9.5 (user): which battery to buy + the iFixit guide; v1.23: one line (the details in its tooltip) so the
+                 Summary card fits without scrolling -->
+            <Border Style="{StaticResource Card}">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,2" Text="Replacing the Battery"/>
+                        <TextBlock x:Name="BatteryPartText" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" Text="ASUS C11P1707, 3.85 V, 4000 mAh, glued in.">
+                            <TextBlock.ToolTip>
+                                <StackPanel MaxWidth="420">
+                                    <TextBlock TextWrapping="Wrap" Text="Battery: ASUS C11P1707 (part 0B200-02880000), the same cell as the ASUS Zenfone Max (M1) ZB555KL phone: lithium-polymer, 3.85 V, 4000 mAh. Search for &#x201C;C11P1707&#x201D;. Many replacements are sold as 3700&#x2013;3820 mAh; they fit but last a little shorter. Check the plug matches before you buy."/>
+                                    <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="The battery is glued to the bottom of the case. Never bend, cut or puncture it: a damaged lithium cell can catch fire."/>
+                                </StackPanel>
+                            </TextBlock.ToolTip>
+                        </TextBlock>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Open the iFixit guide" Click="BatteryGuide_Click" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                </Grid>
             </Border>
             </local:FillStack>
             <Border Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Card}">
                 <StackPanel>
                     <DockPanel>
+                        <!-- v1.23 (owner): wheel = zoom, drag = move, this button = whole range again -->
+                        <Button x:Name="BhZoomReset" DockPanel.Dock="Right" Content="Reset zoom" Margin="0,0,16,0" Visibility="Collapsed" Click="BhZoomReset_Click" VerticalAlignment="Center"/>
                         <CheckBox x:Name="BatHistory" DockPanel.Dock="Right" Style="{StaticResource SwitchRow}" Content="Record battery readings" Click="BatHistory_Click"
                                   ToolTip="The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses."/>
                         <TextBlock Style="{StaticResource SectionTitle}" Text="Voltage" VerticalAlignment="Center"/>
@@ -248,12 +266,57 @@
                         </StackPanel>
                     </DockPanel>
                     <Canvas x:Name="BhChart" Height="125" Margin="0,10,0,0" ClipToBounds="True" SizeChanged="BhChart_SizeChanged" Background="Transparent"
-                            MouseMove="BhChart_MouseMove" MouseLeave="BhChart_MouseLeave"/>
+                            MouseMove="BhChart_MouseMove" MouseLeave="BhChart_MouseLeave" MouseWheel="BhChart_MouseWheel"
+                            MouseLeftButtonDown="BhChart_Down" MouseLeftButtonUp="BhChart_Up" ToolTip="Wheel: zoom · drag: move"/>
                     <!-- v1.23: a legend (line colours + gap kinds) instead of the long hint; the hint only when there is nothing to draw -->
                     <StackPanel x:Name="BhLegend" Margin="0,6,0,0" ToolTip="Point at the line for details."/>
                     <TextBlock x:Name="BhChartHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,0"/>
                 </StackPanel>
             </Border>
+          </Grid>
+        </TabItem>
+        <!-- v1.23 (owner): statistics from the battery history + events (no key data): how long the keyboard was on,
+             cable or dongle, charges, PC and sleep. MainWindow.Stats.cs fills it. -->
+        <TabItem Header="Statistics" Tag="Stats">
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <local:FillStack>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard On"/>
+                    <UniformGrid Columns="3">
+                        <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Today"/><TextBlock x:Name="StOnToday" FontSize="20" Text="—"/></StackPanel>
+                        <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Last 7 days"/><TextBlock x:Name="StOn7" FontSize="20" Text="—"/><TextBlock x:Name="StOn7Avg" Style="{StaticResource Hint}" FontSize="12"/></StackPanel>
+                        <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Last 30 days"/><TextBlock x:Name="StOn30" FontSize="20" Text="—"/><TextBlock x:Name="StOn30Avg" Style="{StaticResource Hint}" FontSize="12"/></StackPanel>
+                    </UniformGrid>
+                    <Border Margin="0,12,0,0" CornerRadius="6" Background="{DynamicResource MapBedBrush}" Padding="8,6">
+                        <Canvas x:Name="StDays" Height="120" ClipToBounds="True" SizeChanged="StDays_SizeChanged"/>
+                    </Border>
+                    <StackPanel x:Name="StDaysLegend" Orientation="Horizontal" Margin="0,6,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Cable or Dongle"/>
+                    <StackPanel x:Name="StShare"/>
+                </StackPanel>
+            </Border>
+            </local:FillStack>
+            <local:FillStack Grid.Column="2">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Charges"/>
+                    <Grid x:Name="StCharges"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="PC and Sleep, Last 7 Days"/>
+                    <Grid x:Name="StPc"/>
+                    <TextBlock x:Name="StPcHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+            </local:FillStack>
           </Grid>
         </TabItem>
         <TabItem Header="Layout" Tag="Layout">

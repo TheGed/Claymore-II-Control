@@ -29,7 +29,7 @@ public partial class MainWindow
     {
         ["control"] = HP.CardControl, ["profiles"] = HP.CardProfiles,
         ["look"] = HP.CardLook, ["battery"] = HP.CardBattery, ["quick"] = HP.CardQuick, ["map"] = HP.CardMap, ["focus"] = HP.CardFocus,
-        ["history"] = HP.CardHistory, ["macros"] = HP.CardMacros, ["glance"] = HP.CardGlance,
+        ["history"] = HP.CardHistory, ["macros"] = HP.CardMacros, ["glance"] = HP.CardGlance, ["usage"] = HP.CardUsage,
     };
 
     bool HomeHasMap => _homeCards.Any(c => c.Id == "map");

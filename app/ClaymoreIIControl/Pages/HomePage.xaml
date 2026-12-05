@@ -165,6 +165,18 @@
                     <UniformGrid x:Name="HomeQuickList" Columns="1" VerticalAlignment="Top"/>
                 </StackPanel>
             </Border>
+            <!-- v1.23 (owner): a small usage card; the title opens Device › Statistics -->
+            <Border x:Name="CardUsage" Style="{StaticResource Card}" Tag="Keyboard Usage">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,6" Text="Keyboard Usage"/>
+                    <TextBlock x:Name="HomeUsageToday" FontSize="20" Text="—"/>
+                    <TextBlock x:Name="HomeUsageWeek" Style="{StaticResource Hint}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                    <Border Height="5" Margin="0,8,0,0" CornerRadius="3" Background="{DynamicResource LineBrush}" ClipToBounds="True">
+                        <Grid x:Name="HomeUsageShare"/>
+                    </Border>
+                    <TextBlock x:Name="HomeUsageShareText" Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
             <!-- v1.9.11 (user): battery history card - the keyboard's % over the last 24 hours -->
             <Border x:Name="CardHistory" Style="{StaticResource Card}" Tag="Battery History">
                 <StackPanel>

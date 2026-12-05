@@ -25,7 +25,23 @@ public partial class DevicePage : UserControl
     void Unplug_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Unplug_Changed(sender, e); }
     void BhRange_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhRange_Changed(sender, e); }
     void BhChart_SizeChanged(object sender, SizeChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhChart_SizeChanged(sender, e); }
-    void BhChart_MouseMove(object sender, System.Windows.Input.MouseEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhChartHover(e.GetPosition((IInputElement)sender)); }
+    void BhChart_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!MainWindow.Ready) return;
+        var p = e.GetPosition((IInputElement)sender);
+        if (MainWindow.Instance.BhDragging) MainWindow.Instance.BhChartDrag(p.X);
+        else MainWindow.Instance.BhChartHover(p);
+    }
+    // v1.23 (owner): wheel zoom + drag on the voltage chart, Reset zoom button
+    void BhChart_MouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+    { if (MainWindow.Ready) { MainWindow.Instance.BhChartWheel(e.GetPosition((IInputElement)sender).X, e.Delta); e.Handled = true; } }
+    void BhChart_Down(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    { if (MainWindow.Ready) { ((UIElement)sender).CaptureMouse(); MainWindow.Instance.BhChartDrag(e.GetPosition((IInputElement)sender).X); } }
+    void BhChart_Up(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    { ((UIElement)sender).ReleaseMouseCapture(); if (MainWindow.Ready) MainWindow.Instance.BhChartDrag(null); }
+    void StDays_SizeChanged(object sender, SizeChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.DrawStatsDays(); }   // v1.23
+    void StatsOpen_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.StatsOpen(); }
+    void BhZoomReset_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhZoomReset_Click(sender, e); }
     void BhChart_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhChartHover(null); }
     void BatHistory_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BatHistory_Click(sender, e); }
     void FwAsus_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FwAsus_Click(sender, e); }

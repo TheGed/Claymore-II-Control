@@ -1269,7 +1269,17 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   the wrong way); the owner's older gaps were filled once by hand from the System log (`boot` event, file only). Readings are coloured too
   (`LineOf`: on battery blue, charging amber, plugged in + full green); gaps light grey (keyboard asleep), violet (PC
   asleep), red (PC off), yellow (app closed; owner's picks); the legend is two short rows (readings, no readings) — owner: distinct
-  colours, every case, but not a crowded legend and draws them as flat lines at the last level, one colour
+  colours, every case, but not a crowded legend.
+  `LineOf`: "plugged in, full" only when the row's connection is the cable (owner: not by the battery flag alone).
+- **Statistics** (owner 2026-12-05, picked: Device tab + Home card, all four groups, a Summary card on Battery without
+  scrolling): `MainWindow.Stats.cs` `ComputeUsage` (cached 5 min) from battery-history.csv rows (one per minute the
+  keyboard answered; cable / dongle column; dongle rows before 2026-11-25 that repeat 3+ times dropped = old bridges
+  wrote while it slept) and battery-events.csv (`GapParts`). Device › Statistics (`Tag="Stats"`): Keyboard On (today /
+  7 / 30 days + 14-day stacked bars), Cable or Dongle share bars, Charges, PC and Sleep (7 days). Device › Battery ›
+  Summary (4 lines); Replacing the Battery is one line (details in its tooltip) so the tab still fits. Home card
+  `usage` ("Keyboard Usage", title → Device › Statistics).
+- **Voltage chart zoom** (owner): wheel = zoom around the mouse (down to 30 min), drag = move, "Reset zoom" button;
+  ticks follow the span in view (`BhChartWheel` / `BhChartDrag`, view in `_bhViewFrom/_bhViewTo`). and draws them as flat lines at the last level, one colour
   each, with a legend under the chart (Home `HomeHistLegend`, Device `BhLegend`, which replaces the long hint). Both
   charts zoom the level axis to the readings in view (Home: 5 % steps, at least 10 %; Device: 50 mV steps, at least
   0.2 V; voltage median of 15 instead of 7).

@@ -20,7 +20,7 @@ public partial class MainWindow
     {
         ["control"] = ("Profiles", null, L.T("Profiles")), ["profiles"] = ("Profiles", null, L.T("Profiles")),
         ["look"] = ("Lighting", "Looks", L.T("Lighting › Effects")), ["battery"] = ("Device", "Battery", L.T("Device › Battery")),
-        ["history"] = ("Device", "Battery", L.T("Device › Battery")), ["focus"] = ("Focus", "Timer", L.T("Focus")),
+        ["history"] = ("Device", "Battery", L.T("Device › Battery")), ["usage"] = ("Device", "Stats", L.T("Device › Statistics")), ["focus"] = ("Focus", "Timer", L.T("Focus")),
         ["macros"] = ("Macros", "Keys", L.T("Macros & Wheel")), ["quick"] = ("Lighting", null, L.T("Lighting")),
     };
     bool _homeTitlesHooked;
@@ -77,6 +77,7 @@ public partial class MainWindow
     /// <summary>Reads the history at most every 5 minutes (the file grows by one line a minute) and redraws.</summary>
     void UpdateHomeHistory()
     {
+        UpdateHomeUsage();
         if (!_homeCards.Any(c => c.Id == "history")) return;
         if (!_homeHistHooked) { _homeHistHooked = true; HP.HomeHistCanvas.SizeChanged += (_, _) => DrawHomeHistory(); }
         if ((DateTime.Now - _homeHistRead).TotalMinutes >= 5)

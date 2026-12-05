@@ -72,6 +72,7 @@ public partial class MainWindow
     /// <summary>Called when the tab is shown and from RefreshStatus while it is open (the file is re-read at most once a minute).</summary>
     void UpdateBatteryHealth(BridgeStatus? s, bool force = false)
     {
+        if (force && _page == "Device" && OnTab("Stats")) FillStats(true);      // v1.23 Device › Statistics (MainWindow.Stats.cs)
         if (!OnDeviceBattery) return;
         if (force || DateTime.UtcNow - _bhRead > TimeSpan.FromSeconds(60))
         {
@@ -79,6 +80,7 @@ public partial class MainWindow
             _bhRows = ReadHistory();
             DrawBhChart();
             FillCharges();
+            FillBatterySummary(force);
         }
         FillNow(s);
     }
@@ -134,7 +136,52 @@ public partial class MainWindow
     static string Span(TimeSpan t) => t.TotalDays >= 1 ? L.F($"{(int)t.TotalDays} d {t.Hours} h")      // v1.22: "167 h 49 min" was cut off in the Charges table
         : t.TotalHours >= 1 ? L.F($"{(int)t.TotalHours} h {t.Minutes:00} min") : L.F($"{Math.Max(0, t.Minutes)} min");
 
-    internal void BhRange_Changed(object sender, RoutedEventArgs e) { if (BhChart is not null) DrawBhChart(); }
+    internal void BhRange_Changed(object sender, RoutedEventArgs e) { _bhViewFrom = _bhViewTo = null; if (BhChart is not null) DrawBhChart(); }
+
+    // ---- v1.23 (owner: "30 days is hard to read: zoom with the wheel, and a button to go back") ------------------------
+    DateTime? _bhViewFrom, _bhViewTo;
+    double? _bhDragX; DateTime _bhDragFrom, _bhDragTo;
+
+    (DateTime From, DateTime To) BhFull() { var to = DateTime.Now; return (to.AddDays(-BhDays), to); }
+
+    /// <summary>The wheel zooms the time axis around the mouse (down to 30 minutes), up = closer.</summary>
+    internal void BhChartWheel(double atX, int delta)
+    {
+        var (fFrom, fTo) = BhFull();
+        DateTime from = _bhViewFrom ?? fFrom, to = _bhViewTo ?? fTo;
+        double w = BhChart.ActualWidth; const double PadL = 46;
+        if (w < 60) return;
+        double frac = Math.Clamp((atX - PadL) / (w - PadL - 4), 0, 1);
+        var at = from + (to - from) * frac;
+        double span = (to - from).TotalMinutes * (delta > 0 ? 0.75 : 1 / 0.75);
+        span = Math.Clamp(span, 30, (fTo - fFrom).TotalMinutes);
+        var nf = at - TimeSpan.FromMinutes(span * frac);
+        var nt = nf + TimeSpan.FromMinutes(span);
+        if (nf < fFrom) { nt += fFrom - nf; nf = fFrom; }
+        if (nt > fTo) { nf -= nt - fTo; nt = fTo; }
+        bool whole = span >= (fTo - fFrom).TotalMinutes - 1;
+        _bhViewFrom = whole ? null : nf; _bhViewTo = whole ? null : nt;
+        DrawBhChart();
+    }
+
+    /// <summary>Dragging moves a zoomed chart sideways.</summary>
+    internal void BhChartDrag(double? x)
+    {
+        if (x is null) { _bhDragX = null; return; }
+        if (_bhViewFrom is null || _bhViewTo is null) return;
+        if (_bhDragX is null) { _bhDragX = x; _bhDragFrom = _bhViewFrom.Value; _bhDragTo = _bhViewTo.Value; return; }
+        var (fFrom, fTo) = BhFull();
+        double w = BhChart.ActualWidth; const double PadL = 46;
+        var shift = TimeSpan.FromMinutes(-(x.Value - _bhDragX.Value) / (w - PadL - 4) * (_bhDragTo - _bhDragFrom).TotalMinutes);
+        var nf = _bhDragFrom + shift; var nt = _bhDragTo + shift;
+        if (nf < fFrom) { nt += fFrom - nf; nf = fFrom; }
+        if (nt > fTo) { nf -= nt - fTo; nt = fTo; }
+        _bhViewFrom = nf; _bhViewTo = nt;
+        DrawBhChart();
+    }
+    internal bool BhDragging => _bhDragX is not null;
+
+    internal void BhZoomReset_Click(object sender, RoutedEventArgs e) { _bhViewFrom = _bhViewTo = null; DrawBhChart(); }
     internal void BhChart_SizeChanged(object sender, SizeChangedEventArgs e) => DrawBhChart();
 
     int BhDays => BhRange7.IsChecked == true ? 7 : BhRange30.IsChecked == true ? 30 : 1;
@@ -148,8 +195,10 @@ public partial class MainWindow
         var muted = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray);
         var line = (Brush)(TryFindResource("LineBrush") ?? Brushes.DimGray);
         var green = new SolidColorBrush(Color.FromRgb(0x4C, 0xC2, 0x6A));
-        DateTime to = DateTime.Now, from = to.AddDays(-BhDays);
-        var raw = _bhRows.Where(r => r.T >= from && r.Mv > 0).ToList();
+        var (fullFrom, fullTo) = BhFull();
+        DateTime from = _bhViewFrom ?? fullFrom, to = _bhViewTo ?? fullTo;
+        DevicePage.BhZoomReset.Visibility = _bhViewFrom is null ? Visibility.Collapsed : Visibility.Visible;
+        var raw = _bhRows.Where(r => r.T >= from && r.T <= to && r.Mv > 0).ToList();
         // the reading jitters by ~0.03-0.05 V from minute to minute: draw the median of 15 neighbours (same state only; v1.23: was 7, the zoomed axis showed the jitter)
         var pts = raw.Select((r, i) =>
         {
@@ -183,10 +232,18 @@ public partial class MainWindow
         if (showFull)
             c.Children.Add(new Line { X1 = PadL, X2 = w - 4, Y1 = Y(4350), Y2 = Y(4350), Stroke = green, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 4 },
                                       ToolTip = L.T("4.35 V = charger's end") });
-        // time ticks: every 4 h (24 h), every day (7 days), every 5 days (30 days)
-        DateTime tick = BhDays == 1 ? from.Date.AddHours((from.Hour / 4 + 1) * 4) : from.Date.AddDays(1);
-        var stepT = BhDays == 1 ? TimeSpan.FromHours(4) : TimeSpan.FromDays(BhDays == 7 ? 1 : 5);
-        for (; tick < to; tick += stepT) Text(BhDays == 1 ? tick.ToString("HH:mm") : tick.ToString("d MMM"), X(tick) - 14, h - 16);
+        // time ticks by the span in view (v1.23: the chart zooms): about 6 labels, on round hours or days
+        double spanH = (to - from).TotalHours;
+        double stepH = new[] { 0.25, 0.5, 1, 2, 3, 4, 6, 12, 24, 48, 120 }.FirstOrDefault(sh => spanH / sh <= 7, 240);
+        var stepT = TimeSpan.FromHours(stepH);
+        DateTime tick = stepH < 24 ? from.Date.AddHours(Math.Ceiling((from - from.Date).TotalHours / stepH) * stepH) : from.Date.AddDays(1);
+        if (stepH > 24) while ((tick - fullFrom.Date).TotalDays % (stepH / 24) != 0) tick = tick.AddDays(1);
+        bool days = stepH >= 24, multiDay = from.Date != to.Date;
+        for (; tick < to; tick += stepT)
+        {
+            string label = days ? tick.ToString("d MMM") : multiDay && tick.TimeOfDay == TimeSpan.Zero ? tick.ToString("d MMM") : tick.ToString("HH:mm");
+            Text(label, X(tick) - 14, h - 16);
+        }
         // segments, coloured by state; a stretch without readings longer than 10 minutes is a flat line at the last
         // voltage, coloured by why there was none (v1.23, MainWindow.BatteryGaps.cs)
         Polyline? pl = null; int curState = -2;
