@@ -233,7 +233,7 @@ The optional session log stays on your PC and can be cleared or disabled. **Lock
 
 - **General:** Start lighting at sign-in, after a 5–60 second delay, or not at all. Choose whether the window closes or minimises to the tray, and whether the tray icon starts at sign-in. Check for updates manually or opt into automatic checks; installation still needs your click.
 - **Features:** Enable Focus Timer, Lock Me In, Google Drive Backup or Notification Light as needed. Disabled features don't run in the background. An optional pop-up shows profile changes.
-- **Backup:** Save your settings to a local ZIP or restore selected parts of a backup. Optional Google Drive backup uses browser sign-in and only accesses the app's own backup folder. While Google sign-in is in testing, only invited accounts can connect.
+- **Backup:** Save your settings to a local ZIP or restore selected parts of a backup. Optional Google Drive backup uses browser sign-in and only accesses the app's own backup folder. Any Google account can connect; until Google finishes checking the app's branding, its sign-in page may not show the app's name and logo.
 - **Appearance:** Choose from seven window themes and five keyboard-map styles. Follow Windows light or dark mode, pick an accent, and choose side or top navigation.
 - **Language:** The app comes in **12 languages**: English, Deutsch, Türkçe, Русский, Français, Español, Italiano, Português (Brasil), Polski, 日本語, 한국어 and 中文（简体）. Change it under **Appearance** and restart the app. The AI-assisted translations are being checked; wording fixes are welcome.
 - **About:** Find the version (also shown at the bottom of the page list), project links, privacy information and third-party notices.
