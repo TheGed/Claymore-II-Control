@@ -188,7 +188,6 @@
  " · unplugged {0:HH:mm} ({1} ago)": " · scollegata {0:HH:mm} ({1} fa)",
  "About {0}": "Circa {0}",
  "About {0} awake": "Circa {0} di attività",
- "Amber = charging, blue = on battery or charged. Dashed line = 4.35 V, the charger's end voltage. Point at the line for details.": "Ambra = in carica, blu = a batteria o carica. Linea tratteggiata = 4,35 V, la tensione finale del caricatore. Punta la linea per i dettagli.",
  "Average": "Media",
  "Couldn't open the page: ": "Impossibile aprire la pagina: ",
  "Done — take the keyboard back": "Fatto — riprendi la tastiera",
@@ -1169,7 +1168,6 @@
  "Effects, ripples, OpenRGB sync and per-key colours. Fn + 1…6 switch the app's profiles.": "Effetti, onde, sincronizzazione OpenRGB e colori per tasto. Fn + 1…6 cambiano i profili dell'app.",
  "Effects, ripples, OpenRGB sync.": "Effetti, onde, sincronizzazione OpenRGB.",
  "Focus mode on / off": "Modalità concentrazione on / off",
- "Gaps = the keyboard was asleep or off": "Interruzioni = la tastiera era in sospensione o spenta",
  "Keyboard Profiles": "Profili della tastiera",
  "Keyboard connection": "Connessione della tastiera",
  "Lighting Control": "Controllo illuminazione",
@@ -1977,5 +1975,14 @@
  "Numpad - open Device › Layout": "Tastierino – apri Dispositivo › Layout",
  "App rule now - open Apps & games": "Regola app attuale – apri App e giochi",
  "Pick no key (as when the page opens)": "Nessun tasto scelto (come all'apertura della pagina)",
- "Pick no key": "Nessun tasto"
+ "Pick no key": "Nessun tasto",
+ "Keyboard asleep": "Tastiera in sospensione",
+ "PC asleep": "PC in sospensione",
+ "PC off": "PC spento",
+ "App closed": "App chiusa",
+ "No record": "Nessun dato",
+ "Readings": "Letture",
+ "On battery or charged": "A batteria o carica",
+ "4.35 V = charger's end": "4,35 V = fine carica",
+ "Point at the line for details.": "Punta la linea per i dettagli."
 }

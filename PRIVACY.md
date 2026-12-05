@@ -25,7 +25,7 @@ the same way and never logged.
 | Input language of the program in front | Typing language light, only when it is on | No |
 | Windows' output level meter (not the sound itself, never a microphone) | Sound meter effect, only while it runs | No |
 | Whether the default microphone is muted | Mic mute light, only when a key is picked | No |
-| Keyboard battery %, voltage, connection | Battery page and history | `battery-history.csv` (one reading a minute, kept 90 days, can be turned off) |
+| Keyboard battery %, voltage, connection | Battery page and history | `battery-history.csv` (one reading a minute, kept 90 days, can be turned off) and `battery-events.csv` (when the PC or the background helper started, stopped, slept or woke, for the chart's gaps; kept 90 days, off together with the history) |
 | The clipboard's text | Only when a text macro with `{clipboard}` runs (at most 5,000 characters, typed out, never logged), and when you open "Paste a preset code" | No |
 | List of running programs | Apps › Running now and Lock me in, only while you look at them | No (only the rules you wrote) |
 | Focus sessions (start, length, done or skipped) | Focus page and its statistics | `focus-log.csv` |

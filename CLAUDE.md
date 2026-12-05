@@ -33,7 +33,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
   macros/remap (low-level keyboard hook), battery gauge, black on sleep/shutdown, wake recovery with I/O time limits,
   fixed key colours (`[fixed]`), macro sets (`[macros] set`, files in `Macros`), app rules (`Apps.ini`, foreground-window
   event hook: a rule lays a lighting profile + macro set over the settings while its program is in front),
-  battery history (v1.9.3: `battery-history.csv`, one reading a minute, `[battery] history`, shown on Device › Battery).
+  battery history (v1.9.3: `battery-history.csv`, one reading a minute, `[battery] history`, shown on Device › Battery; v1.23 + `battery-events.csv` = start/quit/shutdown/sleep/wake for the charts' gap colours).
   Ports (127.0.0.1 only): 5568 E1.31 in (OpenRGB sync). App ↔ bridge (v1.10): named pipe `ClaymoreIIControl-<SID>` (this user only, `bridge/Bridge.Pipe.cs`,
   bridge pushes `EVENT STATUS|FRAME|FOCUSKEY|PROFILE`; scripts use `tools/bridge-pipe.ps1` `Ask-Bridge`); presets / macro sets = `preset-NN.ini` /
   `macros-NN.ini` + `index.ini` names (`Services/NamedIndex.cs`, `bridge/Bridge.Names.cs`). Requests: `STATUS`, `FRAME`,

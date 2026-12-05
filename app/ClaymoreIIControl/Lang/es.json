@@ -188,7 +188,6 @@
  " · unplugged {0:HH:mm} ({1} ago)": " · desconectado {0:HH:mm} (hace {1})",
  "About {0}": "Unos {0}",
  "About {0} awake": "Unos {0} activo",
- "Amber = charging, blue = on battery or charged. Dashed line = 4.35 V, the charger's end voltage. Point at the line for details.": "Ámbar = cargando, azul = con batería o cargado. Línea discontinua = 4,35 V, el voltaje final del cargador. Señala la línea para ver detalles.",
  "Average": "Media",
  "Couldn't open the page: ": "No se pudo abrir la página: ",
  "Done — take the keyboard back": "Listo — devolver el teclado",
@@ -1169,7 +1168,6 @@
  "Effects, ripples, OpenRGB sync and per-key colours. Fn + 1…6 switch the app's profiles.": "Efectos, ondas, sincronización con OpenRGB y colores por tecla. Fn + 1…6 cambian los perfiles de la aplicación.",
  "Effects, ripples, OpenRGB sync.": "Efectos, ondas, OpenRGB.",
  "Focus mode on / off": "Modo de concentración activado / desactivado",
- "Gaps = the keyboard was asleep or off": "Huecos = el teclado estaba en reposo o apagado",
  "Keyboard Profiles": "Perfiles del teclado",
  "Keyboard connection": "Conexión del teclado",
  "Lighting Control": "Control de iluminación",
@@ -1977,5 +1975,14 @@
  "Numpad - open Device › Layout": "Teclado numérico – abrir Dispositivo › Diseño",
  "App rule now - open Apps & games": "Regla de app actual – abrir Apps y juegos",
  "Pick no key (as when the page opens)": "No elegir ninguna tecla (como al abrir la página)",
- "Pick no key": "No elegir ninguna tecla"
+ "Pick no key": "No elegir ninguna tecla",
+ "Keyboard asleep": "Teclado en reposo",
+ "PC asleep": "PC en suspensión",
+ "PC off": "PC apagado",
+ "App closed": "App cerrada",
+ "No record": "Sin registro",
+ "Readings": "Lecturas",
+ "On battery or charged": "Con batería o cargado",
+ "4.35 V = charger's end": "4,35 V = fin de carga",
+ "Point at the line for details.": "Señala la línea para ver detalles."
 }

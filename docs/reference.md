@@ -22,6 +22,7 @@ In the files, a preset is still called a "look" and a per-key colour a "fixed" k
 | `Macros\<set>.ini` | Key sets other than Default |
 | `Apps.ini`, `Groups.ini`, `Onboard.ini` | App rules, your key groups, the lighting stored on the keyboard |
 | `battery-history.csv` | One battery reading a minute (time, level, charging, voltage, cable/dongle), kept 90 days |
+| `battery-events.csv` | v1.23: when the background helper started / quit and the PC shut down / slept / woke (time, event), kept 90 days; the battery charts colour their gaps with it |
 | `focus-log.csv` | One line per focus session (Focus page); stays on this PC |
 | `app.json` | The window's own settings: theme, keyboard style, Home cards, reminders |
 
@@ -53,7 +54,7 @@ In the files, a preset is still called a "look" and a per-key colour a "fixed" k
 | | `bar_colors` | Colours for 4, 3, 2 and 1 bars, comma-separated |
 | | `bar_steps` | % above which 4, 3 and 2 bars light (default `75,50,25`) |
 | | `indicator_leds` | `auto` (22, 30, 38, 46) or the LED ids of the four bars |
-| | `history` | `true` / `false`: record `battery-history.csv` |
+| | `history` | `true` / `false`: record `battery-history.csv` (and `battery-events.csv`) |
 | `[power]` | `black_on_sleep`, `black_on_shutdown`, `pause_locked` | `true` / `false` |
 | | `keyboard_sleep` | Wireless: lights off after `default` (3), `1`, `2`, `3`, `5`, `10` minutes or `never` |
 | | `cable_sleep` | Plugged in: lights off after `1`–`240` minutes or `never` |

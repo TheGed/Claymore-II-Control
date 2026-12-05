@@ -188,7 +188,6 @@
  " · unplugged {0:HH:mm} ({1} ago)": " · débranché à {0:HH:mm} (il y a {1})",
  "About {0}": "Environ {0}",
  "About {0} awake": "Environ {0} d'activité",
- "Amber = charging, blue = on battery or charged. Dashed line = 4.35 V, the charger's end voltage. Point at the line for details.": "Ambre = en charge, bleu = sur batterie ou chargé. Ligne pointillée = 4,35 V, la tension de fin de charge. Pointez la ligne pour les détails.",
  "Average": "Moyenne",
  "Couldn't open the page: ": "Impossible d'ouvrir la page : ",
  "Done — take the keyboard back": "Terminé — reprendre le clavier",
@@ -1169,7 +1168,6 @@
  "Effects, ripples, OpenRGB sync and per-key colours. Fn + 1…6 switch the app's profiles.": "Effets, ondulations, synchronisation OpenRGB et couleurs par touche. Fn + 1…6 changent les profils de l'application.",
  "Effects, ripples, OpenRGB sync.": "Effets, ondulations, synchro OpenRGB.",
  "Focus mode on / off": "Mode concentration activé / désactivé",
- "Gaps = the keyboard was asleep or off": "Les trous = le clavier était en veille ou éteint",
  "Keyboard Profiles": "Profils du clavier",
  "Keyboard connection": "Connexion du clavier",
  "Lighting Control": "Contrôle de l'éclairage",
@@ -1977,5 +1975,14 @@
  "Numpad - open Device › Layout": "Pavé numérique – ouvrir Appareil › Disposition",
  "App rule now - open Apps & games": "Règle d'app actuelle – ouvrir Applis et jeux",
  "Pick no key (as when the page opens)": "Ne choisir aucune touche (comme à l'ouverture de la page)",
- "Pick no key": "Ne choisir aucune touche"
+ "Pick no key": "Ne choisir aucune touche",
+ "Keyboard asleep": "Clavier en veille",
+ "PC asleep": "PC en veille",
+ "PC off": "PC éteint",
+ "App closed": "Appli fermée",
+ "No record": "Aucun relevé",
+ "Readings": "Relevés",
+ "On battery or charged": "Sur batterie ou chargé",
+ "4.35 V = charger's end": "4,35 V = fin de charge",
+ "Point at the line for details.": "Pointez la ligne pour les détails."
 }

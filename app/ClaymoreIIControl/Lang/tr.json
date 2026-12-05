@@ -188,7 +188,6 @@
  " · unplugged {0:HH:mm} ({1} ago)": " · çıkarıldı {0:HH:mm} ({1} önce)",
  "About {0}": "Yaklaşık {0}",
  "About {0} awake": "Yaklaşık {0} açık",
- "Amber = charging, blue = on battery or charged. Dashed line = 4.35 V, the charger's end voltage. Point at the line for details.": "Kehribar = şarj oluyor, mavi = pilde veya şarj oldu. Kesikli çizgi = 4,35 V, şarj cihazının bitiş voltajı. Ayrıntı için çizgiyi gösterin.",
  "Average": "Ortalama",
  "Couldn't open the page: ": "Sayfa açılamadı: ",
  "Done — take the keyboard back": "Bitti — klavyeyi geri al",
@@ -1169,7 +1168,6 @@
  "Effects, ripples, OpenRGB sync and per-key colours. Fn + 1…6 switch the app's profiles.": "Efektler, dalgalar, OpenRGB eşitleme ve tuşa özel renkler. Fn + 1…6 uygulamanın profillerini değiştirir.",
  "Effects, ripples, OpenRGB sync.": "Efektler, dalgalar, OpenRGB eşitleme.",
  "Focus mode on / off": "Odak modu açık / kapalı",
- "Gaps = the keyboard was asleep or off": "Boşluklar = klavye uykudaydı veya kapalıydı",
  "Keyboard Profiles": "Klavye profilleri",
  "Keyboard connection": "Klavye bağlantısı",
  "Lighting Control": "Aydınlatma denetimi",
@@ -1977,5 +1975,14 @@
  "Numpad - open Device › Layout": "Numpad – Cihaz › Düzen'i aç",
  "App rule now - open Apps & games": "Şu anki uygulama kuralı – Uygulamalar ve oyunlar'ı aç",
  "Pick no key (as when the page opens)": "Tuş seçimini kaldır (sayfa ilk açıldığındaki gibi)",
- "Pick no key": "Tuş seçimini kaldır"
+ "Pick no key": "Tuş seçimini kaldır",
+ "Keyboard asleep": "Klavye uykuda",
+ "PC asleep": "PC uykuda",
+ "PC off": "PC kapalı",
+ "App closed": "Uygulama kapalı",
+ "No record": "Kayıt yok",
+ "Readings": "Ölçümler",
+ "On battery or charged": "Pilde veya dolu",
+ "4.35 V = charger's end": "4,35 V = şarj sonu",
+ "Point at the line for details.": "Ayrıntılar için çizginin üzerine gelin."
 }

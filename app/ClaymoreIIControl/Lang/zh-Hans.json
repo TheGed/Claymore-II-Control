@@ -188,7 +188,6 @@
  " · unplugged {0:HH:mm} ({1} ago)": " · {0:HH:mm} 拔下（{1}前）",
  "About {0}": "约 {0}",
  "About {0} awake": "可唤醒使用约 {0}",
- "Amber = charging, blue = on battery or charged. Dashed line = 4.35 V, the charger's end voltage. Point at the line for details.": "琥珀色 = 充电中，蓝色 = 使用电池或已充满。虚线 = 4.35 V，充电器的截止电压。指向该线可查看详情。",
  "Average": "平均",
  "Couldn't open the page: ": "无法打开页面： ",
  "Done — take the keyboard back": "完成：取回键盘",
@@ -1169,7 +1168,6 @@
  "Effects, ripples, OpenRGB sync and per-key colours. Fn + 1…6 switch the app's profiles.": "灯效、涟漪、OpenRGB 同步和单键颜色。Fn + 1…6 切换应用的配置文件。",
  "Effects, ripples, OpenRGB sync.": "灯效、涟漪、OpenRGB 同步。",
  "Focus mode on / off": "专注模式 开 / 关",
- "Gaps = the keyboard was asleep or off": "空缺 = 键盘当时处于睡眠或关闭状态",
  "Keyboard Profiles": "键盘配置文件",
  "Keyboard connection": "键盘连接",
  "Lighting Control": "灯光控制",
@@ -1977,5 +1975,14 @@
  "Numpad - open Device › Layout": "数字键盘 – 打开 设备 › 布局",
  "App rule now - open Apps & games": "当前应用规则 – 打开应用和游戏",
  "Pick no key (as when the page opens)": "取消选择按键（与打开页面时相同）",
- "Pick no key": "取消选择按键"
+ "Pick no key": "取消选择按键",
+ "Keyboard asleep": "键盘睡眠",
+ "PC asleep": "电脑睡眠",
+ "PC off": "电脑关机",
+ "App closed": "应用已关闭",
+ "No record": "无记录",
+ "Readings": "读数",
+ "On battery or charged": "电池供电或已充满",
+ "4.35 V = charger's end": "4.35 V = 充电结束",
+ "Point at the line for details.": "指向线条可查看详情。"
 }

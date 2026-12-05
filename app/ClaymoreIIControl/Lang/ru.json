@@ -188,7 +188,6 @@
  " · unplugged {0:HH:mm} ({1} ago)": " · отключена в {0:HH:mm} ({1} назад)",
  "About {0}": "Около {0}",
  "About {0} awake": "Около {0} в работе",
- "Amber = charging, blue = on battery or charged. Dashed line = 4.35 V, the charger's end voltage. Point at the line for details.": "Янтарный = зарядка, синий = работа от батареи или заряжена. Пунктир = 4,35 В, конечное напряжение зарядки. Наведите на линию для подробностей.",
  "Average": "В среднем",
  "Couldn't open the page: ": "Не удалось открыть страницу: ",
  "Done — take the keyboard back": "Готово — вернуть клавиатуру",
@@ -1169,7 +1168,6 @@
  "Effects, ripples, OpenRGB sync and per-key colours. Fn + 1…6 switch the app's profiles.": "Эффекты, волны, синхронизация с OpenRGB и цвета клавиш. Fn + 1…6 переключают профили приложения.",
  "Effects, ripples, OpenRGB sync.": "Эффекты, волны, синхр. с OpenRGB.",
  "Focus mode on / off": "Режим фокуса вкл. / выкл.",
- "Gaps = the keyboard was asleep or off": "Пропуски = клавиатура спала или была выключена",
  "Keyboard Profiles": "Профили клавиатуры",
  "Keyboard connection": "Подключение клавиатуры",
  "Lighting Control": "Управление подсветкой",
@@ -1977,5 +1975,14 @@
  "Numpad - open Device › Layout": "Цифровой блок – открыть Устройство › Раскладка",
  "App rule now - open Apps & games": "Текущее правило – открыть Приложения и игры",
  "Pick no key (as when the page opens)": "Снять выбор клавиши (как при открытии страницы)",
- "Pick no key": "Снять выбор клавиши"
+ "Pick no key": "Снять выбор клавиши",
+ "Keyboard asleep": "Клавиатура спит",
+ "PC asleep": "ПК в спящем режиме",
+ "PC off": "ПК выключен",
+ "App closed": "Приложение закрыто",
+ "No record": "Нет записи",
+ "Readings": "Показания",
+ "On battery or charged": "От батареи или заряжена",
+ "4.35 V = charger's end": "4,35 В = конец зарядки",
+ "Point at the line for details.": "Наведите на линию, чтобы увидеть подробности."
 }

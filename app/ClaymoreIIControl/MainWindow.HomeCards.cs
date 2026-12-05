@@ -95,31 +95,57 @@ public partial class MainWindow
         double w = c.ActualWidth, h = c.Height;
         if (w < 10) return;
         var accent = (Brush)FindResource("AccentBrush");
-        // guide lines at 100 / 50 / 0 %
-        foreach (double g in new[] { 0.0, 0.5, 1.0 })
-            c.Children.Add(new Line { X1 = 0, X2 = w, Y1 = g * (h - 2) + 1, Y2 = g * (h - 2) + 1, Stroke = Brushes.Gray, StrokeThickness = 0.5, Opacity = 0.35 });
+        var muted = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray);
         if (_homeHist.Count < 2)
         {
+            foreach (double g in new[] { 0.0, 0.5, 1.0 })
+                c.Children.Add(new Line { X1 = 0, X2 = w, Y1 = g * (h - 2) + 1, Y2 = g * (h - 2) + 1, Stroke = Brushes.Gray, StrokeThickness = 0.5, Opacity = 0.35 });
             HP.HomeHistNow.Text = "";
             HP.HomeHistHint.Text = L.T("No readings yet (Device › Battery).");
+            HP.HomeHistLegend.Children.Clear();
             return;
         }
+        // v1.23 (owner: "a slow drain can't be seen"): the level axis spans only what the day used (5 % steps, at least
+        // 10 % tall) instead of 0-100 %, with its two ends written on the left
+        int pmin = _homeHist.Min(r => r.Pct), pmax = _homeHist.Max(r => r.Pct);
+        int lo = Math.Max(0, (pmin - 1) / 5 * 5), hi = Math.Min(100, (pmax + 5) / 5 * 5);
+        if (hi - lo < 10) { if (hi + (10 - (hi - lo)) <= 100) hi = lo + 10; else lo = hi - 10; }
+        const double PadL = 30;
         var start = DateTime.Now.AddHours(-24);
-        double X(DateTime t) => Math.Clamp((t - start).TotalHours / 24 * w, 0, w);
-        double Y(int p) => (1 - p / 100.0) * (h - 2) + 1;
-        // one polyline per stretch without gaps (> 10 min without readings = the keyboard was off or asleep)
-        Polyline? line = null;
-        DateTime last = DateTime.MinValue;
-        foreach (var r in _homeHist)
+        double X(DateTime t) => PadL + Math.Clamp((t - start).TotalHours / 24, 0, 1) * (w - PadL);
+        double Y(int p) => (1 - (p - lo) / (double)(hi - lo)) * (h - 2) + 1;
+        foreach (int g in new[] { lo, (lo + hi) / 2, hi })
         {
-            if (line is null || (r.T - last).TotalMinutes > 10)
+            c.Children.Add(new Line { X1 = PadL, X2 = w, Y1 = Y(g), Y2 = Y(g), Stroke = Brushes.Gray, StrokeThickness = 0.5, Opacity = 0.35 });
+            if (g != (lo + hi) / 2)
+            {
+                var tb = new TextBlock { Text = g + "%", FontSize = 10, Foreground = muted };
+                Canvas.SetLeft(tb, 0); Canvas.SetTop(tb, Math.Clamp(Y(g) - 7, -1, h - 13)); c.Children.Add(tb);
+            }
+        }
+        // one polyline per stretch of readings; a stretch without readings (> 10 min) is a flat line at the last level,
+        // coloured by why there was none (MainWindow.BatteryGaps.cs)
+        var kinds = new List<GapKind>();
+        Polyline? line = null;
+        for (int i = 0; i < _homeHist.Count; i++)
+        {
+            var r = _homeHist[i];
+            if (i > 0 && (r.T - _homeHist[i - 1].T).TotalMinutes > 10)
+            {
+                var p = _homeHist[i - 1];
+                kinds.AddRange(DrawGap(c, p.T, r.T, Y(p.Pct), Y(r.Pct), X));
+                line = null;
+            }
+            if (line is null)
             {
                 line = new Polyline { Stroke = accent, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
                 c.Children.Add(line);
             }
             line.Points.Add(new Point(X(r.T), Y(r.Pct)));
-            last = r.T;
         }
+        var lastRow = _homeHist[^1];
+        if ((DateTime.Now - lastRow.T).TotalMinutes > 10) kinds.AddRange(DrawGap(c, lastRow.T, DateTime.Now, Y(lastRow.Pct), null, X));
+        FillLegend(HP.HomeHistLegend, new[] { (accent, L.T("Readings")) }.Concat(GapLegend(kinds)), muted);
         var first = _homeHist[0]; var now = _homeHist[^1];
         // v1.9.17 (U13): "Now" is the same number as the Battery card (the history may be a minute old)
         int nowPct = _last is { } ls && Services.BatteryMath.Shown(ls) is >= 0 and var live ? live : now.Pct;

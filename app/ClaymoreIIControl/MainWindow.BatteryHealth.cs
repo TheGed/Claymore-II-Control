@@ -152,37 +152,52 @@ public partial class MainWindow
         var green = new SolidColorBrush(Color.FromRgb(0x4C, 0xC2, 0x6A));
         DateTime to = DateTime.Now, from = to.AddDays(-BhDays);
         var raw = _bhRows.Where(r => r.T >= from && r.Mv > 0).ToList();
-        // the reading jitters by ~0.03-0.05 V from minute to minute: draw the median of 7 neighbours (same state only)
+        // the reading jitters by ~0.03-0.05 V from minute to minute: draw the median of 15 neighbours (same state only; v1.23: was 7, the zoomed axis showed the jitter)
         var pts = raw.Select((r, i) =>
         {
-            var win = raw.Skip(Math.Max(0, i - 3)).Take(7).Where(q => q.State == r.State).Select(q => q.Mv).OrderBy(v => v).ToList();
+            var win = raw.Skip(Math.Max(0, i - 7)).Take(15).Where(q => q.State == r.State).Select(q => q.Mv).OrderBy(v => v).ToList();
             return r with { Mv = win[win.Count / 2] };
         }).ToList();
         // downsample to about one point per 2 px
         int step = Math.Max(1, pts.Count / Math.Max(1, (int)(w / 2)));
         if (step > 1) pts = pts.Where((_, i) => i % step == 0).ToList();
-        const double PadL = 46, B = 20, T = 6, vmin = 3500, vmax = 4400;
+        // v1.23 (owner: "a slow drain can't be seen"): the voltage axis spans what the readings in view used (50 mV steps,
+        // at least 0.2 V tall) instead of a fixed 3.5-4.4 V
+        double vmin = 3500, vmax = 4400;
+        if (pts.Count > 0)
+        {
+            int lo = pts.Min(r => r.Mv), hi = pts.Max(r => r.Mv);
+            vmin = Math.Max(3300, Math.Floor((lo - 20) / 50.0) * 50);
+            vmax = Math.Min(4450, Math.Ceiling((hi + 20) / 50.0) * 50);
+            if (vmax - vmin < 200) { double mid = (vmin + vmax) / 2; vmin = Math.Floor((mid - 100) / 50) * 50; vmax = vmin + 200; }
+        }
+        const double PadL = 46, B = 20, T = 6;
         double X(DateTime t) => PadL + (t - from).TotalMinutes / (to - from).TotalMinutes * (w - PadL - 4);
         double Y(double v) => T + (vmax - Math.Clamp(v, vmin, vmax)) / (vmax - vmin) * (h - T - B);
         void Text(string s, double x, double y) { var tb = new TextBlock { Text = s, FontSize = 11, Foreground = muted }; Canvas.SetLeft(tb, x); Canvas.SetTop(tb, y); c.Children.Add(tb); }
-        for (int v = 3500; v <= 4400; v += 100)
+        int gstep = vmax - vmin <= 300 ? 50 : 100, lstep = vmax - vmin <= 300 ? 100 : 200;
+        for (int v = (int)vmin; v <= vmax; v += gstep)
         {
             c.Children.Add(new Line { X1 = PadL, X2 = w - 4, Y1 = Y(v), Y2 = Y(v), Stroke = line, StrokeThickness = 1 });
-            if (v % 200 == 0 || v == 4300) Text($"{v / 1000.0:0.0} V", 0, Y(v) - 8);
+            if (v % lstep == 0) Text($"{v / 1000.0:0.0#} V", 0, Y(v) - 8);
         }
-        var full = new Line { X1 = PadL, X2 = w - 4, Y1 = Y(4350), Y2 = Y(4350), Stroke = green, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 4 } };
-        c.Children.Add(full);
+        bool showFull = 4350 >= vmin && 4350 <= vmax;
+        if (showFull)
+            c.Children.Add(new Line { X1 = PadL, X2 = w - 4, Y1 = Y(4350), Y2 = Y(4350), Stroke = green, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 4 } });
         // time ticks: every 4 h (24 h), every day (7 days), every 5 days (30 days)
         DateTime tick = BhDays == 1 ? from.Date.AddHours((from.Hour / 4 + 1) * 4) : from.Date.AddDays(1);
         var stepT = BhDays == 1 ? TimeSpan.FromHours(4) : TimeSpan.FromDays(BhDays == 7 ? 1 : 5);
         for (; tick < to; tick += stepT) Text(BhDays == 1 ? tick.ToString("HH:mm") : tick.ToString("d MMM"), X(tick) - 14, h - 16);
-        // segments, coloured by state; no line across gaps (PC off / keyboard away) longer than 10 minutes
+        // segments, coloured by state; a stretch without readings longer than 10 minutes is a flat line at the last
+        // voltage, coloured by why there was none (v1.23, MainWindow.BatteryGaps.cs)
         Polyline? pl = null; int curState = -2;
+        var kinds = new List<GapKind>();
         for (int i = 0; i < pts.Count; i++)
         {
             var r = pts[i];
             int st = r.State == 1 && r.Pct < 100 ? 1 : 0;   // v1.9.5: the flag stays on at 100 % (= on USB power), so 100 % counts as charged
             bool gap = i > 0 && r.T - pts[i - 1].T > TimeSpan.FromMinutes(10 * step);
+            if (gap) kinds.AddRange(DrawGap(c, pts[i - 1].T, r.T, Y(pts[i - 1].Mv), Y(r.Mv), t => X(t)));
             if (pl is null || st != curState || gap)
             {
                 var prev = pl is not null && !gap && i > 0 ? pts[i - 1] : null;
@@ -192,11 +207,17 @@ public partial class MainWindow
             }
             pl.Points.Add(new Point(X(r.T), Y(r.Mv)));
         }
+        if (pts.Count > 0 && to - pts[^1].T > TimeSpan.FromMinutes(10)) kinds.AddRange(DrawGap(c, pts[^1].T, to, Y(pts[^1].Mv), null, t => X(t)));
         _bhPts = pts.Select(r => (X(r.T), Y(r.Mv), r)).ToList();
         _bhHover = null;
         BhChartHint.Text = pts.Count == 0
             ? (BatHistory.IsChecked == true ? L.T("No readings in this time yet. The background helper saves one a minute while the keyboard is connected.") : L.T("Recording is off."))
-            : L.T("Amber = charging, blue = on battery or charged. Dashed line = 4.35 V, the charger's end voltage. Point at the line for details.");
+            : "";
+        BhChartHint.Visibility = pts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var legend = new List<(Brush, string)> { (amber, L.T("Charging")), (blue, L.T("On battery or charged")) };
+        if (showFull) legend.Add((green, L.T("4.35 V = charger's end")));
+        DevicePage.BhLegend.Visibility = pts.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        FillLegend(DevicePage.BhLegend, pts.Count == 0 ? [] : legend.Concat(GapLegend(kinds)), muted);
     }
 
     // ---- v1.9.8 (user): pointing at the chart shows that reading ------------------------------------------------------

@@ -1261,6 +1261,13 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   when the page opens.
 - **Map: numpad 5** (owner 2026-12-04: the 5 sat lower than the other numbers): `Legend` gives Num5 the same size as
   the numpad numbers with a second function (13.5), so all numbers sit at one height.
+- **Battery charts: gaps + zoom** (owner 2026-12-05): the bridge writes `battery-events.csv` (`PowerEvent`: start, exit,
+  close, fatal, shutdown, sleep, wake; trimmed to 90 days at start). `MainWindow.BatteryGaps.cs` cuts a stretch without
+  readings (> 10 min) into kinds (`GapParts`: keyboard asleep = helper running, PC asleep, PC off, app closed, no record =
+  before the first event or the helper ended without saying) and draws them as flat lines at the last level, one colour
+  each, with a legend under the chart (Home `HomeHistLegend`, Device `BhLegend`, which replaces the long hint). Both
+  charts zoom the level axis to the readings in view (Home: 5 % steps, at least 10 %; Device: 50 mV steps, at least
+  0.2 V; voltage median of 15 instead of 7).
 
 - **No code signing (owner 2026-12-03):** SignPath Foundation declined; signing dropped for good. README Install note
   and the site footer no longer mention SignPath, `site/code-signing.html` removed, `release.yml` comments tidied,

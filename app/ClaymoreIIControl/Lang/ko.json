@@ -188,7 +188,6 @@
  " · unplugged {0:HH:mm} ({1} ago)": " · {0:HH:mm}에 분리({1} 전)",
  "About {0}": "약 {0}",
  "About {0} awake": "약 {0} 사용 가능",
- "Amber = charging, blue = on battery or charged. Dashed line = 4.35 V, the charger's end voltage. Point at the line for details.": "주황 = 충전 중, 파랑 = 배터리 사용 중 또는 충전됨. 점선 = 4.35 V, 충전기의 종료 전압. 선에 포인터를 올리면 자세히 볼 수 있습니다.",
  "Average": "평균",
  "Couldn't open the page: ": "페이지를 열 수 없음: ",
  "Done — take the keyboard back": "완료 — 키보드 돌려받기",
@@ -1169,7 +1168,6 @@
  "Effects, ripples, OpenRGB sync and per-key colours. Fn + 1…6 switch the app's profiles.": "효과, 물결, OpenRGB 동기화, 키별 색. Fn + 1…6으로 앱의 프로필을 전환합니다.",
  "Effects, ripples, OpenRGB sync.": "효과, 물결, OpenRGB 동기화.",
  "Focus mode on / off": "집중 모드 켜기 / 끄기",
- "Gaps = the keyboard was asleep or off": "공백 = 키보드가 잠들었거나 꺼져 있었음",
  "Keyboard Profiles": "키보드 프로필",
  "Keyboard connection": "키보드 연결",
  "Lighting Control": "조명 제어",
@@ -1977,5 +1975,14 @@
  "Numpad - open Device › Layout": "숫자 키패드 – 장치 › 레이아웃 열기",
  "App rule now - open Apps & games": "현재 앱 규칙 – 앱 및 게임 열기",
  "Pick no key (as when the page opens)": "키 선택 해제 (페이지를 처음 열었을 때처럼)",
- "Pick no key": "키 선택 해제"
+ "Pick no key": "키 선택 해제",
+ "Keyboard asleep": "키보드 절전",
+ "PC asleep": "PC 절전",
+ "PC off": "PC 꺼짐",
+ "App closed": "앱 종료",
+ "No record": "기록 없음",
+ "Readings": "측정값",
+ "On battery or charged": "배터리 사용 또는 충전 완료",
+ "4.35 V = charger's end": "4.35 V = 충전 종료",
+ "Point at the line for details.": "선 위에 마우스를 올리면 자세히 표시됩니다."
 }

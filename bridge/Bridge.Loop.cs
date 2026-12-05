@@ -229,6 +229,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                 // the keyboard gets its own (onboard) lighting back, then the bridge ends (macros, remaps, effects stop)
                 try { if (ctrl != null && FramesReady() && activeProfile >= 1) HandBack(); } catch (Exception ex) { Log("Hand-back on quit failed: " + ex.Message); }
                 Log(quitByClose ? "Stopped: asked to close (Setup or uninstall)" : "Stopped: the user quit the app from the tray (the bridge starts again with the app or at the next sign-in)");
+                PowerEvent(quitByClose ? "close" : "exit");      // v1.23 battery chart: the app was off from here
                 ReleaseRemaps("quit");                           // v1.20 (COD-1)
                 try { CloseKeyboard(); } catch { }
                 Environment.Exit(0);
@@ -591,14 +592,17 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             if (m.Msg == WM_QUERYENDSESSION) { m.Result = (IntPtr)1; return; }
             if (m.Msg == WM_ENDSESSION && m.WParam != IntPtr.Zero)
             {
+                PowerEvent("shutdown");                                                     // v1.23
                 if (cfg.BlackOnShutdown) Blackout("shutdown / sign-out");
             }
             else if (m.Msg == WM_POWERBROADCAST)
             {
                 int ev = m.WParam.ToInt32();
+                if (ev == 4) PowerEvent("sleep");                                                            // v1.23
                 if (ev == 4 && cfg.BlackOnSleep) Blackout("sleep");                                         // PBT_APMSUSPEND
                 else if (ev == 0x12 || ev == 7)                                                              // resume
                 {
+                    if (ev == 0x12) PowerEvent("wake");                                                      // v1.23 (7 comes too: count one)
                     // the keyboard is often re-enumerated after sleep: drop the old handle and reopen it.
                     // v1.9.11 (Armoury's way): on the dongle nothing is done on resume. The dongle reports the link
                     // itself (03 81 03 00 01) and we start again 6 s after it; if Windows re-plugged the dongle, the

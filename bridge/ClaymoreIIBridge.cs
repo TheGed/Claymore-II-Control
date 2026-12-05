@@ -220,6 +220,35 @@ static partial class ClaymoreIIBridge
         }
         catch (Exception ex) { Log("Battery history: " + ex.Message); }
     }
+    // v1.23 (owner: "show the gaps in the battery chart as flat lines, a colour for PC off, app off and sleep"): one line
+    // per start / quit / shutdown / sleep / wake in battery-events.csv ("time,event"), so the app can tell why there
+    // were no readings. Kept 90 days (trimmed at start). Nothing about keys or programs.
+    static string eventsPath;
+    static void PowerEvent(string what)
+    {
+        if (eventsPath == null || !cfg.BatteryHistory) return;
+        try
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (!File.Exists(eventsPath)) File.WriteAllText(eventsPath, "time,event\r\n");
+            File.AppendAllText(eventsPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", inv) + "," + what + "\r\n");
+        }
+        catch (Exception ex) { Log("Battery events: " + ex.Message); }
+    }
+    static void TrimEvents()
+    {
+        try
+        {
+            if (eventsPath == null || !File.Exists(eventsPath)) return;
+            string cut = DateTime.Now.AddDays(-90).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            string[] lines = File.ReadAllLines(eventsPath);
+            var keep = new List<string>(lines.Length);
+            for (int i = 0; i < lines.Length; i++)
+                if (i == 0 || string.CompareOrdinal(lines[i], 0, cut, 0, cut.Length) >= 0) keep.Add(lines[i]);
+            if (keep.Count < lines.Length) WriteAtomic(eventsPath, keep.ToArray());
+        }
+        catch (Exception ex) { Log("Battery events: " + ex.Message); }
+    }
     static void Log(string msg)
     {
         lock (logLock)
@@ -372,6 +401,7 @@ static partial class ClaymoreIIBridge
         logPath = Path.Combine(dir, "ClaymoreIIBridge.log");
         keyPath = Path.Combine(dir, "control.key");
         historyPath = Path.Combine(dir, "battery-history.csv");
+        eventsPath = Path.Combine(dir, "battery-events.csv");      // v1.23
         sidePath = Path.Combine(dir, "numpad-side.txt");   // v1.16: last known numpad side, shown until the keyboard answers
         LoadLastSide();
         if (test) return Test();
@@ -385,6 +415,7 @@ static partial class ClaymoreIIBridge
             {
                 StartPipeServer();          // v1.10 (D1): app control over a named pipe (Bridge.Pipe.cs)
                 LoadSettings();
+                TrimEvents(); PowerEvent("start");                       // v1.23
                 WatchSettings();
                 // key hook in this process (ripples + macros); keyboard/effects loop on a worker thread
                 // The hook has a thread of its own that does nothing else: every key press on the PC waits for it, so it
@@ -419,7 +450,7 @@ static partial class ClaymoreIIBridge
                             DateTime t = DateTime.UtcNow;
                             fails.Enqueue(t);
                             while (fails.Count > 0 && (t - fails.Peek()).TotalSeconds > 60) fails.Dequeue();
-                            if (fails.Count >= 5) { Log("Fatal (5 errors within a minute): " + e); ReleaseRemaps("fatal"); Environment.Exit(1); }
+                            if (fails.Count >= 5) { Log("Fatal (5 errors within a minute): " + e); PowerEvent("fatal"); ReleaseRemaps("fatal"); Environment.Exit(1); }
                             Log("Worker loop error, starting it again: " + e);
                             dirty = true; resendFrame = true;
                             Thread.Sleep(1000);
