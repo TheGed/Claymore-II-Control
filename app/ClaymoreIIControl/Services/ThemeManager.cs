@@ -19,8 +19,9 @@ public static class ThemeManager
         ("midnight", new("Midnight", false, "#0B1020", "#0E1428", "#121A2E", "#18233F", "#223052", "#E6EBF5", "#9AA8C4", "#7AA2FF", "#0B1020")),
         ("ember",    new("Ember",    false, "#141012", "#191416", "#1F181B", "#2A2024", "#33262B", "#F3EBE8", "#B8A7A3", "#FF6A4D", "#1A0D09")),
         ("aurora",   new("Aurora",   false, "#120F1F", "#151227", "#1B1730", "#241F40", "#2E2850", "#ECE9F7", "#A9A2C8", "#39D0B4", "#071A16")),
-        ("paper",    new("Paper",    true,  "#EEF1F5", "#F6F8FA", "#FFFFFF", "#EEF1F5", "#DFE3E8", "#1B1B1B", "#5D5D5D", "#005FB8", "#FFFFFF")),
-        ("mono",     new("Mono",     false, "#000000", "#050505", "#0C0C0C", "#161616", "#262626", "#F5F5F5", "#A3A3A3", "#F5F5F5", "#000000")),
+        // v1.24 (GPT spec A §5.21): Paper gets a real surface hierarchy, Mono stays neutral
+        ("paper",    new("Paper",    true,  "#F4F5F7", "#EBEEF2", "#FFFFFF", "#EDF0F4", "#D1D6DE", "#18212D", "#485363", "#005FB8", "#FFFFFF")),
+        ("mono",     new("Mono",     false, "#0B0B0B", "#111111", "#181818", "#242424", "#383838", "#F5F5F5", "#B8B8B8", "#F5F5F5", "#000000")),
     };
 
     /// <summary>Windows in light app mode (the Windows theme's light variant).</summary>
@@ -51,15 +52,15 @@ public static class ThemeManager
             "windows" => SystemColors.AccentColor,
             _ => id == "windows" ? SystemColors.AccentColor : C(p.Accent)
         };
-        // pick readable text on the accent
-        double lum = (0.299 * acc.R + 0.587 * acc.G + 0.114 * acc.B) / 255;
-        Color ink = lum > 0.55 ? Color.FromRgb(0x10, 0x10, 0x10) : Colors.White;
+        // v1.24 (spec A §5.21): black or white on the accent, whichever contrasts more (WCAG)
+        Color ink = Contrast(acc, Colors.Black) >= Contrast(acc, Colors.White) ? Colors.Black : Colors.White;
 
         var app = Application.Current;
 #pragma warning disable WPF0001
         app.ThemeMode = p.Light ? ThemeMode.Light : ThemeMode.Dark;
 #pragma warning restore WPF0001
         var r = app.Resources;
+        ControlStyles(app, r);
         // a key is set at the top level (for DynamicResource users, e.g. our own XAML) and also inside Fluent's own
         // dictionaries, whose templates look these brushes up with StaticResource
         void B(string key, Color c)
@@ -76,6 +77,7 @@ public static class ThemeManager
         B("MapInkBrush", p.Light ? C("#2A2E35") : Color.FromArgb(0xE6, 255, 255, 255));
         B("MapEdgeBrush", p.Light ? Color.FromArgb(0x30, 0, 0, 0) : Color.FromArgb(60, 255, 255, 255));
         IsLight = p.Light;
+        Roles(id, p, acc, ink, B);
         // Fluent controls (buttons, radio / check boxes, sliders, toggles) use these brushes; their own colours are
         // StaticResource-bound to the Windows accent, so the brushes themselves are replaced here
         Color A(byte alpha) => Color.FromArgb(alpha, acc.R, acc.G, acc.B);
@@ -97,6 +99,58 @@ public static class ThemeManager
         S(SystemColors.AccentColorDark3Key, SystemColors.AccentColorDark3BrushKey, Mix(acc, Colors.Black, 0.45));
     }
 
+    /// <summary>v1.24 (GPT spec A §3.12, §5.21, spec C §2): the derived roles every control and chart uses - lead card,
+    /// hover / pressed layers, the selection tint, control edges, focus ring, plot bed, danger and the accent as ink.</summary>
+    static void Roles(string id, Palette p, Color acc, Color ink, Action<string, Color> B)
+    {
+        Color bg = C(p.Bg), panel = C(p.Panel), surf = C(p.Surf), surf2 = C(p.Surf2), line = C(p.Line), text = C(p.Text), muted = C(p.Muted);
+        bool paper = id == "paper", mono = id == "mono";
+        B("LeadBrush", Mix(surf, surf2, 0.5));
+        B("Surf2HoverBrush", Mix(surf2, text, 0.08)); B("Surf2PressBrush", Mix(surf2, text, 0.04));
+        B("SubtleHoverBrush", Color.FromArgb(0x14, text.R, text.G, text.B)); B("SubtlePressBrush", Color.FromArgb(0x0A, text.R, text.G, text.B));
+        B("SelTintBrush", Color.FromArgb(0x24, acc.R, acc.G, acc.B)); B("SelTintHoverBrush", Color.FromArgb(0x33, acc.R, acc.G, acc.B));
+        B("SelTintPressBrush", Color.FromArgb(0x42, acc.R, acc.G, acc.B));
+        B("AccentHoverBrush", Mix(acc, ink, 0.08)); B("AccentPressBrush", Mix(acc, ink, 0.16));
+        B("DisabledFillBrush", Mix(surf2, surf, 0.55)); B("DisabledInkBrush", Mix(muted, surf, 0.45));
+        // control edges: at least 3:1 against both surfaces
+        Color edge = paper ? C("#788596") : mono ? C("#707070") : line;
+        if (!paper && !mono) for (int i = 0; i < 20 && (Contrast(edge, surf2) < 3 || Contrast(edge, surf) < 3); i++) edge = Mix(edge, text, 0.08);
+        B("ControlEdgeBrush", edge);
+        B("FocusBrush", paper ? C("#00519A") : mono ? Colors.White : text);
+        B("DangerBrush", paper ? C("#A5212D") : mono ? C("#F5F5F5") : p.Light ? C("#B42333") : C("#FF8585"));
+        // the accent as ink (rules, markers, links): mixed toward the text colour until it reads (4.5:1) on every surface
+        Color mark = acc;
+        for (int i = 0; i < 20 && new[] { surf, bg, panel, Mix(surf, acc, 0.14) }.Any(sf => Contrast(mark, sf) < 4.5); i++) mark = Mix(mark, text, 0.05);
+        B("AccentMarkBrush", mark);
+        // plot bed (spec C §2): Windows dark #171A20, light themes #F1F3F6, Mono #101010, other darks 65 % Bg + 35 % Surf
+        Color bed = mono ? C("#101010") : p.Light ? C("#F1F3F6") : id == "windows" ? C("#171A20") : Mix(bg, surf, 0.35);
+        B("PlotBrush", bed); B("PlotGridBrush", Mix(bed, text, 0.12)); B("PlotBaseBrush", Mix(bed, text, 0.24));
+    }
+
+    /// <summary>v1.24 (spec A §3.14): drop-downs and text boxes 32 high, 13 px, Surf2 with the control edge - built on
+    /// the current Fluent style (made again after every ThemeMode change, which swaps Fluent's dictionaries).</summary>
+    static void ControlStyles(Application app, ResourceDictionary r)
+    {
+        foreach (var t in new[] { typeof(System.Windows.Controls.ComboBox), typeof(System.Windows.Controls.TextBox) })
+        {
+            r.Remove(t);
+            var st = new Style(t, app.TryFindResource(t) as Style);
+            st.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, 32.0));
+            st.Setters.Add(new Setter(System.Windows.Controls.Control.FontSizeProperty, 13.0));
+            st.Setters.Add(new Setter(System.Windows.Controls.Control.BackgroundProperty, new DynamicResourceExtension("Surf2Brush")));
+            st.Setters.Add(new Setter(System.Windows.Controls.Control.BorderBrushProperty, new DynamicResourceExtension("ControlEdgeBrush")));
+            if (app.TryFindResource("AppFocus") is Style f) st.Setters.Add(new Setter(FrameworkElement.FocusVisualStyleProperty, f));
+            r[t] = st;
+        }
+    }
+
+    static double Lum(Color c)
+    {
+        static double L(byte v) { double s = v / 255.0; return s <= 0.04045 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4); }
+        return 0.2126 * L(c.R) + 0.7152 * L(c.G) + 0.0722 * L(c.B);
+    }
+    public static double Contrast(Color a, Color b) { double x = Lum(a), y = Lum(b); return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05); }
+
     static IEnumerable<ResourceDictionary> Nested(ResourceDictionary r)
     {
         foreach (var d in r.MergedDictionaries)
@@ -106,6 +160,6 @@ public static class ThemeManager
         }
     }
 
-    static Color Mix(Color a, Color b, double t) =>
+    public static Color Mix(Color a, Color b, double t) =>
         Color.FromRgb((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
 }

@@ -25,7 +25,7 @@ sealed class ProfileToast : Window
     const uint SWP_NOSIZE = 0x1, SWP_NOACTIVATE = 0x10;
 
     readonly TextBlock _badge = new() { FontSize = 15, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-    readonly TextBlock _title = new() { FontSize = 17, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 380 };
+    readonly TextBlock _title = new() { FontSize = 15, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 380 };
     readonly TextBlock _kicker = new() { FontSize = 11, Text = "PROFILE" };
     readonly WrapPanel _chips = new() { Margin = new Thickness(0, 6, 0, 0), MaxWidth = 440 };
     readonly Border _card;

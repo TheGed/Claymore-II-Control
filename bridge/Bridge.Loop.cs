@@ -73,6 +73,19 @@ static partial class ClaymoreIIBridge
         catch (Exception e) { string m = "Couldn't start the app: " + e.Message; if (m != appStartFailed) { appStartFailed = m; Log(m); } }
     }
 
+    // v1.24: the app said "helper not responding" for up to ~40 s after the bridge's own start while the dongle link was
+    // down (not reproduced with the link up). A pass that holds the loop (and so every app request) for over 2 s is
+    // logged with the part it was in, at most once every 30 s, so the next desk check shows where the time goes.
+    static string loopPhase = "";
+    static DateTime slowLogged = DateTime.MinValue;
+    static void SlowPass(System.Diagnostics.Stopwatch sw)
+    {
+        long ms = sw.ElapsedMilliseconds;
+        if (ms < 2000 || (DateTime.UtcNow - slowLogged).TotalSeconds < 30) return;
+        slowLogged = DateTime.UtcNow;
+        Log("Slow loop pass: " + ms + " ms (in: " + loopPhase + ", link " + LinkWord() + ")");
+    }
+
     static bool kbWasReady;                                   // v1.9.11: KbReady() in the last loop pass
     static DateTime linkProbeAt = DateTime.MinValue;          // v1.9.11: last fallback probe while the dongle link is down
 
@@ -221,8 +234,10 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
         DateTime retryAt = DateTime.MinValue;
         try   // v1.20 (COD-6): the sockets are closed when a pass throws, so the worker can start the loop again
         {
+        var passSw = System.Diagnostics.Stopwatch.StartNew();
         while (true)
         {
+            SlowPass(passSw); passSw.Restart(); loopPhase = "settings";
             DateTime now = DateTime.UtcNow;
             if (quitRequested)
             {
@@ -249,6 +264,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                 reopenKeyboard = false; CloseKeyboard(); watchdogUntil = DateTime.UtcNow.AddSeconds(90); retryAt = now.AddSeconds(3);
             }
             if (releasedUntil != DateTime.MinValue && now >= releasedUntil) { releasedUntil = DateTime.MinValue; Log("Keyboard taken back (release timed out after 30 min)"); }
+            loopPhase = "open";
             if (ctrl == null && now >= retryAt && releasedUntil == DateTime.MinValue)
             {
                 // v1.21 (review COD-10): an open that finishes after the 3 s limit lets go of what it found (Publish)
@@ -279,6 +295,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             }
             // v1.9.11 dongle link (Armoury's way, see Bridge.Keyboard.cs): once the link has settled, draw and ask again.
             // Nothing extra is sent: no settings, no hand-back - only our frame when the app draws the lighting.
+            loopPhase = "link";
             bool readyNow = KbReady();
             if (readyNow != kbWasReady)
             {
@@ -293,6 +310,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             // once a minute whether the keyboard is linked (the dongle answers this itself; the keyboard isn't touched)
             if (ctrl != null && usbKind == "dongle" && linkState == 0 && IdleSeconds() < 2 && (now - linkProbeAt).TotalSeconds > 60)
             { linkProbeAt = now; LinkProbe(); }
+            loopPhase = "query";
             // status query (numpad side, active profile): every 3 s, so switching the profile on the keyboard is picked up
             // quickly (UNVERIFIED whether the keyboard also sends an event for that; the learn window shows it)
             // v1.9.7: our own sleep timer (SleepLimit): lights off after the chosen time without input, then no writes
@@ -381,7 +399,9 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                     waitUs = animating ? Math.Max(waitUs, left) : Math.Min(waitUs, left);
                 }
             }
+            SlowPass(passSw);
             Socket.Select(list, null, null, waitUs);
+            passSw.Restart(); loopPhase = "after wait";
             Interlocked.Exchange(ref wakeSent, 0);
             foreach (var sock in list)
             {
@@ -420,6 +440,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                     }
                 }
             }
+            loopPhase = "app requests";
             PipeService(now, ref retryAt);                 // v1.10 (D1): answer the app's requests, push status / frame
             if (sideChanged) { sideChanged = false; dirty = true; }
             if (cfg.LocksOn && LockState() != lockState) dirty = true;   // a lock key was toggled: redraw its light
@@ -465,7 +486,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             { if (blackout) { blackShown = true; blackSent.Set(); } continue; }
             try
             {
-                ioFrame = rgb;
+                ioFrame = rgb; loopPhase = "frame";
                 if (!TimedIo(sendFrameJob, 1500, "write")) { dirty = true; CloseKeyboard(); retryAt = DateTime.UtcNow.AddSeconds(1); continue; }
                 lastSend = now;
                 if (blackout) { blackShown = true; blackSent.Set(); }

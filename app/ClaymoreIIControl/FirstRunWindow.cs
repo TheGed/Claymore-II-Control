@@ -62,7 +62,7 @@ public sealed class FirstRunWindow : Window
         }
 
         var root = new StackPanel();
-        root.Children.Add(new TextBlock { Text = L.T("Let's set up your Claymore II"), FontSize = 22, FontWeight = FontWeights.Bold });
+        root.Children.Add(new TextBlock { Text = L.T("Let's set up your Claymore II"), FontSize = 20, FontWeight = FontWeights.Bold });
         root.Children.Add(Hint(L.T("Everything here can be changed later in the app. Nothing needs admin rights.")));
         root.Children.Add(Section(L.T("1.  Keyboard layout")));
         root.Children.Add(_iso); root.Children.Add(_ansi);

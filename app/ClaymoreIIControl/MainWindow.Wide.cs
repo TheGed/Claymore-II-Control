@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 
 namespace ClaymoreIIControl;
@@ -18,9 +18,15 @@ public partial class MainWindow
 
     /// <summary>The keyboard map's height on the current page: a window taller than 1000 gives its extra height to
     /// the map, on every tab of a page the same (v1.9.3 user: one size per page).</summary>
+    /// <summary>v1.24 (R19): tabs where the map is only a picture (no painting, assigning or inspecting there).</summary>
+    bool PassiveMap => _page == "Lighting" && CurrentTab is "Looks" or "BatteryLights" or "NotifyLight" or "MoreLights"
+                    || _page == "Macros" && CurrentTab == "Wheel";
+
     double PageMapMax()
     {
         double extra = ActualHeight > 0 ? Math.Max(0, ActualHeight - DesignH) : 0;
+        // v1.24 owner: the map is one size on every tab of Lighting and Macros (the R19 small picture on passive tabs
+        // made it jump between tabs); passive tabs only stop clicks on it
         return _page switch
         {
             "Home" => HomeMapMax(),

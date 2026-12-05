@@ -95,67 +95,90 @@ public partial class MainWindow
         c.Children.Clear();
         double w = c.ActualWidth, h = c.Height;
         if (w < 10) return;
-        var accent = (Brush)FindResource("AccentBrush");
         var muted = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray);
-        if (_homeHist.Count < 2)
+        if (_homeHist.Count < 1)
         {
-            foreach (double g in new[] { 0.0, 0.5, 1.0 })
-                c.Children.Add(new Line { X1 = 0, X2 = w, Y1 = g * (h - 2) + 1, Y2 = g * (h - 2) + 1, Stroke = Brushes.Gray, StrokeThickness = 0.5, Opacity = 0.35 });
+            // v1.24 (spec C §4): an empty range = the bed and one centred line, no dummy axes
+            var none = new TextBlock { Text = L.T("No battery readings"), FontSize = 12, Foreground = muted };
+            none.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetLeft(none, (w - none.DesiredSize.Width) / 2); Canvas.SetTop(none, (h - none.DesiredSize.Height) / 2); c.Children.Add(none);
             HP.HomeHistNow.Text = "";
-            HP.HomeHistHint.Text = L.T("No readings yet (Device › Battery).");
+            HP.HomeHistHint.Text = "";
             HP.HomeHistLegend.Children.Clear();
             return;
         }
-        // v1.23 (owner: "a slow drain can't be seen"): the level axis spans only what the day used (5 % steps, at least
-        // 10 % tall) instead of 0-100 %, with its two ends written on the left
+        // v1.24 (GPT spec C §2): one plot style - insets top 10, right 12, bottom 22 (x labels), left 38; 1 px rules
+        // behind the data, 11 px axis labels, a 2 px step trace and a 6 px dot on the last reading
+        const double PadL = 38, PadR = 12, PadT = 10, PadB = 22;
+        // the level axis spans what the day used (5 % steps, at least 10 % tall)
         int pmin = _homeHist.Min(r => r.Pct), pmax = _homeHist.Max(r => r.Pct);
-        int lo = Math.Max(0, (pmin - 1) / 5 * 5), hi = Math.Min(100, (pmax + 5) / 5 * 5);
-        if (hi - lo < 10) { if (hi + (10 - (hi - lo)) <= 100) hi = lo + 10; else lo = hi - 10; }
-        const double PadL = 30;
+        int lo = Math.Max(0, pmin / 5 * 5), hi = Math.Min(100, (pmax + 4) / 5 * 5);
+        if (hi - lo < 10) { if (lo + 10 <= 100) hi = lo + 10; else lo = hi - 10; }
         var start = DateTime.Now.AddHours(-24);
-        double X(DateTime t) => PadL + Math.Clamp((t - start).TotalHours / 24, 0, 1) * (w - PadL);
-        double Y(int p) => (1 - (p - lo) / (double)(hi - lo)) * (h - 2) + 1;
-        foreach (int g in new[] { lo, (lo + hi) / 2, hi })
+        double X(DateTime t) => PadL + Math.Clamp((t - start).TotalHours / 24, 0, 1) * (w - PadL - PadR);
+        double Y(int p) => PadT + (1 - (p - lo) / (double)(hi - lo)) * (h - PadT - PadB);
+        var grid = (Brush)FindResource("PlotGridBrush");
+        foreach (int g in new[] { lo, hi })
         {
-            c.Children.Add(new Line { X1 = PadL, X2 = w, Y1 = Y(g), Y2 = Y(g), Stroke = Brushes.Gray, StrokeThickness = 0.5, Opacity = 0.35 });
-            if (g != (lo + hi) / 2)
-            {
-                var tb = new TextBlock { Text = g + "%", FontSize = 10, Foreground = muted };
-                Canvas.SetLeft(tb, 0); Canvas.SetTop(tb, Math.Clamp(Y(g) - 7, -1, h - 13)); c.Children.Add(tb);
-            }
+            double y = Math.Round(Y(g)) + 0.5;
+            c.Children.Add(new Line { X1 = PadL, X2 = w - PadR, Y1 = y, Y2 = y, Stroke = grid, StrokeThickness = 1 });
+            var tb = new TextBlock { Text = g + "%", FontSize = 11, Foreground = muted, Width = PadL - 8, TextAlignment = TextAlignment.Right };
+            Canvas.SetLeft(tb, 0); Canvas.SetTop(tb, y - 8); c.Children.Add(tb);
         }
-        // one polyline per stretch of readings; a stretch without readings (> 10 min) is a flat line at the last level,
-        // coloured by why there was none (MainWindow.BatteryGaps.cs)
+        foreach (var (t, label) in new[] { (start, start.ToString("HH:mm")), (DateTime.Now, L.T("Now")) })
+        {
+            var tb = new TextBlock { Text = label, FontSize = 11, Foreground = muted };
+            tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetLeft(tb, Math.Clamp(X(t) - tb.DesiredSize.Width / 2, PadL, w - tb.DesiredSize.Width)); Canvas.SetTop(tb, h - PadB + 5); c.Children.Add(tb);
+        }
+        // one stepped polyline per run of the same kind of reading; a stretch without readings (> 10 min) is a flat dashed
+        // line at the last level, coloured and dashed by why there was none (MainWindow.BatteryGaps.cs)
         var kinds = new List<GapKind>();
-        Polyline? line = null;
+        var knock = (Brush)FindResource("PlotBrush");
+        Polyline? line = null; double runStart = 0;
+        void EndRun(LineKind k)
+        {
+            if (line is null || line.Points.Count < 2) return;
+            double x0 = line.Points[0].X, x1 = line.Points[^1].X;
+            if (x1 - x0 >= 28) PutGlyph(c, k, LineBrush(k), knock, (x0 + x1) / 2, line.Points.LastOrDefault(pt => pt.X <= (x0 + x1) / 2).Y);
+        }
         for (int i = 0; i < _homeHist.Count; i++)
         {
             var r = _homeHist[i];
             if (i > 0 && (r.T - _homeHist[i - 1].T).TotalMinutes > 10)
             {
                 var p = _homeHist[i - 1];
+                EndRun(p.K);
                 kinds.AddRange(DrawGap(c, p.T, r.T, Y(p.Pct), Y(r.Pct), X));
                 line = null;
             }
-            if (line is null || (i > 0 && r.K != _homeHist[i - 1].K))
+            if (line is null || r.K != _homeHist[i - 1].K)
             {
-                // v1.23: coloured by what the reading was (on battery / charging / plugged in, full), joined to the last point
-                var prevPt = line is not null ? line.Points[^1] : (Point?)null;
-                line = new Polyline { Stroke = LineBrush(r.K), StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
+                // coloured by what the reading was; on a change of kind the new colour starts at the new reading
+                Point? prevPt = line is not null ? line.Points[^1] : null;
+                if (line is not null) EndRun(_homeHist[i - 1].K);
+                line = new Polyline { Stroke = LineBrush(r.K), StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Miter };
                 if (prevPt is Point pp) line.Points.Add(pp);
                 c.Children.Add(line);
+                runStart = X(r.T);
             }
-            line.Points.Add(new Point(X(r.T), Y(r.Pct)));
+            var pt = new Point(X(r.T), Y(r.Pct));
+            if (line.Points.Count > 0) line.Points.Add(new Point(pt.X, line.Points[^1].Y));      // horizontal, then vertical
+            line.Points.Add(pt);
         }
+        EndRun(_homeHist[^1].K);
         var lastRow = _homeHist[^1];
         if ((DateTime.Now - lastRow.T).TotalMinutes > 10) kinds.AddRange(DrawGap(c, lastRow.T, DateTime.Now, Y(lastRow.Pct), null, X));
-        FillLegend(HP.HomeHistLegend, kinds.Contains(GapKind.Unknown), muted);
+        { var lr = _homeHist[^1]; var dot = ChartGlyph(LineKind.Battery, LineBrush(lr.K), knock); Canvas.SetLeft(dot, X(lr.T)); Canvas.SetTop(dot, Y(lr.Pct)); c.Children.Add(dot); }
+        FillLegend(HP.HomeHistLegend, kinds.Contains(GapKind.Unknown), muted, home: true);
         var first = _homeHist[0]; var now = _homeHist[^1];
         // v1.9.17 (U13): "Now" is the same number as the Battery card (the history may be a minute old)
-        int nowPct = _last is { } ls && Services.BatteryMath.Shown(ls) is >= 0 and var live ? live : now.Pct;
-        HP.HomeHistNow.Text = L.F($"Now {nowPct}%");
+        // v1.24 (R05): "Now" only for a live reading; otherwise the last recorded one, said as such
+        bool isLive = _last is { Reachable: true, Connected: true } ls && Services.BatteryMath.Shown(ls) >= 0;
+        HP.HomeHistNow.Text = isLive ? L.F($"Now {Services.BatteryMath.Shown(_last)}%") : L.F($"Last reading: {now.Pct}%");
+        HP.HomeHistNow.ToolTip = isLive ? null : now.T.ToString("g");
         int drop = first.Pct - now.Pct;
         // v1.9.17 (fitcheck): short line, the gaps note is in the tooltip
-        HP.HomeHistHint.Text = L.F($"From {first.T:HH:mm} at {first.Pct}%") + (drop > 0 ? L.F($" · used {drop}%") : drop < 0 ? L.F($" · charged {-drop}%") : "");
+        HP.HomeHistHint.Text = L.F($"From {first.T:HH:mm} · {first.Pct}% → {now.Pct}%");     // v1.24 (spec C §7): first and last reading
     }
 }

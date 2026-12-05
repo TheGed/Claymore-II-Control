@@ -12,6 +12,8 @@ public sealed record BridgeStatus(bool Reachable, bool Connected, string Side, i
     /// <summary>v1.9.3: dongle firmware (read while on the dongle, kept after) and numpad firmware; "" = unknown</summary>
     public string DongleFirmware { get; init; } = "";
     public string NumpadFirmware { get; init; } = "";
+    /// <summary>v1.24: the numpad byte the keyboard reported (-1 = not read yet): the side is confirmed, not remembered.</summary>
+    public int SideRaw { get; init; } = -1;
     public int Profiles { get; init; } = -1;
     public int Profile { get; init; } = -1;
     public int OnboardFx { get; init; } = -1;
@@ -137,7 +139,12 @@ public sealed class BridgeClient : IDisposable
         TaskCompletionSource<string?>? pend;
         lock (_lock)
         {
-            if (_skip > 0) { _skip--; return; }
+            // v1.24: a reply that starts with the asked command's word (STATUS, FRAME, …) is the answer even while an
+            // older late reply is still expected - otherwise one slow answer shifted every later STATUS by one and the
+            // app said "not answering" for good although the helper answered every time
+            bool ours = _pending is not null && _pendingCmd.Length > 0 && line.StartsWith(_pendingCmd, StringComparison.Ordinal);
+            if (ours) _skip = 0;
+            else if (_skip > 0) { _skip--; return; }
             pend = _pending; _pending = null;
         }
         pend?.TrySetResult(line);
@@ -153,6 +160,8 @@ public sealed class BridgeClient : IDisposable
         finally { _write.Release(); }
     }
 
+    string _pendingCmd = "";
+
     async Task<string?> RequestAsync(string request, int timeoutMs = 1000, bool wait = false)
     {
         if (_w is null) return null;                                 // bridge not running (yet)
@@ -160,7 +169,7 @@ public sealed class BridgeClient : IDisposable
         var tcs = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
-            lock (_lock) _pending = tcs;
+            lock (_lock) { _pending = tcs; _pendingCmd = request.Split(' ', 2)[0] is var c && c is "STATUS" or "FRAME" or "LAYERS" or "KEYS" ? c : ""; }
             if (!await WriteAsync(request)) return null;
             if (await Task.WhenAny(tcs.Task, Task.Delay(timeoutMs)) == tcs.Task) return tcs.Task.Result;
             lock (_lock) { if (_pending == tcs) { _pending = null; if (_w is not null) _skip++; } }
@@ -196,7 +205,7 @@ public sealed class BridgeClient : IDisposable
             Firmware = kv.GetValueOrDefault("fw", "-") is var fw && fw != "-" ? fw : "",
             DongleFirmware = kv.GetValueOrDefault("dongle_fw", "-") is var dfw && dfw != "-" ? dfw : "",
             NumpadFirmware = kv.GetValueOrDefault("numpad_fw", "-") is var nfw && nfw != "-" ? nfw : "",
-            Profiles = I("profiles"), Profile = I("profile"), OnboardFx = I("fx"), Idle = I("idle"), Saving = I("saving"),
+            SideRaw = I("sideraw"), Profiles = I("profiles"), Profile = I("profile"), OnboardFx = I("fx"), Idle = I("idle"), Saving = I("saving"),
             LowLevel = I("lowlevel"), Indicator = I("indicator"), Onboard = kv.GetValueOrDefault("onboard", "idle"),
             ShowingOnboard = I("show") == 1, IndicatorLeds = kv.GetValueOrDefault("indleds", "auto"),
             Usb = kv.GetValueOrDefault("usb", "-"), Mv = I("mv"), NoBattery = I("nobat") == 1, DonglePresent = I("dongle") == 1,

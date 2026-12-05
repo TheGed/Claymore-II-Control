@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using ClaymoreIIControl.Services;
+using Path = System.Windows.Shapes.Path;
 
 namespace ClaymoreIIControl;
 
@@ -93,14 +94,24 @@ public partial class MainWindow
     // v1.23 (owner: "keyboard asleep and PC off are far too alike; people use it plugged in too - think of every case,
     // but don't crowd the legend"): seven hues that stay apart on dark and light cards. Readings: blue / amber / green;
     // no readings: light grey (the common, calm case), violet, red (PC off), yellow (app closed) - owner picked red + yellow.
+    // v1.24 (GPT spec C §3, review R09): each kind also has its own dash pattern and glyph, so colour is never the only cue;
+    // light themes use darker inks of the same hues.
+    static bool ChartLight => ThemeManager.IsLight;
     internal static Brush GapBrush(GapKind k) => k switch
     {
-        GapKind.Keyboard => GapFrozen(Color.FromRgb(0xB4, 0xBB, 0xC6)),   // light grey: keyboard asleep / away
-        GapKind.Sleep => GapFrozen(Color.FromRgb(0x9F, 0x7A, 0xEA)),      // violet: PC asleep
-        GapKind.Off => GapFrozen(Color.FromRgb(0xE5, 0x48, 0x4D)),        // red: PC off (owner)
-        GapKind.App => GapFrozen(Color.FromRgb(0xF2, 0xD2, 0x3C)),        // yellow: app closed (owner)
-        _ => GapFrozen(Color.FromArgb(0x70, 0x90, 0x90, 0x90)),            // faint: no record
+        GapKind.Keyboard => GapFrozen(ChartLight ? Rgb(0x616976) : Rgb(0xB4BBC6)),   // grey: keyboard asleep / away
+        GapKind.Sleep => GapFrozen(ChartLight ? Rgb(0x6740B1) : Rgb(0x9F7AEA)),      // violet: PC asleep
+        GapKind.Off => GapFrozen(ChartLight ? Rgb(0xBC252B) : Rgb(0xE5484D)),        // red: PC off (owner)
+        GapKind.App => GapFrozen(ChartLight ? Rgb(0x826400) : Rgb(0xF2D23C)),        // yellow: app closed (owner)
+        _ => GapFrozen(ChartLight ? Rgb(0x666666) : Rgb(0x8B929E)),                  // no record
     };
+    /// <summary>Dash lengths in DIP (spec C): divided by the 2 px stroke for WPF.</summary>
+    static readonly Dictionary<GapKind, double[]> GapDash = new()
+    {
+        [GapKind.Keyboard] = new double[] { 6, 4 }, [GapKind.Sleep] = new double[] { 10, 4 }, [GapKind.Off] = new double[] { 2, 4 },
+        [GapKind.App] = new double[] { 8, 3, 2, 3 }, [GapKind.Unknown] = new double[] { 2, 3, 2, 7 },
+    };
+    static DoubleCollection DashOf(GapKind k, double stroke) => new(GapDash[k].Select(d => d / stroke));
 
     internal enum LineKind { Battery, Charging, Plugged }
 
@@ -112,9 +123,9 @@ public partial class MainWindow
 
     internal static Brush LineBrush(LineKind k) => k switch
     {
-        LineKind.Charging => GapFrozen(Color.FromRgb(0xF0, 0xA0, 0x30)),  // amber
-        LineKind.Plugged => GapFrozen(Color.FromRgb(0x45, 0xC4, 0x6B)),   // green
-        _ => GapFrozen(Color.FromRgb(0x4C, 0x9B, 0xFF)),                   // blue
+        LineKind.Charging => GapFrozen(ChartLight ? Rgb(0x9A5000) : Rgb(0xF0A030)),  // amber
+        LineKind.Plugged => GapFrozen(ChartLight ? Rgb(0x20703A) : Rgb(0x45C46B)),   // green
+        _ => GapFrozen(ChartLight ? Rgb(0x2164BD) : Rgb(0x4C9BFF)),                  // blue
     };
 
     internal static string LineWord(LineKind k) => k switch
@@ -135,42 +146,96 @@ public partial class MainWindow
         _ => L.T("No record"),
     };
 
-    /// <summary>Draws a stretch without readings as flat lines at the last level, one colour per kind, and a thin step
-    /// to the next reading. Returns the kinds it drew.</summary>
-    internal static IEnumerable<GapKind> DrawGap(Canvas c, DateTime a, DateTime b, double yA, double? yB, Func<DateTime, double> x)
+    /// <summary>v1.24 (spec C §3): the 6 px glyph of a reading kind (filled circle / triangle / square) or a gap kind (open
+    /// circle / open diamond / × / + / open square), centred on (0, 0) - placed with Canvas.Left/Top = centre.</summary>
+    internal static Path ChartGlyph(object kind, Brush ink, Brush knock)
+    {
+        string d; bool fill;
+        switch (kind)
+        {
+            case LineKind.Charging: d = "M0,-3 L3,2.5 L-3,2.5 Z"; fill = true; break;
+            case LineKind.Plugged: d = "M-2.6,-2.6 H2.6 V2.6 H-2.6 Z"; fill = true; break;
+            case LineKind: d = "M-3,0 A3,3 0 1 1 3,0 A3,3 0 1 1 -3,0 Z"; fill = true; break;
+            case GapKind.Keyboard: d = "M-2.5,0 A2.5,2.5 0 1 1 2.5,0 A2.5,2.5 0 1 1 -2.5,0 Z"; fill = false; break;
+            case GapKind.Sleep: d = "M0,-3 L3,0 L0,3 L-3,0 Z"; fill = false; break;
+            case GapKind.Off: d = "M-2.5,-2.5 L2.5,2.5 M2.5,-2.5 L-2.5,2.5"; fill = false; break;
+            case GapKind.App: d = "M0,-3 V3 M-3,0 H3"; fill = false; break;
+            default: d = "M-2.5,-2.5 H2.5 V2.5 H-2.5 Z"; fill = false; break;
+        }
+        var g = Geometry.Parse(d); g.Freeze();
+        // open glyphs get a filled knock-out of the bed colour, so a line under them doesn't run through
+        return new Path { Data = g, Fill = fill ? ink : knock, Stroke = fill ? knock : ink, StrokeThickness = fill ? 1 : 1.25, IsHitTestVisible = false };
+    }
+
+    static void PutGlyph(Canvas c, object kind, Brush ink, Brush knock, double x, double y)
+    {
+        var p = ChartGlyph(kind, ink, knock);
+        Canvas.SetLeft(p, x); Canvas.SetTop(p, y);
+        c.Children.Add(p);
+    }
+
+    /// <summary>Draws a stretch without readings as flat lines at the last level, one colour + dash pattern per kind (the
+    /// next reading starts its own line: no connector). A part too short for its dashes gets its glyph. Returns the kinds.</summary>
+    internal IEnumerable<GapKind> DrawGap(Canvas c, DateTime a, DateTime b, double yA, double? yB, Func<DateTime, double> x)
     {
         var kinds = new List<GapKind>();
+        var knock = (Brush)FindResource("PlotBrush");
         foreach (var (f, t, k) in GapParts(a, b))
         {
             double x1 = x(f), x2 = x(t);
             if (x2 - x1 < 0.5) continue;
-            c.Children.Add(new Line { X1 = x1, X2 = x2, Y1 = yA, Y2 = yA, Stroke = GapBrush(k), StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Flat });
+            c.Children.Add(new Line { X1 = x1, X2 = x2, Y1 = yA, Y2 = yA, Stroke = GapBrush(k), StrokeThickness = 2, StrokeDashArray = DashOf(k, 2),
+                                      StrokeStartLineCap = PenLineCap.Flat, StrokeEndLineCap = PenLineCap.Flat, StrokeDashCap = PenLineCap.Flat });
+            if (x2 - x1 is >= 8 and < 20) PutGlyph(c, k, GapBrush(k), knock, (x1 + x2) / 2, yA);
             kinds.Add(k);
         }
-        if (yB is double y2 && Math.Abs(y2 - yA) > 0.5)
-            c.Children.Add(new Line { X1 = x(b), X2 = x(b), Y1 = yA, Y2 = y2, Stroke = GapBrush(GapKind.Unknown), StrokeThickness = 1 });
         return kinds;
     }
 
-    /// <summary>The legend under a chart, two short rows: what a reading was, then why there were none. Every kind is
-    /// listed from the start (owner: a user can't know a colour before seeing it); "no record" only when shown.</summary>
-    internal static void FillLegend(StackPanel p, bool unknownShown, Brush fg)
+    /// <summary>One legend key: a 26 x 14 swatch (a 26 px trace in the kind's dash, its glyph in the middle) + the word.</summary>
+    StackPanel LegendKey(object kind, Brush fg)
+    {
+        Brush ink = kind is LineKind lk ? LineBrush(lk) : GapBrush((GapKind)kind);
+        var sw = new Canvas { Width = 26, Height = 14, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
+        var line = new Line { X1 = 0, X2 = 26, Y1 = 7, Y2 = 7, Stroke = ink, StrokeThickness = 2 };
+        if (kind is GapKind gk) line.StrokeDashArray = DashOf(gk, 2);
+        sw.Children.Add(line);
+        PutGlyph(sw, kind, ink, (Brush)FindResource("SurfBrush"), 13, 7);
+        var sp = new StackPanel { Orientation = Orientation.Horizontal };
+        sp.Children.Add(sw);
+        sp.Children.Add(new TextBlock { Text = kind is LineKind l2 ? LineWord(l2) : GapWord((GapKind)kind), FontSize = 12, Foreground = fg, VerticalAlignment = VerticalAlignment.Center });
+        System.Windows.Automation.AutomationProperties.SetName(sp, ((TextBlock)sp.Children[1]).Text);
+        return sp;
+    }
+
+    /// <summary>The legend under a chart. Every kind is listed from the start (owner: a user can't know a colour before seeing
+    /// it); "no record" only when shown. v1.24 (spec C §3): Home = two columns of 15 px rows (On battery | Charging,
+    /// Plugged in | -, Keyboard asleep | PC asleep, PC off | App closed, No record | -); Device = readings on row 1, gaps on
+    /// row 2, "no record" on row 3 (18 px rows, all reserved).</summary>
+    internal void FillLegend(Panel p, bool unknownShown, Brush fg, bool home = false)
     {
         p.Children.Clear();
-        var lines = new[] { LineKind.Battery, LineKind.Charging, LineKind.Plugged }.Select(k => (LineBrush(k), LineWord(k)));
-        var gaps = new[] { GapKind.Keyboard, GapKind.Sleep, GapKind.Off, GapKind.App }
-            .Concat(unknownShown ? [GapKind.Unknown] : Array.Empty<GapKind>()).Select(k => (GapBrush(k), GapWord(k)));
-        foreach (var row in new[] { lines, gaps })
+        object?[][] rows = home
+            ? new object?[][] { new object?[] { LineKind.Battery, LineKind.Charging }, new object?[] { LineKind.Plugged, null },
+                                new object?[] { GapKind.Keyboard, GapKind.Sleep }, new object?[] { GapKind.Off, GapKind.App },
+                                new object?[] { unknownShown ? GapKind.Unknown : null, null } }
+            : new object?[][] { new object?[] { LineKind.Battery, LineKind.Charging, LineKind.Plugged },
+                                new object?[] { GapKind.Keyboard, GapKind.Sleep, GapKind.Off, GapKind.App },
+                                new object?[] { unknownShown ? GapKind.Unknown : null } };
+        foreach (var row in rows)
         {
-            var wp = new WrapPanel();
-            foreach (var (b, w) in row)
+            var g = new Grid { Height = home ? 15 : 18 };
+            if (home) { g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition()); }
+            var wp = new StackPanel { Orientation = Orientation.Horizontal };
+            if (!home) g.Children.Add(wp);
+            for (int i = 0; i < row.Length; i++)
             {
-                var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 12, 0) };
-                sp.Children.Add(new Border { Width = 12, Height = 3, CornerRadius = new CornerRadius(1.5), Background = b, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 5, 0) });
-                sp.Children.Add(new TextBlock { Text = w, FontSize = 11, Foreground = fg });
-                wp.Children.Add(sp);
+                if (row[i] is not { } kind) continue;
+                var key = LegendKey(kind, fg);
+                if (home) { Grid.SetColumn(key, i); g.Children.Add(key); }
+                else { key.Margin = new Thickness(0, 0, 12, 0); wp.Children.Add(key); }
             }
-            p.Children.Add(wp);
+            p.Children.Add(g);
         }
     }
 }

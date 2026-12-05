@@ -1,4 +1,4 @@
-﻿// Claymore II Control bridge — keyboard driver for the ASUS ROG Claymore II (keyboard only).
+// Claymore II Control bridge — keyboard driver for the ASUS ROG Claymore II (keyboard only).
 //
 // Runs in the signed-in user's session, no admin rights. Drives the Claymore II (0B05:1934 wired,
 // 0B05:196B 2.4 GHz dongle) over HID: built-in effects, key-press "droplet" ripples on top of any
@@ -41,7 +41,7 @@ static partial class ClaymoreIIBridge
     const int GRID_W = 21, GRID_H = 7, GRID_LEDS = GRID_W * GRID_H;
     const int E131_PORT = 5568;
     static int CONTROL_PORT = 5570;                      // v1.10: only the sandbox id (CLAYMORE_PORT, default 5580) in its pipe name
-    const string VERSION = "1.23.0";
+    const string VERSION = "1.24.0";
     static volatile byte[] lastFrame;
 
     // ---- key tables (same order everywhere) -------------------------------------------------

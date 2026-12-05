@@ -74,7 +74,7 @@ public static class Ui
         Themed(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, LineHeight = 20 }, TextBlock.ForegroundProperty, "TextBrush");
 
     public static TextBlock Foot(string text) =>
-        Themed(new TextBlock { Text = text, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Tag = "wrap" }, TextBlock.ForegroundProperty, "MutedBrush");
+        Themed(new TextBlock { Text = text, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Tag = "wrap" }, TextBlock.ForegroundProperty, "MutedBrush");
 
     /// <summary>A small text link ("Macro for this key →").</summary>
     public static Button Link(string text, RoutedEventHandler click)

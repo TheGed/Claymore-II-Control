@@ -52,7 +52,7 @@ public sealed class TourWindow : Window
         _go = go;
         Owner = owner; ShowInTaskbar = false; WindowStartupLocation = WindowStartupLocation.Manual;
         var body = new StackPanel { Width = 380 };
-        _title = Ui.Title(""); _title.FontSize = 14;
+        _title = Ui.Title(""); _title.FontSize = 15;
         _text = Ui.Body(""); _text.Margin = new Thickness(0, 6, 0, 0); _text.MinHeight = 80;
         _count = Ui.Foot("");
         body.Children.Add(_title); body.Children.Add(_text);

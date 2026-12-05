@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows;
@@ -57,7 +57,7 @@ public static class MapLogo
     static Geometry Bar4(double x, double y, double w, double slant, double h)
     {
         var f = new PathFigure { StartPoint = new Point(x + slant, y), IsClosed = true, IsFilled = true };
-        f.Segments.Add(new PolyLineSegment(new[] { new Point(x + slant + w, y), new Point(x + w, y + h), new Point(x, y + h) }, false));
+        f.Segments.Add(new PolyLineSegment(new[] { new Point(x + slant + w, y), new Point(x + w, y + h), new Point(x, y + h) }, true));   // v1.24: stroked, or the rim only showed on the closing edge
         return new PathGeometry(new[] { f });
     }
 
@@ -109,6 +109,26 @@ public static class MapLogo
         var p = OwnParts();
         double k = Math.Min(w / 200, h / 100), ox = (w - 200 * k) / 2;     // Viewbox Uniform: the 200 x 100 frame, centred
         return ox + k * (p[0].Bounds.Right + p[1].Bounds.Left) / 2;
+    }
+
+    /// <summary>v1.24 (GPT style specs): the whole logo silhouette as a static under-copy - stroked with
+    /// <paramref name="stroke"/> <paramref name="thick"/> DIP wide (half shows outside the live fills drawn over it) and
+    /// filled with <paramref name="fill"/> (a substrate, or null). A PNG logo gets only the fill (no rim).</summary>
+    public static FrameworkElement? Outline(Brush stroke, double thick, Brush? fill, double w, double h)
+    {
+        Load();
+        if (Source is null)
+        {
+            double k = Math.Min(w / 200, h / 100);
+            var canvas = new System.Windows.Controls.Canvas { Width = 200, Height = 100 };
+            foreach (var g in OwnParts())
+                canvas.Children.Add(new System.Windows.Shapes.Path { Data = g, Fill = fill, Stroke = stroke, StrokeThickness = thick / k, StrokeLineJoin = PenLineJoin.Round });
+            return new System.Windows.Controls.Viewbox { Child = canvas, Width = w, Height = h, Stretch = Stretch.Uniform, IsHitTestVisible = false };
+        }
+        if (_geo is not null)
+            return new System.Windows.Shapes.Path { Data = _geo, Fill = fill, Stroke = stroke, StrokeThickness = thick, StrokeLineJoin = PenLineJoin.Round,
+                                                    Stretch = Stretch.Uniform, Width = w, Height = h, IsHitTestVisible = false };
+        return fill is null ? null : new Rectangle { Width = w, Height = h, Fill = fill, OpacityMask = _mask, IsHitTestVisible = false };
     }
 
     /// <summary>The logo, w x h, filled with <paramref name="fill"/> (kept by reference, so a live brush stays live).</summary>

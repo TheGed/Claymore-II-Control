@@ -8,10 +8,13 @@ public partial class FocusPage : UserControl
 {
     public FocusPage() { InitializeComponent(); Services.L.Apply(this); }
 
-    void FocusStart_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusToggle(); }
+    void FocusStart_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusStartPicked(); }
     void FocusSkip_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSkip(); }
     void FocusMode_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready && sender is CheckBox c) MainWindow.Instance.FocusMode_Changed(c.IsChecked == true); }
     void FocusColor_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusColor_Click(sender); }
+    void FocusPhasePick_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.ShowFocus(); }   // v1.24
+    void FocusMore_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusMore((FrameworkElement)sender); }
+    void FocusEnd_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusEnd(); }
     void FocusBreakNow_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready && sender is Button { Tag: string p }) MainWindow.Instance.FocusStartNow(p); }
     void FocusSuggestedKeys_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSuggestedKeys(); }
     void FocusNum_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusNum_Changed(sender); }

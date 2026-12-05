@@ -47,8 +47,8 @@ public partial class MainWindow
         panel.Children.Add(new TextBlock { Text = what, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Tag = "wrap" });
         panel.Children.Add(new TextBlock
         {
-            Text = id == "lock" && !ExtraOn("focus") ? L.T("Turning it on also turns on the Focus Timer. Settings › Extras has every extra.")
-                 : L.T("Nothing of it runs while it is off. Settings › Extras has every extra."),
+            Text = id == "lock" && !ExtraOn("focus") ? L.T("Turning it on also turns on the Focus Timer. Settings › Features has every feature.")
+                 : L.T("Nothing of it runs while it is off. Settings › Features has every feature."),
             Style = (Style)FindResource("Hint"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Tag = "wrap", Margin = new Thickness(0, 4, 0, 0)
         });
         var btn = new Button { Content = L.T("Turn on"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0),
@@ -103,8 +103,8 @@ public partial class MainWindow
         SP.DriveBox.Visibility = V(ExtraOn("drive")); SP.DriveOff.Visibility = V(!ExtraOn("drive"));
         LightingPage.NotifyBox.Visibility = V(ExtraOn("notify")); LightingPage.NotifyOff.Visibility = V(!ExtraOn("notify"));
         if (FP.LockOff.Content is StackPanel { Children.Count: > 2 } lp && lp.Children[2] is TextBlock hint)
-            hint.Text = !ExtraOn("focus") ? L.T("Turning it on also turns on the Focus Timer. Settings › Extras has every extra.")
-                                          : L.T("Nothing of it runs while it is off. Settings › Extras has every extra.");
+            hint.Text = !ExtraOn("focus") ? L.T("Turning it on also turns on the Focus Timer. Settings › Features has every feature.")
+                                          : L.T("Nothing of it runs while it is off. Settings › Features has every feature.");
         ShowFocus();
     }
 

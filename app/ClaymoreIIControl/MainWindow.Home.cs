@@ -13,29 +13,42 @@ public partial class MainWindow
 {
     // v1.14 (D9, Fable review): Home answers three questions at a glance (connected? battery? which profile?) plus the
     // live map; every other card is optional ("+ Add card"). Before: "map:L,status:L,battery:S,look:S,quick:S,control:M,profiles:S"
-    const string HomeStandard = "glance:L,map:L";
+    // v1.24 (GPT spec B §2, owner: no scrolling on Home): the status strip and the map are pinned on top; the standard board
+    // below is Quick Switches + Focus | Macros + Usage + Preset | Battery history (packed in this order, see HomeFits)
+    const string HomeStandard = "quick:S,macros:S,history:S,usage:S,focus:S,look:S";
+    /// <summary>The board's fixed height (spec B: 452 px from y = 460 to 912 at 1360 x 1000).</summary>
+    const double HomeBoardH = 452;
+    /// <summary>v1.24: every card has one height, whatever its values or width (spec B §2 "compact templates").</summary>
+    static double HomeCardHeight(string id) => id switch
+    {
+        "quick" => 208, "history" => 252, "focus" or "profiles" or "control" or "battery" => 164, _ => 120
+    };
+    /// <summary>Cards of the saved layout that don't fit the board (shown in "Add card…" as "Not on board").</summary>
+    readonly List<string> _homeOverflow = new();
     // v1.9.17 (U12): the macros switch is only on the Macros card; U19: notification light added
     const string QuickStandard = "ripples,locks,openrgb,notify";
     static readonly (string Id, string Label)[] QuickAll =
     {
         ("ripples", L.T("Key ripples")), ("locks", L.T("Lock-key lights")),
-        ("openrgb", L.T("OpenRGB sync")), ("battery", L.T("Battery lights show the level")), ("notify", L.T("Notification light")),
+        ("openrgb", L.T("OpenRGB sync")), ("battery", L.T("Battery lights")), ("notify", L.T("Notification light")),
     };
     bool _homeEdit;
     List<(string Id, string Size)> _homeCards = new();
 
     Pages.HomePage HP => HomePage;
+    /// <summary>The board's cards (v1.24: the strip "glance" and the map are pinned above the board, not cards on it).</summary>
     Dictionary<string, Border> HomeCardMap() => new()
     {
         ["control"] = HP.CardControl, ["profiles"] = HP.CardProfiles,
-        ["look"] = HP.CardLook, ["battery"] = HP.CardBattery, ["quick"] = HP.CardQuick, ["map"] = HP.CardMap, ["focus"] = HP.CardFocus,
-        ["history"] = HP.CardHistory, ["macros"] = HP.CardMacros, ["glance"] = HP.CardGlance, ["usage"] = HP.CardUsage,
+        ["look"] = HP.CardLook, ["battery"] = HP.CardBattery, ["quick"] = HP.CardQuick, ["focus"] = HP.CardFocus,
+        ["history"] = HP.CardHistory, ["macros"] = HP.CardMacros, ["usage"] = HP.CardUsage,
     };
 
-    bool HomeHasMap => _homeCards.Any(c => c.Id == "map");
+    /// <summary>v1.24: the map is always on Home (pinned under the strip).</summary>
+    bool HomeHasMap => true;
 
-    /// <summary>The map's height limit on Home, by its card size (the width limits it too).</summary>
-    double HomeMapMax() => _homeCards.FirstOrDefault(c => c.Id == "map").Size switch { "S" => 180, "M" => 190, _ => 240 };   // v1.9.3 (user): L = Lighting / Keys size; v1.9.17: M 220 -> 190, L 260 -> 240 (no scrolling at 1300)
+    /// <summary>The map's height on Home: the 264 px card less its padding, header and gap.</summary>
+    double HomeMapMax() => 194;
 
     static List<(string, string)> ParseCards(string? s, IEnumerable<string> known)
     {
@@ -43,10 +56,35 @@ public partial class MainWindow
         foreach (var part in (s ?? HomeStandard).Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
             var kv = part.Split(':');
-            string id = kv[0].Trim() is "status" ? "glance" : kv[0].Trim(), size = kv.Length > 1 && kv[1].Trim() is "S" or "M" or "L" ? kv[1].Trim() : "M";
-            if (known.Contains(id) && !list.Any(x => x.Item1 == id)) list.Add((id, size));
+            string id = kv[0].Trim(), size = kv.Length > 1 && kv[1].Trim() is "S" or "M" or "L" ? kv[1].Trim() : "M";
+            if (known.Contains(id) && !list.Any(x => x.Item1 == id)) list.Add((id, size));    // "status" / "glance" / "map" are pinned now
         }
         return list;
+    }
+
+    static int SpanOf(string size) => size == "L" ? 3 : size == "M" ? 2 : 1;
+
+    /// <summary>v1.24 (spec B §2): packs the cards like the board does (highest place first, left on a tie) with their fixed
+    /// heights; returns the ids that fit in HomeBoardH, the rest go to <paramref name="overflow"/>.</summary>
+    static List<(string Id, string Size)> HomeFits(IEnumerable<(string Id, string Size)> cards, List<string>? overflow = null)
+    {
+        var tops = new double[MasonryPanel.Columns];
+        var fit = new List<(string, string)>();
+        foreach (var c in cards)
+        {
+            int span = SpanOf(c.Size), best = -1; double bestTop = double.MaxValue;
+            for (int col = 0; col + span <= MasonryPanel.Columns; col++)
+            {
+                double top = 0;
+                for (int k = col; k < col + span; k++) top = Math.Max(top, tops[k]);
+                if (top < bestTop - 0.5) { bestTop = top; best = col; }
+            }
+            double h = HomeCardHeight(c.Id);
+            if (best < 0 || bestTop + h > HomeBoardH + 0.5) { overflow?.Add(c.Id); continue; }
+            for (int k = best; k < best + span; k++) tops[k] = bestTop + h + 12;
+            fit.Add(c);
+        }
+        return fit;
     }
 
     void SaveHomeCards()
@@ -80,15 +118,19 @@ public partial class MainWindow
         var board = HP.HomeGrid;
         foreach (var b in map.Values) DetachCard(b);
         board.Children.Clear();
+        // v1.24: only what fits the fixed board is shown; the rest stays saved and waits in "Add card…" (never deleted)
+        _homeOverflow.Clear();
+        var shown = HomeFits(_homeCards, _homeOverflow);
         for (int i = 0; i < _homeCards.Count; i++)
         {
             var (id, size) = _homeCards[i];
-            int span = size == "L" ? 3 : size == "M" ? 2 : 1;
+            if (!shown.Contains(_homeCards[i])) continue;
+            int span = SpanOf(size);
             var cell = new Grid { Tag = id };
             var card = map[id];
             card.Margin = new Thickness(0);
             card.VerticalAlignment = VerticalAlignment.Top;
-            cell.Children.Add(Ui.ShadowLayer(card, CardShadow(false)));   // v1.22: shadow on its own layer, so the card texts stay sharp
+            card.Height = HomeCardHeight(id);
             cell.Children.Add(card);
             if (_homeEdit) AddEditLayer(cell, i, size);
             MasonryPanel.SetSpan(cell, span);
@@ -96,12 +138,15 @@ public partial class MainWindow
             ApplyCardSize(id, span);
         }
         HP.HomeEditBtn.Content = _homeEdit ? L.T("Done") : L.T("Edit Home");
+        HP.HomeEditBtn.Style = _homeEdit ? (Style)FindResource("AccentButtonStyle") : (Style)FindResource("SecondaryButton");
         var v = _homeEdit ? Visibility.Visible : Visibility.Collapsed;
         HP.HomeAddBtn.Visibility = HP.HomeResetBtn.Visibility = HP.HomeEditHint.Visibility = v;
-        HP.HomeIntroHint.Visibility = v == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;   // v1.9.10: one note at a time
+        HP.HomeIntroHint.Visibility = HP.HomeStyleBtn.Visibility = _homeEdit ? Visibility.Collapsed : Visibility.Visible;   // one note at a time
+        HP.HomeMapTitle.Text = _homeEdit ? L.T("Edit Home") : L.T("Keyboard preview");
         HP.HomeQuickPick.Visibility = Visibility.Collapsed;      // v1.9.5: in the card's edit toolbar (the edit layer covers the card)
         HP.HomeOldBtn.Visibility = _homeEdit && _app.HomeCardsOld is not null ? Visibility.Visible : Visibility.Collapsed;
-        HP.HomeAddBtn.IsEnabled = map.Keys.Any(k => !_homeCards.Any(c => c.Id == k));
+        HP.HomeAddBtn.IsEnabled = map.Keys.Any(k => !shown.Any(c => c.Id == k));
+        PreviewCard.IsHitTestVisible = !_homeEdit || _page != "Home";      // spec B: the pinned map does nothing while editing
         BuildHomeTips();                                          // v1.9.17 (U20)
         UpdateHomeCards();
         if (_page == "Home") { PlaceMap(); PreviewCard.Visibility = HomeHasMap ? Visibility.Visible : Visibility.Collapsed; MapBox.MaxHeight = HomeMapMax(); }
@@ -132,6 +177,7 @@ public partial class MainWindow
     Point _dragStart, _dragGrab;
     bool _dragging;
     DateTime _lastSwap;
+    List<(string Id, string Size)>? _dragOrder;
 
     void AddEditLayer(Grid cell, int i, string size)
     {
@@ -149,7 +195,7 @@ public partial class MainWindow
         layer.LostMouseCapture += (_, _) => DragEnd(cell);
         cell.Children.Add(layer);
 
-        var label = new TextBlock { Text = size switch { "S" => L.T("1 column"), "M" => L.T("2 columns"), _ => L.T("3 columns") }, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Opacity = 0.7 };
+        TextBlock? label = null;          // v1.24: the width shows in the ⋯ menu (1 / 2 / 3 columns)
         // the right edge: drag sideways for 1, 2 or 3 columns
         var grip = new System.Windows.Controls.Primitives.Thumb
         {
@@ -175,6 +221,11 @@ public partial class MainWindow
             else if (exact < cur - 0.5 - 24 / step) span = cur - 1;
             span = Math.Clamp(span, 1, 3);
             int idx = board.Children.IndexOf(cell);
+            if (idx >= 0 && span != cur && !HomeFitsWith(idx, span))
+            {
+                if (label is not null) label.Text = L.T("Doesn't fit");      // spec B: a resize that would overflow is refused
+                span = cur;
+            }
             if (idx >= 0 && span != cur)
             {
                 MasonryPanel.SetSpan(cell, span);
@@ -186,24 +237,76 @@ public partial class MainWindow
         grip.DragCompleted += (_, _) => { SetCellShadow(cell, false); SaveHomeCards(); RebuildHomeSoon(); };
         cell.Children.Add(grip);
 
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 8, 12, 0) };
-        Button Tool(string text, string tip, Action a, bool on = true)
+        // v1.24 (GPT spec B §2): a six-dot grip at the left of the card's header (drag handle, Tab stop) and a ⋯ button at
+        // the right with Move earlier / Move later / 1-3 columns / Hide card (and Choose switches… on Quick Switches)
+        var gripIcon = new TextBlock { Text = "", FontFamily = IconFont, FontSize = 16, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var handle = new Button { Content = gripIcon, Width = 32, Height = 32, Padding = new Thickness(0), Style = (Style)FindResource("SubtleButton"),
+                                  HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 8, 0, 0),
+                                  Cursor = System.Windows.Input.Cursors.SizeAll, ToolTip = L.T("Drag to move this card") };
+        System.Windows.Automation.AutomationProperties.SetName(handle, L.F($"Move {L.T(HomeCardMap()[(string)cell.Tag].Tag as string ?? "")}"));
+        handle.PreviewMouseLeftButtonDown += (_, e) => { _dragCell = cell; _dragStart = e.GetPosition(HP.HomeGrid); _dragging = false; layer.CaptureMouse(); e.Handled = true; };
+        handle.KeyDown += (_, e) =>
         {
-            var b = new Button { Content = text, ToolTip = tip, Padding = new Thickness(7, 1, 7, 1), Margin = new Thickness(3, 0, 0, 0), MinWidth = 0, FontSize = 12, IsEnabled = on };
-            b.Click += (_, _) => { a(); SaveHomeCards(); BuildHome(); };
-            return b;
-        }
-        bar.Children.Add(label);
-        if (cell.Tag as string == "quick")
+            // keyboard move: arrows move the card earlier / later in the board order
+            int idx = i;
+            if (e.Key is System.Windows.Input.Key.Left or System.Windows.Input.Key.Up && idx > 0) { (_homeCards[idx - 1], _homeCards[idx]) = (_homeCards[idx], _homeCards[idx - 1]); }
+            else if (e.Key is System.Windows.Input.Key.Right or System.Windows.Input.Key.Down && idx < _homeCards.Count - 1) { (_homeCards[idx + 1], _homeCards[idx]) = (_homeCards[idx], _homeCards[idx + 1]); }
+            else return;
+            e.Handled = true;
+            var shown = _homeCards.Where(c => HP.HomeGrid.Children.OfType<Grid>().Any(g => (string)g.Tag == c.Id)).ToList();
+            if (HomeFits(shown).Count != shown.Count) { (_homeCards[idx], _homeCards[e.Key is System.Windows.Input.Key.Left or System.Windows.Input.Key.Up ? idx - 1 : idx + 1]) = (_homeCards[e.Key is System.Windows.Input.Key.Left or System.Windows.Input.Key.Up ? idx - 1 : idx + 1], _homeCards[idx]); return; }
+            string id = (string)cell.Tag;
+            SaveHomeCards(); BuildHome();
+            if (HP.HomeGrid.Children.OfType<Grid>().FirstOrDefault(g => (string)g.Tag == id) is { } moved)
+                Dispatcher.BeginInvoke(() => moved.Children.OfType<Button>().FirstOrDefault()?.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
+        };
+        cell.Children.Add(handle);
+        var more = new Button { Content = new TextBlock { Text = "", FontFamily = IconFont, FontSize = 14 }, Width = 32, Height = 32, Padding = new Thickness(0),
+                                Style = (Style)FindResource("SubtleButton"), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                                Margin = new Thickness(0, 8, 8, 0), ToolTip = L.T("Card options") };
+        System.Windows.Automation.AutomationProperties.SetName(more, L.T("Card options"));
+        more.Click += (_, _) =>
         {
-            var pick = new Button { Content = L.T("Choose switches…"), Padding = new Thickness(7, 1, 7, 1), Margin = new Thickness(0, 0, 3, 0), FontSize = 12, ToolTip = L.T("Which switches this card shows") };
-            pick.Click += (s, e) => HomeQuickPick_Click(s, e);
-            bar.Children.Add(pick);
-        }
-        bar.Children.Add(Tool("↑", L.T("Earlier"), () => (_homeCards[i - 1], _homeCards[i]) = (_homeCards[i], _homeCards[i - 1]), i > 0));
-        bar.Children.Add(Tool("↓", L.T("Later"), () => (_homeCards[i + 1], _homeCards[i]) = (_homeCards[i], _homeCards[i + 1]), i < _homeCards.Count - 1));
-        bar.Children.Add(Tool("✕", L.T("Hide this card (+ Add card brings it back)"), () => _homeCards.RemoveAt(i)));
-        cell.Children.Add(bar);
+            var m = new ContextMenu { PlacementTarget = more, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            MenuItem Item(string text, Action a, bool on = true, bool check = false)
+            {
+                var it = new MenuItem { Header = text, IsEnabled = on, IsCheckable = check, IsChecked = check };
+                it.Click += (_, _) => { a(); SaveHomeCards(); BuildHome(); };
+                m.Items.Add(it);
+                return it;
+            }
+            Item(L.T("Move earlier"), () => (_homeCards[i - 1], _homeCards[i]) = (_homeCards[i], _homeCards[i - 1]), i > 0);
+            Item(L.T("Move later"), () => (_homeCards[i + 1], _homeCards[i]) = (_homeCards[i], _homeCards[i + 1]), i < _homeCards.Count - 1);
+            m.Items.Add(new Separator());
+            int cur = SpanOf(size);
+            foreach (var (n, word) in new[] { (1, L.T("1 column")), (2, L.T("2 columns")), (3, L.T("3 columns")) })
+            {
+                int span = n;
+                int idxOnBoard = HP.HomeGrid.Children.IndexOf(cell);
+                var it = Item(word, () => _homeCards[i] = (_homeCards[i].Id, span == 3 ? "L" : span == 2 ? "M" : "S"), n == cur || HomeFitsWith(idxOnBoard, n));
+                it.IsCheckable = true; it.IsChecked = n == cur;
+            }
+            m.Items.Add(new Separator());
+            Item(L.T("Hide card"), () => _homeCards.RemoveAt(i));
+            if (cell.Tag as string == "quick")
+            {
+                var pick = new MenuItem { Header = L.T("Choose switches…") };
+                pick.Click += (s2, e2) => HomeQuickPick_Click(s2, e2);
+                m.Items.Add(pick);
+            }
+            m.IsOpen = true;
+        };
+        cell.Children.Add(more);
+    }
+
+    /// <summary>v1.24: would the board still fit with card <paramref name="idx"/> (in board order) <paramref name="span"/> wide?</summary>
+    bool HomeFitsWith(int idx, int span)
+    {
+        var shown = HP.HomeGrid.Children.OfType<Grid>().Select(g => (string)g.Tag).ToList();
+        var list = _homeCards.Where(c => shown.Contains(c.Id)).ToList();
+        if (idx < 0 || idx >= list.Count) return true;
+        list[idx] = (list[idx].Id, span == 3 ? "L" : span == 2 ? "M" : "S");
+        return HomeFits(list).Count == list.Count;
     }
 
     /// <summary>v1.9.11: everything inside a card that depends on its width (1, 2 or 3 columns). Called when the board is
@@ -212,18 +315,13 @@ public partial class MainWindow
     {
         switch (id)
         {
-            case "glance": HP.HomeGlanceGrid.Columns = span == 1 ? 2 : span == 2 ? 3 : 6; break;   // v1.23: 6 items (the old Keyboard card joined)
-            case "macros": SideBySide(HP.HomeMacroBtn, span > 1); break;
-            case "history": HP.HomeHistCanvas.Height = span == 1 ? 70 : span == 2 ? 90 : 110; DrawHomeHistory(); break;
-            case "map": if (_page == "Home") MapBox.MaxHeight = HomeMapMax(); break;
+            // v1.24: fixed heights - a wider card spreads its rows, it never gets taller
+            case "history": DrawHomeHistory(); break;
             case "control": HP.HomeCtlGrid.Columns = span == 1 ? 1 : 2; break;
             case "quick":
                 HP.HomeQuickList.Columns = span;
-                foreach (FrameworkElement row in HP.HomeQuickList.Children) row.Margin = new Thickness(0, 4, span > 1 ? 28 : 0, 4);
+                foreach (FrameworkElement row in HP.HomeQuickList.Children) row.Margin = new Thickness(0, 0, span > 1 ? 28 : 0, 0);
                 break;
-            case "look": SideBySide(HP.HomeLookBtn, span > 1); break;
-            case "battery": SideBySide(HP.HomeBatBtn, span > 1); break;
-            case "focus": SideBySide(HP.HomeFocusBtns, span > 1); HP.HomeFocusBtns.VerticalAlignment = span > 1 ? VerticalAlignment.Bottom : VerticalAlignment.Top; break;
         }
     }
 
@@ -258,6 +356,7 @@ public partial class MainWindow
         {
             if ((p - _dragStart).Length < 5) return;
             _dragging = true;
+            _dragOrder = _homeCards.ToList();
             int i0 = board.Children.IndexOf(cell);
             var slot0 = board.Slots[i0];
             _dragGrab = new Point(_dragStart.X - slot0.X, _dragStart.Y - slot0.Y);
@@ -291,6 +390,16 @@ public partial class MainWindow
         _dragCell = null;
         if (!_dragging) return;
         _dragging = false;
+        // v1.24 (spec B §2): a move that would push a card off the fixed board is undone
+        var shownIds = HP.HomeGrid.Children.OfType<Grid>().Select(g => (string)g.Tag).ToList();
+        var shown = _homeCards.Where(c => shownIds.Contains(c.Id)).ToList();
+        if (HomeFits(shown).Count != shown.Count && _dragOrder is not null)
+        {
+            _homeCards = _dragOrder; _dragOrder = null;
+            HP.HomeGrid.Pinned = null; cell.RenderTransform = null;
+            BuildHome(); Dialog.Info(this, L.T("Edit Home"), L.T("No room on Home. Move or hide a card first."));
+            return;
+        }
         HP.HomeGrid.Pinned = null;
         cell.Opacity = 1; Panel.SetZIndex(cell, 0); SetCellShadow(cell, false);
         // the dropped card glides into its place too
@@ -324,11 +433,23 @@ public partial class MainWindow
     internal void HomeAdd_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = HP.HomeAddBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-        foreach (var (id, card) in HomeCardMap().Where(kv => !_homeCards.Any(c => c.Id == kv.Key)))
+        var onBoard = HP.HomeGrid.Children.OfType<Grid>().Select(g => (string)g.Tag).ToList();
+        foreach (var (id, card) in HomeCardMap().Where(kv => !onBoard.Contains(kv.Key)))
         {
             string cid = id;
-            var it = new MenuItem { Header = card.Tag as string ?? id };
-            it.Click += (_, _) => { _homeCards.Add((cid, cid is "status" or "glance" ? "L" : "S")); SaveHomeCards(); BuildHome(); };
+            bool waiting = _homeOverflow.Contains(id);
+            var it = new MenuItem { Header = L.T(card.Tag as string ?? id) + (waiting ? L.T(" · Not on Home") : "") };
+            it.Click += (_, _) =>
+            {
+                // spec B: a card is only added when it fits; nothing else is pushed off the board
+                var trial = _homeCards.Where(c => c.Id != cid && onBoard.Contains(c.Id)).ToList();
+                trial.Add((cid, "S"));
+                if (HomeFits(trial).Count != trial.Count) { Dialog.Info(this, L.T("Edit Home"), L.T("No room on Home. Move or hide a card first.")); return; }
+                _homeCards.RemoveAll(c => c.Id == cid);
+                int at = _homeCards.FindLastIndex(c => onBoard.Contains(c.Id));
+                _homeCards.Insert(at + 1, (cid, "S"));
+                SaveHomeCards(); BuildHome();
+            };
             menu.Items.Add(it);
         }
         menu.IsOpen = true;
@@ -423,18 +544,12 @@ public partial class MainWindow
             System.Windows.Automation.AutomationProperties.SetName(t, label);
             string qid = id;
             t.Click += (_, _) => QuickToggle(qid, t.IsChecked == true);
-            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4), LastChildFill = true };
+            // v1.24 (spec B §2): one 28 px line per switch, what it does now in its tooltip
+            var row = new DockPanel { Height = 29, LastChildFill = true, ToolTip = status, Background = Brushes.Transparent };
             DockPanel.SetDock(t, Dock.Right);
+            t.MinHeight = 28;
             row.Children.Add(t);
-            row.Children.Add(new StackPanel
-            {
-                Margin = new Thickness(0, 0, 10, 0),
-                Children =
-                {
-                    new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis },
-                    new TextBlock { Text = status, Style = (Style)FindResource("Hint"), FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis },
-                }
-            });
+            row.Children.Add(new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
             list.Children.Add(row);
         }
         UpdateHomeMacros();

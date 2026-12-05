@@ -40,6 +40,9 @@ public partial class DevicePage : UserControl
     void BhChart_Up(object sender, System.Windows.Input.MouseButtonEventArgs e)
     { ((UIElement)sender).ReleaseMouseCapture(); if (MainWindow.Ready) MainWindow.Instance.BhChartDrag(null); }
     void StDays_SizeChanged(object sender, SizeChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.DrawStatsDays(); }   // v1.23
+    void StPrev_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.StatsStep(-1); }     // v1.24
+    void StNext_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.StatsStep(1); }
+    void StPlot_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.StatsKey(e); }
     void StatsOpen_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.StatsOpen(); }
     void BhZoomReset_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhZoomReset_Click(sender, e); }
     void BhChart_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.BhChartHover(null); }

@@ -26,6 +26,12 @@ public partial class MainWindow
         FillLanguages();
         _appearanceLoading = false;
         PageSubtitle.Text = SubtitleOf("Home");
+        ShowVersion();
+        // v1.24: a message under the footer ("Preset added…") goes away by itself after 10 s
+        var clear = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        clear.Tick += (_, _) => { clear.Stop(); if (StatusText.Text != NoKeyboardHint) StatusText.Text = ""; };
+        System.ComponentModel.DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock))
+            .AddValueChanged(StatusText, (_, _) => { clear.Stop(); if (StatusText.Text.Length > 0 && StatusText.Text != NoKeyboardHint) clear.Start(); });
         // the Windows theme follows Windows' light / dark mode and accent while the app runs
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, e) =>
         {
@@ -78,15 +84,17 @@ public partial class MainWindow
         var panel = new FrameworkElementFactory(top ? typeof(WrapPanel) : typeof(StackPanel));
         if (top) panel.SetValue(WrapPanel.OrientationProperty, Orientation.Horizontal);
         Nav.ItemsPanel = new ItemsPanelTemplate(panel);
+        Nav.ItemContainerStyle = (Style)FindResource(top ? "NavItemTop" : "NavItem");     // v1.24: the rule on the bottom edge in the top bar
         if (top) { TopNavHost.Content = Nav; TopStatusHost.Content = StatusCard; }
         else { RailNavHost.Content = Nav; RailStatusHost.Content = StatusCard; }
         Rail.Visibility = top ? Visibility.Collapsed : Visibility.Visible;
         RailColumn.Width = top ? new GridLength(0) : new GridLength(220);
         TopBar.Visibility = top ? Visibility.Visible : Visibility.Collapsed;
         Grid.SetColumn(PageScroll, top ? 0 : 1); Grid.SetColumnSpan(PageScroll, top ? 2 : 1);
-        // the status card is a compact single block in the top bar
-        StatusText.Visibility = top ? Visibility.Collapsed : Visibility.Visible;
-        StatusCard.Padding = top ? new Thickness(10, 6, 10, 6) : new Thickness(12, 10, 12, 10);
+        // v1.24 owner: the status is its own card (no rule above it); in the top bar it is 240 wide
+        StatusCard.BorderThickness = new Thickness(0);
+        StatusCard.Padding = new Thickness(0);
+        StatusCard.Width = top ? 240 : double.NaN;
     }
 
     static void Detach(FrameworkElement el)
@@ -102,36 +110,71 @@ public partial class MainWindow
     void ApplyTabStyle()
     {
         string key = _app.TabStyle switch { "pills" => "TabPills", "segmented" => "TabSegmented", _ => "TabUnderline" };
-        Application.Current.Resources[typeof(TabItem)] = Application.Current.Resources[key];
+        var r = Application.Current.Resources;
+        r[typeof(TabItem)] = r[key];
+        // v1.24 (spec A §1.4): Baseline = a line under the whole strip, Joined = one outline around the group
+        r["TabStripLine"] = _app.TabStyle is "pills" or "segmented" ? new Thickness(0) : new Thickness(0, 0, 0, 1);
+        r["TabStripBox"] = _app.TabStyle == "segmented" ? new Thickness(1, 1, 0, 1) : new Thickness(0);
     }
 
     // ---- status card ------------------------------------------------------------------------------
+    /// <summary>v1.24 (GPT spec A §1.6): the footer from one snapshot - Wireless / Cable / Keyboard connected / Keyboard
+    /// not connected / Connecting… / Helper not running (+ Start again); battery track and % only for a known value.</summary>
     void UpdateStatusCard(BridgeStatus s)
     {
-        var ok = (Brush)FindResource("AccentBrush");
+        string icon, label;
+        bool battery = false, restart = false;
         if (!s.Reachable)
         {
             bool wait = _bridgeStarting || StillConnecting;
-            StatusConn.Text = StillConnecting ? L.T("Connecting…") : _bridgeStarting ? L.T("Starting the helper…") : L.T("Helper not running");
-            StatusDot.Fill = StillConnecting ? Brushes.Gray : Brushes.IndianRed;
-            StatusRestart.Visibility = wait ? Visibility.Collapsed : Visibility.Visible;
-            StatusBatteryRow.Visibility = Visibility.Collapsed; return;
+            // spec A §1.6: a helper process that is there but doesn't answer is "not responding" (no Start again: it runs)
+            bool alive = !wait && BridgeProcessAlive;
+            label = StillConnecting ? L.T("Connecting…") : _bridgeStarting ? L.T("Starting the helper…") : alive ? L.T("Helper not responding") : L.T("Helper not running");
+            icon = wait ? "" : "";        // sync / warning
+            restart = !wait && !alive;
         }
-        StatusRestart.Visibility = Visibility.Collapsed;
-        StatusConn.Text = s.Connected ? L.T("Claymore II") : L.T("Keyboard not connected");
-        StatusDot.Fill = s.Connected ? ok : Brushes.Goldenrod;
-        StatusBatteryRow.Visibility = s.Connected && (s.Battery >= 0 || s.NoBattery) ? Visibility.Visible : Visibility.Collapsed;   // v1.9.4: no cut-off "not reported"
-        StatusBatteryBar.Visibility = s.NoBattery ? Visibility.Collapsed : Visibility.Visible;   // v1.9.5: no bar for a missing battery
-        int shown = BatteryMath.Shown(s);      // v1.9.8: one number everywhere (voltage estimate on battery)
-        StatusBattery.Text = s.NoBattery ? L.T("No battery · USB power") : shown >= 0 ? $"{BatteryMath.ShownText(s)}{(BatteryMath.Charging(s) ? L.T(" · charging") : s.Battery >= 100 && s.Usb == "wired" ? L.T(" · charged") : "")}" : L.T("Battery not reported");
-        StatusBatteryFill.Width = 56 * Math.Clamp(shown, 0, 100) / 100.0;
-        StatusBatteryFill.Background = shown is >= 0 and <= 20 ? Brushes.IndianRed : ok;
+        else if (!s.Connected) { label = L.T("Keyboard not connected"); icon = ""; }
+        else
+        {
+            label = s.Usb == "wired" ? L.T("Cable") : s.Usb == "dongle" ? L.T("Wireless") : L.T("Keyboard connected");
+            icon = s.Usb == "wired" ? "" : s.Usb == "dongle" ? "" : "";
+            battery = s.Usb != "wired" && BatteryMath.Shown(s) >= 0 && !s.NoBattery;
+        }
+        StatusConn.Text = label; StatusIcon.Text = icon;
+        StatusIcon.SetResourceReference(TextBlock.ForegroundProperty, restart ? "DangerBrush" : "MutedBrush");
+        StatusRestart.Visibility = restart ? Visibility.Visible : Visibility.Collapsed;
+        // v1.24 owner (the old card said more): % on the right of the first line, a bar, then the state + time left;
+        // on the cable too while the keyboard reports its charge
+        int shown = s.Reachable && s.Connected && !s.NoBattery ? BatteryMath.Shown(s) : -1;
+        bool bar = shown >= 0;
+        StatusBattery.Text = bar ? shown + "%" : "";
+        StatusBatteryRow.Visibility = bar ? Visibility.Visible : Visibility.Collapsed;
+        StatusBatteryFill.RenderTransform = new ScaleTransform(Math.Clamp(shown, 0, 100) / 100.0, 1);   // follows the card's width
+        StatusBatteryFill.SetResourceReference(Border.BackgroundProperty, bar && shown <= 20 && !BatteryMath.Charging(s) ? "DangerBrush" : "AccentMarkBrush");
+        string sub = "";
+        if (s.Reachable && s.Connected)
+        {
+            sub = BatteryMath.State(s) ?? "";
+            if (sub == L.T("On the cable")) sub = "";                       // the first line already says "Cable"
+            if (battery && s.BatteryState != 1 && s.Mv > 0 && BatteryMath.EstimateShown(s) is int est and >= 0 && BatteryMath.TimeLeft(est) is TimeSpan tl)
+                sub += (sub.Length > 0 ? " · " : "") + RoundLeft(tl);           // "On battery · About 1 d 7 h" (time it can still be awake)
+        }
+        else if (s.Reachable) sub = L.T("Plug in the cable or the dongle");
+        StatusSub.Text = sub;
+        StatusSub.Visibility = sub.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        StatusMain.ToolTip = (bar ? L.F($"{label} · Battery {shown}%") : label) + " — " + L.T("click for Device");
+        System.Windows.Automation.AutomationProperties.SetName(StatusMain, (bar ? L.F($"{label} · Battery {shown}%") : label) + (sub.Length > 0 ? " · " + sub : ""));
     }
 
-    void StatusCard_Click(object sender, MouseButtonEventArgs e)
+    void StatusCard_Click(object sender, RoutedEventArgs e) => Select("Device", "Overview");
+
+    /// <summary>v1.24 (owner): the version, always at the bottom of the page list; click = Settings › About (updates).</summary>
+    void VersionLabel_Click(object sender, RoutedEventArgs e) => Select("Settings", "About");
+    void ShowVersion()
     {
-        if (e.OriginalSource is DependencyObject d && IsInside(d, StatusRestart)) return;   // the button has its own job
-        Select("Device", "Overview");
+        var v = typeof(MainWindow).Assembly.GetName().Version;
+        VersionLabel.Content = v is null ? "" : $"v{v.Major}.{v.Minor}" + (v.Build > 0 ? $".{v.Build}" : "");
+        VersionLabel.ToolTip = L.F($"Claymore II Control {v?.ToString(3)} — click for updates (Settings › About)");
     }
 
     static bool IsInside(DependencyObject d, DependencyObject parent)
@@ -398,59 +441,84 @@ public partial class MainWindow
     }
 
     // ---- Settings → Appearance --------------------------------------------------------------------
+    /// <summary>v1.24 (GPT spec A §5.23): each theme is a 120 x 80 tile with a 104 x 44 miniature window - its canvas, a rail
+    /// strip and sidebar, a card with a line and an accent button - its name under it, and a check on the picked one.
+    /// "Windows" previews the current Windows mode and accent.</summary>
     void BuildThemeList()
     {
         ThemeList.Children.Clear();
-        foreach (var (id, p) in ThemeManager.Themes)
+        foreach (var (id, p0) in ThemeManager.Themes)
         {
+            var p = id == "windows" ? ThemeManager.Get("windows") with { } : p0;
+            if (id == "windows" && ThemeManager.WindowsUsesLight()) p = new("Windows", true, "#F3F3F3", "#F9F9F9", "#FFFFFF", "#F3F3F3", "#E5E5E5", "#1B1B1B", "#5D5D5D", "#005FB8", "#FFFFFF");
             Brush B(string hex) => (Brush)new BrushConverter().ConvertFrom(hex)!;
-            var swatch = new Border
+            Brush acc = id == "windows" ? new SolidColorBrush(SystemColors.AccentColor) : B(p.Accent);
+            var sample = new Canvas { Width = 104, Height = 44, Background = B(p.Bg), ClipToBounds = true };
+            void Put(UIElement e, double x, double y) { Canvas.SetLeft(e, x); Canvas.SetTop(e, y); sample.Children.Add(e); }
+            Put(new Border { Width = 104, Height = 7, Background = B(p.Panel) }, 0, 0);                       // title strip
+            Put(new Border { Width = 22, Height = 37, Background = B(p.Panel) }, 0, 7);                        // sidebar
+            Put(new Border { Width = 1, Height = 37, Background = B(p.Line) }, 22, 7);                         // its divider
+            Put(new Border { Width = 12, Height = 2, CornerRadius = new CornerRadius(1), Background = B(p.Muted) }, 5, 13);
+            Put(new Border { Width = 9, Height = 2, CornerRadius = new CornerRadius(1), Background = B(p.Muted) }, 5, 19);
+            Put(new Border { Width = 66, Height = 24, CornerRadius = new CornerRadius(3), Background = B(p.Surf), BorderBrush = B(p.Line), BorderThickness = new Thickness(1) }, 29, 13);
+            Put(new Border { Width = 34, Height = 1, Background = B(p.Muted) }, 35, 20);                       // a line of text
+            Put(new Border { Width = 19, Height = 6, CornerRadius = new CornerRadius(2), Background = acc }, 35, 26);   // the accent button
+            var frame = new Border { Width = 104, Height = 44, CornerRadius = new CornerRadius(4), BorderBrush = B(p.Line), BorderThickness = new Thickness(1),
+                                     Child = sample, ClipToBounds = true };
+            sample.Clip = new RectangleGeometry(new Rect(0, 0, 102, 42), 3, 3);
+            var name = new TextBlock { Text = L.T(p0.Name), Margin = new Thickness(0, 4, 0, 0) };
+            var check = new Border
             {
-                Height = 46, Width = 104, CornerRadius = new CornerRadius(8), Background = B(p.Bg), BorderBrush = B(p.Line), BorderThickness = new Thickness(1),
-                Padding = new Thickness(7),
-                Child = new StackPanel
-                {
-                    Children =
-                    {
-                        new Border { Height = 8, Width = 64, CornerRadius = new CornerRadius(3), Background = B(p.Surf2), HorizontalAlignment = HorizontalAlignment.Left },
-                        new Border { Height = 8, Width = 38, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 14, 0, 0), HorizontalAlignment = HorizontalAlignment.Left,
-                                     Background = id == "windows" ? new SolidColorBrush(SystemColors.AccentColor) : B(p.Accent) }
-                    }
-                }
+                Width = 16, Height = 16, CornerRadius = new CornerRadius(8), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, -4, -4, 0), Visibility = _app.Theme == id ? Visibility.Visible : Visibility.Collapsed,
+                Child = new System.Windows.Shapes.Path { Data = Geometry.Parse("M4,8.2 L6.8,11 L12,5.4"), StrokeThickness = 1.5, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round },
             };
+            check.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+            ((System.Windows.Shapes.Path)check.Child).SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "AccentInkBrush");
+            var inner = new Grid();
+            inner.Children.Add(new StackPanel { Children = { frame, name } });
+            inner.Children.Add(check);
             var b = new RadioButton
             {
-                GroupName = "theme", Tag = id, Margin = new Thickness(0, 0, 8, 8), IsChecked = _app.Theme == id, Cursor = Cursors.Hand,
-                Content = new StackPanel { Children = { swatch, new TextBlock { Text = L.T(p.Name), Margin = new Thickness(2, 6, 0, 0) } } }
+                GroupName = "theme", Tag = id, Margin = new Thickness(0, 0, 8, 0), IsChecked = _app.Theme == id, Cursor = Cursors.Hand,
+                Content = inner, Template = ThemeTileTemplate(), FocusVisualStyle = (Style)FindResource("AppFocus"),
             };
-            b.Template = ThemeTileTemplate();
-            System.Windows.Automation.AutomationProperties.SetName(b, L.T("Theme ") + L.T(p.Name));
+            System.Windows.Automation.AutomationProperties.SetName(b, L.F($"{L.T(p0.Name)} theme"));
+            void Mark() { bool on = b.IsChecked == true; name.FontWeight = on ? FontWeights.Bold : FontWeights.Normal; check.Visibility = on ? Visibility.Visible : Visibility.Collapsed; }
+            Mark();
             b.Checked += (_, _) =>
             {
+                Mark();
                 if (_app.Theme == id) return;
                 _app.Theme = id; _app.Save();
                 ApplyTheme();
             };
+            b.Unchecked += (_, _) => Mark();
             ThemeList.Children.Add(b);
         }
     }
 
     static ControlTemplate? _themeTile;
-    /// <summary>A theme tile: the swatch + name, with an accent border when picked.</summary>
+    /// <summary>A theme tile: 120 x 80, radius 8, a 1 px line; picked = the selection tint and an accent-ink border.</summary>
     static ControlTemplate ThemeTileTemplate()
     {
         if (_themeTile is not null) return _themeTile;
         var bd = new FrameworkElementFactory(typeof(Border), "Bd");
-        bd.SetValue(Border.PaddingProperty, new Thickness(8));
-        bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(10));
-        bd.SetValue(Border.BorderThicknessProperty, new Thickness(1.5));
+        bd.SetValue(FrameworkElement.WidthProperty, 120.0);
+        bd.SetValue(FrameworkElement.HeightProperty, 80.0);
+        bd.SetValue(Border.PaddingProperty, new Thickness(7, 6, 7, 0));
+        bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
+        bd.SetValue(Border.BorderThicknessProperty, new Thickness(1));
         bd.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
         bd.SetValue(Border.BackgroundProperty, Brushes.Transparent);
         bd.AppendChild(new FrameworkElementFactory(typeof(ContentPresenter)));
         var t = new ControlTemplate(typeof(RadioButton)) { VisualTree = bd };
+        var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+        hover.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("SubtleHoverBrush"), "Bd"));
+        t.Triggers.Add(hover);
         var on = new Trigger { Property = RadioButton.IsCheckedProperty, Value = true };
-        on.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("AccentBrush"), "Bd"));
-        on.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("Surf2Brush"), "Bd"));
+        on.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("AccentMarkBrush"), "Bd"));
+        on.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("SelTintBrush"), "Bd"));
         t.Triggers.Add(on);
         return _themeTile = t;
     }

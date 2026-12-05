@@ -26,8 +26,7 @@ public partial class MainWindow
             var rb = new RadioButton
             {
                 GroupName = "keyskin", Tag = tag, Content = name, IsChecked = KeyStyle == tag, Cursor = Cursors.Hand,
-                MinWidth = 0, MinHeight = 0, Padding = new Thickness(0),     // the Fluent radio style sets a wide MinWidth
-                Template = SegmentTemplate()
+                Style = (Style)FindResource("ChipRadio"),           // v1.24 (spec A §3.17): one segmented group
             };
             System.Windows.Automation.AutomationProperties.SetName(rb, L.T("Keyboard skin ") + name);
             rb.Checked += (_, _) =>
@@ -42,6 +41,7 @@ public partial class MainWindow
             KeySkinList.Children.Add(rb);
             _skinButtons[tag] = rb;
         }
+        Seg.Apply(KeySkinList);
     }
 
     static ControlTemplate? _segment;
@@ -106,7 +106,13 @@ public partial class MainWindow
     {
         // v1.9.3: on Home the map sits in its own Home card (HomePage.CardMap) when that card is shown
         // v1.9.4 (user picked tabs A): on Lighting and Keys the map sits under the tabs, at the top of the open tab
-        Border? host = _page == "Settings" ? KeySkinHost : _page == "Home" && HomeHasMap ? HP.CardMap
+        // v1.24: on Home the map sits bare in the pinned preview card (that card has the bed colour and the header)
+        bool home = _page == "Home";
+        PreviewCard.BorderThickness = new Thickness(home ? 0 : 1);
+        PreviewCard.Padding = new Thickness(home ? 0 : 15);
+        if (home) PreviewCard.Background = Brushes.Transparent; else PreviewCard.SetResourceReference(Border.BackgroundProperty, "MapBedBrush");
+        MapLookBtn.Visibility = home || _page == "Settings" ? Visibility.Collapsed : Visibility.Visible;
+        Border? host = _page == "Settings" ? KeySkinHost : home ? HP.CardMapHost
             : _page is "Lighting" or "Macros" && TabsOf(_page)?.SelectedItem is TabItem ti && _tabMapHosts.TryGetValue(ti, out var th) ? th : null;
         if (host is not null)
         {

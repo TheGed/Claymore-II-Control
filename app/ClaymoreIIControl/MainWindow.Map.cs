@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -83,9 +83,17 @@ public partial class MainWindow
     {
         var badges = new List<UIElement>();
         var all = KeyboardLayout.Keys(side, _iso);
+        _ghostCaps.Clear();
         DrawUnder(c, all);
+        var iso = IsoEnter(all);
+        if (iso is { } ip)
+        {
+            var pieces = all.Where(k => k.Name == "Enter").OrderBy(k => k.Y).ToList();
+            DrawIsoEnter(c, badges, ip, pieces[0], pieces[1]);
+        }
         foreach (var k in all)
         {
+            if (iso is not null && k.Name == "Enter") continue;     // v1.24: drawn as one stepped cap (DrawIsoEnter)
             // a key drawn in two pieces (ISO Enter) shares one brush
             var brush = k.Index >= 0 && _keys.TryGetValue(k.Index, out var prev) ? prev.brush
                       : k.Index >= 0 && _pending3dBrush.Remove(k.Index, out var pb) ? pb : NewLightBrush();
@@ -164,48 +172,64 @@ public partial class MainWindow
     {
         var s = _skin;
         var groups = keys.GroupBy(k => k.Name.StartsWith("Num"))
-            .Select(g => (X0: g.Min(k => k.X) * Unit, X1: g.Max(k => k.X + k.W) * Unit, Y1: g.Max(k => k.Y + k.H) * Unit + PreviewTop))
+            .Select(g => (Num: g.Key, X0: g.Min(k => k.X) * Unit, X1: g.Max(k => k.X + k.W) * Unit, Y1: g.Max(k => k.Y + k.H) * Unit + PreviewTop))
             .OrderBy(g => g.X0).ToList();
         double? joint = groups.Count == 2 ? (groups[0].X1 + groups[1].X0) / 2 : null;
-        for (int gi = 0; gi < groups.Count; gi++)
+        bool moduleLeft = groups.Count == 2 && groups[0].Num;
+        bool confirmed = _dockConfirmed && joint is not null;     // v1.24: the side the keyboard reported now, not a remembered one
+        if (s.Id == "glass")
+            // Porcelain (v2 spec): one outer case; the plate splits only at a confirmed joint
+            DrawPorcelainCase(c, groups.Min(g => g.X0) - 8, groups.Max(g => g.X1) + 8, groups.Max(g => g.Y1) + 8, joint, confirmed, moduleLeft);
+        else
         {
-            var (x0, x1, y1) = groups[gi];
-            bool leftOfJoint = joint is not null && gi == 0, rightOfJoint = joint is not null && gi == 1;
-            double l = rightOfJoint ? joint!.Value + 1 : x0 - 8, r = leftOfJoint ? joint!.Value - 1 : x1 + 8;
-            double sr = s.ShellRadius;
-            var cr = new CornerRadius(rightOfJoint ? 0 : sr, leftOfJoint ? 0 : sr, leftOfJoint ? 0 : sr, rightOfJoint ? 0 : sr);
-            var shell = new Border { Width = r - l, Height = y1 + 6, CornerRadius = cr, IsHitTestVisible = false, BorderThickness = new Thickness(1),
-                                     Background = s.ShellFill, BorderBrush = s.ShellEdge };
-            if (s.Id == "3d")
+            for (int gi = 0; gi < groups.Count; gi++)
             {
-                // brushed grain + one cool highlight along the top edge
-                var g = new Grid();
-                g.Children.Add(new Border { CornerRadius = cr, Background = PlateStreaks(Lt) });
-                g.Children.Add(new Rectangle { Height = 1, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(7, 0.5, 7, 0), Fill = F(Lt ? 0xF8FBFFu : 0x59636F) });
-                shell.Child = g;
-            }
-            else if (s.PlateFill is not null)
-            {
-                double pr = s.PlateRadius, pi = s.PlateInset - 1;
-                shell.Child = new Border
+                var (_, x0, x1, y1) = groups[gi];
+                bool leftOfJoint = joint is not null && gi == 0, rightOfJoint = joint is not null && gi == 1;
+                double l = rightOfJoint ? joint!.Value + 1 : x0 - 8, r = leftOfJoint ? joint!.Value - 1 : x1 + 8;
+                // Signal Mosaic keeps its rounded corners at the joint too (each module is its own rounded part)
+                bool sq = s.Id != "minimal";
+                double sr = s.ShellRadius;
+                var cr = new CornerRadius(rightOfJoint && sq ? 0 : sr, leftOfJoint && sq ? 0 : sr, leftOfJoint && sq ? 0 : sr, rightOfJoint && sq ? 0 : sr);
+                var shell = new Border { Width = r - l, Height = y1 + 6, CornerRadius = cr, IsHitTestVisible = false, BorderThickness = new Thickness(1),
+                                         Background = s.ShellFill, BorderBrush = s.ShellEdge };
+                if (s.Id == "3d")
                 {
-                    Margin = new Thickness(rightOfJoint ? 0 : pi, pi, leftOfJoint ? 0 : pi, pi), Background = s.PlateFill,
-                    CornerRadius = new CornerRadius(rightOfJoint ? 0 : pr, leftOfJoint ? 0 : pr, leftOfJoint ? 0 : pr, rightOfJoint ? 0 : pr)
-                };
+                    // brushed grain + one cool highlight along the top edge
+                    var g = new Grid();
+                    g.Children.Add(new Border { CornerRadius = cr, Background = PlateStreaks(Lt) });
+                    g.Children.Add(new Rectangle { Height = 1, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(7, 0.5, 7, 0), Fill = F(Lt ? 0xF8FBFFu : 0x59636F) });
+                    shell.Child = g;
+                }
+                else if (s.PlateFill is not null)
+                {
+                    double pr = s.PlateRadius, pi = s.PlateInset - 1;
+                    shell.Child = new Border
+                    {
+                        Margin = new Thickness(rightOfJoint && sq ? 0 : pi, pi, leftOfJoint && sq ? 0 : pi, pi), Background = s.PlateFill,
+                        CornerRadius = new CornerRadius(rightOfJoint && sq ? 0 : pr, leftOfJoint && sq ? 0 : pr, leftOfJoint && sq ? 0 : pr, rightOfJoint && sq ? 0 : pr)
+                    };
+                }
+                Canvas.SetLeft(shell, l); Canvas.SetTop(shell, 2);
+                c.Children.Add(shell);
             }
-            Canvas.SetLeft(shell, l); Canvas.SetTop(shell, 2);
-            c.Children.Add(shell);
+            // the gasket stops short of the case's top and bottom edges, so the two halves read as two parts (GPT check);
+            // Key Atlas draws it only at a confirmed joint
+            if (joint is double j && (s.Id != "ink" || confirmed))
+            {
+                double gap = s.Id switch { "minimal" => 12, "ink" => 5, _ => 8 };
+                var gasket = new Rectangle { Width = 2, Height = Math.Max(0, Math.Min(groups[0].Y1, groups[1].Y1) + 6 - 2 * gap), Fill = s.Gasket, IsHitTestVisible = false };
+                Canvas.SetLeft(gasket, j - 1); Canvas.SetTop(gasket, 2 + gap);
+                c.Children.Add(gasket);
+                if (confirmed) DrawDockMark(c, j, moduleLeft);
+            }
         }
-        if (joint is double j)
-        {
-            // the gasket stops short of the case's top and bottom edges, so the two halves read as two parts (GPT check)
-            double gap = s.Id == "minimal" ? 12 : 8;
-            var gasket = new Rectangle { Width = 2, Height = Math.Max(0, Math.Min(groups[0].Y1, groups[1].Y1) + 6 - 2 * gap), Fill = s.Gasket, IsHitTestVisible = false };
-            Canvas.SetLeft(gasket, j - 1); Canvas.SetTop(gasket, 2 + gap);
-            c.Children.Add(gasket);
-        }
+        if (s.Id == "ink" && groups.FirstOrDefault(g => !g.Num) is { X1: > 0 } main) DrawRegistration(c, main.X0);
+        var iso = IsoEnter(keys);
+        if (iso is { } ip) DrawIsoUnder(c, ip, keys.First(k => k.Name == "Enter").Index);
         foreach (var k in keys)
         {
+            if (iso is not null && k.Name == "Enter") continue;
             double x = k.X * Unit + 2, y = k.Y * Unit + 2 + PreviewTop, w = k.W * Unit - 4, h = k.H * Unit - 4;
             if (s.Well is not null)
             {
@@ -486,6 +510,12 @@ public partial class MainWindow
     /// <summary>Top-left of the main keyboard: the keyboard logo (key-table entries 0 = LogoLeft and 1 = LogoRight, drawn as
     /// the left and right half of the logo — which LED lights which half is unverified) and the 4 battery-indicator
     /// bars stacked on top of each other (Bar1 at the bottom … Bar4 at the top), rendered by the bridge after the keys.</summary>
+    /// <summary>v1.24 owner: the edge of the logo and the light bars - the style's rim a third of the way to the text
+    /// colour, so it stands off the case in every style (the thin rims vanished on the map).</summary>
+    Brush BarEdge => _skin.BarRim is SolidColorBrush rb && TryFindResource("TextBrush") is SolidColorBrush tb
+        ? new SolidColorBrush(ThemeManager.Mix(rb.Color, tb.Color, 0.35)) : _skin.BarRim;
+    const double BarEdgeW = 1.5;
+
     void BuildLogoAndBars(Canvas c, string side, bool live)
     {
         // v1.9.2: sizes and places taken from a photo of the real keyboard (user, 2026-11-18), scaled to 90 % so the strip
@@ -496,12 +526,19 @@ public partial class MainWindow
         double left = ox + 23;            // v1.18 (user): a little further right and down
         // one clickable logo; its two halves are the two logo lights (each coloured live by its own LED)
         var logoCanvas = new Canvas { Width = LogoW, Height = LogoH };
+        // v1.24 (GPT specs): a neutral rim around the logo's silhouette (and Porcelain / Signal Mosaic: an opaque substrate)
+        // v1.24 owner: the logo's and the bars' edges must be clearly visible (the thin rims vanished on the map): at least
+        // 1 px of rim shows outside the logo (the stroke lies half under the fill), the bars get a 1 px edge
+        Brush edge = BarEdge;
+        if (MapLogo.Outline(edge, Math.Max(2.4, _skin.LogoRimW), _skin.Substrate, LogoW, LogoH) is { } rim) logoCanvas.Children.Add(rim);
+        bool glazed = _skin.Id == "glass";
         for (int j = 0; j < 2; j++)
         {
             var brush = LightBrush(j, live);
             // v1.17: the part of the logo this light shows (own logo: C = left light, II = right light)
             var half = new Border { Child = MapLogo.Part(j, brush, LogoW, LogoH), Background = Brushes.Transparent, BorderThickness = new Thickness(0),
                                     Tag = KeyboardLayout.Names[j], IsHitTestVisible = false };
+            if (glazed) Glaze(j, (FrameworkElement)half.Child, brush);
             logoCanvas.Children.Add(half);
             if (live) _keys[j] = (half, brush);
         }
@@ -540,9 +577,17 @@ public partial class MainWindow
             var brush = LightBrush(idx, live);
             var b = new Border
             {
-                Width = BarW, Height = BarH, CornerRadius = new CornerRadius(0.8), Background = brush, BorderThickness = new Thickness(0.6), BorderBrush = _skin.BarRim,
+                Width = BarW, Height = BarH, CornerRadius = new CornerRadius(0.8), Background = brush, BorderThickness = new Thickness(BarEdgeW), BorderBrush = edge,
                 RenderTransform = new SkewTransform(-45, 0), Tag = "Bar" + bar      // x' = x - y: the bottom edge sits BarH further left
             };
+            if (_skin.Substrate is not null)
+            {
+                // v1.24: the bar's substrate shows when it is off; the light lies over it (Porcelain: as a glaze)
+                b.Background = _skin.Substrate;
+                var lit = new Border { CornerRadius = new CornerRadius(0.4), Background = brush };
+                if (glazed) Glaze(idx, lit, brush);
+                b.Child = lit;
+            }
             if (live)
             {
                 b.Cursor = Cursors.Hand;
@@ -556,12 +601,20 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Porcelain: the element shows its light as a glaze, (max channel / 160)² opaque (ShowFrame keeps it).</summary>
+    void Glaze(int index, UIElement e, SolidColorBrush brush)
+    {
+        e.Opacity = GlazeOpacity(brush.Color);
+        if (!_glazes.TryGetValue(index, out var gl)) _glazes[index] = gl = new List<UIElement>();
+        gl.Add(e);
+    }
+
     /// <summary>The numpad's wheel (a knurled roller with a mode tag) and M1–M4 above the numpad, as on the keyboard.
     /// They have no light; a click opens them in Macros &amp; wheel. v1.23: colours per style (_skin), the mode name only
     /// (no arrows, no level), hover = a rim colour change instead of a glow.</summary>
     void BuildSpecialKeys(Canvas c, string side)
     {
-        _specialTiles.Clear();
+        _specialTiles.Clear(); _wheelGlyph = null;
         if (side == "none") return;                    // M1–M4 and the wheel are on the numpad
         var s = _skin;
         double x0 = (side == "left" ? 0 : 18.5) * Unit;
@@ -591,29 +644,79 @@ public partial class MainWindow
             return b;
         }
         // the roller: a drum with fine ridges between two end caps, the current mode on a tag in the middle
+        // (v1.24, GPT specs: Switchyard = drum with smooth shoulders, Porcelain = a small satin roller + a tag beside it,
+        // Key Atlas = diagonal hatching, Signal Mosaic = a speaker glyph on the Volume tag)
+        double wheelW = 4 * Unit - 12;
         var ridgeTile = new DrawingGroup();
         ridgeTile.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 4, 10))));
         ridgeTile.Children.Add(new GeometryDrawing(s.KnurlDark, null, new RectangleGeometry(new Rect(0, 0, 1, 10))));
         ridgeTile.Children.Add(new GeometryDrawing(s.KnurlLight, null, new RectangleGeometry(new Rect(1, 0, 1, 10))));
-        var ridges = new DrawingBrush(ridgeTile) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 4, 10), ViewportUnits = BrushMappingMode.Absolute, Stretch = Stretch.None };
+        Brush ridges = new DrawingBrush(ridgeTile) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 4, 10), ViewportUnits = BrushMappingMode.Absolute, Stretch = Stretch.None };
+        if (s.Id == "ink")
+        {
+            // drafting hatch: 1 px strokes at 45 degrees, one every 5 px across
+            var c0 = ((SolidColorBrush)s.KnurlLight).Color;
+            ridges = new LinearGradientBrush(new GradientStopCollection { new(Colors.Transparent, 0), new(Colors.Transparent, 0.8), new(c0, 0.8), new(c0, 1) },
+                                             new Point(0, 0), new Point(2.5, 2.5)) { MappingMode = BrushMappingMode.Absolute, SpreadMethod = GradientSpreadMethod.Repeat };
+        }
         ridges.Freeze();
         var drum = Freeze(new LinearGradientBrush(new GradientStopCollection { new(s.Drum[0], 0), new(s.Drum[1], 0.46), new(s.Drum[2], 1) }, 90));
         var roller = new Grid();
-        roller.Children.Add(new Border { Background = drum, CornerRadius = new CornerRadius(4), Margin = new Thickness(8, 1.5, 8, 1.5) });
-        roller.Children.Add(new Border { Background = ridges, Margin = s.Id == "3d" ? new Thickness(10, 1.5, 10, 1.5) : new Thickness(16, 3.5, 16, 3.5) });
-        if (s.Id == "3d")      // a crown line along the top of the drum
-            roller.Children.Add(new Rectangle { Height = 1, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(12, 2.5, 12, 0), Fill = F(Lt ? 0xF4F7FAu : 0x707A87) });
-        roller.Children.Add(new Border { Width = 7, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(1, 2, 0, 2), CornerRadius = new CornerRadius(2), Background = s.WheelEnd });
-        roller.Children.Add(new Border { Width = 7, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 2, 1, 2), CornerRadius = new CornerRadius(2), Background = s.WheelEnd });
         var badge = new TextBlock { FontSize = 12, FontFamily = KeyFont, FontWeight = FontWeights.Bold, Foreground = s.TagInk, VerticalAlignment = VerticalAlignment.Center,
                                     TextTrimming = TextTrimming.CharacterEllipsis, Text = WheelBadgeText() };
         _wheelBadge = badge;
-        roller.Children.Add(new Border
+        if (s.Id == "glass")
         {
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(8, 0, 8, 1), MinWidth = 60,
-            MaxWidth = 4 * Unit - 12 - 42, Height = 17, CornerRadius = new CornerRadius(5), Background = s.TagFill, BorderBrush = s.TagRim, BorderThickness = new Thickness(1),
-            Child = badge
-        });
+            // Porcelain: a 48 x 16 satin roller on the left with six grooves, the mode tag beside it from x = 54
+            var cyl = Freeze(new LinearGradientBrush(new GradientStopCollection { new(Rgb(0xC8C1B5), 0), new(Rgb(0xE9E2D6), 0.38), new(Rgb(0xB6AB9B), 1) }, 90));
+            var body = new Grid { Width = 48, Height = 16, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(-1, 4, 0, 0) };
+            body.Children.Add(new Border { CornerRadius = new CornerRadius(6), Background = cyl, BorderBrush = F(0x9E9180), BorderThickness = new Thickness(1) });
+            var grooves = new Canvas { IsHitTestVisible = false };
+            foreach (double gx in new[] { 8.5, 14.5, 20.5, 26.5, 32.5, 38.5 })
+                grooves.Children.Add(new Line { X1 = gx, X2 = gx, Y1 = 3, Y2 = 13, Stroke = s.KnurlDark, StrokeThickness = 1 });
+            body.Children.Add(grooves);
+            roller.Children.Add(body);
+            badge.HorizontalAlignment = HorizontalAlignment.Center; badge.ToolTip = badge.Text;
+            roller.Children.Add(new Border
+            {
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(53, 3, 0, 0), Width = wheelW - 54 - 4, Height = 18,
+                CornerRadius = new CornerRadius(5), Background = s.TagFill, BorderBrush = s.TagRim, BorderThickness = new Thickness(1), Padding = new Thickness(4, 0, 4, 1), Child = badge
+            });
+        }
+        else
+        {
+            if (s.Id == "neon")
+            {
+                // Switchyard: a 20 px drum inset 7 from each end, smooth 8 px shoulders, the knurl only between them
+                roller.Children.Add(new Border { Background = drum, CornerRadius = new CornerRadius(3), Margin = new Thickness(6, 1, 6, 1) });
+                roller.Children.Add(new Border { Width = 8, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(6, 1, 0, 1), CornerRadius = new CornerRadius(3, 0, 0, 3), Background = s.WheelEnd });
+                roller.Children.Add(new Border { Width = 8, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 1, 6, 1), CornerRadius = new CornerRadius(0, 3, 3, 0), Background = s.WheelEnd });
+                roller.Children.Add(new Border { Background = ridges, Margin = new Thickness(14, 3, 14, 3) });
+            }
+            else
+            {
+                double end = s.Id == "ink" ? 9 : 7;
+                roller.Children.Add(new Border { Background = drum, CornerRadius = new CornerRadius(4), Margin = new Thickness(8, 1.5, 8, 1.5) });
+                roller.Children.Add(new Border { Background = ridges, Margin = s.Id == "3d" ? new Thickness(10, 1.5, 10, 1.5) : s.Id == "ink" ? new Thickness(end + 1, 1.5, end + 1, 1.5) : new Thickness(16, 3.5, 16, 3.5) });
+                if (s.Id == "3d")      // a crown line along the top of the drum
+                    roller.Children.Add(new Rectangle { Height = 1, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(12, 2.5, 12, 0), Fill = F(Lt ? 0xF4F7FAu : 0x707A87) });
+                roller.Children.Add(new Border { Width = end, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(1, 2, 0, 2), CornerRadius = new CornerRadius(2), Background = s.WheelEnd });
+                roller.Children.Add(new Border { Width = end, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 2, 1, 2), CornerRadius = new CornerRadius(2), Background = s.WheelEnd });
+            }
+            UIElement tagChild = badge;
+            if (s.Id == "minimal")
+            {
+                // Signal Mosaic: a speaker glyph before "Volume" (the other modes: the name only)
+                _wheelGlyph = new TextBlock { Text = "\uE767", FontFamily = IconFont, FontSize = 12, Width = 12, Foreground = s.TagInk, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 4, 0) };
+                tagChild = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { _wheelGlyph, badge } };
+            }
+            roller.Children.Add(new Border
+            {
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(8, 0, 8, 1), MinWidth = s.Id == "minimal" ? 72 : 60,
+                MaxWidth = wheelW - 42, Height = s.Id == "minimal" ? 18 : 17, CornerRadius = new CornerRadius(s.Id == "minimal" ? 9 : 5), Background = s.TagFill, BorderBrush = s.TagRim, BorderThickness = new Thickness(1),
+                Child = tagChild
+            });
+        }
         var wheel = Tile("Wheel", roller, x0 + 6, 4, 4 * Unit - 12, 26, s.WheelR);
         wheel.Background = s.WheelFill; wheel.BorderBrush = s.WheelRim;
         wheel.MouseEnter += (_, _) => wheel.BorderBrush = s.Hover;
@@ -627,7 +730,9 @@ public partial class MainWindow
     {
         if (_wheelBadge is null || WheelModeBox is null) return;
         _wheelBadge.Text = WheelBadgeText();
+        if (_wheelGlyph is not null) _wheelGlyph.Visibility = WheelMode is "volume" or "" ? Visibility.Visible : Visibility.Collapsed;
     }
+    TextBlock? _wheelGlyph;
 
     string WheelBadgeText() => WheelModeBox is null ? L.T("Volume") : WheelMode switch
     {

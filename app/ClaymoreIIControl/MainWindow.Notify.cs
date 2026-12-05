@@ -331,19 +331,32 @@ public partial class MainWindow
         foreach (var r in _app.NotifyApps) apps[r.Id] = r.Name;
         if (apps.Count == 0)
         {
-            host.Children.Add(new TextBlock
-            {
-                Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap,
-                Text = L.T("No apps yet. They show up after a notification.")
-            });
+            // v1.24 (spec A §6.26): the empty state says what to do
+            var empty = new StackPanel();
+            empty.Children.Add(new TextBlock { Text = L.T("No notification apps yet"), FontWeight = FontWeights.Bold });
+            empty.Children.Add(new TextBlock { Text = L.T("Apps also appear after they send a notification."), FontSize = 12, Foreground = (Brush)FindResource("MutedBrush") });
+            host.Children.Add(empty);
             return;
         }
+        // v1.24 (GPT spec B §7, review R15): apps with a light first ("Light enabled"), then the rest ("No light"), A-Z in each;
+        // a row moves only after its drop-down closed, and keeps the focus
         var panel = new StackPanel { Margin = new Thickness(0, 0, 14, 0) };   // room for the scroll bar
-        foreach (var (id, name) in apps.OrderBy(a => a.Value, StringComparer.CurrentCultureIgnoreCase))
+        var ordered = apps.Select(a => (a.Key, a.Value, On: _app.NotifyApps.Any(r => string.Equals(r.Id, a.Key, StringComparison.OrdinalIgnoreCase) && r.Mode is "normal" or "own")))
+                          .OrderBy(a => a.On ? 0 : 1).ThenBy(a => a.Value, StringComparer.CurrentCultureIgnoreCase).ThenBy(a => a.Key).ToList();
+        int lastGroup = -1;
+        foreach (var (id, name, isOn) in ordered)
         {
+            int grp = isOn ? 0 : 1;
+            if (grp != lastGroup)
+            {
+                lastGroup = grp;
+                var head = new TextBlock { Text = isOn ? L.T("Light enabled") : L.T("No light"), FontSize = 12, Margin = new Thickness(0, panel.Children.Count > 0 ? 8 : 0, 0, 4) };
+                head.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+                panel.Children.Add(head);
+            }
             var rule = _app.NotifyApps.FirstOrDefault(r => string.Equals(r.Id, id, StringComparison.OrdinalIgnoreCase));
-            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            var mode = new ComboBox { Width = 160, Margin = new Thickness(0, 0, 8, 0) };
+            var row = new DockPanel { MinHeight = 36 };
+            var mode = new ComboBox { Width = 168, VerticalAlignment = VerticalAlignment.Center, Tag = id };
             AutomationPropertiesName(mode, name + L.T(" notification light"));
             foreach (var (t, l) in new[] { ("off", L.T("No light")), ("normal", L.T("Normal colours")), ("own", L.T("Own colours")) })
                 mode.Items.Add(new ComboBoxItem { Content = l, Tag = t });
@@ -355,9 +368,12 @@ public partial class MainWindow
             var c2 = new Button { Width = 40, Height = 26, Margin = new Thickness(0, 0, 6, 0), ToolTip = L.T("Second colour (right)") };
             SetSwatch(c1, rule?.Color ?? _app.NotifyColor); SetSwatch(c2, rule?.Color2 ?? _app.NotifyColor2);
             // v1.9.14 (user): an app with its own look gets its own Try it
-            var tryIt = new Button { Content = L.T("Try"), Margin = new Thickness(0, 0, 8, 0), ToolTip = L.T("Shows this app's colours on the logo") };
-            AutomationPropertiesName(tryIt, L.T("Try ") + name + L.T(" colours"));
-            var own = new StackPanel { Orientation = Orientation.Horizontal, Visibility = rule?.Mode == "own" ? Visibility.Visible : Visibility.Collapsed };
+            var tryIt = new Button { Content = L.T("Test colours"), Margin = new Thickness(0, 0, 8, 0), ToolTip = L.T("Shows this app's colours on the logo") };
+            AutomationPropertiesName(tryIt, L.F($"Test {name} colours"));
+            // own colours: a second 36 px row under the name, so the name keeps its width
+            var own = new StackPanel { Orientation = Orientation.Horizontal, MinHeight = 36, Margin = new Thickness(16, 0, 0, 0), Visibility = rule?.Mode == "own" ? Visibility.Visible : Visibility.Collapsed };
+            c1.Width = c2.Width = 32; c1.Height = c2.Height = 32;
+            style.VerticalAlignment = VerticalAlignment.Center;
             own.Children.Add(style); own.Children.Add(c1); own.Children.Add(c2); own.Children.Add(tryIt);
             void ShowRowColours()
             {
@@ -366,8 +382,8 @@ public partial class MainWindow
                 c2.Visibility = k == 2 ? Visibility.Visible : Visibility.Collapsed;
             }
             ShowRowColours();
-            DockPanel.SetDock(mode, Dock.Right); DockPanel.SetDock(own, Dock.Right);
-            row.Children.Add(own); row.Children.Add(mode);
+            DockPanel.SetDock(mode, Dock.Right);
+            row.Children.Add(mode);
             row.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = name });
 
             NotifyAppRule Rule()
@@ -387,7 +403,9 @@ public partial class MainWindow
                 else Rule().Mode = m;
                 own.Visibility = m == "own" ? Visibility.Visible : Visibility.Collapsed;
                 _app.Save();
+                if (!mode.IsDropDownOpen) ReorderNotifyApps(id);
             };
+            mode.DropDownClosed += (_, _) => ReorderNotifyApps(id);
             style.SelectionChanged += (_, _) => { Rule().Style = SelTag(style) ?? "double"; _app.Save(); ShowRowColours(); };
             c1.Click += (_, _) => { if (PickColour(c1, name + L.T(" colour")) is { } h) { Rule().Color = h; _app.Save(); } };
             c2.Click += (_, _) => { if (PickColour(c2, name + L.T(" second colour")) is { } h) { Rule().Color2 = h; _app.Save(); } };
@@ -397,10 +415,23 @@ public partial class MainWindow
                 _ = _bridge.CommandAsync(ShowCommand($"{r.Style} {r.Color} {r.Color2} {_app.NotifySpeed.ToString("0.0", CultureInfo.InvariantCulture)}", wake: true));
             };
             panel.Children.Add(row);
+            panel.Children.Add(own);
         }
-        host.Children.Add(new ScrollViewer { Content = panel, MaxHeight = 140, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        host.Children.Add(new ScrollViewer { Content = panel, Height = 168, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
 
         static void AutomationPropertiesName(DependencyObject o, string n) => System.Windows.Automation.AutomationProperties.SetName(o, n);
+    }
+
+    /// <summary>v1.24: after a mode change the list is sorted again (light enabled first); the focus goes back to that app's box.</summary>
+    void ReorderNotifyApps(string id)
+    {
+        bool on = _app.NotifyApps.Any(r => string.Equals(r.Id, id, StringComparison.OrdinalIgnoreCase) && r.Mode is "normal" or "own");
+        Dispatcher.BeginInvoke(() =>
+        {
+            BuildNotifyApps();
+            foreach (var cb in Descendants<ComboBox>(LPn.NotifyAppsHost))
+                if (cb.Tag as string == id) { cb.Focus(); cb.BringIntoView(); break; }
+        }, System.Windows.Threading.DispatcherPriority.Background);
     }
 
     /// <summary>v1.9.14 (user): add an app that hasn't sent a notification yet - picked from the Start menu apps

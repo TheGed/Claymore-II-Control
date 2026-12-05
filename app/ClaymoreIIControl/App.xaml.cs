@@ -35,6 +35,19 @@ public partial class App : Application
         }));
         // ... and again under every scrolling area of such a window: a scroll viewer clips, and below a clip WPF drops
         // back to grey (measured: the side rail was ClearType, the page next to it grey).
+        // v1.24 (GPT spec A §4.18): one themed focus ring on every control that shows one (also code-built ones); a control
+        // that turned it off (null) stays without
+        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.Control), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) =>
+        {
+            if (s is not System.Windows.Controls.Control c || c.FocusVisualStyle is null) return;
+            // owner: after Alt+Tab WPF showed the ring around the whole page (a scroll area / page / tab body had the
+            // focus). Containers never show a ring, only the controls a person works with.
+            if (c is System.Windows.Controls.ScrollViewer or System.Windows.Controls.UserControl or System.Windows.Controls.TabControl
+                  or Window or System.Windows.Controls.ListBox or System.Windows.Controls.ListView
+                || c.GetType() == typeof(System.Windows.Controls.ContentControl))
+            { c.FocusVisualStyle = null; return; }
+            if (Current.TryFindResource("AppFocus") is Style f && c.FocusVisualStyle != f) c.FocusVisualStyle = f;
+        }));
         EventManager.RegisterClassHandler(typeof(System.Windows.Controls.ScrollViewer), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) =>
         {
             if (s is System.Windows.Controls.ScrollViewer { Content: UIElement inner } sv

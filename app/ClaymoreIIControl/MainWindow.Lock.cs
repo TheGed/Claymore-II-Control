@@ -140,7 +140,7 @@ public partial class MainWindow
     {
         if (_lockBanner is null)
         {
-            _lockBannerText = new TextBlock { FontSize = 14, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 420 };
+            _lockBannerText = new TextBlock { FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 420 };
             _lockBannerText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
             var allow = new Button { Content = L.T("Allow 5 min"), Margin = new Thickness(12, 0, 0, 0) };
             allow.Click += (_, _) => { _lockAllowUntil = DateTime.Now.AddMinutes(5); HideLockBanner(); AppLog.Write("Lock me in: allowed for 5 min"); };

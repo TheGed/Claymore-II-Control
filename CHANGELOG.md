@@ -2,6 +2,18 @@
 
 What changed in each version of Claymore II Control, newest first. Downloads: [Releases](https://github.com/TheGed/Claymore-II-Control/releases).
 
+- **1.24:** **a cleaner look everywhere** - one set of text sizes, calmer cards with one lead card per page, new
+  switches, segmented choices and tab strips (Settings › Appearance: Baseline / Separate / Joined), two new themes
+  (**Paper**, light, and **Mono**) and theme tiles with a small preview; the **version** always shows at the bottom of
+  the page list; the status card at the bottom left is one button (connection, battery %, a bar, state and time left);
+  **Home** has a fixed board: the strip and the keyboard map stay, cards are moved with a grip or the arrow keys and
+  have a ⋯ menu (earlier / later, width, hide), and a card is only added where it fits; the **battery charts** and
+  **Statistics** are redrawn (shared time axis, clear gaps, a detail row, keyboard arrows on Statistics) and zooming
+  into a time without readings no longer empties the chart; Apps & Games is a list + editor; Focus has one phase picker
+  and End timer; Lighting › Overview lists the layers as buttons and has an "Inspect a key" box; the keyboard map can be
+  used from the keyboard (Tab, arrows, Enter) and is one size on every Lighting / Macros tab; the logo and the light
+  bars have clear outlines; the ISO Enter key is drawn in one piece; the app no longer says "not answering" for good
+  after one slow reply from the background helper; no focus frame around the page after Alt+Tab; a new README.
 - **1.23:** **new keyboard map styles** - 3D is clearer (the light shows as a lip at the base of each key, lock keys get a small lamp, a picked key gets corner marks) and four new styles replace the old ones: **Switchyard**, **Porcelain**, **Key Atlas** and **Signal Mosaic** (Settings › Appearance); Statistics show each part's own time when you point at it; Macros › Keys lists changed keys without cutting them off; "Helper not running" no longer shows while the helper is still starting; the low battery level shows its number; Reset zoom moved next to the time range buttons; the battery history is read only once and then just its new lines (lighter on long histories);
   labels and drop-downs that were cut off in German, Spanish, French, Italian, Polish, Portuguese, Russian and Chinese
   fit now; cards no longer end in a big empty space (columns are balanced); Home's two status cards are one shorter card where every item opens its page; on Macros › Keys, Remove only shows when the key has something to remove and a ✕ next to the key list unpicks the key; the battery charts zoom in on what was used and show the times without readings as coloured flat lines (keyboard asleep, PC asleep, PC off, app closed); a **Statistics** tab (Device) and Home card: how long the keyboard was on, cable or dongle, charges, PC and sleep (no typing data), with a short Summary on the Battery tab; the voltage chart zooms with the mouse wheel; code signing is no longer planned.

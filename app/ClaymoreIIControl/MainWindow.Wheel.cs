@@ -12,8 +12,9 @@ public partial class MainWindow
 {
     static readonly (string Tag, string Label)[] WheelModes =
     {
-        ("volume", "Volume"), ("scroll", "Scroll"), ("hscroll", L.T("Scroll sideways")), ("zoom", "Zoom"),
-        ("brightness", L.T("Screen brightness")), ("macros", "Shortcuts / macros"),
+        // v1.24 (spec B §8): one set of names everywhere (and translated: three were English in every language)
+        ("volume", L.T("Volume")), ("scroll", L.T("Vertical scroll")), ("hscroll", L.T("Horizontal scroll")), ("zoom", L.T("Zoom")),
+        ("brightness", L.T("Screen brightness")), ("macros", L.T("Shortcuts / macros")),
     };
 
     /// <summary>Ready-made pairs for "Shortcut or macro per direction": (label, turning up, turning down).</summary>
@@ -55,7 +56,7 @@ public partial class MainWindow
         WheelPreset.SelectedIndex = 0;
         foreach (var (tag, label) in WheelModes)
         {
-            var cb = new CheckBox { Content = label, Tag = tag, Margin = new Thickness(0, 0, 16, 4) };
+            var cb = new CheckBox { Content = label, Tag = tag, MinHeight = 32, Margin = new Thickness(0, 0, 16, 0) };
             cb.Checked += WheelCycle_Click; cb.Unchecked += WheelCycle_Click;
             WheelCyclePanel.Children.Add(cb);
             WheelHoldBox.Items.Add(new ComboBoxItem { Content = label, Tag = tag });

@@ -18,7 +18,7 @@ public sealed class KeyboardCheckWindow : Window
     readonly BridgeClient _bridge;
     readonly Func<string, string?> _actionOf;
     readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromMilliseconds(300) };
-    readonly TextBlock _profile = new() { FontSize = 22, FontWeight = FontWeights.Bold };
+    readonly TextBlock _profile = new() { FontSize = 20, FontWeight = FontWeights.Bold };
     readonly TextBlock _profileHint = new() { TextWrapping = TextWrapping.Wrap };
     readonly Dictionary<string, (Border tile, TextBlock text, int count, DateTime lit)> _tiles = new();
     readonly CheckBox _raw = new() { Content = L.T("3. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on"), Margin = new Thickness(0, 16, 0, 0) };
@@ -89,7 +89,7 @@ public sealed class KeyboardCheckWindow : Window
         Closed += async (_, _) => { _poll.Stop(); if (_raw.IsChecked == true) await _bridge.CommandAsync("LEARN OFF"); };
     }
 
-    static TextBlock Title2(string t) => new() { Text = t, FontSize = 16, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 14, 0, 4) };
+    static TextBlock Title2(string t) => new() { Text = t, FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 14, 0, 4) };
 
     void ShowTiles()
     {

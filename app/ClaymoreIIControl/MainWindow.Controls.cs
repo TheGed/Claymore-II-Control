@@ -146,7 +146,7 @@ public partial class MainWindow
     internal ComboBox WheelPreset => MacrosPage.WheelPreset;
     internal TextBlock WheelHint => MacrosPage.WheelHint;
     internal ComboBox WheelCycleKeyBox => MacrosPage.WheelCycleKeyBox;
-    internal WrapPanel WheelCyclePanel => MacrosPage.WheelCyclePanel;
+    internal System.Windows.Controls.Primitives.UniformGrid WheelCyclePanel => MacrosPage.WheelCyclePanel;
     internal ComboBox WheelHoldKeyBox => MacrosPage.WheelHoldKeyBox;
     internal ComboBox WheelHoldBox => MacrosPage.WheelHoldBox;
     internal CheckBox WheelHintBox => MacrosPage.WheelHintBox;
@@ -173,7 +173,7 @@ public partial class MainWindow
     internal ComboBox NumpadSide => DevicePage.NumpadSide;
     internal ComboBox LayoutBox => DevicePage.LayoutBox;
     internal ComboBox LabelsBox => DevicePage.LabelsBox;
-    internal WrapPanel ThemeList => SettingsPage.ThemeList;
+    internal StackPanel ThemeList => SettingsPage.ThemeList;
     internal ComboBox AccentBox => SettingsPage.AccentBox;
     internal ComboBox NavSideBox => SettingsPage.NavSideBox;
     internal ComboBox TabStyleBox => SettingsPage.TabStyleBox;

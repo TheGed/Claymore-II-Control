@@ -22,7 +22,7 @@ public sealed class InlineColorPicker : UserControl
     readonly Canvas _hueCanvas = new() { Width = HueW, Height = SqH, Background = Brushes.Transparent, Cursor = Cursors.SizeNS };
     readonly Border _hueThumb = new() { Width = HueW + 6, Height = 6, BorderBrush = Brushes.White, BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(3), IsHitTestVisible = false };
     readonly Border _now = new() { Height = 40, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(90, 128, 128, 128)) };
-    readonly TextBox _hex = new() { Width = 96, HorizontalAlignment = HorizontalAlignment.Left, FontFamily = new FontFamily("Consolas"), FontSize = 14 };
+    readonly TextBox _hex = new() { Width = 96, HorizontalAlignment = HorizontalAlignment.Left, FontFamily = new FontFamily("Consolas"), FontSize = 13 };
     readonly WrapPanel _recent = new(), _set = new();
     readonly TextBlock _recentLabel;
     readonly List<(Border b, string hex)> _swatches = new();

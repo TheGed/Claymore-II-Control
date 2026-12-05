@@ -1,10 +1,15 @@
-<#
+﻿<#
   Takes README screenshots of the INSTALLED Claymore II Control app: opens each page through UI Automation and
   captures the window (PrintWindow, works with the window behind others). Changes no settings.
       powershell -ExecutionPolicy Bypass -File tools/screenshots.ps1 [-Out docs\screenshots] [-Pages Home,Profiles/Wheel]  (Page/Tab picks an inner tab)
+  v1.24 -Sandbox: for README pictures while the keyboard sleeps. Copies your data folder (no logs) to %TEMP%, runs the
+  sandbox bridge (simulated keyboard, no HID writes) + a test copy of the app (English) on that copy. Your own bridge
+  and app keep running and nothing of yours is changed.
 #>
 param([string]$Out = "$PSScriptRoot\..\docs\screenshots",
-      [string[]]$Pages = @('Home', 'Profiles', 'Lighting', 'Keys', 'Apps', 'Device', 'Settings'))
+      [string[]]$Pages = @('Home', 'Profiles', 'Lighting', 'Keys', 'Apps', 'Device', 'Settings'),
+      [switch]$Sandbox,
+      [string]$Effect = '')     # -Sandbox only: every preset in the copy shows this effect (e.g. rainbow, for README pictures)
 $ErrorActionPreference = 'Stop'
 $Pages = $Pages -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }    # "-Pages a,b" arrives as one string with -File
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
@@ -40,18 +45,35 @@ function Capture($h, $file) {
 }
 
 New-Item -ItemType Directory -Force $Out | Out-Null
-$exe = "$env:LOCALAPPDATA\Programs\ClaymoreIIControl\ClaymoreIIControl.exe"
-Get-Process ClaymoreIIControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
-$p = Start-Process $exe -PassThru
+$dir = "$env:LOCALAPPDATA\Programs\ClaymoreIIControl"; $exe = "$dir\ClaymoreIIControl.exe"
+if ($Sandbox) {
+    $data = "$env:TEMP\ClaymoreShots"; Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
+    Copy-Item "$env:LOCALAPPDATA\ClaymoreIIControl" $data -Recurse
+    Get-ChildItem $data -Filter *.log -Recurse | Remove-Item -Force
+    if ($Effect) {
+        foreach ($f in Get-ChildItem "$data\Profiles" -Filter 'preset-*.ini') {
+            $t = [IO.File]::ReadAllText($f.FullName)
+            $t = $t -replace '(?m)^base = .*$', 'base = effect' -replace '(?m)^name = (?!.*preset).*$', "name = $Effect"
+            [IO.File]::WriteAllText($f.FullName, $t, (New-Object Text.UTF8Encoding($true)))
+        }
+    }
+    $env:CLAYMORE_DATA = $data; $env:CLAYMORE_PORT = '5899'
+    $b = Start-Process "$dir\ClaymoreIIBridge.exe" -ArgumentList '--sandbox' -PassThru; Start-Sleep 3
+    $p = Start-Process $exe -ArgumentList '--uitest' -PassThru
+} else {
+    Get-Process ClaymoreIIControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+    $p = Start-Process $exe -PassThru
+}
 try {
     $win = $null
     foreach ($n in 1..40) {
         Start-Sleep -Milliseconds 500; $p.Refresh()
-        if ($p.MainWindowHandle -ne 0) { $win = $AE::FromHandle($p.MainWindowHandle); if ($win -and (ById $win 'Nav')) { break } }
+        foreach ($w in $AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $p.Id)))) { if (ById $w 'Nav') { $win = $w; break } }
+        if ($win) { break }
     }
     if (-not $win) { throw 'app window not found' }
-    $h = $p.MainWindowHandle
-    [void][Shot]::ShowWindow($h, 9); Start-Sleep 2           # restored, live preview running
+    $h = [IntPtr]$win.Current.NativeWindowHandle
+    if (-not $Sandbox) { [void][Shot]::ShowWindow($h, 9) }; Start-Sleep 4           # restored, live preview running
     foreach ($pg in $Pages) {
         $name, $tab = $pg -split '/', 2
         if (-not (Page $win $name)) { "page '$name' not found"; continue }
@@ -65,4 +87,7 @@ try {
         $file = Join-Path $Out (($pg.ToLower() -replace '[^a-z0-9]+', '-') + '.png'); Capture $h $file; "saved $file"
     }
 }
-finally { Get-Process ClaymoreIIControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Process $exe -ArgumentList '--tray' }
+finally {
+    if ($Sandbox) { Stop-Process -Id $p.Id, $b.Id -Force -ErrorAction SilentlyContinue; Remove-Item Env:CLAYMORE_DATA, Env:CLAYMORE_PORT }
+    else { Get-Process ClaymoreIIControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Process $exe -ArgumentList '--tray' }
+}

@@ -1,4 +1,4 @@
-<#
+﻿<#
   UI test of the INSTALLED Claymore II Control app through Windows UI Automation (no mouse or keyboard input).
       powershell -ExecutionPolicy Bypass -File tools/uitest.ps1
       -Only ids     run only these checks (ids or wildcards, e.g. -Only colours,macro-*); the summary prints the line
@@ -81,7 +81,7 @@ function Click($el) { (Pat (Must $el 'button') ([System.Windows.Automation.Invok
 function Choose($id) { (Pat (Must (ById $win $id) $id) $SEL).Select(); Start-Sleep -Milliseconds 300 }
 # opens a ⋯ button's menu and picks an item (the menu is its own (cloaked) popup window)
 function MenuPick($btnId, $item) {
-    Click (ById $win $btnId); Start-Sleep -Milliseconds 300
+    Click $(if ($btnId -is [string]) { ById $win $btnId } else { $btnId }); Start-Sleep -Milliseconds 300
     $m = Until { $AE::RootElement.FindFirst($TS::Descendants, (And (Cond $AE::NameProperty $item) (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::MenuItem)))) } 2000
     if (-not $m) { throw "menu item '$item' not found" }
     Click $m
@@ -151,7 +151,7 @@ function StartApp() {
 $tests = [ordered]@{}
 $tests['pages'] = {
     foreach ($pg in 'Home', 'Profiles', 'Lighting', 'Macros & Wheel', 'Apps', 'Device', 'Settings', 'Focus') { Page $pg; $app.Refresh(); if ($app.HasExited) { throw "crashed on page $pg" } }
-    Page 'Profiles'; Click (ById $win 'OnbEditBtn'); Click (ByName $win 'Close the editor')
+    Page 'Profiles'; Click (ByName $win 'Edit stored lighting…'); Click (ByName $win 'Close the editor')
     Page 'Lighting'; foreach ($t in 'Effects', 'Key Colours', 'Battery') { Tab $t }
     Page 'Macros & Wheel'; foreach ($t in 'Keys', 'Wheel') { Tab $t }
     Page 'Device'; foreach ($t in 'Overview', 'Battery', 'Layout') { Tab $t }
@@ -168,9 +168,10 @@ $tests['home-cards'] = {
     Check 'home: at a glance card' ([bool]$gl -and $aj -match '"HomeSimple":true') "glance=$([bool]$gl)"
     $p = (ById $win 'GlProfile').Current.Name
     Check 'home: glance shows the profile' ($p -and $p -ne '—') "profile='$p'"
+    # v1.24: the strip and the map are pinned; the board has a fixed height, a card is only added where it fits
     Click (ByName $win 'Edit Home'); MenuPick 'HomeAddBtn' 'Profiles on the Keyboard'
-    Check 'home: optional card added back' ([bool](Until { (ById $win 'OnbInfo') -and (AppJson) -match '"HomeCards":"glance:L,map:L,profiles:S"' } 3000)) ([regex]'"HomeCards":[^,]*,[^,]*,[^,"]*').Match((AppJson)).Value
-    Click (ByName $win 'Reset'); Click (ByName $win 'Done')
+    Check 'home: optional card added back' ([bool](Until { (ById $win 'OnbInfo') -and (AppJson) -match '"HomeCards":"quick:S,macros:S,history:S,usage:S,focus:S,look:S,profiles:S"' } 3000)) ([regex]'"HomeCards":"[^"]*"').Match((AppJson)).Value
+    Click (ByName $win 'Reset to default'); Click (ByName $win 'Done')
 }
 $tests['effects'] = {
     Page 'Lighting'; Tab 'Effects'
@@ -311,7 +312,7 @@ $tests['new-lights'] = {
     $lay = Until { (Ask 'LAYERS') -match 'on=[^ ]*\bmic\b' } 3000
     Check 'more lights: evening, level bar, mic key' ($evOn -and $lbOff -and $mic -and $lay) "evening=$([bool]$evOn) levelbar=$([bool]$lbOff) mic=$([bool]$mic) bridge=$([bool]$lay)"
     Tab 'Overview'
-    $rows = Until { ByName $win 'Edit Ripples' } 3000
+    $rows = Until { ByName $win 'Ripples · Open settings' } 3000      # v1.24: each layer row is one button
     $own = Until { (Ask 'LAYERS') -match 'owner=[0-9A-F]{20,}' } 4000
     Check 'layers: list + owner per light' ($rows -and $own -and (ById $win 'LayerHover')) "rows=$([bool]$rows) owner=$([bool]$own)"
     Tab 'Extra Lights'
@@ -414,6 +415,7 @@ $tests['macro-recorder'] = {
 }
 $tests['app-rule'] = {
     Page 'Apps'
+    Click (ByName $win 'Add game or app')                     # v1.24: the editor opens for a new rule
     (Pat (ById $win 'AppExe') $VAL).SetValue('SelfTest Game'); Start-Sleep -Milliseconds 300
     $name2 = ([regex]'(?m)^name = (.+)$').Match((Get-Content "$slots\2.ini" -Raw)).Groups[1].Value.Trim()
     SelectItem (ById $win 'AppProfile') "2 · $name2"
@@ -422,7 +424,7 @@ $tests['app-rule'] = {
     Check 'app rule saved' ($apps -match '\[selftest game\.exe\]' -and $apps -match 'slot = 2') "msg=$((ById $win 'AppMsg').Current.Name)"
     $rows = (ById $win 'AppList').FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)
     Check 'rule listed' ($rows.Count -ge 1) "rows=$($rows.Count) now=$((ById $win 'AppNow').Current.Name)"
-    Click (ByName $win 'Remove')
+    Click (ByName $win 'Remove rule')
     $apps = if (Test-Path "$data\Apps.ini") { Get-Content "$data\Apps.ini" -Raw } else { '' }
     Check 'app rule removed' (-not ($apps -match 'selftest')) ''
 }
@@ -430,15 +432,16 @@ $tests['home-edit'] = {
     # v1.9 Home cards (user picked 2A): edit mode, move a card, reset
     Page 'Home'
     Click (ByName $win 'Edit Home')
-    $tools = @($win.FindAll($TS::Descendants, (And (Cond $AE::NameProperty '↓') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))))
-    Check 'home: edit tools on the cards' ($tools.Count -ge 2 -and (ByName $win 'Done') -ne $null -and (ByName $win '+ Add card') -ne $null) "down arrows=$($tools.Count)"
+    # v1.24: each card has a grip and a "Card options" menu (Move earlier / later, widths, Hide card)
+    $tools = @($win.FindAll($TS::Descendants, (And (Cond $AE::NameProperty 'Card options') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))))
+    Check 'home: edit tools on the cards' ($tools.Count -ge 2 -and (ByName $win 'Done') -ne $null -and (ByName $win 'Add card…') -ne $null) "menus=$($tools.Count)"
     $before = [regex]::Match((AppJson), '"HomeCards":"([^"]*)"').Groups[1].Value
-    if (-not $before) { $before = 'glance:L,map:L' }      # v1.14 (D9) standard
+    if (-not $before) { $before = 'quick:S,macros:S,history:S,usage:S,focus:S,look:S' }      # v1.24 standard
     $c = $before -split ','; $c[0], $c[1] = $c[1], $c[0]
-    Click $tools[0]
+    MenuPick $tools[0] 'Move later'
     $aj = AppJson
     Check 'home: card order saved' ($aj -match [regex]::Escape('"HomeCards":"' + ($c -join ','))) ([regex]'"HomeCards":"[^"]*"').Match($aj).Value
-    Click (ByName $win 'Reset'); Click (ByName $win 'Done')
+    Click (ByName $win 'Reset to default'); Click (ByName $win 'Done')
     $aj = AppJson
     Check 'home: reset + done' ($aj -match '"HomeCards":null' -and (ByName $win 'Edit Home') -ne $null -and (Visible (ById $win 'GlBat'))) "cards=$(([regex]'"HomeCards":[^,]*').Match($aj).Value)"
 }
@@ -449,19 +452,20 @@ $tests['undo-tips'] = {
     if ($tip) { Click $tip }
     Check 'home tip closes for good' ((AppJson) -match '"HomeTipsHidden":\[[^\]]*"colour"') "tip found=$([bool]$tip)"
     Click (ByName $win 'Edit Home')
-    $tools = @($win.FindAll($TS::Descendants, (And (Cond $AE::NameProperty '↓') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))))
-    Click $tools[0]
+    $tools = @($win.FindAll($TS::Descendants, (And (Cond $AE::NameProperty 'Card options') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))))
+    MenuPick $tools[0] 'Move later'
     $moved = [regex]::Match((AppJson), '"HomeCards":"([^"]*)"').Groups[1].Value
-    Click (ByName $win 'Reset')
+    Click (ByName $win 'Reset to default')
     Check 'undo bar after a reset' (Visible (ById $win 'UndoBtn')) ''
     Click (ById $win 'UndoBtn')
     $aj = AppJson
     Check 'undo puts the cards back' ($moved -and $aj -match [regex]::Escape('"HomeCards":"' + $moved + '"')) "moved=$moved now=$(([regex]'"HomeCards":[^,]*').Match($aj).Value)"
-    Click (ByName $win 'Reset'); Click (ByName $win 'Done')
+    Click (ByName $win 'Reset to default'); Click (ByName $win 'Done')
 }
 $tests['game-profile'] = {
     # v1.9 (user picked 1A): own profile for a rule, edited in the rule
     Page 'Apps'
+    Click (ByName $win 'Add game or app')
     (Pat (ById $win 'AppExe') $VAL).SetValue('SelfTest Game'); Start-Sleep -Milliseconds 300
     SelectItem (ById $win 'AppProfile') 'Own profile for this program'
     Click (ByName $win 'Save rule')
@@ -470,9 +474,9 @@ $tests['game-profile'] = {
     $g = if (Test-Path $gf) { Get-Content $gf -Raw } else { '' }
     $gl = ([regex]'(?m)^look = (.+)$').Match($g).Groups[1].Value.Trim()
     Check 'game profile made' ($apps -match 'own = true' -and $gl -and (Test-Path (NamedPath $looks $gl))) "look=$gl msg=$((ById $win 'AppMsg').Current.Name)"
-    SelectItem (ById $win 'AppOwnWheel') 'Scroll'
+    SelectItem (ById $win 'AppOwnWheel') 'Vertical scroll'
     Check 'game profile edited in the rule' ((Get-Content $gf -Raw) -match '(?m)^mode = scroll') ''
-    Click (ByName $win 'Remove')
+    Click (ByName $win 'Remove rule')
     Check 'game profile removed with its rule' (-not (Test-Path $gf)) ''
 }
 $tests['macro-sets'] = {
@@ -494,7 +498,7 @@ $tests['macro-sets'] = {
 }
 $tests['sync-note'] = {
     # v1.9 (user picked 4A): closest effect + note on the stored profile
-    Page 'Profiles'; Click (ById $win 'OnbEditBtn')
+    Page 'Profiles'; Click (ByName $win 'Edit stored lighting…')
     Click (ByName $win 'Match preset')
     $n = ([regex]'profile=(\d+)').Match((Ask 'STATUS')).Groups[1].Value; if (-not $n -or $n -eq '-1' -or $n -eq '0') { $n = 1 }
     $onb = Get-Content "$data\Onboard.ini" -Raw
@@ -615,16 +619,16 @@ $tests['tour'] = {
 $tests['focus'] = {
     # v1.9.4: the switch turns focus mode on (ready look), Start runs it (F1 in the focus colour), the switch off clears it
     Page 'Focus'; Tab 'Timer'
-    $sw = ById $win 'FocusModeSwitch'
-    if ((Pat $sw $TOG).Current.ToggleState -eq 'On') { (Pat $sw $TOG).Toggle(); Start-Sleep -Milliseconds 500 }
-    (Pat $sw $TOG).Toggle()
+    # v1.24 (R18): no Focus mode switch on the page; "Arm timer" in the ⋯ menu shows the ready look, End timer clears it
+    if ((ById $win 'FocusEndBtn').Current.IsEnabled) { Click (ById $win 'FocusEndBtn'); Start-Sleep -Milliseconds 500 }
+    MenuPick 'FocusMoreBtn' 'Arm timer' 
     $f12r = Until { $x = (Frame).Substring(14 * 6, 6); if ($x -ne '000000' -and $x -ne 'FF1818' -and $x -ne '006FFF') { $x } } 3000; if (-not $f12r) { $f12r = (Frame).Substring(14 * 6, 6) }
     Check 'focus mode on = ready look' ($f12r -ne '000000' -and $f12r -ne 'FF1818' -and $f12r -ne '006FFF') "f12 ready=$f12r"
     $fc = [regex]::Match((AppJson), '"FocusColor":"([0-9A-Fa-f]{6})"').Groups[1].Value.ToUpper(); if (-not $fc) { $fc = 'FF1818' }
     $fb = [regex]::Match((AppJson), '"FocusBright":(\d+)').Groups[1].Value; if ($fb -and [int]$fb -lt 100) { $fc = '' }   # dimmed: compare "not black" only
     Click (ById $win 'FocusStartBtn')
     $f1 = Until { $x = (Frame).Substring(3 * 6, 6); if (($fc -and $x -eq $fc) -or (-not $fc -and $x -ne '000000' -and $x -ne $f12r)) { $x } } 3000; if (-not $f1) { $f1 = (Frame).Substring(3 * 6, 6) }
-    (Pat $sw $TOG).Toggle()
+    Click (ById $win 'FocusEndBtn')
     $fr2 = Until { $x = Frame; if ($x.Substring(3 * 6, 6) -ne $f1) { $x } } 3000; if (-not $fr2) { $fr2 = Frame }
     Check 'focus timer start / mode off' ((($fc -and $f1 -eq $fc) -or (-not $fc -and $f1 -ne '000000')) -and $fr2.Substring(3 * 6, 6) -ne $f1) "focus colour=$fc f1 while running=$f1 after=$($fr2.Substring(18, 6))"
     Tab 'Settings'

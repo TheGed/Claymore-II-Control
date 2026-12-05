@@ -61,6 +61,7 @@ public partial class LightingPage : UserControl
     // v1.9.18 more lights + layers (MainWindow.Layers.cs)
     void NewLights_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NewLights_Changed(sender); }
     void NewLightsCombo_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.NewLights_Changed(sender); }
+    void LayerKey_Changed(object sender, SelectionChangedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.LayerKeyPicked(); }   // v1.24
     void WhyDark_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.WhyDark_Click(); }
 
     // v1.9.4: the ⋯ button opens its menu on a normal click

@@ -205,7 +205,7 @@ public partial class MainWindow
     {
         if (!_layersHooked) { _layersHooked = true; _layersTimer.Tick += async (_, _) => await RefreshLayers(); }
         bool show = _page == "Lighting" && OnTab("Layers") && IsVisible;
-        if (show) { _layersTimer.Start(); _ = RefreshLayers(); } else _layersTimer.Stop();
+        if (show) { FillLayerKeys(); _layersTimer.Start(); _ = RefreshLayers(); } else _layersTimer.Stop();
         if (_page == "Lighting" && OnTab("MoreLights")) { FillMicKeys(); FillLangTargets(); SelectTag(LPl.LangTargetBox, Get("langlight", "target", "logo")); BuildLangRows(); ShowNewLightsState(); }
     }
 
@@ -230,46 +230,83 @@ public partial class MainWindow
     string LayerName(string id) => id == "none" ? L.T("Nothing (dark)") : id == "base" ? L.T("Lighting · ") + BaseWords(_layers?.Base ?? "")
                                  : LayerList.FirstOrDefault(l => l.id == id).name ?? id;
 
+    /// <summary>v1.24 (spec B §6): one 32 px button per layer (42 % name, the rest what it does now, a › at the end), lit
+    /// layers in Bold; a click opens the layer's settings. The rows are kept and only their texts change each second.</summary>
+    readonly Dictionary<string, (Button B, TextBlock Name, TextBlock State)> _layerRows = new();
     void BuildLayerRows()
     {
         var host = LPl.LayersHost;
-        host.Children.Clear();
         var ly = _layers;
-        if (ly is null)
+        if (_layerRows.Count == 0)
         {
-            host.Children.Add(new TextBlock { Style = (Style)FindResource("Hint"), Text = L.T("The background helper isn't answering, so the layers can't be shown now.") });
-            return;
+            host.Children.Clear();
+            foreach (var (id, name, page, tab, _) in LayerList)
+            {
+                var g = new Grid();
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(42, GridUnitType.Star) });
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(58, GridUnitType.Star) });
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
+                var n1 = new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+                var n2 = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+                n2.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+                var chev = new TextBlock { Text = "\uE76C", FontFamily = IconFont, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
+                chev.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+                Grid.SetColumn(n2, 1); Grid.SetColumn(chev, 2);
+                g.Children.Add(n1); g.Children.Add(n2); g.Children.Add(chev);
+                var b = new Button { Content = g, Style = (Style)FindResource("SubtleButton"), HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(8, 0, 8, 0), Height = 32 };
+                string p = page; string? t = tab;
+                b.Click += (_, _) => Select(p, t);
+                var wrap = new Border { BorderThickness = new Thickness(0, 0, 0, 1), Child = b };
+                wrap.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+                host.Children.Add(wrap);
+                _layerRows[id] = (b, n1, n2);
+            }
+            var over = new TextBlock { Name = "LayersOver", Margin = new Thickness(0, 8, 0, 0), FontSize = 12, Height = 18, TextTrimming = TextTrimming.CharacterEllipsis };
+            over.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+            host.Children.Add(over);
         }
-        foreach (var (id, name, page, tab, idle) in LayerList)
+        foreach (var (id, name, _, _, idle) in LayerList)
         {
-            int count = ly.Owner.Count(c => OwnerId(c) == id);
-            bool on = ly.On.Contains(id);
-            string state = id == "base" ? BaseWords(ly.Base) + (count > 0 ? $" · {LightsWord(count)}" : "")
-                         : count > 0 ? L.F($"Colours {LightsWord(count)} now")
-                         : on ? idle
-                         : id is "flash" or "focus" ? idle
-                         : id == "logo" ? idle
+            var (b, n1, n2) = _layerRows[id];
+            int count = ly is null ? 0 : ly.Owner.Count(c => OwnerId(c) == id);
+            bool on = ly?.On.Contains(id) == true;
+            string state = ly is null ? "—"
+                         : id == "base" ? BaseWords(ly.Base) + (count > 0 ? " · " + LightsNow(count) : "")
+                         : count > 0 ? LightsNow(count)
+                         : on || id is "flash" or "focus" or "logo" ? idle
                          : L.T("Off");
-            var row = new Grid { Margin = new Thickness(0, 3, 0, 3) };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var n1 = new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, FontWeight = count > 0 ? FontWeights.Bold : FontWeights.Normal };
-            var n2 = new TextBlock { Text = state, VerticalAlignment = VerticalAlignment.Center, Style = (Style)FindResource("Hint"), TextTrimming = TextTrimming.CharacterEllipsis };
-            var edit = new Button { Content = L.T("Edit"), Padding = new Thickness(10, 1, 10, 1), Margin = new Thickness(8, 0, 0, 0) };
-            System.Windows.Automation.AutomationProperties.SetName(edit, L.T("Edit ") + name);
-            string p = page; string? t = tab;
-            edit.Click += (_, _) => Select(p, t);
-            Grid.SetColumn(n2, 1); Grid.SetColumn(edit, 2);
-            row.Children.Add(n1); row.Children.Add(n2); row.Children.Add(edit);
-            host.Children.Add(row);
+            if (n2.Text != state) n2.Text = state;
+            n1.FontWeight = count > 0 ? FontWeights.Bold : FontWeights.Normal;
+            System.Windows.Automation.AutomationProperties.SetName(b, name + " · " + L.T("Open settings"));
+            System.Windows.Automation.AutomationProperties.SetHelpText(b, name + ": " + state);
         }
-        // over everything: evening dimming, then the sleep timer
-        var over = new TextBlock { Style = (Style)FindResource("Hint"), Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
-        over.Text = L.T("Over all layers: ") + (ly.Idle ? L.T("the sleep timer has the lights off until you press a key.")
-                  : ly.Evening < 100 ? L.F($"evening dimming, {ly.Evening}% now.")
-                  : GetB("evening", "on", false) ? L.T("evening dimming (not in its hours now).") : L.T("nothing (evening dimming is off)."));
-        host.Children.Add(over);
+        if (host.Children[^1] is TextBlock overText)
+            overText.Text = ly is null ? L.T("Live layers unavailable")
+                : ly.Idle ? L.T("Sleep timer: lights off until you press a key")
+                : ly.Evening < 100 ? L.F($"Evening dimming: {ly.Evening}%")
+                : GetB("evening", "on", false) ? L.T("Evening dimming: not in its hours") : L.T("Evening dimming off");
+    }
+
+    static string LightsNow(int n) => n == 1 ? L.T("1 light now") : L.F($"{n} lights now");
+
+    /// <summary>v1.24 (R13): the Key box - every key of the map, for keyboard and screen-reader users.</summary>
+    void FillLayerKeys()
+    {
+        var box = LPl.LayerKeyBox;
+        if (box.Items.Count > 0 && (string?)box.Tag == _side + _iso) return;
+        box.Tag = _side + _iso;
+        bool was = _loading; _loading = true;
+        box.Items.Clear();
+        foreach (var k in KeyboardLayout.Keys(_side, _iso).Where(k => k.Index >= 0).GroupBy(k => k.Name).Select(g => g.First()))
+            box.Items.Add(new ComboBoxItem { Content = KeyboardLayout.DisplayName(k.Name), Tag = k.Name });
+        _loading = was;
+    }
+
+    internal void LayerKeyPicked()
+    {
+        if (_loading || LPl.LayerKeyBox.SelectedItem is not ComboBoxItem { Tag: string name }) return;
+        _hoverKey = name;
+        ShowHover();
     }
 
     static string LightsWord(int n) => n == 1 ? L.T("1 light") : L.F($"{n} lights");
@@ -281,6 +318,9 @@ public partial class MainWindow
         if (sender is not FrameworkElement { Tag: string name } || !(_page == "Lighting" && OnTab("Layers"))) return;
         _hoverKey = name;
         ShowHover();
+        bool was = _loading; _loading = true;
+        LPl.LayerKeyBox.SelectedItem = LPl.LayerKeyBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == name);
+        _loading = was;
     }
 
     Dictionary<string, int>? _keyIndex; string _keyIndexSig = "";
@@ -300,7 +340,7 @@ public partial class MainWindow
                 : _hoverKey.Length == 4 && _hoverKey.StartsWith("Bar") && char.IsDigit(_hoverKey[3]) && o.Length >= 4 ? o.Length - 4 + (_hoverKey[3] - '1') : -1;
         string label = _hoverKey;
         if (ly is null) { LPl.LayerHover.Text = label; LPl.LayerHoverSub.Text = L.T("The background helper isn't answering."); return; }
-        if (idx < 0 || idx >= o.Length) { LPl.LayerHover.Text = label; LPl.LayerHoverSub.Text = o.Length == 0 ? L.T("Reading the keyboard's layers…") : L.T("This one has no light."); return; }
+        if (idx < 0 || idx >= o.Length) { LPl.LayerHover.Text = label; LPl.LayerHoverSub.Text = o.Length == 0 ? L.T("Reading lighting layers…") : L.T("No light"); return; }
         string id = OwnerId(o[idx]);
         LPl.LayerHover.Text = $"{label}: {LayerName(id)}";
         LPl.LayerHoverSub.Text = ly.Idle ? L.T("The sleep timer has the lights off now.")
@@ -372,7 +412,7 @@ public partial class MainWindow
             HP.HomeDarkText.ToolTip = a.Text;
             HP.HomeDarkFix.Content = a.FixLabel ?? "";
             HP.HomeDarkFix.Visibility = a.Fix is null ? Visibility.Collapsed : Visibility.Visible;
-            HP.HomeTips.Visibility = HP.HomeIntroHint.Visibility = Visibility.Collapsed;
+            HP.HomeTips.Visibility = Visibility.Collapsed;
         }
         else if (was) BuildHomeTips();
     }

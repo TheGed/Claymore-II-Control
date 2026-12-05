@@ -30,7 +30,7 @@ public sealed class ColorPickerWindow : Window
     readonly Canvas _hueCanvas = new() { Width = HueW, Height = SqH, Background = Brushes.Transparent, Cursor = Cursors.SizeNS };
     readonly Border _hueThumb = new() { Width = HueW + 6, Height = 6, BorderBrush = Brushes.White, BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(3), IsHitTestVisible = false };
     readonly Border _newSwatch = new() { Height = 44, CornerRadius = new CornerRadius(0, 6, 6, 0) };
-    readonly TextBox _hex = new() { Width = 120, HorizontalAlignment = HorizontalAlignment.Left, FontFamily = new FontFamily("Consolas"), FontSize = 14 };
+    readonly TextBox _hex = new() { Width = 120, HorizontalAlignment = HorizontalAlignment.Left, FontFamily = new FontFamily("Consolas"), FontSize = 13 };
     readonly TextBox[] _rgb = { new(), new(), new() };
     readonly List<(Border b, string hex)> _swatches = new();
     readonly TextBlock _recState = new() { FontSize = 12, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };

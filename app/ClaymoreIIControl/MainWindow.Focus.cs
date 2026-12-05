@@ -221,6 +221,37 @@ public partial class MainWindow
     internal void FocusToggle() { if (_focus is null || !ExtraOn("focus")) return; _focus.Toggle(); _ = FocusNow(); FocusToast(false); }
     internal void FocusSkip() { if (_focus is null || !_focus.Active) return; _focus.Skip(); _ = FocusNow(); FocusToast(false); if (_page == "Focus") ShowFocusLog(); }
     internal void FocusStop() => FocusMode(false);
+
+    // ---- v1.24 (GPT spec B §9, review R18): one start model on the Focus page -------------------------------------------
+    string PickedPhase => (FP.FocusPhasePick.SelectedItem as ComboBoxItem)?.Tag as string ?? "focus";
+
+    /// <summary>Start runs the phase shown in the picker; while a phase runs it pauses / resumes.</summary>
+    internal void FocusStartPicked()
+    {
+        if (_focus is null || !ExtraOn("focus")) return;
+        if (!_focus.Active || (_focus.Ready && PickedPhase != _focus.Phase)) FocusStartNow(PickedPhase);
+        else FocusToggle();
+    }
+
+    /// <summary>The ⋯ menu: another phase right now (a running one ends as skipped), or arm the timer without starting it.</summary>
+    internal void FocusMore(FrameworkElement at)
+    {
+        var m = new ContextMenu { PlacementTarget = at, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        var another = new MenuItem { Header = L.T("Start another phase") };
+        foreach (var (tag, word) in new[] { ("focus", L.T("Focus")), ("break", L.T("Short break")), ("long", L.T("Long break")) })
+        {
+            var it = new MenuItem { Header = word };
+            it.Click += (_, _) => FocusStartNow(tag);
+            another.Items.Add(it);
+        }
+        m.Items.Add(another);
+        var arm = new MenuItem { Header = L.T("Arm timer"), IsEnabled = _focus is { Active: false }, ToolTip = L.T("The F-row shows the timer, ready for Start (or the Start key)") };
+        arm.Click += (_, _) => FocusMode(true);
+        m.Items.Add(arm);
+        m.IsOpen = true;
+    }
+    /// <summary>v1.24 (spec B §9): "End timer" hands the F-row back (the same as switching focus mode off).</summary>
+    internal void FocusEnd() => FocusStop();
     internal void FocusMode_Changed(bool on) { if (!_focusLoading) FocusMode(on); }
 
     /// <summary>Focus mode on (the F-row shows the timer, ready for Start) or off (normal lighting, timer stopped).</summary>
@@ -254,7 +285,7 @@ public partial class MainWindow
         "focus" => L.T("Focus"), "long" => L.T("Long break"), _ => L.T("Short break")
     } + (_focus.Ready ? L.T(" · ready") : _focus.Paused ? L.T(" · paused") : "");
 
-    void ShowFocus()
+    internal void ShowFocus()
     {
         if (_focus is null) return;
         double left = _focus.Active ? _focus.LeftSeconds : Math.Clamp(_app.FocusMin, 1, 180) * 60;
@@ -273,20 +304,31 @@ public partial class MainWindow
             {
                 FP.FocusTime.Text = time; FP.FocusSession.Text = _focus.Active ? session : ""; FP.FocusPhaseText.Text = phase;
                 FP.FocusStartBtn.Content = start;
-                FP.FocusSkipBtn.IsEnabled = _focus.Active;
+                FP.FocusSkipBtn.IsEnabled = FP.FocusEndBtn.IsEnabled = _focus.Active;
+                // the picker shows the phase in use; it can't change while one runs or is paused
+                FP.FocusPhasePick.IsEnabled = !_focus.Active || _focus.Ready;
+                if (_focus.Active && !_focus.Ready) SelectTag(FP.FocusPhasePick, _focus.Phase is "break" or "long" ? _focus.Phase : "focus");
+                FP.FocusPhaseText.Text = !_focus.Active ? L.T("Ready") : _focus.Ready ? (_focus.AutoStartIn > 0 ? L.F($"Starting in {(int)Math.Ceiling(_focus.AutoStartIn)} s") : L.T("Ready"))
+                                       : _focus.Paused ? L.T("Paused") : L.F($"In progress · ends {_focus.EndsAt:HH:mm}");
                 FP.FocusModeSwitch.IsChecked = _focus.Active;
+                // v1.24: the phase dot only while a phase runs (an empty dot slot pushed the time in); the time looks the
+                // same as on Home ("Ready" says it isn't running)
                 FP.FocusPhaseDot.Fill = accent ?? Brushes.Transparent;
-                FP.FocusTime.Opacity = _focus.Active ? 1 : 0.45;
+                FP.FocusPhaseDot.Visibility = accent is null ? Visibility.Collapsed : Visibility.Visible;
+                FP.FocusTime.Opacity = 1;
             }
             if (IsVisible && _page == "Home" && _homeCards.Any(c => c.Id == "focus"))
             {
                 bool extra = ExtraOn("focus");
+                // v1.24 (spec B §9): one short status next to the time; Start / Pause / Resume, Skip and End timer
                 HP.HomeFocusTime.Text = time; HP.HomeFocusSession.Text = _focus.Active ? session : "";
-                HP.HomeFocusPhase.Text = extra ? phase : L.T("Focus Timer is off · Settings › Extras"); HP.HomeFocusPhase.ToolTip = HP.HomeFocusPhase.Text;   // v1.16: one line, cut with "…"
+                HP.HomeFocusPhase.Text = !extra ? L.T("Focus Timer is off") : !_focus.Active ? L.T("Ready to focus")
+                    : _focus.Ready ? FocusPhaseLabel + L.T(" · Ready") : _focus.Paused ? FocusPhaseLabel + L.T(" · Paused") : FocusPhaseLabel + L.F($" · ends {_focus.EndsAt:HH:mm}");
+                HP.HomeFocusPhase.ToolTip = phase;
                 HP.HomeFocusStart.Content = start; HP.HomeFocusStart.IsEnabled = HP.HomeFocusMode.IsEnabled = extra;
-                HP.HomeFocusSkip.IsEnabled = _focus.Active;
+                HP.HomeFocusSkip.IsEnabled = HP.HomeFocusEnd.IsEnabled = _focus.Active;
                 HP.HomeFocusMode.IsChecked = _focus.Active;
-                HP.HomeFocusTime.Opacity = _focus.Active ? 1 : 0.45;
+                HP.HomeFocusTime.Opacity = 1;
             }
         }
         finally { _focusLoading = false; }
@@ -428,7 +470,7 @@ public partial class MainWindow
             col.Children.Add(label);
             var total = new TextBlock
             {
-                Text = mins[d] > 0 ? Hm(mins[d]) : "", FontSize = 10, Foreground = hint, HorizontalAlignment = HorizontalAlignment.Center,
+                Text = mins[d] > 0 ? Hm(mins[d]) : "", FontSize = 11, Foreground = hint, HorizontalAlignment = HorizontalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
             DockPanel.SetDock(total, Dock.Bottom);

@@ -1,92 +1,104 @@
 <UserControl x:Class="ClaymoreIIControl.Pages.AppsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-      <!-- v1.9.2 (user picked mockup 3): your rules on the left, programs running now on the right, the rule editor below -->
-      <StackPanel>
-            <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="340"/></Grid.ColumnDefinitions>
-                <Border Style="{StaticResource Card}" VerticalAlignment="Stretch">
-                    <StackPanel>
-                        <DockPanel Margin="0,0,0,8">
-                            <Button x:Name="AppAddBtn" DockPanel.Dock="Right" Content="+ Add game or app" Click="AppAdd_Click"
-                                    ToolTip="Start a new rule: pick a program under Running now, or Browse"/>
-                            <TextBlock x:Name="AppRulesTitle" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Your Games and Apps"/>
-                        </DockPanel>
-                        <!-- v1.9.10 UI pass: the page's notes live inside its cards -->
-                        <TextBlock x:Name="AppIntroHint" Style="{StaticResource Hint}" Margin="0,0,0,8" TextWrapping="Wrap" Tag="wrap" Text="While a listed program is in front, the keyboard uses its profile, and goes back when you leave it. Nothing is logged."/>
-                        <!-- empty state (v1.8 mockup 3A) -->
-                        <StackPanel x:Name="AppEmpty" HorizontalAlignment="Center" Margin="0,6,0,12" Visibility="Collapsed">
-                            <TextBlock Text="&#xE7FC;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="30" HorizontalAlignment="Center" Foreground="{DynamicResource AccentBrush}"/>
-                            <TextBlock Text="No games or apps yet" FontSize="17" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,8,0,0"/>
-                            <TextBlock Style="{StaticResource Hint}" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,6,0,0"
-                                       Text="Pick one under Running now, choose a profile and save the rule."/>
+      <!-- v1.24 (GPT spec B §9, review R17): one list of rules (40 %) and one editor (the rest), both 436 high. "Add game or app"
+           opens the editor; the program box is the only "running now" picker; Save is greyed until the rule is complete. -->
+      <Grid Height="436" VerticalAlignment="Top">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="40*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="60*"/></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource LeadCard}" Margin="0">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Height="32">
+                        <Button x:Name="AppAddBtn" DockPanel.Dock="Right" Content="Add game or app" MinWidth="150" Click="AppAdd_Click" Style="{StaticResource AccentButtonStyle}"
+                                ToolTip="Start a new rule: pick a running program, type its name or browse"/>
+                        <TextBlock x:Name="AppRulesTitle" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="App rules"/>
+                    </DockPanel>
+                    <TextBlock DockPanel.Dock="Top" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8" Text="While the app is running"
+                               ToolTip="While a listed program is in front, the keyboard uses its profile, and goes back when you leave it."/>
+                    <TextBlock DockPanel.Dock="Bottom" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0" Text="Only program names are used. Nothing is logged."/>
+                    <TextBlock x:Name="AppNow" DockPanel.Dock="Bottom" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0"/>
+                    <Grid DockPanel.Dock="Top" Height="24">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="55*"/><ColumnDefinition Width="45*"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="Program" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        <TextBlock Grid.Column="1" Text="Profile" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                        <Border Grid.ColumnSpan="2" Height="1" VerticalAlignment="Bottom" Background="{DynamicResource LineBrush}"/>
+                    </Grid>
+                    <Grid>
+                        <!-- empty state (spec A §6.25): icon, title, one next step -->
+                        <StackPanel x:Name="AppEmpty" Margin="0,16,0,0" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE7FC;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="No rules yet" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="24,2,0,0" Text="Add a game or app to switch profiles."/>
                         </StackPanel>
-                        <ListBox x:Name="AppList" MaxHeight="280" SelectionChanged="AppList_Changed" BorderThickness="0" Background="Transparent"
-                                 HorizontalContentAlignment="Stretch"/>
-                        <TextBlock x:Name="AppNow" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
-                    </StackPanel>
-                </Border>
-                <Border Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,12">
-                    <StackPanel>
-                        <DockPanel Margin="0,0,0,8">
-                            <Button DockPanel.Dock="Right" Content="Refresh" Click="AppRunningRefresh_Click" Padding="8,2"/>
-                            <TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Running Now"/>
-                        </DockPanel>
-                        <ListBox x:Name="AppRunning" Height="200" SelectionChanged="AppRunning_Changed" BorderThickness="0" Background="Transparent"
-                                 ToolTip="Programs with a window open now. Click one to make a rule for it."/>
-                        <Button Content="Browse for a program…" Click="AppBrowse_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
-                    </StackPanel>
-                </Border>
-            </Grid>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                <TextBlock x:Name="AppEditTitle" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Rule"/>
-                <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                    <TextBlock Text="Program" Width="130" VerticalAlignment="Center"/>
-                    <StackPanel Grid.Column="1">
-                        <ComboBox x:Name="AppExe" Width="280" HorizontalAlignment="Left" IsEditable="True" DropDownOpened="AppExe_DropDownOpened" ToolTip="Pick a program under Running now, or type its file name (for example game.exe)"/>
-                        <!-- v1.9.4 (mockup 6): Save without a program says so right here -->
-                        <TextBlock x:Name="AppExeHint" Foreground="Goldenrod" Margin="2,4,0,0" Visibility="Collapsed" Text="Pick a program first (for example game.exe)"/>
-                    </StackPanel>
-                    <TextBlock Grid.Row="1" Text="Profile" VerticalAlignment="Center" Margin="0,8,0,0"/>
-                    <ComboBox x:Name="AppProfile" Grid.Row="1" Grid.Column="1" Width="280" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="AppProfile_Changed"
-                              ToolTip="While the program is in front, this profile's lighting and key set are used. The keyboard's own active profile doesn't change."/>
-                    <!-- v1.9 game profile (user picked mockup 1A): edited right here, app only -->
-                    <StackPanel x:Name="AppOwnPanel" Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" Visibility="Collapsed">
-                        <TextBlock x:Name="AppOwnHint" Style="{StaticResource Hint}"/>
-                        <WrapPanel x:Name="AppOwnEdit" Orientation="Horizontal" Margin="0,6,0,0">
-                            <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
-                                <TextBlock Text="Preset" Width="44" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="AppOwnLook" Width="180" SelectionChanged="AppOwn_Changed" Tag="look"/>
-                                <Button Content="Edit" Margin="6,0,0,0" Click="AppOwnEditLook_Click" ToolTip="Edit this preset on the Lighting page"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
-                                <TextBlock Text="Macros" Width="54" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="AppOwnMacros" Width="150" SelectionChanged="AppOwn_Changed" Tag="macros"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <TextBlock Text="Wheel" Width="46" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="AppOwnWheel" Width="130" SelectionChanged="AppOwn_Changed" Tag="wheel">
-                                    <ComboBoxItem Tag="volume">Volume</ComboBoxItem>
-                                    <ComboBoxItem Tag="scroll">Scroll</ComboBoxItem>
-                                    <ComboBoxItem Tag="hscroll">Sideways</ComboBoxItem>
-                                    <ComboBoxItem Tag="zoom">Zoom</ComboBoxItem>
-                                    <ComboBoxItem Tag="brightness">Brightness</ComboBoxItem>
-                                    <ComboBoxItem Tag="macros">Shortcuts</ComboBoxItem>
-                                </ComboBox>
-                            </StackPanel>
-                        </WrapPanel>
-                    </StackPanel>
-                    <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0">
-                        <Button Content="Save rule" Width="100" Click="AppSave_Click" Style="{DynamicResource AccentButtonStyle}"/>
-                        <Button x:Name="AppRemoveBtn" Content="Remove" Width="90" Margin="8,0,0,0" Click="AppRemove_Click" Visibility="Collapsed" ToolTip="Delete this rule"/>
-                        <TextBlock x:Name="AppMsg" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                    </StackPanel>
-                </Grid>
-                <TextBlock Style="{StaticResource Hint}" Margin="0,12,0,0" TextWrapping="Wrap" Text="A profile's preset and wheel are set on the Profiles page, its key set on Macros &amp; wheel. Per-key colours stay the same in every program."/>
-                </StackPanel>
+                        <ListBox x:Name="AppList" SelectionChanged="AppList_Changed" BorderThickness="0" Background="Transparent"
+                                 HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                    </Grid>
+                </DockPanel>
             </Border>
-      </StackPanel>
+            <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0">
+                <Grid>
+                    <!-- at rest (nothing picked): a short pointer instead of an empty form -->
+                    <StackPanel x:Name="AppEditorIdle" VerticalAlignment="Top">
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,6,0,4" Text="Rule"/>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Pick a rule on the left, or add a game or app."/>
+                    </StackPanel>
+                    <StackPanel x:Name="AppEditor" Visibility="Collapsed">
+                        <TextBlock x:Name="AppEditTitle" Style="{StaticResource SectionTitle}" Margin="0,6,0,12" Text="New rule"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="116"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="8"/><RowDefinition Height="32"/></Grid.RowDefinitions>
+                            <TextBlock Text="Program" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="AppExe" Grid.Column="2" IsEditable="True" DropDownOpened="AppExe_DropDownOpened" SelectionChanged="AppExe_Selected"
+                                      AutomationProperties.Name="Program" ToolTip="Type or choose a program (for example game.exe); the list shows programs with a window open now"/>
+                            <Button Grid.Column="4" Content="Browse…" Click="AppBrowse_Click"/>
+                            <TextBlock Grid.Row="2" Text="Profile" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="AppProfile" Grid.Row="2" Grid.Column="2" SelectionChanged="AppProfile_Changed" AutomationProperties.Name="Profile"
+                                      ToolTip="While the program is in front, this profile's lighting and key set are used. The keyboard's own active profile doesn't change."/>
+                        </Grid>
+                        <!-- the first thing missing, in plain words; "Open rule" when the program already has one -->
+                        <StackPanel Orientation="Horizontal" Margin="148,8,0,0" MinHeight="16">
+                            <TextBlock x:Name="AppMsg" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="AppOpenRule" FontSize="12" Margin="8,0,0,0" Visibility="Collapsed" VerticalAlignment="Center"><Hyperlink Click="AppOpenRule_Click">Open rule</Hyperlink></TextBlock>
+                        </StackPanel>
+                        <TextBlock x:Name="AppExeHint" Visibility="Collapsed"/>
+                        <StackPanel Orientation="Horizontal" Margin="148,8,0,0">
+                            <Button x:Name="AppSaveBtn" Content="Save rule" MinWidth="100" Click="AppSave_Click" Style="{StaticResource AccentButtonStyle}"/>
+                            <Button Content="Cancel" MinWidth="90" Margin="8,0,0,0" Click="AppCancel_Click"/>
+                            <Button x:Name="AppRemoveBtn" Content="Remove rule" Margin="8,0,0,0" Click="AppRemove_Click" Visibility="Collapsed" ToolTip="Delete this rule"/>
+                        </StackPanel>
+                        <!-- v1.9 game profile (user picked mockup 1A): edited right here, app only -->
+                        <StackPanel x:Name="AppOwnPanel" Margin="0,16,0,0" Visibility="Collapsed">
+                            <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,0,0,12"/>
+                            <TextBlock x:Name="AppOwnHint" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                            <Grid x:Name="AppOwnEdit" Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="116"/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="8"/><RowDefinition Height="32"/><RowDefinition Height="8"/><RowDefinition Height="32"/></Grid.RowDefinitions>
+                                <TextBlock Text="Preset" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="AppOwnLook" Grid.Column="2" SelectionChanged="AppOwn_Changed" Tag="look"/>
+                                <Button Grid.Column="4" Content="Edit" Click="AppOwnEditLook_Click" ToolTip="Edit this preset on the Lighting page"/>
+                                <TextBlock Grid.Row="2" Text="Key set" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="AppOwnMacros" Grid.Row="2" Grid.Column="2" SelectionChanged="AppOwn_Changed" Tag="macros"/>
+                                <TextBlock Grid.Row="4" Text="Wheel" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="AppOwnWheel" Grid.Row="4" Grid.Column="2" SelectionChanged="AppOwn_Changed" Tag="wheel">
+                                    <ComboBoxItem Tag="volume">Volume</ComboBoxItem>
+                                    <ComboBoxItem Tag="scroll">Vertical scroll</ComboBoxItem>
+                                    <ComboBoxItem Tag="hscroll">Horizontal scroll</ComboBoxItem>
+                                    <ComboBoxItem Tag="zoom">Zoom</ComboBoxItem>
+                                    <ComboBoxItem Tag="brightness">Screen brightness</ComboBoxItem>
+                                    <ComboBoxItem Tag="macros">Shortcuts / macros</ComboBoxItem>
+                                </ComboBox>
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Bottom">
+                        <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,0,0,8"/>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Set the preset on Profiles and the key set on Macros &amp; Wheel."/>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Painted keys follow the preset."/>
+                    </StackPanel>
+                    <!-- kept for older code paths (v1.9.2 Running Now list): never shown -->
+                    <ListBox x:Name="AppRunning" Visibility="Collapsed" SelectionChanged="AppRunning_Changed"/>
+                </Grid>
+            </Border>
+      </Grid>
 </UserControl>

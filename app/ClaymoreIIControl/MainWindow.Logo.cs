@@ -29,7 +29,7 @@ public partial class MainWindow
         panel.Children.Add(Themed(new TextBlock
         {
             Text = L.F($"Saved in the preset “{_look}”."),
-            FontSize = 11, TextWrapping = TextWrapping.Wrap, MaxWidth = 330, Margin = new Thickness(0, 10, 0, 0)
+            FontSize = 12, TextWrapping = TextWrapping.Wrap, MaxWidth = 330, Margin = new Thickness(0, 10, 0, 0)
         }, TextBlock.ForegroundProperty, "MutedBrush"));
         var card = Ui.Card(panel);
         _logoPopup = new Popup
@@ -60,14 +60,14 @@ public partial class MainWindow
         var body = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
         body.Children.Add(pic);
         body.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center });
-        body.Children.Add(Themed(new TextBlock { Text = state, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center }, TextBlock.ForegroundProperty, "MutedBrush"));
+        body.Children.Add(Themed(new TextBlock { Text = state, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center }, TextBlock.ForegroundProperty, "MutedBrush"));
         var pick = new Button { Content = body, Width = 104, Padding = new Thickness(6, 8, 6, 8), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = tip };
         pick.Click += (_, _) => { _logoPopup!.IsOpen = false; PickFixedColour(title, lights); };
         var col = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
         col.Children.Add(pick);
         var reset = new Button
         {
-            Content = L.T("Follow lighting"), FontSize = 11, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch,
+            Content = L.T("Follow lighting"), FontSize = 12, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch,
             IsEnabled = anyFixed, ToolTip = L.T("Give this light back to the lighting effect")
         };
         reset.Click += (_, _) => { _logoPopup!.IsOpen = false; foreach (var l in lights) SetFixed(l, null); FlushPending(); };

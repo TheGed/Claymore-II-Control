@@ -6,41 +6,44 @@
         <!-- v1.8 (user mockup 2B): Battery and Power in one Overview tab; the logo + 4 bars drawn as on the keyboard,
              live (MainWindow.Device.cs) -->
         <TabItem Header="Overview" Tag="Overview">
-          <Grid Margin="0,12,0,0">
+          <Grid Margin="0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <!-- v1.9.4 (mockup 7): Keyboard check under Battery so both columns end at about the same height -->
             <local:FillStack>
-            <Border Style="{StaticResource Card}">
+            <!-- v1.24 (spec A §2.11): Battery leads the tab - one 40 px number, an 8 px track, five compact rows -->
+            <Border Style="{StaticResource LeadCard}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Battery"/>
-                    <TextBlock x:Name="BatBig" FontSize="40" FontWeight="Bold" Text="—"/>
+                    <TextBlock x:Name="BatBig" FontSize="32" FontWeight="Bold" Text="—"/>
                     <!-- v1.9.2 (UX review): a visible track behind the level, coloured by level (MainWindow.xaml.cs RefreshStatus) -->
-                    <Border Height="8" Margin="0,8,0,0" CornerRadius="4" Background="{DynamicResource LineBrush}">
+                    <Border Height="8" Margin="0,8,0,0" CornerRadius="4" Background="{DynamicResource ControlEdgeBrush}">
                         <ProgressBar x:Name="BatBar" Height="8" Maximum="100" Background="Transparent" BorderThickness="0"/>
                     </Border>
                     <!-- v1.9.11 (user: "its own line, not everything on one line"): label / value rows like Battery display -->
                     <Grid Margin="0,12,0,0">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="184"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <TextBlock Style="{StaticResource Hint}" Text="Power" VerticalAlignment="Center" Margin="0"/>
+                        <!-- v1.24: Auto rows (a hidden row left a 24 px hole); each line is 24 high through its padding -->
+                        <Grid.Resources><Style TargetType="TextBlock" BasedOn="{x:Null}"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Padding" Value="0,4"/></Style></Grid.Resources>
+                        <TextBlock FontSize="13" Foreground="{DynamicResource MutedBrush}" Text="Power" VerticalAlignment="Center" Margin="0"/>
                         <TextBlock Grid.Column="1" x:Name="BatState" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Grid.Row="1" Style="{StaticResource Hint}" Text="Connection" VerticalAlignment="Center" Margin="0,6,0,0"/>
-                        <TextBlock Grid.Row="1" Grid.Column="1" x:Name="BatConn" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
-                        <TextBlock Grid.Row="2" x:Name="BatSignalLabel" Style="{StaticResource Hint}" Text="Answers" VerticalAlignment="Center" Margin="0,6,0,0"/>
-                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="BatSignal" Margin="0,6,0,0"/>
-                        <TextBlock Grid.Row="3" x:Name="BatVoltLabel" Style="{StaticResource Hint}" Text="Voltage" VerticalAlignment="Center" Margin="0,6,0,0"/>
-                        <TextBlock Grid.Row="3" Grid.Column="1" x:Name="BatVolt" Margin="0,6,0,0" ToolTip="Read from the keyboard's battery report; not yet checked with a meter."/>
-                        <TextBlock Grid.Row="4" x:Name="BatEstLabel" Style="{StaticResource Hint}" Text="App estimate" VerticalAlignment="Center" Margin="0,6,0,0"/>
-                        <TextBlock Grid.Row="4" Grid.Column="1" x:Name="BatVoltHint" Margin="0,6,0,0" ToolTip="The app's own estimate from the voltage and how long your battery lasted before (Device › Battery)."/>
+                        <TextBlock Grid.Row="1" FontSize="13" Foreground="{DynamicResource MutedBrush}" Text="Connection" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" x:Name="BatConn" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Grid.Row="2" x:Name="BatSignalLabel" FontSize="13" Foreground="{DynamicResource MutedBrush}" Text="Answers" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="BatSignal"/>
+                        <TextBlock Grid.Row="3" x:Name="BatVoltLabel" FontSize="13" Foreground="{DynamicResource MutedBrush}" Text="Voltage" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="3" Grid.Column="1" x:Name="BatVolt" ToolTip="Read from the keyboard's battery report; not yet checked with a meter."/>
+                        <TextBlock Grid.Row="4" x:Name="BatEstLabel" FontSize="13" Foreground="{DynamicResource MutedBrush}" Text="App estimate" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="4" Grid.Column="1" x:Name="BatVoltHint" ToolTip="The app's own estimate from the voltage and how long your battery lasted before (Device › Battery)."/>
                     </Grid>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,20,0,8" Text="Battery Lights"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,8" Text="Battery Lights"/>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
                         <TextBlock Style="{StaticResource Hint}" Text="Light bars" VerticalAlignment="Center"/>
                         <DockPanel Grid.Column="1">
-                            <Border x:Name="BatMiniHost" DockPanel.Dock="Left" CornerRadius="6" Padding="8,4" Background="{DynamicResource MapBedBrush}" ToolTip="The keyboard logo and the 4 light bars, as the keyboard shows them now"/>
-                            <TextBlock x:Name="BatShowsBars" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            <Border x:Name="BatMiniHost" DockPanel.Dock="Left" CornerRadius="6" Padding="8,4" Width="144" Height="40" Background="{DynamicResource MapBedBrush}" ToolTip="The keyboard logo and the 4 light bars, as the keyboard shows them now"/>
+                            <TextBlock x:Name="BatShowsBars" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </DockPanel>
                         <TextBlock Grid.Row="1" Style="{StaticResource Hint}" Text="Key gauge" VerticalAlignment="Center" Margin="0,10,0,0"/>
                         <TextBlock Grid.Row="1" Grid.Column="1" x:Name="BatShowsKeys" VerticalAlignment="Center" Margin="0,10,0,0"/>
@@ -69,8 +72,8 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Lights Off"/>
                     <CheckBox x:Name="BlackSleep" Style="{StaticResource SwitchRow}" Content="When the PC sleeps" Click="Check_Click" Tag="power:black_on_sleep"/>
-                    <CheckBox x:Name="BlackShutdown" Style="{StaticResource SwitchRow}" Content="When the PC shuts down or you sign out" Click="Check_Click" Tag="power:black_on_shutdown" Margin="0,10,0,0"/>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,8" Text="Idle"/>
+                    <CheckBox x:Name="BlackShutdown" Style="{StaticResource SwitchRow}" Content="When the PC shuts down or you sign out" Click="Check_Click" Tag="power:black_on_shutdown"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,12,0,4" Text="Idle"/>
                     <CheckBox x:Name="PauseLocked" Style="{StaticResource SwitchRow}" Content="Pause effects when the PC is locked or the screen is off" Click="Check_Click" Tag="power:pause_locked"
                               ToolTip="Uses less CPU. Ripples and the low-battery warning still play."/>
                 </StackPanel>
@@ -78,10 +81,11 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Sleep and Power"/>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Text="Lights go off after this long without keyboard or mouse input. Effects run until then. On the dongle the keyboard then sleeps 1 minute later (only a key press wakes it)."/>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Lights off after (wireless)" Width="220" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="KbSleep" Width="280" SelectionChanged="Combo_Changed" Tag="power:keyboard_sleep">
+                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Lights turn off after inactivity. On wireless, the keyboard sleeps 1 minute later."/>
+                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Press a key to wake it. The settings below are separate from PC sleep."/>
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock Text="Lights off after (wireless)" Width="216" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="KbSleep" SelectionChanged="Combo_Changed" Tag="power:keyboard_sleep">
                             <ComboBoxItem Tag="default">Keep the keyboard's setting</ComboBoxItem>
                             <ComboBoxItem Tag="1">1 minute</ComboBoxItem>
                             <ComboBoxItem Tag="2">2 minutes</ComboBoxItem>
@@ -90,10 +94,10 @@
                             <ComboBoxItem Tag="10">10 minutes</ComboBoxItem>
                             <ComboBoxItem Tag="never">Never</ComboBoxItem>
                         </ComboBox>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Lights off after (plugged in)" Width="220" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="CableSleep" Width="250" SelectionChanged="CableSleep_Changed" Tag="power:cable_sleep"
+                    </DockPanel>
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock Text="Lights off after (plugged in)" Width="216" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="CableSleep" SelectionChanged="CableSleep_Changed" Tag="power:cable_sleep"
                                   ToolTip="On the USB cable the keyboard never sleeps by itself; this only turns the lights off.">
                             <ComboBoxItem Tag="never">Never</ComboBoxItem>
                             <ComboBoxItem Tag="1">1 minute</ComboBoxItem>
@@ -106,29 +110,29 @@
                             <ComboBoxItem Tag="60">1 hour</ComboBoxItem>
                             <ComboBoxItem Tag="custom">Custom…</ComboBoxItem>
                         </ComboBox>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Battery saving" Width="220" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="KbSaving" Width="280" SelectionChanged="Combo_Changed" Tag="power:power_saving"
+                    </DockPanel>
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock Text="Battery saving" Width="216" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="KbSaving" SelectionChanged="Combo_Changed" Tag="power:power_saving"
                                   ToolTip="The keyboard's own power saving (Armoury Crate's setting). When exactly it starts is unverified.">
                             <ComboBoxItem Tag="default">Keep the keyboard's setting</ComboBoxItem>
                             <ComboBoxItem Tag="off">Off</ComboBoxItem>
                             <ComboBoxItem Tag="dim">Dim lights</ComboBoxItem>
                             <ComboBoxItem Tag="leds_off">Lights off</ComboBoxItem>
                         </ComboBox>
-                    </StackPanel>
+                    </DockPanel>
                     <!-- v1.9.11: 51 3A (Armoury's "lighting alert when the battery reaches"), verified on the wire -->
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Low-battery warning at" Width="220" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="KbLowAlert" Width="280" SelectionChanged="Combo_Changed" Tag="power:low_alert"
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock Text="Low-battery warning at" Width="216" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="KbLowAlert" SelectionChanged="Combo_Changed" Tag="power:low_alert"
                                   ToolTip="The keyboard's own lighting alert when the battery gets low (works without the app).">
                             <ComboBoxItem Tag="default">Keep the keyboard's setting</ComboBoxItem>
                             <ComboBoxItem Tag="never">Never</ComboBoxItem>
                             <ComboBoxItem Tag="25">25%</ComboBoxItem>
                             <ComboBoxItem Tag="50">50%</ComboBoxItem>
                         </ComboBox>
-                    </StackPanel>
-                    <TextBlock x:Name="KbPowerNow" Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,10,0,0"/>
+                    </DockPanel>
+                    <TextBlock x:Name="KbPowerNow" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Tag="wrap" Margin="0,8,0,0"/>
                 </StackPanel>
             </Border>
             <!-- v1.9.3: firmware of keyboard, dongle and numpad (bridge STATUS fw / dongle_fw / numpad_fw) -->
@@ -164,81 +168,131 @@
         <!-- v1.9.3 (user picked the mockup, 2026-11-18): battery health. Data = battery-history.csv, written by the bridge
              once a minute ([battery] history); MainWindow.BatteryHealth.cs -->
         <TabItem Header="Battery" Tag="Battery">
-          <!-- v1.9.9 (user: no scrolling at the default window size): Now + Charges | Charge reminder + Replacing, the
-               voltage chart below -->
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-            <local:FillStack>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Now"/>
-                    <TextBlock x:Name="BhBig" FontSize="40" FontWeight="Bold" Text="—"/>
-                    <TextBlock x:Name="BhState" Style="{StaticResource Hint}"/>
-                    <WrapPanel Margin="0,10,0,0">
-                        <StackPanel Margin="0,0,28,6"><TextBlock Style="{StaticResource Hint}" Text="Voltage"/><TextBlock x:Name="BhVolt" FontSize="18" Text="—"/></StackPanel>
-                        <StackPanel Margin="0,0,28,6"><TextBlock Style="{StaticResource Hint}" Text="App estimate from usage"/><TextBlock x:Name="BhEst" FontSize="18" Text="—"/></StackPanel>
-                        <StackPanel Margin="0,0,28,6"><TextBlock Style="{StaticResource Hint}" Text="Dropping"/><TextBlock x:Name="BhRate" FontSize="18" Text="—"/></StackPanel>
-                        <StackPanel Margin="0,0,0,6"><TextBlock Style="{StaticResource Hint}" Text="Left"/><TextBlock x:Name="BhLeft" FontSize="18" Text="—"/></StackPanel>
-                    </WrapPanel>
-                    <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Estimates from the voltage (rough). Rate needs 30 min on battery."/>
-                </StackPanel>
-            </Border>
-                        <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Time on Battery"/>
-                    <Grid x:Name="BhCharges"/>
-                    <TextBlock x:Name="BhChargesHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,0" Text="One row each time the cable comes out."/>
-                </StackPanel>
-            </Border>
-            </local:FillStack>
-            <local:FillStack Grid.Column="2">
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Charge Reminder"/>
-                    <TextBlock Text="Tell me to unplug the cable at"/>
-                    <WrapPanel Margin="0,6,0,8">
-                        <RadioButton x:Name="Unplug80" GroupName="unplug" Tag="80" Content="80%" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
-                                     ToolTip="When the keyboard reports 80% while charging"/>
-                        <RadioButton x:Name="Unplug90" GroupName="unplug" Tag="90" Content="90%" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
-                                     ToolTip="When the keyboard reports 90% while charging"/>
-                        <RadioButton x:Name="Unplug100" GroupName="unplug" Tag="100" Content="Full" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="Unplug_Changed"
-                                     ToolTip="When the keyboard reports 100% (kept 30 minutes) or stops charging"/>
-                        <RadioButton x:Name="Unplug0" GroupName="unplug" Tag="0" Content="Off" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Checked="Unplug_Changed"/>
-                    </WrapPanel>
-                    <CheckBox x:Name="BatLowNotify" Style="{StaticResource SwitchRow}" Margin="0,4,0,0" Content="Remind me to plug in at 20%" Click="BatteryCare_Click"/>
-                    <!-- v1.22 (F14): evening reminder when tomorrow looks short (MainWindow.Battery.cs EveningBatteryCheck) -->
-                    <DockPanel Margin="0,8,0,0">
-                        <ComboBox x:Name="EveningBatteryHour" DockPanel.Dock="Right" Width="90" Margin="12,0,0,0" VerticalAlignment="Center" SelectionChanged="EveningBatteryHour_Changed"
-                                  AutomationProperties.Name="Evening battery reminder time"/>
-                        <CheckBox x:Name="EveningBatteryNotify" Style="{StaticResource SwitchRow}" Content="Warn me the evening before it runs out" Click="BatteryCare_Click"
-                                  ToolTip="Compares the time left with how long the keyboard is usually awake in a day (battery history). The logo glows orange for a minute too."/>
-                    </DockPanel>
-                    <CheckBox x:Name="VoltageWarn" Style="{StaticResource SwitchRow}" Content="Warn me if the charging voltage is high" Click="BatteryCare_Click" Margin="0,8,0,0"
-                              ToolTip="Above 4.41 V for 5 minutes while charging (full is 4.35 V)."/>
-                    <CheckBox x:Name="TrayBatteryIcon" Style="{StaticResource SwitchRow}" Content="Show the battery on the tray icon (a bar under the logo)" Click="BatteryCare_Click" Margin="0,8,0,0"/>
-                    <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
-                               Text="No command to limit charging was found. Reminders need the app in the tray."/>
-                </StackPanel>
-            </Border>
-            <!-- v1.23 (owner: written statistics on the battery page, all without scrolling) -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <Grid Margin="0,0,0,6">
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Summary"/>
-                        <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"><Hyperlink Click="StatsOpen_Click">More in Statistics</Hyperlink></TextBlock>
-                    </Grid>
-                    <StackPanel x:Name="BhSummary"/>
-                </StackPanel>
-            </Border>
-            <!-- v1.9.5 (user): which battery to buy + the iFixit guide; v1.23: one line (the details in its tooltip) so the
-                 Summary card fits without scrolling -->
-            <Border Style="{StaticResource Card}">
-                <Grid>
+          <!-- v1.24 (GPT spec C §6): History (level + voltage on one time axis, a fixed detail row) and Time on Battery on the
+               left; Now, Charge Reminder and Summary on the right; Replacing the Battery across the bottom. Fixed rows. -->
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="632*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="426*"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="638"/><RowDefinition Height="12"/><RowDefinition Height="68"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="420"/><RowDefinition Height="12"/><RowDefinition Height="206"/></Grid.RowDefinitions>
+                <Border Style="{StaticResource LeadCard}" Margin="0">
+                    <StackPanel>
+                        <DockPanel Height="32">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" local:Seg.Auto="True">
+                                    <RadioButton x:Name="BhRange1" GroupName="bhrange" Tag="1" Content="24 h" Style="{StaticResource ChipRadio}" MinWidth="64" IsChecked="True" Checked="BhRange_Changed"/>
+                                    <RadioButton x:Name="BhRange7" GroupName="bhrange" Tag="7" Content="7 days" Style="{StaticResource ChipRadio}" MinWidth="68" Checked="BhRange_Changed"/>
+                                    <RadioButton x:Name="BhRange30" GroupName="bhrange" Tag="30" Content="30 days" Style="{StaticResource ChipRadio}" MinWidth="68" Checked="BhRange_Changed"/>
+                                </StackPanel>
+                                <!-- wheel = zoom, drag = move; always in its place, greyed at the whole range -->
+                                <Button x:Name="BhZoomReset" Content="Reset zoom" Margin="8,0,0,0" MinWidth="100" Click="BhZoomReset_Click"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="History"/>
+                        </DockPanel>
+                        <TextBlock Text="Level" FontSize="12" Foreground="{DynamicResource MutedBrush}" Height="18" Margin="0,8,0,4"/>
+                        <Border CornerRadius="8" Background="{DynamicResource PlotBrush}" Height="96">
+                            <Canvas x:Name="BhLevel" ClipToBounds="True" Background="Transparent" SizeChanged="BhChart_SizeChanged" MouseMove="BhChart_MouseMove" MouseLeave="BhChart_MouseLeave" MouseWheel="BhChart_MouseWheel" MouseLeftButtonDown="BhChart_Down" MouseLeftButtonUp="BhChart_Up" ToolTip="Wheel: zoom · drag: move" ToolTipService.InitialShowDelay="1500"/>
+                        </Border>
+                        <TextBlock Text="Voltage" FontSize="12" Foreground="{DynamicResource MutedBrush}" Height="18" Margin="0,6,0,4"/>
+                        <Border CornerRadius="8" Background="{DynamicResource PlotBrush}" Height="96">
+                            <Canvas x:Name="BhChart" ClipToBounds="True" Background="Transparent" SizeChanged="BhChart_SizeChanged" MouseMove="BhChart_MouseMove" MouseLeave="BhChart_MouseLeave" MouseWheel="BhChart_MouseWheel" MouseLeftButtonDown="BhChart_Down" MouseLeftButtonUp="BhChart_Up" ToolTip="Wheel: zoom · drag: move" ToolTipService.InitialShowDelay="1500"/>
+                        </Border>
+                        <StackPanel x:Name="BhLegend" Margin="0,6,0,0" Height="54"/>
+                        <Border CornerRadius="6" Background="{DynamicResource Surf2Brush}" Height="22" Margin="0,6,0,0" Padding="8,0">
+                            <Grid VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock x:Name="BhDetailTime" FontSize="12" FontWeight="Bold"/>
+                                <StackPanel x:Name="BhDetailWhat" Grid.Column="1" Orientation="Horizontal"/>
+                                <TextBlock x:Name="BhDetailValues" Grid.Column="2" FontSize="12"/>
+                            </Grid>
+                        </Border>
+                        <TextBlock x:Name="BhChartHint" FontSize="12" Foreground="{DynamicResource MutedBrush}" Height="18" Margin="0,4,0,0" Text="Wheel to zoom · Drag to move"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0">
+                    <StackPanel>
+                        <DockPanel Height="20">
+                            <TextBlock x:Name="BhRunning" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Time on Battery"/>
+                        </DockPanel>
+                        <Grid x:Name="BhCharges" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="BhChargesHint" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions><RowDefinition Height="182"/><RowDefinition Height="12"/><RowDefinition Height="252"/><RowDefinition Height="12"/><RowDefinition Height="180"/></Grid.RowDefinitions>
+                <Border Style="{StaticResource Card}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Height="18" Text="Now"/>
+                        <DockPanel Height="46">
+                            <TextBlock x:Name="BhBig" FontSize="32" FontWeight="Bold" Text="—" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="BhState" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="BhUnplugged" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <UniformGrid Columns="4" Height="38">
+                            <StackPanel><TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Voltage"/><TextBlock x:Name="BhVolt" Text="—"/></StackPanel>
+                            <StackPanel><TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Est. level"/><TextBlock x:Name="BhEst" Text="—"/></StackPanel>
+                            <StackPanel><TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Drain"/><TextBlock x:Name="BhRate" Text="—"/></StackPanel>
+                            <StackPanel><TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Est. awake"/><TextBlock x:Name="BhLeft" Text="—"/></StackPanel>
+                        </UniformGrid>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Height="16" Text="Estimates are rough."
+                                   ToolTip="Estimated from the voltage and how long each voltage lasted in use (only on battery). The drain needs 30 minutes on battery."/>
+                        <CheckBox x:Name="BatHistory" Style="{StaticResource SwitchRow}" Content="Record battery readings" Click="BatHistory_Click"
+                                  ToolTip="The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses."/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Height="18" Text="Charge Reminder"/>
+                        <TextBlock Text="Tell me to unplug at" FontSize="12" Foreground="{DynamicResource MutedBrush}" Height="18" Margin="0,4,0,0"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,2" local:Seg.Auto="True">
+                            <RadioButton x:Name="Unplug80" GroupName="unplug" Tag="80" Content="80%" Style="{StaticResource ChipRadio}" MinWidth="64" Checked="Unplug_Changed"
+                                         ToolTip="When the keyboard reports 80% while charging"/>
+                            <RadioButton x:Name="Unplug90" GroupName="unplug" Tag="90" Content="90%" Style="{StaticResource ChipRadio}" MinWidth="64" Checked="Unplug_Changed"
+                                         ToolTip="When the keyboard reports 90% while charging"/>
+                            <RadioButton x:Name="Unplug100" GroupName="unplug" Tag="100" Content="Full" Style="{StaticResource ChipRadio}" MinWidth="64" Checked="Unplug_Changed"
+                                         ToolTip="When the keyboard reports 100% (kept 30 minutes) or stops charging"/>
+                            <RadioButton x:Name="Unplug0" GroupName="unplug" Tag="0" Content="Off" Style="{StaticResource ChipRadio}" MinWidth="64" Checked="Unplug_Changed"/>
+                        </StackPanel>
+                        <CheckBox x:Name="BatLowNotify" Style="{StaticResource SwitchRow}" Content="Remind me to plug in at 20%" Click="BatteryCare_Click"/>
+                        <!-- v1.22 (F14): evening reminder when tomorrow looks short; v1.24: hour box left of the switch column -->
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="84"/><ColumnDefinition Width="8"/><ColumnDefinition Width="36"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="Evening reminder" VerticalAlignment="Center"
+                                       ToolTip="Compares the time left with how long the keyboard is usually awake in a day (battery history). The logo glows orange for a minute too."/>
+                            <ComboBox x:Name="EveningBatteryHour" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="EveningBatteryHour_Changed"
+                                      AutomationProperties.Name="Evening battery reminder time"/>
+                            <CheckBox x:Name="EveningBatteryNotify" Grid.Column="3" Style="{StaticResource Switch}" MinWidth="36" Click="BatteryCare_Click" HorizontalAlignment="Right"
+                                      AutomationProperties.Name="Evening reminder" ToolTip="Warn me the evening before it runs out"/>
+                        </Grid>
+                        <CheckBox x:Name="VoltageWarn" Style="{StaticResource SwitchRow}" Content="High-voltage warning" Click="BatteryCare_Click"
+                                  ToolTip="Above 4.41 V for 5 minutes while charging (the app's reference for full is 4.35 V)."/>
+                        <CheckBox x:Name="TrayBatteryIcon" Style="{StaticResource SwitchRow}" Content="Tray battery indicator" Click="BatteryCare_Click"
+                                  ToolTip="Show the battery on the tray icon (a bar under the logo)."/>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,0" Text="Reminders only · App must stay in tray"
+                                   ToolTip="No command to limit charging was found. Reminders need the app in the tray."/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="4" Style="{StaticResource Card}" Margin="0">
+                    <StackPanel>
+                        <DockPanel Height="20" Margin="0,0,0,4">
+                            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12"><Hyperlink Click="StatsOpen_Click">More in Statistics</Hyperlink></TextBlock>
+                            <TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Summary"/>
+                        </DockPanel>
+                        <Grid x:Name="BhSummary"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <!-- v1.9.5 (user): which battery to buy + the iFixit guide -->
+            <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource Card}" Margin="0" Padding="15,0">
+                <Grid VerticalAlignment="Center">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,2" Text="Replacing the Battery"/>
-                        <TextBlock x:Name="BatteryPartText" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" Text="ASUS C11P1707, 3.85 V, 4000 mAh, glued in.">
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Replacing the Battery"/>
+                        <TextBlock x:Name="BatteryPartText" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" Text="ASUS C11P1707 · 3.85 V · 4000 mAh">
                             <TextBlock.ToolTip>
                                 <StackPanel MaxWidth="420">
                                     <TextBlock TextWrapping="Wrap" Text="Battery: ASUS C11P1707 (part 0B200-02880000), the same cell as the ASUS Zenfone Max (M1) ZB555KL phone: lithium-polymer, 3.85 V, 4000 mAh. Search for &#x201C;C11P1707&#x201D;. Many replacements are sold as 3700&#x2013;3820 mAh; they fit but last a little shorter. Check the plug matches before you buy."/>
@@ -250,77 +304,93 @@
                     <Button Grid.Column="1" Content="Open the iFixit guide" Click="BatteryGuide_Click" Margin="12,0,0,0" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
-            </local:FillStack>
-            <Border Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Card}">
-                <StackPanel>
-                    <DockPanel>
-                        <CheckBox x:Name="BatHistory" DockPanel.Dock="Right" Style="{StaticResource SwitchRow}" Content="Record battery readings" Click="BatHistory_Click"
-                                  ToolTip="The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses."/>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="Voltage" VerticalAlignment="Center"/>
-                        <StackPanel Orientation="Horizontal" Margin="16,0,0,0">
-                            <RadioButton x:Name="BhRange1" GroupName="bhrange" Tag="1" Content="24 h" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" IsChecked="True" Checked="BhRange_Changed"/>
-                            <RadioButton x:Name="BhRange7" GroupName="bhrange" Tag="7" Content="7 days" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Margin="0,0,6,0" Checked="BhRange_Changed"/>
-                            <RadioButton x:Name="BhRange30" GroupName="bhrange" Tag="30" Content="30 days" Style="{StaticResource {x:Type ToggleButton}}" MinWidth="64" Checked="BhRange_Changed"/>
-                            <!-- v1.23 (owner: it sat too close to the Record switch): wheel = zoom, drag = move, this button = whole range again -->
-                            <Button x:Name="BhZoomReset" Content="Reset zoom" Margin="12,0,0,0" Visibility="Collapsed" Click="BhZoomReset_Click" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </DockPanel>
-                    <Canvas x:Name="BhChart" Height="125" Margin="0,10,0,0" ClipToBounds="True" SizeChanged="BhChart_SizeChanged" Background="Transparent"
-                            MouseMove="BhChart_MouseMove" MouseLeave="BhChart_MouseLeave" MouseWheel="BhChart_MouseWheel"
-                            MouseLeftButtonDown="BhChart_Down" MouseLeftButtonUp="BhChart_Up" ToolTip="Wheel: zoom · drag: move"/>
-                    <!-- v1.23: a legend (line colours + gap kinds) instead of the long hint; the hint only when there is nothing to draw -->
-                    <StackPanel x:Name="BhLegend" Margin="0,6,0,0" ToolTip="Point at the line for details."/>
-                    <TextBlock x:Name="BhChartHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,0"/>
-                </StackPanel>
-            </Border>
           </Grid>
         </TabItem>
         <!-- v1.23 (owner): statistics from the battery history + events (no key data): how long the keyboard was on,
              cable or dongle, charges, PC and sleep. MainWindow.Stats.cs fills it. -->
         <TabItem Header="Statistics" Tag="Stats">
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <local:FillStack>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard On"/>
-                    <UniformGrid Columns="3">
-                        <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Today"/><TextBlock x:Name="StOnToday" FontSize="20" Text="—"/></StackPanel>
-                        <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Last 7 days"/><TextBlock x:Name="StOn7" FontSize="20" Text="—"/><TextBlock x:Name="StOn7Avg" Style="{StaticResource Hint}" FontSize="12"/></StackPanel>
-                        <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Last 30 days"/><TextBlock x:Name="StOn30" FontSize="20" Text="—"/><TextBlock x:Name="StOn30Avg" Style="{StaticResource Hint}" FontSize="12"/></StackPanel>
-                    </UniformGrid>
-                    <Border Margin="0,12,0,0" CornerRadius="6" Background="{DynamicResource MapBedBrush}" Padding="8,6">
-                        <Canvas x:Name="StDays" Height="120" ClipToBounds="True" SizeChanged="StDays_SizeChanged"/>
+          <!-- v1.24 (GPT spec C §5, direction A): one full-width stacked chart with a fixed detail row and day arrows; three
+               short cards under it. Fixed rows (no FillStack), so nothing moves with the data. -->
+          <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="420"/><RowDefinition Height="12"/><RowDefinition Height="242"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Border Style="{StaticResource LeadCard}" Margin="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="32"/><RowDefinition Height="8"/><RowDefinition Height="64"/><RowDefinition Height="12"/>
+                        <RowDefinition Height="192"/><RowDefinition Height="8"/><RowDefinition Height="24"/><RowDefinition Height="8"/><RowDefinition Height="40"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="Last 14 days" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Keyboard On"/>
+                    </DockPanel>
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Today"/>
+                            <TextBlock x:Name="StOnToday" FontSize="20" FontWeight="Bold" Text="—"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Width="1" Background="{DynamicResource LineBrush}"/>
+                        <StackPanel Grid.Column="2" Margin="12,0,0,0">
+                            <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Last 7 days"/>
+                            <TextBlock x:Name="StOn7" FontSize="20" FontWeight="Bold" Text="—"/>
+                            <TextBlock x:Name="StOn7Avg" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                        </StackPanel>
+                        <Border Grid.Column="3" Width="1" Background="{DynamicResource LineBrush}"/>
+                        <StackPanel Grid.Column="4" Margin="12,0,0,0">
+                            <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Last 30 days"/>
+                            <TextBlock x:Name="StOn30" FontSize="20" FontWeight="Bold" Text="—"/>
+                            <TextBlock x:Name="StOn30Avg" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                        </StackPanel>
+                    </Grid>
+                    <Border x:Name="StPlot" Grid.Row="4" CornerRadius="8" Background="{DynamicResource PlotBrush}" Focusable="True" KeyDown="StPlot_KeyDown"
+                            AutomationProperties.Name="Keyboard on, last 14 days">
+                        <Canvas x:Name="StDays" ClipToBounds="True" SizeChanged="StDays_SizeChanged"/>
                     </Border>
-                    <StackPanel x:Name="StDaysLegend" Orientation="Horizontal" Margin="0,6,0,0"/>
-                </StackPanel>
+                    <StackPanel x:Name="StDaysLegend" Grid.Row="6" Orientation="Horizontal" VerticalAlignment="Center"/>
+                    <Border Grid.Row="8" CornerRadius="6" Background="{DynamicResource Surf2Brush}" Padding="12,0,4,0">
+                        <Grid VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="144"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="170"/><ColumnDefinition Width="12"/><ColumnDefinition Width="72"/></Grid.ColumnDefinitions>
+                            <TextBlock x:Name="StDetailDate" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <StackPanel x:Name="StDetailPart" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="StDetailTotal" Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="6" Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="StPrev" Width="32" Height="32" Padding="0" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE76B;" FontSize="12" Click="StPrev_Click"
+                                        ToolTip="Previous day" AutomationProperties.Name="Previous day"/>
+                                <Button x:Name="StNext" Width="32" Height="32" Padding="0" Margin="4,0,0,0" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE76C;" FontSize="12" Click="StNext_Click"
+                                        ToolTip="Next day" AutomationProperties.Name="Next day"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
             </Border>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Cable or Dongle"/>
-                    <StackPanel x:Name="StShare"/>
-                </StackPanel>
-            </Border>
-            </local:FillStack>
-            <local:FillStack Grid.Column="2">
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Charges"/>
-                    <Grid x:Name="StCharges"/>
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="PC and Sleep, Last 7 Days"/>
-                    <Grid x:Name="StPc"/>
-                    <TextBlock x:Name="StPcHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>
-                </StackPanel>
-            </Border>
-            </local:FillStack>
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Cable or Dongle"/>
+                        <StackPanel x:Name="StShare"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Charging Sessions"/>
+                        <Grid x:Name="StCharges"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="4" Style="{StaticResource Card}" Margin="0">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <TextBlock x:Name="StPcHint" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Text="Last 7 days"/>
+                            <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="PC and Sleep"/>
+                        </DockPanel>
+                        <Grid x:Name="StPc"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
           </Grid>
         </TabItem>
         <TabItem Header="Layout" Tag="Layout">
-          <StackPanel Margin="0,12,0,0">
+          <StackPanel Margin="0">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard Layout"/>

@@ -31,6 +31,9 @@ public partial class MainWindow
         public Brush? PaintBase;                   // Signal Mosaic: a dark base with the colour as a swatch inside
         public Brush LockFill = Brushes.LightGreen, LockSocket = Brushes.Black;
         public Brush BarRim = Brushes.Gray;
+        public Brush? Substrate;                   // v1.24: logo + bars sit on an opaque substrate (Porcelain, Signal Mosaic)
+        public double LogoRimW = 1;                // v1.24: width of the logo's under-stroke (half shows outside the fill)
+        public Brush Witness = Brushes.White;      // v1.24: the confirmed-dock mark
         // wheel
         public Brush WheelFill = Brushes.Black, WheelRim = Brushes.Gray, WheelEnd = Brushes.Gray;
         public Color[] Drum = { Colors.Gray, Colors.DimGray, Colors.Black };
@@ -66,6 +69,7 @@ public partial class MainWindow
                     Drum = new[] { Rgb(0x485B66), Rgb(0x2E3D47), Rgb(0x18232B) },
                     KnurlLight = F(0xA4B8C2, 0x42), KnurlDark = F(0x0B1217, 0xA6),
                     TagFill = F(0x101820), TagRim = F(0x5C707C), TagInk = F(0xF0F5F7),
+                    LogoRimW = 1, Witness = F(p ? 0x8F4700u : 0xFFC66D),
                 };
             case "glass":       // Porcelain (v2, see PorcelainSkin)
                 return PorcelainSkin(p);
@@ -85,6 +89,7 @@ public partial class MainWindow
                     Drum = p ? new[] { Rgb(0xE8EEF3), Rgb(0xC5D0DA), Rgb(0x9EACBA) } : new[] { Rgb(0x3A4A5C), Rgb(0x2A3646), Rgb(0x17202B) },
                     KnurlLight = F(p ? 0x43586Du : 0x9BB3CA, p ? (byte)0x80 : (byte)0x70), KnurlDark = Brushes.Transparent,
                     TagFill = F(p ? 0xF5F2EAu : 0x19232F), TagRim = F(p ? 0x687785u : 0x65798C), TagInk = F(p ? 0x243547u : 0xE3EDF7),
+                    LogoRimW = 0.8, Witness = F(p ? 0x174F80u : 0x9BCFFF),
                 };
             case "minimal":     // Signal Mosaic: a flat board, each cap a field of the live colour
                 return new Skin
@@ -101,7 +106,8 @@ public partial class MainWindow
                     WheelFill = F(p ? 0xB7BFC9u : 0x13151A), WheelRim = F(p ? 0x7A8492u : 0x525B68), WheelEnd = F(p ? 0x505C6Bu : 0x252C36), WheelR = 13,
                     Drum = new[] { Rgb(0x3A414C), Rgb(0x2A3039), Rgb(0x171A20) },
                     KnurlLight = F(0xFFFFFF, 0x30), KnurlDark = F(0x000000, 0x50),
-                    TagFill = F(0x13151A, 0xE0), TagRim = F(0x525B68), TagInk = F(0xE8EBF0),
+                    TagFill = F(0x12161C), TagRim = F(0x525B68), TagInk = F(0xE1E7EE),
+                    LogoRimW = 1.5, Substrate = F(p ? 0xAAB2BEu : 0x13151A), Witness = F(p ? 0x007B69u : 0x68E5CD),
                 };
             default:            // 3D (improved): brushed metal, recessed wells, the light on a lip at the cap's base
                 return new Skin
@@ -119,6 +125,7 @@ public partial class MainWindow
                     Drum = p ? new[] { Rgb(0xD8DDE4), Rgb(0xA8B0BB), Rgb(0x727C89) } : new[] { Rgb(0x414650), Rgb(0x30353D), Rgb(0x15171B) },
                     KnurlLight = F(0xFFFFFF, p ? (byte)0x55 : (byte)0x38), KnurlDark = F(0x000000, p ? (byte)0x35 : (byte)0x48),
                     TagFill = F(p ? 0xE9EDF2u : 0x191D23), TagRim = F(p ? 0x8893A1u : 0x505B69), TagInk = F(p ? 0x303946u : 0xE8EDF3),
+                    LogoRimW = 2, Witness = AccentFor(accent, p ? 0x005FB8u : 0x4CC2FF),
                 };
         }
     }
@@ -140,6 +147,7 @@ public partial class MainWindow
         Drum = new[] { Rgb(0xC8C1B5), Rgb(0xE9E2D6), Rgb(0xB6AB9B) },
         KnurlLight = Brushes.Transparent, KnurlDark = F(0x8F8171),
         TagFill = F(p ? 0xE4E0D8u : 0x292C32), TagRim = F(p ? 0xA0988Eu : 0x646C78), TagInk = F(p ? 0x645A4Eu : 0xF2EEE5),
+        LogoRimW = 2, Substrate = F(p ? 0xC5BCAFu : 0x494E57), Witness = F(p ? 0x245B91u : 0x9ACBFF),
     };
 
     /// <summary>Porcelain's glaze: (max channel / 160)², so off is the bare groove and a dim light only tints it.</summary>
@@ -189,7 +197,7 @@ public partial class MainWindow
 
     /// <summary>The selection marks of the style for a w x h cap: corner brackets (3D, Switchyard: four; Signal Mosaic:
     /// top-left + bottom-right over a dark under-stroke) or two diagonal ticks (Key Atlas).</summary>
-    UIElement SelectionMarks(double w, double h)
+    UIElement SelectionMarks(double w, double h, double blShift = 0)
     {
         var s = _skin;
         Geometry g;
@@ -205,7 +213,7 @@ public partial class MainWindow
                 FormattableString.Invariant($"M{a},{l} V{q} Q{a},{a} {q},{a} H{l} ") +
                 FormattableString.Invariant($"M{w - l},{a} H{w - q} Q{w - a},{a} {w - a},{q} V{l} ") +
                 FormattableString.Invariant($"M{w - a},{h - l} V{h - q} Q{w - a},{h - a} {w - q},{h - a} H{w - l} ") +
-                FormattableString.Invariant($"M{l},{h - a} H{q} Q{a},{h - a} {a},{h - q} V{h - l}"));
+                FormattableString.Invariant($"M{blShift + l},{h - a} H{blShift + q} Q{blShift + a},{h - a} {blShift + a},{h - q} V{h - l}"));
         }
         g.Freeze();
         var path = new Path { Data = g, Stroke = s.Sel, StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Flat, StrokeEndLineCap = PenLineCap.Flat,

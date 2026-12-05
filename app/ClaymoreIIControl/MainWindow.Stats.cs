@@ -15,7 +15,7 @@ public partial class MainWindow
 {
     sealed record Usage(
         double OnToday, double On7, double On30, double Wired7, double Dongle7, double Wired30, double Dongle30,
-        double[] DayWired, double[] DayDongle, DateTime[] Days,
+        double[] DayWired, double[] DayDongle, DateTime[] Days, bool[] DayZero,
         int Charges30, TimeSpan AvgCharge, int Runs, TimeSpan AvgRun, TimeSpan LongestRun, double AvgDrain,
         DateTime? PcFrom, TimeSpan PcOn, TimeSpan PcAsleep, int Sleeps, int Shutdowns, TimeSpan KbAsleep, TimeSpan AppClosed);
 
@@ -56,6 +56,15 @@ public partial class MainWindow
             int i = (int)(r.T.Date - days[0]).TotalDays;
             if (i < 0 || i > 13) continue;
             if (Wired(r)) dw[i]++; else dd[i]++;
+        }
+        // v1.24 (spec C §5, review R07): a day without a single reading is "no readings", not 0 - it is a confirmed zero only
+        // when the whole elapsed day is covered by recorded PC-asleep / PC-off stretches
+        var zero = new bool[14];
+        for (int i = 0; i < 14; i++)
+        {
+            if (dw[i] + dd[i] > 0 || days[i].AddDays(1) > now) continue;
+            var parts = GapParts(days[i], days[i].AddDays(1));
+            zero[i] = parts.Count > 0 && parts.All(p => p.K is GapKind.Sleep or GapKind.Off);
         }
         // charges: stretches with the charging flag below 100 % (breaks up to 15 minutes allowed), 5 minutes or more
         var charges = new List<(DateTime A, DateTime B)>();
@@ -104,7 +113,7 @@ public partial class MainWindow
         return new Usage(
             Count(today, _ => true), Count(d7, _ => true), Count(d30, _ => true),
             Count(d7, Wired), Count(d7, r => !Wired(r)), Count(d30, Wired), Count(d30, r => !Wired(r)),
-            dw, dd, days,
+            dw, dd, days, zero,
             ch30.Count, ch30.Count > 0 ? TimeSpan.FromMinutes(ch30.Average(c => (c.B - c.A).TotalMinutes)) : default,
             runs.Count, lens.Count > 0 ? TimeSpan.FromMinutes(lens.Average(l => l.TotalMinutes)) : default,
             lens.Count > 0 ? lens.Max() : default, rates.Count > 0 ? rates.Average() : 0,
@@ -116,76 +125,87 @@ public partial class MainWindow
     // ---- Device › Statistics -------------------------------------------------------------------------------------------
     internal void StatsOpen() => Select("Device", "Stats");
 
+    /// <summary>"—" for a period with no readings at all (R07: not the same as 0).</summary>
+    static string MinsOrDash(double m) => m > 0 ? Mins(m) : "—";
+
     void FillStats(bool force)
     {
         var u = GetUsage(force);
         var dp = DevicePage;
-        dp.StOnToday.Text = Mins(u.OnToday);
-        dp.StOn7.Text = Mins(u.On7);
-        dp.StOn30.Text = Mins(u.On30);
-        dp.StOn7Avg.Text = L.F($"{Mins(u.On7 / 7)} a day");
-        dp.StOn30Avg.Text = L.F($"{Mins(u.On30 / 30)} a day");
+        dp.StOnToday.Text = MinsOrDash(u.OnToday);
+        dp.StOn7.Text = MinsOrDash(u.On7);
+        dp.StOn30.Text = MinsOrDash(u.On30);
+        dp.StOn7Avg.Text = u.On7 > 0 ? L.F($"{Mins(u.On7 / 7)} a day") : "";
+        dp.StOn30Avg.Text = u.On30 > 0 ? L.F($"{Mins(u.On30 / 30)} a day") : "";
         DrawStatsDays();
         var muted = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray);
+        // legend: Dongle (solid), Cable (hatched), No readings (hollow, dashed), 0 min (a tick on the baseline)
         dp.StDaysLegend.Children.Clear();
-        foreach (var (b, w) in new[] { (LineBrush(LineKind.Battery), L.T("Dongle")), (LineBrush(LineKind.Plugged), L.T("Cable")) })
+        foreach (var (mark, word) in new (FrameworkElement, string)[]
+                 { (UsageMark(false, 12, 10), L.T("Dongle")), (UsageMark(true, 12, 10), L.T("Cable")), (MissingMark(), L.T("No readings")), (ZeroMark(), L.T("0 min")) })
         {
-            var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 12, 0) };
-            sp.Children.Add(new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(2), Background = b, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center });
-            sp.Children.Add(new TextBlock { Text = w, FontSize = 11, Foreground = muted });
+            var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 16, 0) };
+            mark.Margin = new Thickness(0, 0, 6, 0); mark.VerticalAlignment = VerticalAlignment.Center;
+            sp.Children.Add(mark);
+            sp.Children.Add(new TextBlock { Text = word, FontSize = 12, Foreground = muted, VerticalAlignment = VerticalAlignment.Center });
             dp.StDaysLegend.Children.Add(sp);
         }
-        // cable or dongle: one share bar per period
+        // cable or dongle: one share rail per period, values in two columns under it
         dp.StShare.Children.Clear();
         foreach (var (label, wired, dongle) in new[] { (L.T("Last 7 days"), u.Wired7, u.Dongle7), (L.T("Last 30 days"), u.Wired30, u.Dongle30) })
         {
             double total = wired + dongle;
-            dp.StShare.Children.Add(new TextBlock { Text = label, Foreground = muted, FontSize = 12, Margin = new Thickness(0, dp.StShare.Children.Count > 0 ? 10 : 0, 0, 4) });
+            dp.StShare.Children.Add(new TextBlock { Text = label, Foreground = muted, FontSize = 12, Height = 18, Margin = new Thickness(0, dp.StShare.Children.Count > 0 ? 12 : 0, 0, 4) });
             var bar = new Grid { Height = 8 };
-            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(dongle, 0.001), GridUnitType.Star) });
-            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(wired, 0.001), GridUnitType.Star) });
-            var a = new Border { Background = LineBrush(LineKind.Battery), CornerRadius = new CornerRadius(4, 0, 0, 4) };
-            var b = new Border { Background = LineBrush(LineKind.Plugged), CornerRadius = new CornerRadius(0, 4, 4, 0) };
-            Grid.SetColumn(b, 1); bar.Children.Add(a); bar.Children.Add(b);
             if (total > 0)
             {
-                Hover(a, new[] { a, b }, L.F($"{label}: dongle {Mins(dongle)} ({dongle / total:P0})"));
-                Hover(b, new[] { a, b }, L.F($"{label}: cable {Mins(wired)} ({wired / total:P0})"));
+                bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(dongle, GridUnitType.Star) });
+                bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(wired, GridUnitType.Star) });
+                var a = UsageMark(false, double.NaN, 8); var b = UsageMark(true, double.NaN, 8);
+                a.HorizontalAlignment = b.HorizontalAlignment = HorizontalAlignment.Stretch;
+                Grid.SetColumn(b, 1); bar.Children.Add(a); bar.Children.Add(b);
             }
-            var bed = new Border { CornerRadius = new CornerRadius(4), ClipToBounds = true, Child = bar };
-            bed.SetResourceReference(Border.BackgroundProperty, "LineBrush");
-            if (total == 0) bar.Visibility = Visibility.Hidden;
+            var bed = new Border { CornerRadius = new CornerRadius(2), ClipToBounds = true, Child = bar, Height = 8 };
+            bed.SetResourceReference(Border.BackgroundProperty, "PlotBrush");
             dp.StShare.Children.Add(bed);
-            dp.StShare.Children.Add(new TextBlock
+            var vals = new Grid { Height = 18, Margin = new Thickness(0, 6, 0, 0) };
+            vals.ColumnDefinitions.Add(new ColumnDefinition()); vals.ColumnDefinitions.Add(new ColumnDefinition());
+            if (total == 0) vals.Children.Add(new TextBlock { Text = L.T("No readings"), FontSize = 12, Foreground = muted });
+            else
             {
-                Text = total == 0 ? L.T("No readings yet") : L.F($"Dongle {Mins(dongle)} ({dongle / total:P0}) · Cable {Mins(wired)} ({wired / total:P0})"),
-                Margin = new Thickness(0, 4, 0, 0),
-            });
+                vals.Children.Add(new TextBlock { Text = L.F($"Dongle {Mins(dongle)} · {dongle / total:P0}"), FontSize = 12 });
+                var cb = new TextBlock { Text = L.F($"Cable {Mins(wired)} · {wired / total:P0}"), FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right };
+                Grid.SetColumn(cb, 1); vals.Children.Add(cb);
+            }
+            dp.StShare.Children.Add(vals);
         }
-        // charges
+        // v1.24 (review R08): "charging sessions" (Battery › Time on Battery is the other table)
         Rows(dp.StCharges, new (string, string)[]
         {
-            (L.T("Charges in 30 days"), u.Charges30.ToString()),
-            (L.T("A charge takes"), u.Charges30 > 0 ? L.F($"about {Span(u.AvgCharge)}") : "—"),
+            (L.T("Sessions in 30 days"), u.Charges30.ToString()),
+            (L.T("Average charging time"), u.Charges30 > 0 ? L.F($"about {Span(u.AvgCharge)}") : "—"),
             (L.T("One charge lasts"), u.Runs > 0 ? L.F($"about {Span(u.AvgRun)}") : "—"),
             (L.T("Longest on one charge"), u.Runs > 0 ? Span(u.LongestRun) : "—"),
-            (L.T("Average drain"), u.AvgDrain > 0 ? $"~{u.AvgDrain:0.#}% / h" : "—"),
+            (L.T("Average drain"), u.AvgDrain > 0 ? $"≈{u.AvgDrain:0.#}% / h" : "—"),
         });
-        // PC and sleep
-        Rows(dp.StPc, u.PcFrom is null ? [] : new (string, string)[]
+        // PC and sleep (rows kept with "—" while nothing was recorded)
+        bool pc = u.PcFrom is not null;
+        Rows(dp.StPc, new (string, string)[]
         {
-            (L.T("PC on"), Span(u.PcOn)),
-            (L.T("PC asleep"), u.Sleeps > 0 ? L.F($"{Span(u.PcAsleep)} ({u.Sleeps}×)") : "—"),
-            (L.T("Shut downs"), u.Shutdowns.ToString()),
-            (L.T("Keyboard asleep while the PC was on"), Span(u.KbAsleep)),
-            (L.T("App closed"), u.AppClosed > TimeSpan.Zero ? Span(u.AppClosed) : "—"),
+            (L.T("PC on"), pc ? Span(u.PcOn) : "—"),
+            (L.T("PC asleep"), pc && u.Sleeps > 0 ? L.F($"{Span(u.PcAsleep)} · {u.Sleeps}×") : "—"),
+            (L.T("Shutdowns"), pc ? u.Shutdowns.ToString() : "—"),
+            (L.T("Keyboard asleep"), pc ? Span(u.KbAsleep) : "—"),
+            (L.T("App closed"), pc && u.AppClosed > TimeSpan.Zero ? Span(u.AppClosed) : "—"),
         });
-        dp.StPcHint.Text = u.PcFrom is DateTime pf && pf > DateTime.Now.AddDays(-7).AddMinutes(1)
-            ? L.F($"Recorded since {pf:d MMM HH:mm}.") : u.PcFrom is null ? L.T("Nothing recorded yet.") : "";
-        dp.StPcHint.Visibility = dp.StPcHint.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (dp.StPc.Children.Count > 6 && dp.StPc.Children[6] is TextBlock kbl)
+            kbl.ToolTip = L.T("Keyboard asleep while the PC was on - estimated from records: no readings while the helper was running.");
+        dp.StPcHint.Text = u.PcFrom is DateTime pf && pf > DateTime.Now.AddDays(-7).AddMinutes(1) ? L.F($"Since {pf:d MMM HH:mm}")
+            : u.PcFrom is null ? L.T("No PC events recorded") : L.T("Last 7 days");
+        ShowStatsDetail();
     }
 
-    /// <summary>Label / value rows in a two-column grid (labels muted).</summary>
+    /// <summary>Label / value rows (spec C: 26 px, a 1 px line between, labels muted, values right-aligned).</summary>
     void Rows(Grid g, (string Label, string Value)[] rows)
     {
         g.Children.Clear(); g.RowDefinitions.Clear(); g.ColumnDefinitions.Clear();
@@ -194,84 +214,251 @@ public partial class MainWindow
         var muted = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray);
         for (int i = 0; i < rows.Length; i++)
         {
-            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var l = new TextBlock { Text = rows[i].Label, Foreground = muted, Margin = new Thickness(0, 3, 12, 3), TextTrimming = TextTrimming.CharacterEllipsis };
-            var v = new TextBlock { Text = rows[i].Value, Margin = new Thickness(0, 3, 0, 3), HorizontalAlignment = HorizontalAlignment.Right };
+            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(26) });
+            var l = new TextBlock { Text = rows[i].Label, Foreground = muted, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            var v = new TextBlock { Text = rows[i].Value, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetRow(l, i); Grid.SetRow(v, i); Grid.SetColumn(v, 1);
             g.Children.Add(l); g.Children.Add(v);
+            if (i < rows.Length - 1)
+            {
+                var line = new Border { Height = 1, VerticalAlignment = VerticalAlignment.Bottom };
+                line.SetResourceReference(Border.BackgroundProperty, "LineBrush");
+                Grid.SetRow(line, i); Grid.SetColumnSpan(line, 2); g.Children.Add(line);
+            }
         }
     }
 
-    /// <summary>14 days of keyboard-on time, one stacked bar a day (dongle below, cable on top).</summary>
+    // ---- the 14-day chart -----------------------------------------------------------------------------------------------
+    // v1.24 (spec C §5): dongle = solid blue, cable = green with diagonal strokes (both on every usage mark), a day without
+    // readings = a hollow dashed mark, a confirmed zero = a tick. A fixed detail row says what is pointed at or picked.
+    int _stSel = 13;                 // the picked day (Today at rest)
+    int _stSelPart;                  // 0 = the whole day, 1 = dongle, 2 = cable
+    (int Day, int Part)? _stHover;
+
+    /// <summary>1 px diagonal strokes rising to the right every 6 px, in the bed colour at 55 %.</summary>
+    Brush Hatch()
+    {
+        var bed = ((SolidColorBrush)FindResource("PlotBrush")).Color;
+        var tile = new DrawingGroup();
+        tile.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 6, 6))));
+        var pen = new Pen(new SolidColorBrush(Color.FromArgb(0x8C, bed.R, bed.G, bed.B)), 1);
+        tile.Children.Add(new GeometryDrawing(null, pen, new LineGeometry(new Point(-1, 7), new Point(7, -1))));
+        var b = new DrawingBrush(tile) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 6, 6), ViewportUnits = BrushMappingMode.Absolute, Stretch = Stretch.None };
+        b.Freeze();
+        return b;
+    }
+
+    /// <summary>A usage swatch / rail part: blue (dongle) or green + hatch (cable).</summary>
+    FrameworkElement UsageMark(bool cable, double w, double h)
+    {
+        var g = new Grid { Width = w, Height = h };
+        g.Children.Add(new Border { Background = LineBrush(cable ? LineKind.Plugged : LineKind.Battery) });
+        if (cable) g.Children.Add(new Border { Background = Hatch() });
+        return g;
+    }
+
+    FrameworkElement MissingMark()
+    {
+        var c = new Canvas { Width = 12, Height = 10 };
+        var muted = (Brush)FindResource("MutedBrush");
+        c.Children.Add(new Rectangle { Width = 10, Height = 8, Stroke = muted, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 2, 2 } });
+        c.Children.Add(new Line { X1 = 1, Y1 = 7, X2 = 9, Y2 = 1, Stroke = muted, StrokeThickness = 1 });
+        Canvas.SetLeft(c.Children[0], 1); Canvas.SetTop(c.Children[0], 1);
+        return c;
+    }
+
+    FrameworkElement ZeroMark() => new Border { Width = 10, Height = 2, Background = (Brush)FindResource("MutedBrush") };
+
     internal void DrawStatsDays()
     {
         var c = DevicePage.StDays;
-        c.Children.Clear();
+        c.Children.Clear(); _stParts.Clear();
         if (_usage is not { } u) return;
-        double w = c.ActualWidth, h = c.Height;
-        if (w < 50) return;
-        var muted = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray);
-        double max = Math.Max(60, Enumerable.Range(0, 14).Max(i => u.DayWired[i] + u.DayDongle[i]));
-        double maxH = Math.Ceiling(max / 60);
-        const double B = 16, T = 14;
-        double colW = w / 14, barW = Math.Max(4, colW * 0.6);
-        double Y(double m) => h - B - m / (maxH * 60) * (h - B - T);
-        var top = new TextBlock { Text = L.F($"{maxH:0} h"), FontSize = 10, Foreground = muted };
-        Canvas.SetLeft(top, 0); Canvas.SetTop(top, 0); c.Children.Add(top);
-        c.Children.Add(new Line { X1 = 0, X2 = w, Y1 = Y(maxH * 60), Y2 = Y(maxH * 60), Stroke = Brushes.Gray, StrokeThickness = 0.5, Opacity = 0.35 });
-        var parts = new List<FrameworkElement>();
-        for (int i = 0; i < 14; i++)
+        double w = c.ActualWidth, h = c.ActualHeight;
+        if (w < 50 || h < 50) return;
+        var muted = (Brush)FindResource("MutedBrush");
+        var grid = (Brush)FindResource("PlotGridBrush");
+        const double PadL = 46, PadR = 12, PadT = 10, PadB = 22;
+        double pw = w - PadL - PadR, ph = h - PadT - PadB;
+        double max = Enumerable.Range(0, 14).Max(i => u.DayWired[i] + u.DayDongle[i]) / 60.0;
+        bool any = max > 0 || u.DayZero.Any(z => z);
+        // y: the first step of 1, 2, 3, 4, 6, 8 h giving at most four intervals (at least two)
+        double step = new[] { 1.0, 2, 3, 4, 6, 8 }.FirstOrDefault(st => Math.Ceiling(max / st) <= 4, 8);
+        int n = Math.Max(2, (int)Math.Ceiling(max / step));
+        double top = n * step;
+        double Y(double minutes) => PadT + ph - minutes / 60 / top * ph;
+        if (max > 0)
+            for (int k = 0; k <= n; k++)
+            {
+                double y = Math.Round(Y(k * step * 60)) + 0.5;
+                c.Children.Add(new Line { X1 = PadL, X2 = w - PadR, Y1 = y, Y2 = y, Stroke = k == 0 ? (Brush)FindResource("PlotBaseBrush") : grid, StrokeThickness = 1 });
+                var tb = new TextBlock { Text = L.F($"{k * step:0} h"), FontSize = 11, Foreground = muted, Width = PadL - 8, TextAlignment = TextAlignment.Right };
+                Canvas.SetLeft(tb, 0); Canvas.SetTop(tb, y - 8); c.Children.Add(tb);
+            }
+        else
         {
-            double x = i * colW + (colW - barW) / 2;
+            var none = new TextBlock { Text = L.T("No readings in these 14 days"), FontSize = 12, Foreground = muted };
+            none.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetLeft(none, (w - none.DesiredSize.Width) / 2); Canvas.SetTop(none, PadT + ph / 2 - 10); c.Children.Add(none);
+            c.Children.Add(new Line { X1 = PadL, X2 = w - PadR, Y1 = PadT + ph + 0.5, Y2 = PadT + ph + 0.5, Stroke = (Brush)FindResource("PlotBaseBrush"), StrokeThickness = 1 });
+        }
+        double slot = pw / 14, barW = Math.Min(32, slot * 0.6), baseY = PadT + ph;
+        var text = (Brush)FindResource("TextBrush");
+        var accent = ((SolidColorBrush)FindResource("AccentBrush")).Color;
+        double lastLabelRight = double.MaxValue;
+        for (int i = 13; i >= 0; i--)
+        {
+            int day = i;
+            double sx = PadL + i * slot, x = sx + (slot - barW) / 2;
             double dg = u.DayDongle[i], wd = u.DayWired[i];
-            // v1.23 (owner): pointing at a part shows that part's own time (and the day's total); the part stays bright
-            void Bar(double from, double len, Brush b, string what)
+            // the picked day: an 8 % accent slot and a 2 px marker on the baseline
+            bool picked = _stSel == i;
+            if (picked && _stSelPart == 0)
+            {
+                var tint = new Rectangle { Width = slot - 2, Height = ph, Fill = new SolidColorBrush(Color.FromArgb(0x14, accent.R, accent.G, accent.B)) };
+                Canvas.SetLeft(tint, sx + 1); Canvas.SetTop(tint, PadT); c.Children.Add(tint);
+            }
+            if (picked)
+            {
+                var m = new Rectangle { Width = barW, Height = 2, Fill = (Brush)FindResource("AccentMarkBrush") };
+                Canvas.SetLeft(m, x); Canvas.SetTop(m, baseY + 1); c.Children.Add(m);
+            }
+            // the whole slot is the hit area for the day
+            var hit = new Rectangle { Width = slot, Height = ph + PadB, Fill = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand };
+            Canvas.SetLeft(hit, sx); Canvas.SetTop(hit, PadT);
+            hit.MouseEnter += (_, _) => { _stHover = (day, 0); ShowStatsDetail(); PlaceStatsOutline(); };
+            hit.MouseLeave += (_, _) => { _stHover = null; ShowStatsDetail(); PlaceStatsOutline(); };
+            hit.MouseLeftButtonUp += (_, _) => { _stSel = day; _stSelPart = 0; DrawStatsDays(); ShowStatsDetail(); };
+            c.Children.Add(hit);
+            if (dg + wd <= 0)
+            {
+                if (u.DayZero[i]) { var z = ZeroMark(); Canvas.SetLeft(z, sx + slot / 2 - 5); Canvas.SetTop(z, baseY - 2); z.IsHitTestVisible = false; c.Children.Add(z); }
+                else { var mm = MissingMark(); Canvas.SetLeft(mm, sx + slot / 2 - 6); Canvas.SetTop(mm, baseY - 10); mm.IsHitTestVisible = false; c.Children.Add(mm); }
+            }
+            void Part(double from, double len, bool cable, int part, bool topmost)
             {
                 if (len <= 0) return;
-                var r = new Rectangle { Width = barW, Height = Math.Max(1, Y(from) - Y(from + len)), Fill = b, RadiusX = 2, RadiusY = 2 };
-                Hover(r, parts, $"{u.Days[i]:ddd d MMM} · {what} {Mins(len)}" + (dg > 0 && wd > 0 ? L.F($" · total {Mins(dg + wd)}") : ""));
-                parts.Add(r);
-                Canvas.SetLeft(r, x); Canvas.SetTop(r, Y(from + len)); c.Children.Add(r);
+                double y0 = Y(from + len), hh = Math.Max(1, Y(from) - y0);
+                var shape = new Path
+                {
+                    Data = TopRounded(barW, hh, topmost ? 2 : 0), Fill = LineBrush(cable ? LineKind.Plugged : LineKind.Battery), Cursor = System.Windows.Input.Cursors.Hand,
+                };
+                Canvas.SetLeft(shape, x); Canvas.SetTop(shape, y0); c.Children.Add(shape);
+                if (cable) { var ht = new Path { Data = TopRounded(barW, hh, topmost ? 2 : 0), Fill = Hatch(), IsHitTestVisible = false }; Canvas.SetLeft(ht, x); Canvas.SetTop(ht, y0); c.Children.Add(ht); }
+                _stParts[(day, part)] = new Rect(x, y0, barW, hh);
+                // hover moves one outline (no redraw: a redraw under the mouse would fire MouseEnter again)
+                shape.MouseEnter += (_, _) => { _stHover = (day, part); ShowStatsDetail(); PlaceStatsOutline(); };
+                shape.MouseLeave += (_, _) => { _stHover = null; ShowStatsDetail(); PlaceStatsOutline(); };
+                shape.MouseLeftButtonUp += (_, e) => { e.Handled = true; _stSel = day; _stSelPart = part; DrawStatsDays(); ShowStatsDetail(); };
             }
-            Bar(0, dg, LineBrush(LineKind.Battery), L.T("Dongle"));
-            Bar(dg, wd, LineBrush(LineKind.Plugged), L.T("Cable"));
-            if (i % 2 == 1 || i == 13)
+            Part(0, dg, false, 1, wd <= 0);
+            Part(dg, wd, true, 2, true);
+            // x labels on alternate slots counting back from Today (Today always), thinned if they would touch
+            if ((13 - i) % 2 == 0)
             {
-                var tb = new TextBlock { Text = i == 13 ? L.T("Today") : u.Days[i].ToString("d MMM"), FontSize = 10, Foreground = muted };
+                var tb = new TextBlock { Text = i == 13 ? L.T("Today") : u.Days[i].ToString("d MMM"), FontSize = 11, Foreground = muted };
                 tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                Canvas.SetLeft(tb, Math.Clamp(i * colW + colW / 2 - tb.DesiredSize.Width / 2, 0, w - tb.DesiredSize.Width)); Canvas.SetTop(tb, h - 13); c.Children.Add(tb);
+                double lx = Math.Clamp(sx + slot / 2 - tb.DesiredSize.Width / 2, PadL, w - tb.DesiredSize.Width);
+                if (lx + tb.DesiredSize.Width + 12 <= lastLabelRight || i == 13)
+                {
+                    Canvas.SetLeft(tb, lx); Canvas.SetTop(tb, baseY + 5); c.Children.Add(tb);
+                    lastLabelRight = lx;
+                }
             }
         }
+        _stOutline = new Rectangle { Stroke = text, StrokeThickness = 2, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+        c.Children.Add(_stOutline);
+        PlaceStatsOutline();
+        DevicePage.StPrev.IsEnabled = _stSel > 0;
+        DevicePage.StNext.IsEnabled = _stSel < 13;
     }
 
-    /// <summary>v1.23 (owner): a chart part shows its value at once when pointed at, and the other parts of the same
-    /// chart fade, so the pointed part stands out.</summary>
-    static void Hover(FrameworkElement part, IEnumerable<FrameworkElement> group, string text)
+    readonly Dictionary<(int, int), Rect> _stParts = new();
+    Rectangle? _stOutline;
+    /// <summary>The 2 px outline (inset 1) on the pointed part, or the picked part when nothing is pointed at.</summary>
+    void PlaceStatsOutline()
     {
-        part.ToolTip = text;
-        ToolTipService.SetInitialShowDelay(part, 0);
-        ToolTipService.SetBetweenShowDelay(part, 0);
-        part.Cursor = Cursors.Hand;
-        part.MouseEnter += (_, _) => { foreach (var o in group) o.Opacity = o == part ? 1 : 0.35; };
-        part.MouseLeave += (_, _) => { foreach (var o in group) o.Opacity = 1; };
+        if (_stOutline is null) return;
+        var (day, part) = _stHover ?? (_stSel, _stSelPart);
+        if (part == 0 || !_stParts.TryGetValue((day, part), out var r)) { _stOutline.Visibility = Visibility.Collapsed; return; }
+        _stOutline.Width = Math.Max(1, r.Width - 2); _stOutline.Height = Math.Max(1, r.Height - 2);
+        Canvas.SetLeft(_stOutline, r.X + 1); Canvas.SetTop(_stOutline, r.Y + 1);
+        _stOutline.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>A w x h bar with only its top corners rounded (r), flat baseline and seam.</summary>
+    static Geometry TopRounded(double w, double h, double r)
+    {
+        r = Math.Min(r, Math.Min(w / 2, h));
+        var g = Geometry.Parse(FormattableString.Invariant($"M0,{h} V{r} Q0,0 {r},0 H{w - r} Q{w},0 {w},{r} V{h} Z"));
+        g.Freeze();
+        return g;
+    }
+
+    /// <summary>The fixed detail row: date | the pointed / picked part (or both parts) | the day's total.</summary>
+    void ShowStatsDetail()
+    {
+        if (_usage is not { } u) return;
+        var dp = DevicePage;
+        var (day, part) = _stHover ?? (_stSel, _stSelPart);
+        double dg = u.DayDongle[day], wd = u.DayWired[day];
+        bool missing = dg + wd <= 0 && !u.DayZero[day];
+        dp.StDetailDate.Text = day == 13 ? L.T("Today") : u.Days[day].ToString("d MMM");
+        var sp = dp.StDetailPart;
+        sp.Children.Clear();
+        void Item(bool cable, double m)
+        {
+            var mark = UsageMark(cable, 12, 10); mark.Margin = new Thickness(0, 0, 6, 0); mark.VerticalAlignment = VerticalAlignment.Center;
+            sp.Children.Add(mark);
+            sp.Children.Add(new TextBlock { Text = (cable ? L.T("Cable") : L.T("Dongle")) + " ", VerticalAlignment = VerticalAlignment.Center });
+            sp.Children.Add(new TextBlock { Text = Mins(m), FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) });
+        }
+        if (missing) sp.Children.Add(new TextBlock { Text = L.T("No readings"), Foreground = (Brush)FindResource("MutedBrush") });
+        else if (part == 1) Item(false, dg);
+        else if (part == 2) Item(true, wd);
+        else { Item(false, dg); Item(true, wd); }
+        dp.StDetailTotal.Text = missing ? L.T("Total —") : L.F($"Total {Mins(dg + wd)}");
+        System.Windows.Automation.AutomationProperties.SetHelpText(dp.StPlot, dp.StDetailDate.Text + " · " + dp.StDetailTotal.Text);
+    }
+
+    /// <summary>Arrows / Left-Right step the picked day (whole-day mode) inside the 14 days.</summary>
+    internal void StatsStep(int d)
+    {
+        _stSel = Math.Clamp(_stSel + d, 0, 13); _stSelPart = 0; _stHover = null;
+        DrawStatsDays(); ShowStatsDetail();
+    }
+
+    internal void StatsKey(System.Windows.Input.KeyEventArgs e)
+    {
+        if (_usage is not { } u) return;
+        switch (e.Key)
+        {
+            case System.Windows.Input.Key.Left: StatsStep(-1); break;
+            case System.Windows.Input.Key.Right: StatsStep(1); break;
+            case System.Windows.Input.Key.Home: StatsStep(-13); break;
+            case System.Windows.Input.Key.End: StatsStep(13); break;
+            case System.Windows.Input.Key.Up: if (u.DayWired[_stSel] > 0) { _stSelPart = 2; DrawStatsDays(); ShowStatsDetail(); } break;
+            case System.Windows.Input.Key.Down: if (u.DayDongle[_stSel] > 0) { _stSelPart = 1; DrawStatsDays(); ShowStatsDetail(); } break;
+            case System.Windows.Input.Key.Escape: _stSelPart = 0; DrawStatsDays(); ShowStatsDetail(); break;
+            default: return;
+        }
+        e.Handled = true;
     }
 
     // ---- Device › Battery › Summary ------------------------------------------------------------------------------------
     void FillBatterySummary(bool force)
     {
+        // v1.24 (spec C §6): four short rows, a label and a value each (no sentences)
         var u = GetUsage(force);
-        var p = DevicePage.BhSummary;
-        p.Children.Clear();
         double t7 = u.Wired7 + u.Dongle7;
-        string[] lines =
+        Rows(DevicePage.BhSummary, new (string, string)[]
         {
-            L.F($"On {Mins(u.OnToday)} today, {Mins(u.On7)} in 7 days ({Mins(u.On7 / 7)} a day)"),
-            t7 > 0 ? L.F($"Last 7 days: {u.Dongle7 / t7:P0} on the dongle, {u.Wired7 / t7:P0} on the cable") : L.T("No readings in the last 7 days"),
-            u.Runs > 0 ? L.F($"One charge lasts about {Span(u.AvgRun)} (longest {Span(u.LongestRun)})") : L.T("No full run on battery recorded yet"),
-            u.Charges30 > 0 ? L.F($"A charge takes about {Span(u.AvgCharge)} ({u.Charges30} in 30 days)") : L.T("No charge in the last 30 days"),
-        };
-        foreach (var s in lines)
-            p.Children.Add(new TextBlock { Text = s, Margin = new Thickness(0, 1, 0, 1), TextTrimming = TextTrimming.CharacterEllipsis });
+            (L.T("Today & 7 days"), u.On7 > 0 ? L.F($"{MinsOrDash(u.OnToday)} · {Mins(u.On7)} · {Mins(u.On7 / 7)}/day") : "—"),
+            (L.T("7-day connection"), t7 > 0 ? L.F($"Dongle {u.Dongle7 / t7:P0} · Cable {u.Wired7 / t7:P0}") : "—"),
+            (L.T("Charge lasts"), u.Runs > 0 ? L.F($"About {Span(u.AvgRun)} · Max {Span(u.LongestRun)}") : "—"),
+            (L.T("Charge takes"), u.Charges30 > 0 ? L.F($"About {Span(u.AvgCharge)} · {u.Charges30} in 30 days") : "—"),
+        });
+        foreach (var r in DevicePage.BhSummary.RowDefinitions) r.Height = new GridLength(28);
     }
 
     // ---- Home › Keyboard Usage -----------------------------------------------------------------------------------------
@@ -279,18 +466,18 @@ public partial class MainWindow
     {
         if (!_homeCards.Any(c => c.Id == "usage")) return;
         var u = GetUsage();
-        HP.HomeUsageToday.Text = L.F($"{Mins(u.OnToday)} today");
-        HP.HomeUsageWeek.Text = L.F($"{Mins(u.On7)} in 7 days · {Mins(u.On7 / 7)} a day");
+        HP.HomeUsageToday.Text = u.OnToday > 0 ? L.F($"{Mins(u.OnToday)} today") : L.T("No readings today");
+        HP.HomeUsageWeek.Text = u.On7 > 0 ? L.F($"{Mins(u.On7)} in 7 days") : "";
         double t = u.Wired7 + u.Dongle7;
         var g = HP.HomeUsageShare;
         g.Children.Clear(); g.ColumnDefinitions.Clear();
         if (t > 0)
         {
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(u.Dongle7, 0.001), GridUnitType.Star) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(u.Wired7, 0.001), GridUnitType.Star) });
-            var b = new Border { Background = LineBrush(LineKind.Plugged) }; Grid.SetColumn(b, 1);
-            g.Children.Add(new Border { Background = LineBrush(LineKind.Battery) }); g.Children.Add(b);
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(u.Dongle7, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(u.Wired7, GridUnitType.Star) });
+            var a = UsageMark(false, double.NaN, 8); var b = UsageMark(true, double.NaN, 8); Grid.SetColumn(b, 1);
+            g.Children.Add(a); g.Children.Add(b);
         }
-        HP.HomeUsageShareText.Text = t > 0 ? L.F($"Dongle {u.Dongle7 / t:P0} · Cable {u.Wired7 / t:P0}") : L.T("No readings yet");
+        HP.HomeUsageShareText.Text = t > 0 ? L.F($"Dongle {u.Dongle7 / t:P0} · Cable {u.Wired7 / t:P0}") : "";
     }
 }

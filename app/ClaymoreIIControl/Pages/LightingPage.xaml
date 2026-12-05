@@ -1,10 +1,10 @@
-﻿<UserControl x:Class="ClaymoreIIControl.Pages.LightingPage"
+<UserControl x:Class="ClaymoreIIControl.Pages.LightingPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:ClaymoreIIControl">
       <TabControl x:Name="LightingTabs" SelectionChanged="Tabs_Changed" Background="Transparent" BorderThickness="0">
         <TabItem Header="Effects" Tag="Looks">
-          <StackPanel Margin="0,12,0,0">
+          <StackPanel Margin="0">
             <Border x:Name="LightingModeNote" Style="{StaticResource Card}" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="480" Text="The keyboard shows its own stored lighting, so these settings have no effect now."/>
@@ -51,7 +51,7 @@
                             <TextBlock x:Name="PreviewText" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
                         </DockPanel>
                     </Border>
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0" local:Seg.Auto="True">
                         <!-- v1.9.6 (user: "Source" sounded technical): Lighting mode -->
                         <TextBlock Text="Lighting mode" Width="124" VerticalAlignment="Center"/>
                         <RadioButton x:Name="SrcEffect" GroupName="src" Content="Effect" Checked="Source_Changed" Style="{StaticResource ChipRadio}"/>
@@ -243,11 +243,12 @@
           </StackPanel>
         </TabItem>
         <TabItem Header="Key Colours" Tag="Fixed">
-          <StackPanel Margin="0,12,0,0">
+          <StackPanel Margin="0">
             <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Paint Keys"/>
-                    <TextBlock Style="{StaticResource Hint}" Text="Painted keys keep their colour whatever the effect does (saved in this preset). Turn on Paint keys, then click or drag over keys in the preview."/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="Painted keys keep their colour whatever the effect does (saved in this preset)."/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,6" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="Turn on Paint keys, then click or drag over keys in the preview."/>
                     <WrapPanel Margin="0,6,0,0">
                         <ToggleButton x:Name="PaintToggle" Content="Paint keys" Click="Paint_Click" Margin="0,0,8,0"/>
                         <Button x:Name="PaintColorBtn" Width="64" Height="28" Click="PaintColor_Click" ToolTip="Colour to paint with" Margin="0,0,8,0"/>
@@ -284,7 +285,7 @@
           </StackPanel>
         </TabItem>
         <TabItem Header="Battery" Tag="BatteryLights">
-          <StackPanel Margin="0,12,0,0">
+          <StackPanel Margin="0">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock x:Name="OwnBatteryNote" Style="{StaticResource Hint}" TextWrapping="Wrap"/>
@@ -390,7 +391,7 @@
                         <TextBlock Grid.Row="4" Text="How long" VerticalAlignment="Center" Margin="0,8,0,0"/>
                         <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,8,0,0">
                             <ComboBox x:Name="NotifySecondsBox" Width="150" SelectionChanged="NotifyCombo_Changed" AutomationProperties.Name="Notification light duration"/>
-                            <Button Content="Try it" Click="NotifyTry_Click" Margin="8,0,0,0" AutomationProperties.Name="Try the notification light" ToolTip="Plays the notification light on the keyboard now"/>
+                            <Button Content="Test alert" MinWidth="132" Click="NotifyTry_Click" Margin="8,0,0,0" AutomationProperties.Name="Test alert" ToolTip="Plays the notification light on the keyboard now"/>
                         </StackPanel>
                         <TextBlock Grid.Row="5" Text="Reminder" VerticalAlignment="Center" Margin="0,8,0,0"/>
                         <ComboBox x:Name="NotifyRemindBox" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Width="340" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="NotifyCombo_Changed" AutomationProperties.Name="Reminder"
@@ -402,7 +403,7 @@
                         <TextBlock Grid.Row="6" Text="Reminder effect" VerticalAlignment="Center" Margin="0,8,0,0"/>
                         <StackPanel Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,8,0,0">
                             <ComboBox x:Name="NotifyRemindStyleBox" Width="210" SelectionChanged="NotifyCombo_Changed" AutomationProperties.Name="Reminder effect"/>
-                            <Button x:Name="NotifyRemindTryBtn" Content="Try it" Click="NotifyTryRemind_Click" Margin="8,0,0,0" ToolTip="Plays the reminder on the keyboard for 8 seconds" AutomationProperties.Name="Try the reminder"/>
+                            <Button x:Name="NotifyRemindTryBtn" Content="Test reminder" MinWidth="132" Click="NotifyTryRemind_Click" Margin="8,0,0,0" ToolTip="Plays the reminder on the keyboard for 8 seconds" AutomationProperties.Name="Test reminder"/>
                         </StackPanel>
                     </Grid>
                     <CheckBox x:Name="NotifyQuietBox" Style="{StaticResource SwitchRow}" Margin="0,12,0,0" Content="Stay dark during full-screen games and presentations" Click="Notify_Changed"
@@ -458,7 +459,7 @@
         <!-- v1.9.18 (F12 / F2 / F4): evening dimming, the wheel's level bar, the microphone mute light (MainWindow.Layers.cs) -->
         <!-- v1.16 (user disliked the tab names): Effects · Key Colours · Battery · ROG Logo · Extra Lights · Overview (tags unchanged) -->
         <TabItem Header="Extra Lights" Tag="MoreLights">
-          <Grid Margin="0,12,0,0">
+          <Grid Margin="0">
             <!-- v1.16 (user: "very untidy"): two columns, the cards of a row are as tall as each other -->
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="12"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -543,31 +544,37 @@
         </TabItem>
         <!-- v1.9.18 (D4 / F1): every layer in the order they are drawn, top wins; pointing at a key names its layer -->
         <TabItem Header="Overview" Tag="Layers">
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Border Style="{StaticResource Card}" Margin="0" VerticalAlignment="Stretch">
+          <!-- v1.24 (GPT spec B §6, review R13): every layer row is one button (name, what it does now, ›); the key under
+               inspection can be picked with the mouse on the map or with the Key box (keyboard, screen readers) -->
+          <Grid Margin="0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="400"/></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource LeadCard}" Margin="0" VerticalAlignment="Top">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,2" Text="Layers"/>
-                    <TextBlock Style="{StaticResource Hint}" Text="Top wins: a layer covers the ones below it on the keys it lights."/>
-                    <StackPanel x:Name="LayersHost" Margin="0,6,0,0"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Layers"/>
+                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Height="16" Margin="0,4,0,8" Text="Higher layers take priority."/>
+                    <StackPanel x:Name="LayersHost"/>
                 </StackPanel>
             </Border>
-            <local:FillStack Grid.Column="2">
+            <StackPanel Grid.Column="2">
                 <Border Style="{StaticResource Card}" Margin="0">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Pointing At"/>
-                        <TextBlock x:Name="LayerHover" FontSize="16" TextWrapping="Wrap" Tag="wrap" Text="Point at a key in the preview" AutomationProperties.Name="Layer of the key pointed at"/>
-                        <TextBlock x:Name="LayerHoverSub" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap" Tag="wrap"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Inspect a Key"/>
+                        <DockPanel>
+                            <TextBlock Text="Key" Width="72" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="LayerKeyBox" SelectionChanged="LayerKey_Changed" AutomationProperties.Name="Key to inspect"/>
+                        </DockPanel>
+                        <TextBlock x:Name="LayerHover" Margin="0,10,0,0" FontWeight="Bold" TextTrimming="CharacterEllipsis" Text="Pick a key to inspect" AutomationProperties.Name="Layer of the key pointed at"/>
+                        <TextBlock x:Name="LayerHoverSub" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Keyboard Dark?"/>
-                        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Text="The app checks its own state and answers in one sentence, with a fix."/>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="The app checks its own state and answers with a fix."/>
                         <Button Content="Why is my keyboard dark?" Click="WhyDark_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
                     </StackPanel>
                 </Border>
-            </local:FillStack>
+            </StackPanel>
           </Grid>
         </TabItem>
       </TabControl>

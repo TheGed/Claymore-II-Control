@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -39,9 +39,10 @@ public partial class MainWindow
         foreach (var (_, (b, brush)) in _keys)
         {
             if (b.Tag is "LogoLeft" or "LogoRight") { b.BorderBrush = Brushes.Transparent; continue; }    // the logo never gets a box
+            if (_ghostCaps.Contains(b)) { b.BorderThickness = new Thickness(0); continue; }               // v1.24: ISO Enter is drawn, not a Border
             bool bar = b.Tag is string t && t.StartsWith("Bar");
-            b.BorderBrush = bar ? _skin.BarRim : KeyEdge(brush);    // v1.23: each style has its own cap edge and bar rim
-            b.BorderThickness = new Thickness(bar ? 0.6 : EdgeWidth);
+            b.BorderBrush = bar ? BarEdge : KeyEdge(brush);    // v1.23: each style has its own cap edge; v1.24 bars: BarEdge
+            b.BorderThickness = new Thickness(bar ? BarEdgeW : EdgeWidth);
         }
         foreach (var n in _badges.Keys) ShowFixedBadge(n, _fixed.GetValueOrDefault(n));
         foreach (var (n, b) in _specialTiles) { b.BorderBrush = n == "Wheel" ? _skin.WheelRim : UnlitEdge; b.BorderThickness = new Thickness(EdgeWidth); }
@@ -255,49 +256,57 @@ public partial class MainWindow
     }
 
     // ---- Apps & games: program -> profile (its lighting and macro set) ---------------------------------------
+    // v1.24 (GPT spec B §9, review R17): one list, one editor. The editor opens for a picked rule or "Add game or app";
+    // Save rule is greyed until the rule is complete, the first missing thing is said under the fields.
+    bool _appEditing;
+    string? _appEditExe;          // the rule being edited (null = a new one)
+
     void LoadApps()
     {
         string? selExe = (AppList.SelectedItem as ListBoxItem)?.Tag as string;
-        int sel = AppProfile.SelectedIndex;
-        AppProfile.Items.Clear();
         bool was = _loading; _loading = true;
+        string? profTag = (AppProfile.SelectedItem as ComboBoxItem)?.Tag as string;
+        AppProfile.Items.Clear();
+        AppProfile.Items.Add(new ComboBoxItem { Tag = "", Content = L.T("Choose a profile"), Foreground = (Brush)FindResource("MutedBrush") });
         for (int n = 1; n <= SlotStore.Count; n++) AppProfile.Items.Add(new ComboBoxItem { Tag = n.ToString(), Content = SlotStore.Label(n) });
         AppProfile.Items.Add(new ComboBoxItem { Tag = "own", Content = L.T("Own profile for this program") });
-        AppProfile.SelectedIndex = sel >= 0 ? sel : 0;
+        SelectTag(AppProfile, profTag ?? "");
         _loading = was;
-        ShowOwnPanel();
 
         AppList.Items.Clear();
         List<AppRule> rules;
         try { rules = AppRuleStore.List(); } catch { rules = new(); }
-        // v1.9.2 (mockup 3): each row = program name, its profile underneath, and a remove button
+        string active = _last is { Reachable: true } ls ? ls.App : "";
         foreach (var r in rules)
         {
-            string what = r.Own ? L.F($"Own profile · preset {new IniFile(GameStore.FileOf(r.Exe)).Get("profile", "look") ?? "?"}")
-                : r.Slot > 0 ? SlotStore.Label(r.Slot)
-                : L.T("Old rule: pick a profile and save");
-            var row = new DockPanel();
-            var del = new Button { Content = "", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), Padding = new Thickness(8, 4, 8, 4), MinWidth = 0, ToolTip = L.T("Remove this rule"), VerticalAlignment = VerticalAlignment.Center };
-            System.Windows.Automation.AutomationProperties.SetName(del, L.T("Remove rule for ") + r.Exe);
-            string exe = r.Exe;
-            del.Click += (_, _) => { AppExe.Text = exe; AppRemove_Click(del, new RoutedEventArgs()); };
-            DockPanel.SetDock(del, Dock.Right);
-            row.Children.Add(del);
-            var txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            txt.Children.Add(new TextBlock { Text = r.Exe, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
-            txt.Children.Add(new TextBlock { Text = what, Opacity = 0.7, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis });
-            row.Children.Add(txt);
-            AppList.Items.Add(new ListBoxItem { Tag = r.Exe, Content = row, Padding = new Thickness(8, 4, 4, 4) });
+            string what = r.Own ? L.T("Own profile") : r.Slot > 0 ? SlotStore.Label(r.Slot) : L.T("Old rule: pick a profile");
+            var row = new Grid { Height = 40 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(55, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(45, GridUnitType.Star) });
+            var name = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            if (string.Equals(active, r.Exe, StringComparison.OrdinalIgnoreCase))
+            {
+                var dot = new System.Windows.Shapes.Ellipse { Width = 6, Height = 6, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = L.T("Active now") };
+                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "AccentMarkBrush");
+                name.Children.Add(dot);
+            }
+            name.Children.Add(new TextBlock { Text = r.Exe, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = r.Exe });
+            row.Children.Add(name);
+            var prof = new TextBlock { Text = what, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            Grid.SetColumn(prof, 1); row.Children.Add(prof);
+            var line = new Border { Height = 1, VerticalAlignment = VerticalAlignment.Bottom };
+            line.SetResourceReference(Border.BackgroundProperty, "LineBrush");
+            Grid.SetColumnSpan(line, 2); row.Children.Add(line);
+            var item = new ListBoxItem { Tag = r.Exe, Content = row, Padding = new Thickness(8, 0, 0, 0), MinHeight = 40 };
+            System.Windows.Automation.AutomationProperties.SetName(item, r.Exe + " · " + what);
+            AppList.Items.Add(item);
         }
         if (selExe is not null) AppList.SelectedItem = AppList.Items.Cast<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == selExe);
-        // no rules yet: an invitation instead of the hint and an empty grey list (user, v1.8)
         bool none = rules.Count == 0;
-        var ap = AppsPage;
-        ap.AppEmpty.Visibility = none ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var e in new FrameworkElement[] { AppList, AppNow }) e.Visibility = none ? Visibility.Collapsed : Visibility.Visible;
+        AppsPage.AppEmpty.Visibility = none ? Visibility.Visible : Visibility.Collapsed;
+        AppList.Visibility = none ? Visibility.Collapsed : Visibility.Visible;
         if (_last is not null) ShowAppNow(_last);
-        ShowEditTitle();
-        if (ap.AppRunning.Items.Count == 0) FillRunning();
+        ShowAppEditor();
     }
 
     void ShowAppNow(BridgeStatus s) =>
@@ -305,14 +314,15 @@ public partial class MainWindow
 
     internal void AppList_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (AppList.SelectedItem is not ListBoxItem { Tag: string exe }) return;
+        if (_loading || AppList.SelectedItem is not ListBoxItem { Tag: string exe }) return;
         var r = AppRuleStore.List().FirstOrDefault(x => x.Exe == exe);
         if (r is null) return;
+        _appEditing = true; _appEditExe = r.Exe;
+        bool was = _loading; _loading = true;
         AppExe.Text = r.Exe;
-        if (r.Own) SelectTag(AppProfile, "own");
-        else if (r.Slot > 0) SelectTag(AppProfile, r.Slot.ToString());
-        AppMsg.Text = r.Slot > 0 || r.Own ? "" : L.T("This rule is from an older version: pick a profile and press Save rule.");
-        ShowOwnPanel(); ShowEditTitle();
+        SelectTag(AppProfile, r.Own ? "own" : r.Slot > 0 ? r.Slot.ToString() : "");
+        _loading = was;
+        ShowOwnPanel(); ShowAppEditor();
     }
 
     /// <summary>Programs running now that have a window (file names), without this app.</summary>
@@ -338,108 +348,141 @@ public partial class MainWindow
         return names;
     }
 
-    /// <summary>Fills the program list with what is running now (programs that have a window).</summary>
+    /// <summary>The program box is the one "running now" list: filled each time it opens.</summary>
     internal void AppExe_DropDownOpened(object sender, EventArgs e)
     {
         string text = AppExe.Text;
+        bool was = _loading; _loading = true;
         AppExe.Items.Clear();
         foreach (var n in RunningPrograms()) AppExe.Items.Add(n);
         AppExe.Text = text;
-    }
-
-    /// <summary>v1.9.2 (mockup 3): the "Running Now" list; programs that already have a rule are marked.</summary>
-    internal void FillRunning()
-    {
-        var list = AppsPage.AppRunning;
-        HashSet<string> ruled;
-        try { ruled = AppRuleStore.List().Select(r => r.Exe).ToHashSet(StringComparer.OrdinalIgnoreCase); } catch { ruled = new(); }
-        bool was = _loading; _loading = true;
-        list.Items.Clear();
-        foreach (var n in RunningPrograms())
-            list.Items.Add(new ListBoxItem { Tag = n, Content = ruled.Contains(n) ? n + L.T("   (has a rule)") : n });
         _loading = was;
     }
 
-    internal void AppRunning_Changed(object sender, SelectionChangedEventArgs e)
+    /// <summary>A program picked from the list that already has a rule opens that rule.</summary>
+    internal void AppExe_Selected()
     {
-        if (_loading || AppsPage.AppRunning.SelectedItem is not ListBoxItem { Tag: string exe }) return;
-        var existing = AppList.Items.Cast<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == exe);
-        if (existing is not null) { AppList.SelectedItem = existing; return; }   // already a rule: edit that one
-        AppList.SelectedItem = null;
-        AppExe.Text = exe;
-        AppMsg.Text = L.T("Choose a profile, then Save rule.");
-        ShowOwnPanel(); ShowEditTitle();
+        if (_loading || AppExe.SelectedItem is not string exe) return;
+        if (_appEditExe is null && AppList.Items.Cast<ListBoxItem>().FirstOrDefault(i => string.Equals((string)i.Tag, exe, StringComparison.OrdinalIgnoreCase)) is { } existing)
+        { AppList.SelectedItem = existing; return; }
+        ValidateApp();
     }
+
+    /// <summary>Kept for older paths (the v1.9.2 Running Now list is gone; the program box lists them).</summary>
+    internal void FillRunning() { }
+    internal void AppRunning_Changed(object sender, SelectionChangedEventArgs e) { }
 
     internal void AppAdd_Click(object sender, RoutedEventArgs e)
     {
+        bool was = _loading; _loading = true;
         AppList.SelectedItem = null;
-        AppsPage.AppRunning.SelectedItem = null;
         AppExe.Text = "";
-        AppMsg.Text = L.T("Pick a program under Running now, or type its name.");
-        ShowOwnPanel(); ShowEditTitle();
+        SelectTag(AppProfile, "");
+        _loading = was;
+        _appEditing = true; _appEditExe = null;
+        ShowOwnPanel(); ShowAppEditor();
         AppExe.Focus();
     }
 
-    void ShowEditTitle()
+    internal void AppExeTyped() { if (!_loading && _appEditing) ValidateApp(); }
+
+    internal void AppCancel()
     {
-        // v1.9.10 UI pass: Remove only shows for a rule that exists (a new rule has nothing to remove yet)
-        bool exists = AppRuleStore.Normalise(AppExe.Text) is { } exe && AppRuleStore.List().Any(r => r.Exe == exe);
-        AppsPage.AppEditTitle.Text = AppRuleStore.Normalise(AppExe.Text) is { } x ? (exists ? L.T("Rule for ") : L.T("New rule for ")) + x : L.T("New rule");
-        AppsPage.AppRemoveBtn.Visibility = exists ? Visibility.Visible : Visibility.Collapsed;
+        _appEditing = false; _appEditExe = null;
+        bool was = _loading; _loading = true; AppList.SelectedItem = null; _loading = was;
+        ShowAppEditor();
+        if (AppList.Items.Count > 0) AppList.Focus(); else AppsPage.AppAddBtn.Focus();
     }
+
+    internal void AppOpenRule()
+    {
+        if (AppRuleStore.Normalise(AppExe.Text) is { } exe && AppList.Items.Cast<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == exe) is { } it) AppList.SelectedItem = it;
+    }
+
+    void ShowAppEditor()
+    {
+        var ap = AppsPage;
+        ap.AppEditor.Visibility = _appEditing ? Visibility.Visible : Visibility.Collapsed;
+        ap.AppEditorIdle.Visibility = _appEditing ? Visibility.Collapsed : Visibility.Visible;
+        ap.AppEditTitle.Text = _appEditExe is { } x ? L.F($"Rule for {x}") : L.T("New rule");
+        ap.AppRemoveBtn.Visibility = _appEditExe is not null ? Visibility.Visible : Visibility.Collapsed;
+        ValidateApp();
+    }
+
+    /// <summary>Save rule only for a complete rule: a program, a profile, not a second rule for the same program, and a change
+    /// when editing. The first thing missing is said in one short line.</summary>
+    void ValidateApp()
+    {
+        var ap = AppsPage;
+        string? exe = AppRuleStore.Normalise(AppExe.Text);
+        string tag = (AppProfile.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
+        var rules = AppRuleStore.List();
+        bool dup = exe is not null && _appEditExe is null && rules.Any(r => string.Equals(r.Exe, exe, StringComparison.OrdinalIgnoreCase));
+        var cur = _appEditExe is null ? null : rules.FirstOrDefault(r => r.Exe == _appEditExe);
+        bool same = cur is not null && exe == cur.Exe && tag == (cur.Own ? "own" : cur.Slot.ToString());
+        string msg = exe is null ? L.T("Choose a program to continue.") : dup ? L.T("Rule already exists.") : tag.Length == 0 ? L.T("Choose a profile to continue.")
+                   : same ? L.T("No changes to save.") : "";
+        if (!_appMsgSticky) { ap.AppMsg.Text = msg; ap.AppMsg.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush"); }
+        ap.AppOpenRule.Visibility = dup ? Visibility.Visible : Visibility.Collapsed;
+        ap.AppSaveBtn.IsEnabled = msg.Length == 0;
+        _appMsgSticky = false;
+    }
+    bool _appMsgSticky;
 
     internal void AppBrowse_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new Microsoft.Win32.OpenFileDialog { Title = L.T("Pick the Game or Program"), Filter = L.T("Programs") + " (*.exe)|*.exe" };
-        if (UiTestMode.ShowDialog(dlg, this)) AppExe.Text = System.IO.Path.GetFileName(dlg.FileName).ToLowerInvariant();
+        if (UiTestMode.ShowDialog(dlg, this)) { AppExe.Text = System.IO.Path.GetFileName(dlg.FileName).ToLowerInvariant(); ValidateApp(); }
     }
 
-    void AppSaved() => AppMsg.Foreground = (Brush)FindResource("AccentBrush");
+    void AppSaved(string text)
+    {
+        AppsPage.AppMsg.Text = text; AppsPage.AppMsg.SetResourceReference(TextBlock.ForegroundProperty, "AccentMarkBrush");
+        _appMsgSticky = true;
+    }
 
     internal void AppSave_Click(object sender, RoutedEventArgs e)
     {
-        AppMsg.Foreground = (Brush)FindResource("MutedBrush");
-        if (AppRuleStore.Normalise(AppExe.Text) is not { } exe) { AppsPage.AppExeHint.Visibility = Visibility.Visible; AppMsg.Text = ""; AppExe.Focus(); return; }
-        AppsPage.AppExeHint.Visibility = Visibility.Collapsed;
+        ValidateApp();
+        if (!AppsPage.AppSaveBtn.IsEnabled || AppRuleStore.Normalise(AppExe.Text) is not { } exe) return;     // no Enter bypass
         FlushPending();
-        if ((AppProfile.SelectedItem as ComboBoxItem)?.Tag as string == "own")
+        string tag = (AppProfile.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
+        string? msg;
+        try
         {
-            // v1.9 game profile: made on the first save, as a copy of the active profile (and of its look)
-            string? made = null;
-            try
+            if (_appEditExe is { } old && old != exe) { AppRuleStore.Remove(old); }
+            if (tag == "own")
             {
-                if (!GameStore.Exists(exe)) made = GameStore.Create(exe, _slot);
+                // v1.9 game profile: made on the first save, as a copy of the active profile (and of its look)
+                string? made = !GameStore.Exists(exe) ? GameStore.Create(exe, _slot) : null;
                 AppRuleStore.Save(new AppRule(exe, 0, Own: true));
+                msg = made is not null ? L.F($"✓ Saved. Own profile made from {SlotStore.Label(_slot)}, with the preset “{made}”.") : L.F($"✓ Saved. {exe} uses its own profile.");
+                FillLooks();
             }
-            catch (Exception ex) { AppMsg.Text = L.T("Couldn't save: ") + ex.Message; return; }
-            AppExe.Text = exe;
-            AppSaved();
-            AppMsg.Text = made is not null ? L.F($"✓ Saved. Own profile made from {SlotStore.Label(_slot)}, with the preset “{made}”.") : L.F($"✓ Saved. {exe} uses its own profile.");
-            FillLooks();
-            LoadApps();
-            return;
+            else
+            {
+                int slot = int.Parse(tag);
+                AppRuleStore.Save(new AppRule(exe, slot));
+                msg = L.F($"✓ Saved. {SlotStore.Label(slot)} is used while {exe} is in front.");
+            }
         }
-        if (!int.TryParse((AppProfile.SelectedItem as ComboBoxItem)?.Tag as string, out int slot)) { AppMsg.Text = L.T("Choose a profile for this program."); return; }
-        try { AppRuleStore.Save(new AppRule(exe, slot)); }
-        catch (Exception ex) { AppMsg.Text = L.T("Couldn't save: ") + ex.Message; return; }
-        AppExe.Text = exe;
-        AppSaved();
-        AppMsg.Text = L.F($"✓ Saved. {SlotStore.Label(slot)} is used while {exe} is in front.");
+        catch (Exception ex) { AppsPage.AppMsg.Text = L.T("Couldn't save: ") + ex.Message; return; }
+        _appEditExe = exe; AppExe.Text = exe;
+        AppSaved(msg);
         LoadApps();
-        FillRunning();
+        if (AppList.Items.Cast<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == exe) is { } it) { bool was = _loading; _loading = true; AppList.SelectedItem = it; _loading = was; it.Focus(); }
+        ShowOwnPanel();
     }
 
     internal void AppRemove_Click(object sender, RoutedEventArgs e)
     {
-        if (AppRuleStore.Normalise(AppExe.Text) is not { } exe) return;
+        if ((_appEditExe ?? AppRuleStore.Normalise(AppExe.Text)) is not { } exe) return;
         bool own = GameStore.Exists(exe);
         var undo = UndoFiles();
-        try { AppRuleStore.Remove(exe); GameStore.Delete(exe); } catch (Exception ex) { AppMsg.Text = L.T("Couldn't remove: ") + ex.Message; return; }
-        AppMsg.Text = L.F($"Removed the rule for {exe}.") + (own ? L.T(" Its preset stays in your presets.") : "");
+        try { AppRuleStore.Remove(exe); GameStore.Delete(exe); } catch (Exception ex) { AppsPage.AppMsg.Text = L.T("Couldn't remove: ") + ex.Message; return; }
+        _appEditing = false; _appEditExe = null;
         LoadApps();
-        FillRunning();
-        OfferUndo(L.F($"Rule for {exe} removed"), undo);
+        OfferUndo(L.F($"Rule for {exe} removed") + (own ? L.T(" Its preset stays in your presets.") : ""), undo);
     }
 
     // ---- v1.9 game profiles: the rule's own look / macro set / wheel, saved straight to Games\<exe>.ini -------
@@ -468,7 +511,7 @@ public partial class MainWindow
         _loading = was;
     }
 
-    internal void AppProfile_Changed(object sender, SelectionChangedEventArgs e) { if (!_loading) ShowOwnPanel(); }
+    internal void AppProfile_Changed(object sender, SelectionChangedEventArgs e) { if (!_loading) { ShowOwnPanel(); ValidateApp(); } }
 
     internal void AppOwn_Changed(object sender, SelectionChangedEventArgs e)
     {
@@ -479,9 +522,9 @@ public partial class MainWindow
             var g = new IniFile(GameStore.FileOf(exe));
             if (what == "look") g.Set("profile", "look", v); else if (what == "macros") g.Set("macros", "set", v); else g.Set("wheel", "mode", v);
             g.Save();
-            AppMsg.Text = "Saved.";
+            AppSaved(L.T("Saved."));
         }
-        catch (Exception ex) { AppMsg.Text = L.T("Couldn't save: ") + ex.Message; }
+        catch (Exception ex) { AppsPage.AppMsg.Text = L.T("Couldn't save: ") + ex.Message; }
         if (what == "look") LoadApps();
     }
 

@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using ClaymoreIIControl.Services;
 
 namespace ClaymoreIIControl;
 
@@ -15,10 +16,21 @@ public partial class MainWindow
     void BuildBatteryMini()
     {
         if (DevicePage?.BatMiniHost is not { } host) return;
-        var c = new Canvas { Width = 146, Height = 40, RenderTransform = new TranslateTransform(-18, 0),   // the logo starts 20 px in
- IsHitTestVisible = false };
+        var c = new Canvas { Width = 400, Height = 60, IsHitTestVisible = false };
         BuildLogoAndBars(c, "right", false);
-        host.Child = new Viewbox { Height = 46, Child = c };
+        // v1.24 owner: clearer edges in this small copy - the map's logo / bar edge (BarEdge), thicker because the copy is
+        // drawn at about half size
+        foreach (var b in c.Children.OfType<Border>())
+            if (b.Tag is string t && t.StartsWith("Bar")) b.BorderThickness = new Thickness(2.5);
+        // centred on what is drawn: the canvas is cut to the bounds of the logo + bars (skewed bars included)
+        c.Measure(new Size(c.Width, c.Height)); c.Arrange(new Rect(0, 0, c.Width, c.Height));
+        var r = VisualTreeHelper.GetDescendantBounds(c);
+        if (r.IsEmpty) return;
+        r.Inflate(4, 4);
+        c.RenderTransform = new TranslateTransform(-r.X, -r.Y);
+        var frame = new Canvas { Width = r.Width, Height = r.Height, ClipToBounds = true, IsHitTestVisible = false };
+        frame.Children.Add(c);
+        host.Child = new Viewbox { Child = frame, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     }
 
     /// <summary>The two "how the battery is shown" lines, in words.</summary>

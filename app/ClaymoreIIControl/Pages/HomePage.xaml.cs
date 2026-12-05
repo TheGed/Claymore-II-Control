@@ -24,6 +24,8 @@ public partial class HomePage : UserControl
     void HomeMacros_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.HomeMacros_Click(sender, e); }
     void HomeMacrosOn_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready && sender is CheckBox c) MainWindow.Instance.HomeMacrosOn(c.IsChecked == true); }
     void HomeFocusStart_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusToggle(); }
+    void HomeFocusEnd_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusEnd(); }   // v1.24
+    void HomeStyle_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.Select("Settings", "Appearance"); }
     void HomeFocusSkip_Click(object sender, RoutedEventArgs e) { if (MainWindow.Ready) MainWindow.Instance.FocusSkip(); }
     void HomeFocusMode_Changed(object sender, RoutedEventArgs e) { if (MainWindow.Ready && sender is CheckBox c) MainWindow.Instance.FocusMode_Changed(c.IsChecked == true); }
 }

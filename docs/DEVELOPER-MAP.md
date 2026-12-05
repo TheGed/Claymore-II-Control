@@ -758,6 +758,15 @@ Decisions: `ROADMAP.md` → "v1.6 decisions". Mockup: shared notes `v1.6-mockup\
 
 ## 5q. v1.9.10 UI rules and words (2026-11-25) — keep new pages to these
 
+**Type scale (v1.24, owner: "too many font sizes") - only these sizes:**
+- 11 = labels inside charts / the map, badges and pills ("Active", "Live", the version label).
+- 12 = secondary text: muted lines, hints, legends, footnotes (`Ui.Foot`), captions under a value.
+- 13 = body: labels, values, rows, buttons, inputs, empty states. A card's main line is 13 regular (not bold).
+- 15 Bold = card / section titles (`SectionTitle`, `Ui.Title`), small window titles.
+- 20 Bold = figures in a row of statistics, dialog / small-window headings.
+- 26 Bold = page title (`PageTitle`). 32 Bold = the one big number of a card (battery %, focus time).
+- Icon glyphs (Segoe Fluent Icons, emoji) are outside the scale. Brand text in the rail stays 16.
+
 **Look**
 - Cards (`Card`) hold everything; no loose notes between cards. A card = `SectionTitle` + rows + at most one `Hint` at
   the end. Sub-headings inside a card use `SectionTitle` with top margin 16.
@@ -1245,6 +1254,75 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   Installer: `install/info/<lang>.txt` = "unofficial, as is, no firmware change" page (`InfoBeforeFile` per language in
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
+
+### v1.24 (UI polish part 2: GPT-6.2 "sol" designed it - specs A/B/C in the session notes, Claude built it)
+- **Design system (spec A):** `ThemeManager.Roles` derives every new role from the palette: `LeadBrush` (the one lead card
+  per page, style `LeadCard`), `Surf2Hover/Press`, `SubtleHover/Press`, `SelTint(Hover/Press)` (14/20/26 % accent),
+  `AccentHover/Press`, `Disabled*`, `ControlEdgeBrush` (>= 3:1), `FocusBrush`, `DangerBrush`, `AccentMarkBrush` (accent
+  mixed toward text until 4.5:1 - rules, markers, links) and the chart bed `PlotBrush` / `PlotGridBrush` / `PlotBaseBrush`.
+  Paper / Mono got new palettes. OnAccent = black or white by WCAG contrast. `App.xaml`: Card padding 15 (+1 border),
+  buttons (implicit = `SecondaryButton`, `AccentButtonStyle` = primary, `SubtleButton`), 32 high / radius 6; one focus
+  ring (`AppFocus`, set on every Control by a class handler in App.xaml.cs; ComboBox / TextBox implicit styles are made
+  in `ThemeManager.ControlStyles` on top of Fluent after every ThemeMode change); tabs (3 strip styles Baseline /
+  Separate / Joined, one selection look: tint + 2 px rule + Bold on the header Border only - TabItem Foreground/FontWeight
+  reach the page!), `NavItem` / `NavItemTop`, `ProfilePill`, switches 36 x 18 in a 32 px row, `ChipRadio` = segments
+  (corners from `Seg.cs`: `local:Seg.Auto="True"` on the panel or `Seg.Apply`), `RowValue` = 52 px value slot.
+  Window font 13. Page padding 28/20/28/18, header 52 + 12.
+- **Shell:** rail brand 16/12, 36 px rows; footer = no card (line on top): icon + state (Wireless / Cable / Keyboard
+  connected / Keyboard not connected / Connecting… / Helper not responding / Helper not running + Start again), battery
+  track + % only when known; **version label** `VersionLabel` under it (owner: always visible; click = Settings › About).
+  Header profiles: 1-5 32 wide, Default 76, the active name in a read-only 144 px box; hidden on Device › Layout (R20).
+- **Home (spec B §2, R01):** status strip (`CardGlance`, 56 px, six readouts) and the map card (`CardMap` 264 px, header
+  with "Keyboard preview", the instruction, style button, Edit Home; `PlaceMap` puts the map bare into `CardMapHost`) are
+  pinned; the board below has a fixed height (`HomeBoardH` 452) and fixed card heights (`HomeCardHeight`); `HomeFits`
+  packs like the board and anything that doesn't fit stays saved and shows in "Add card…" as "Not on board"; adds /
+  drags / resizes that would overflow are refused ("No room on Home…"). Standard board: quick, macros, history, usage,
+  focus, look. Tips / dark line in a 32 px footer. R05: history header "Last reading: x%" unless live.
+- **Charts (spec C):** one plot style (bed, 1 px rules, 11 px labels, 2 px traces, a dot on the last reading); battery
+  readings blue / amber / green, gaps keep the owner's flat lines + colours and add a dash pattern and glyph per kind
+  (`GapDash`, `ChartGlyph`, `LegendKey`; R09). No connector after a gap. Device › Battery = History card with Level +
+  Voltage on one time axis (wheel zoom / drag / Reset zoom on both), fixed detail row (`ShowBhDetail`), Now (keyboard %
+  big, estimates rounded: `RoundEstimate` 5 %, `RoundLeft` quarter hours / hours - R10), Charge Reminder (segments, hour
+  box left of the switch column), Summary rows, Time on Battery ("In progress" by the title, R08 headers).
+  Device › Statistics (direction A): one stacked 14-day chart (dongle solid, cable hatched `Hatch()`, "no readings"
+  hollow mark vs confirmed 0 tick - `Usage.DayZero`, R07), hover outline (`PlaceStatsOutline`, no redraw under the
+  mouse), fixed detail row + day arrows + Left/Right/Up/Down on the plot; cards Cable or Dongle, Charging Sessions, PC
+  and Sleep. Home usage card uses the same marks.
+- **Pages:** Apps = list (40 %) + editor (Save greyed until valid: `ValidateApp`, duplicate → "Open rule"; the program
+  box is the only running-programs list); Focus = phase picker + Start/Pause/Resume, Skip, End timer, ⋯ menu (another
+  phase now, Arm timer) - no Focus mode switch; Lighting › Overview = 32 px row buttons + "Inspect a Key" box (keyboard
+  access, R13); Logo › Per App grouped "Light enabled" / "No light", own colours on a second row, Test alert / Test
+  reminder / Test colours (R15); Macros › Wheel new names (R16); Profiles scope labels + Keyboard Memory holds the stored
+  lighting row and Sync's reason line (R11); passive map tabs (Effects, Battery, Logo, Extra Lights, Wheel) show a 112 px
+  picture without clicks (`PassiveMap`, R19); Settings: "Features", "Optional Features", "Setup and Diagnostics" (R20),
+  Appearance theme tiles = mini windows, keyboard style = segments.
+- **Keyboard styles leftovers:** ISO Enter is one stepped cap (`MainWindow.MapIso.cs` `IsoGeo` / `DrawIsoEnter`, two
+  transparent hit pieces in `_ghostCaps`), the confirmed-dock mark per style (`DrawDockMark`, only while STATUS
+  `sideraw` >= 0 and connected: `_dockConfirmed`), Key Atlas registration crosses, Porcelain one-piece case + roller and
+  tag + logo/bar substrate glaze, Switchyard drum shoulders, Atlas hatch, Mosaic speaker tag + rounded dock corners, a
+  rim around the logo for every style (`MapLogo.Outline`).
+- **Bridge client fix:** a reply that starts with the asked command's word is taken even while a late reply is pending
+  (`_pendingCmd`); before, one slow answer shifted every later STATUS and the app kept saying "not answering".
+- **Map from the keyboard (spec A §4.20):** `MainWindow.MapFocus.cs` - the map is one Tab stop where it does something
+  (`UpdateMapFocusable`), arrows = nearest key that way (`Nearest`: along + 2 x across), Home / End, Enter / Space = the
+  click path (`Key_Click`), a dashed focus ring over a solid backing stroke; on Lighting › Overview focus inspects.
+- **Home edit mode (spec B §2):** a six-dot grip (drag or arrow keys) and a ⋯ menu per card (Move earlier / later,
+  1-3 columns - only the widths that fit are enabled -, Hide card, Choose switches…); the right-edge resize stays.
+- **Owner review (2026-12-06), fixed:** one map size on every Lighting / Macros tab (`PassiveMap` only stops clicks);
+  battery chart zoom takes the readings just outside the view and draws on clipped layers (a gap at an edge or a view
+  inside a gap shows; the detail row then names the gap); type scale (5q); the logo / bar edge `BarEdge` + `BarEdgeW`
+  (rim mixed 35 % toward the text colour, used by `BuildLogoAndBars` and `ResetKeyBorders`); the own logo's II bars are
+  stroked (`MapLogo.Bar4` segments had `isStroked: false`, so a rim only showed on the closing edge); Device mini preview
+  cut to its drawn bounds and centred; footer status = one card button (`StatusMain`: icon + label, % right, bar,
+  state · time left); containers never show a focus ring and leaving the window parks focus on it (no ring after
+  Alt+Tab); Home hint "Click a key to change its colour or macro."
+- **Tools:** `tools/screenshots.ps1 -Sandbox [-Effect rainbow]` takes README pictures from a copy of the data folder with the sandbox
+  bridge (works while the keyboard sleeps; your own app and bridge keep running). `tools/uitest.ps1` must keep its
+  UTF-8 BOM: Windows PowerShell 5.1 reads a file without one as ANSI and every "·" / "…" name check fails.
+- Open: the bridge answers nothing for up to ~40 s after its own start while the dongle link is down (seen after
+  reinstalls; desk check). With the link up a fresh bridge answers STATUS in < 40 ms from 0.1 s on (measured), so it
+  is link-down only. The bridge now logs "Slow loop pass: N ms (in: <part>, link …)" when one pass holds the loop for
+  over 2 s (`SlowPass` / `loopPhase` in `Bridge.Loop.cs`): read the log after the next restart with a sleeping keyboard.
 
 ### v1.23 (in progress, built without the owner 2026-12-03; desk tests of 1.22 still to come)
 - **Card columns without empty bottoms** (owner 2026-12-03: "the empty space under the cards looks bad"): `FillStack`

@@ -4,117 +4,126 @@
              xmlns:local="clr-namespace:ClaymoreIIControl">
       <!-- v1.9 editable Home (user picked mockup 2A): the cards below are moved into HomeGrid by MainWindow.Home.cs
            in the saved order and size (S = 1 of 3 columns, M = 2, L = 3). "Edit Home" shows size / move / remove tools. -->
+      <!-- v1.24 (GPT spec B §2, owner: Home must fit without scrolling): a slim status strip and the keyboard preview are
+           pinned at the top (full width); the cards go on a board of fixed height below (fixed card heights, a card that
+           doesn't fit waits in "Add card…"); tips and the "why is it dark" line sit in a 32 px footer. -->
       <StackPanel>
-            <DockPanel x:Name="HomeBar" LastChildFill="False" Margin="0,0,0,6">
-                <Button x:Name="HomeEditBtn" DockPanel.Dock="Right" Content="Edit Home" Click="HomeEdit_Click" ToolTip="Change which cards Home shows, their size and order"/>
-                <Button x:Name="HomeResetBtn" DockPanel.Dock="Right" Content="Reset" Margin="0,0,8,0" Click="HomeReset_Click" Visibility="Collapsed"
-                        ToolTip="Back to the standard cards"/>
-                <!-- v1.14 (D9): Home became simpler once; the cards from before stay one click away while editing -->
-                <Button x:Name="HomeOldBtn" DockPanel.Dock="Right" Content="My old cards" Margin="0,0,8,0" Click="HomeOld_Click" Visibility="Collapsed"
-                        ToolTip="Bring back the cards Home showed before it became simpler"/>
-                <Button x:Name="HomeAddBtn" DockPanel.Dock="Right" Content="+ Add card" Margin="0,0,8,0" Click="HomeAdd_Click" Visibility="Collapsed"/>
-                <TextBlock x:Name="HomeEditHint" DockPanel.Dock="Left" Style="{StaticResource Hint}" VerticalAlignment="Center" Visibility="Collapsed"
-                           Text="Drag a card to move it, drag its right edge to make it wider or narrower, ✕ = hide. Saved on this PC."/>
-                <!-- v1.9.10 UI pass: the page note shares the row with "Edit Home" instead of floating under the board -->
-                <!-- v1.9.17 (review U20): three tips in place of the page note until each is closed (MainWindow.HomeTips.cs) -->
+            <!-- the status strip: six readouts, each opens its page -->
+            <Border x:Name="CardGlance" Style="{StaticResource Card}" Tag="At a Glance" Height="56" Padding="7,0" Margin="0,0,0,12">
+                <Grid x:Name="HomeGlanceGrid" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.35*"/><ColumnDefinition Width="0.75*"/><ColumnDefinition Width="1.05*"/>
+                        <ColumnDefinition Width="1*"/><ColumnDefinition Width="0.85*"/><ColumnDefinition Width="1*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.Resources>
+                        <Style TargetType="TextBlock" x:Key="StripLabel"><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/></Style>
+                        <Style TargetType="TextBlock" x:Key="StripValue"><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
+                    </Grid.Resources>
+                    <Button x:Name="GlConnBtn" Style="{StaticResource GlanceItem}" Click="HomeDevice_Click" ToolTip="Open Device" AutomationProperties.Name="Keyboard connection - open Device">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource StripLabel}" Text="Keyboard"/>
+                            <TextBlock x:Name="GlConn" Style="{StaticResource StripValue}" Text="—"/>
+                            <TextBlock x:Name="GlConnSub" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="GlBatBtn" Grid.Column="1" Style="{StaticResource GlanceItem}" Click="HomeBattery_Click" ToolTip="Open Device › Battery" AutomationProperties.Name="Battery - open Device › Battery">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource StripLabel}" Text="Battery"/>
+                            <TextBlock x:Name="GlBat" Style="{StaticResource StripValue}" Text="—"/>
+                            <ProgressBar x:Name="GlBatBar" Visibility="Collapsed"/>
+                            <TextBlock x:Name="GlBatSub" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="GlProfileBtn" Grid.Column="2" Style="{StaticResource GlanceItem}" Click="HomeProfiles_Click" ToolTip="Open Profiles" AutomationProperties.Name="Profile - open Profiles">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource StripLabel}" Text="Profile"/>
+                            <TextBlock x:Name="GlProfile" Style="{StaticResource StripValue}" Text="—"/>
+                            <TextBlock x:Name="GlProfileSub" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="3" Style="{StaticResource GlanceItem}" Click="HomeGo_Click" Tag="Lighting|Looks" ToolTip="Open Lighting" AutomationProperties.Name="Lighting - open Lighting">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource StripLabel}" Text="Lighting"/>
+                            <TextBlock x:Name="HomeMode" Style="{StaticResource StripValue}" Text="—"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="4" Style="{StaticResource GlanceItem}" Click="HomeGo_Click" Tag="Device|Layout" ToolTip="Open Device › Layout" AutomationProperties.Name="Numpad - open Device › Layout">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource StripLabel}" Text="Numpad"/>
+                            <TextBlock x:Name="HomeSide" Style="{StaticResource StripValue}" Text="—"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="5" Style="{StaticResource GlanceItem}" Click="HomeGo_Click" Tag="Apps|" ToolTip="A rule from Apps &amp; games that is in effect because its program is in front" AutomationProperties.Name="App rule now - open Apps &amp; games">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource StripLabel}" Text="App rule now"/>
+                            <TextBlock x:Name="HomeProfile" Style="{StaticResource StripValue}" Text="—"/>
+                            <TextBlock x:Name="HomeRuleSub" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+            <!-- the keyboard preview: one 32 px header (title, what a click does, style shortcut, Edit Home), then the map -->
+            <Border x:Name="CardMap" Tag="Keyboard Map" Style="{StaticResource LeadCard}" Background="{DynamicResource MapBedBrush}" Height="264" Margin="0,0,0,12">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="8"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <DockPanel x:Name="HomeBar" LastChildFill="False">
+                        <Button x:Name="HomeEditBtn" DockPanel.Dock="Right" Content="Edit Home" Click="HomeEdit_Click" ToolTip="Change which cards Home shows, their size and order"/>
+                        <Button x:Name="HomeResetBtn" DockPanel.Dock="Right" Content="Reset to default" Margin="0,0,8,0" Click="HomeReset_Click" Visibility="Collapsed"
+                                ToolTip="Back to the standard cards"/>
+                        <!-- v1.14 (D9): the cards from before Home became simpler stay one click away while editing -->
+                        <Button x:Name="HomeOldBtn" DockPanel.Dock="Right" Content="My old cards" Margin="0,0,8,0" Click="HomeOld_Click" Visibility="Collapsed"
+                                ToolTip="Bring back the cards Home showed before it became simpler"/>
+                        <Button x:Name="HomeAddBtn" DockPanel.Dock="Right" Content="Add card…" Margin="0,0,8,0" Click="HomeAdd_Click" Visibility="Collapsed"/>
+                        <Button x:Name="HomeStyleBtn" DockPanel.Dock="Right" Margin="0,0,8,0" Width="32" Padding="0" Click="HomeStyle_Click"
+                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE771;" FontSize="14"
+                                ToolTip="Change keyboard appearance" AutomationProperties.Name="Change keyboard appearance"/>
+                        <TextBlock x:Name="HomeMapTitle" DockPanel.Dock="Left" Text="Keyboard preview" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                        <TextBlock x:Name="HomeIntroHint" DockPanel.Dock="Left" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
+                                   Text="Click a key to change its colour or macro."/>
+                        <TextBlock x:Name="HomeEditHint" DockPanel.Dock="Left" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Visibility="Collapsed"
+                                   Text="Drag cards to move them."/>
+                    </DockPanel>
+                    <Border x:Name="CardMapHost" Grid.Row="2"/>
+                </Grid>
+            </Border>
+            <!-- the board: 3 columns, fixed card heights, a fixed height (no page scrolling) -->
+            <local:MasonryPanel x:Name="HomeGrid" Height="452"/>
+            <!-- the footer: the "why is it dark" line (wins) or the tips, 32 px, never grows the page -->
+            <Grid Height="32" Margin="0,12,0,0">
                 <!-- v1.9.18 (F1): only while the keyboard is dark, why and a fix (MainWindow.Layers.cs); tips wait meanwhile -->
-                <StackPanel x:Name="HomeDark" DockPanel.Dock="Left" Orientation="Horizontal" Visibility="Collapsed">
+                <StackPanel x:Name="HomeDark" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center">
                     <TextBlock x:Name="HomeDarkText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="640" AutomationProperties.Name="Why the keyboard is dark"/>
-                    <Button x:Name="HomeDarkFix" Margin="10,0,0,0" Padding="10,2" Click="HomeDarkFix_Click"/>
+                    <Button x:Name="HomeDarkFix" Margin="10,0,0,0" Click="HomeDarkFix_Click"/>
                 </StackPanel>
-                <StackPanel x:Name="HomeTips" DockPanel.Dock="Left" Orientation="Horizontal" Visibility="Collapsed"/>
-                <TextBlock x:Name="HomeIntroHint" DockPanel.Dock="Left" Style="{StaticResource Hint}" VerticalAlignment="Center"
-                           Text="Live preview of the keyboard. Click a key to assign a macro."/>
-            </DockPanel>
-            <!-- v1.9.5 (user): a board of 3 columns; every card keeps its own height (MasonryPanel) -->
-            <local:MasonryPanel x:Name="HomeGrid" Margin="0,0,0,12"/>
+                <!-- v1.9.17 (review U20): tips until each is closed (MainWindow.HomeTips.cs) -->
+                <StackPanel x:Name="HomeTips" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center"/>
+            </Grid>
 
             <!-- the cards (moved into HomeGrid at start) -->
             <StackPanel x:Name="HomeCardStore" Visibility="Collapsed">
-            <!-- v1.9.3 (user): the keyboard map is a Home card too (moved, sized and hidden like the others); the
-                 app's one map (PreviewCard) is put inside it while Home is shown (MainWindow.KeyLook.cs PlaceMap) -->
-            <Border x:Name="CardMap" Tag="Keyboard Map" Background="Transparent"/>
-            <!-- v1.14 (D9 simpler Home): the three questions at a glance - connected? battery? which profile? Each value
-                 opens its page. MainWindow.Home.cs UpdateGlance fills it; 3 columns when wide, stacked when narrow. -->
-            <Border x:Name="CardGlance" Style="{StaticResource Card}" Tag="At a Glance" Padding="14,8,14,8">
-                <UniformGrid x:Name="HomeGlanceGrid" Columns="3">
-                    <Button x:Name="GlConnBtn" Style="{StaticResource GlanceItem}" Click="HomeDevice_Click" ToolTip="Open Device" AutomationProperties.Name="Keyboard connection - open Device">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource Hint}" Text="Keyboard"/>
-                            <TextBlock x:Name="GlConn" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="GlConnSub" Style="{StaticResource Hint}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="GlBatBtn" Style="{StaticResource GlanceItem}" Click="HomeBattery_Click" ToolTip="Open Device › Battery" AutomationProperties.Name="Battery - open Device › Battery">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource Hint}" Text="Battery"/>
-                            <TextBlock x:Name="GlBat" FontSize="18" Text="—"/>
-                            <Border Height="5" Margin="0,4,24,0" CornerRadius="3" Background="{DynamicResource LineBrush}">
-                                <ProgressBar x:Name="GlBatBar" Height="5" Maximum="100" Background="Transparent" BorderThickness="0"/>
-                            </Border>
-                            <TextBlock x:Name="GlBatSub" Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="GlProfileBtn" Style="{StaticResource GlanceItem}" Click="HomeProfiles_Click" ToolTip="Open Profiles" AutomationProperties.Name="Profile - open Profiles">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource Hint}" Text="Profile"/>
-                            <TextBlock x:Name="GlProfile" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="GlProfileSub" Style="{StaticResource Hint}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-                    </Button>
-                    <!-- v1.23 (owner: two cards for the same job, one clickable, both too tall): the old Keyboard card's
-                         items live here now, clickable like the others -->
-                    <Button Style="{StaticResource GlanceItem}" Click="HomeGo_Click" Tag="Lighting|Looks" ToolTip="Open Lighting" AutomationProperties.Name="Lighting - open Lighting">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource Hint}" Text="Lighting"/>
-                            <TextBlock x:Name="HomeMode" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource GlanceItem}" Click="HomeGo_Click" Tag="Device|Layout" ToolTip="Open Device › Layout" AutomationProperties.Name="Numpad - open Device › Layout">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource Hint}" Text="Numpad"/>
-                            <TextBlock x:Name="HomeSide" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource GlanceItem}" Click="HomeGo_Click" Tag="Apps|" ToolTip="A rule from Apps &amp; games that is in effect because its program is in front" AutomationProperties.Name="App rule now - open Apps &amp; games">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource Hint}" Text="App rule now"/>
-                            <TextBlock x:Name="HomeProfile" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="HomeRuleSub" Style="{StaticResource Hint}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-                    </Button>
-                </UniformGrid>
+            <!-- v1.23: no longer a Home card; kept hidden for the code that fills HomeConn -->
+            <Border x:Name="CardStatus" Style="{StaticResource Card}" Tag="Keyboard" Visibility="Collapsed">
+                <StackPanel><TextBlock x:Name="HomeConn" Text="—"/><TextBlock x:Name="HomeConnSub"/></StackPanel>
             </Border>
-            <!-- v1.23: no longer a Home card (its items moved to At a Glance); kept hidden for the code that fills HomeConn -->
-            <Border x:Name="CardStatus" Style="{StaticResource Card}" Tag="Keyboard" Visibility="Collapsed" Padding="26,20,16,8">
-                <!-- v1.16 (user): equal columns like At a Glance, same inner margins; MainWindow.Home.cs StatusLayout places them -->
-                <Grid x:Name="HomeStatusGrid">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <Grid.Resources><Style TargetType="StackPanel"><Setter Property="Margin" Value="0,0,40,12"/></Style></Grid.Resources>
-                                        <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Keyboard connection"/><TextBlock x:Name="HomeConn" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="HomeConnSub" Style="{StaticResource Hint}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
-                </Grid>
-            </Border>
+            <!-- v1.24 (spec B §2): every card has a fixed height (MainWindow.Home.cs HomeCardHeight) and a 32 px header; its title
+                 opens its page, so the cards carry no extra "Edit …" buttons -->
             <Border x:Name="CardControl" Style="{StaticResource Card}" Tag="Who Runs the Keyboard">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Lighting Control"/>
-                    <UniformGrid x:Name="HomeCtlGrid" Columns="1"><StackPanel Margin="0,0,12,0">
-                    <RadioButton x:Name="CtlAppHome" GroupName="ctlHome" Content="This app controls the lights" Checked="Control_Changed"
-                                 ToolTip="Effects, ripples, OpenRGB sync and per-key colours. Fn + 1…6 switch the app's profiles."/>
-                    <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,6" TextTrimming="CharacterEllipsis" Text="Effects, ripples, OpenRGB sync."/></StackPanel><StackPanel>
-                    <RadioButton x:Name="CtlOnboardHome" GroupName="ctlHome" Content="The keyboard's own stored lights" Checked="Control_Changed"
-                                 ToolTip="Only the lighting stored on the keyboard (edited under Profiles › Edit stored lighting…). Fn + 1…6 switch its profiles. Macros keep working."/>
-                    <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0" TextTrimming="CharacterEllipsis" Text="Macros keep working."/></StackPanel></UniformGrid>
+                    <DockPanel Height="32"><TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Lighting Control"/></DockPanel>
+                    <UniformGrid x:Name="HomeCtlGrid" Columns="1" Margin="0,8,0,0">
+                        <RadioButton x:Name="CtlAppHome" GroupName="ctlHome" Content="App lighting" Checked="Control_Changed" MinHeight="32"
+                                     ToolTip="This app controls the lights: effects, ripples, OpenRGB sync and per-key colours. Fn + 1…6 switch the app's profiles."/>
+                        <RadioButton x:Name="CtlOnboardHome" GroupName="ctlHome" Content="Stored lighting" Checked="Control_Changed" MinHeight="32"
+                                     ToolTip="Only the lighting stored on the keyboard (edited under Profiles › Edit stored lighting…). Fn + 1…6 switch its profiles. Macros keep working."/>
+                    </UniformGrid>
                 </StackPanel>
             </Border>
             <Border x:Name="CardProfiles" Style="{StaticResource Card}" Tag="Profiles on the Keyboard">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Keyboard Profiles"/>
-                    <!-- v1.9.3 (user): up to two lines, then "…" (Tag="wrap": fitcheck allows it) -->
-                    <TextBlock x:Name="OnbInfo" Text="—" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="42" Tag="wrap"/>
-                    <!-- v1.9.2 (mockup 1): the header's "Active profile" row is the one profile picker; this one stays hidden -->
+                    <DockPanel Height="32"><TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Keyboard Profiles"/></DockPanel>
+                    <TextBlock x:Name="OnbInfo" Text="—" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" Tag="wrap"/>
                     <WrapPanel x:Name="OnbSwitchPanel" Visibility="Collapsed"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                         <Button Content="All profiles" Click="HomeProfiles_Click" Margin="0,0,8,0" ToolTip="See and switch all six profiles"/>
                         <Button Content="Keyboard check…" Click="KeyboardCheck_Click"
                                 ToolTip="See live which profile the keyboard reports while you press Fn + 1…6. Without the app running (sign-in screen, BIOS, another PC) the keyboard shows its stored profile."/>
@@ -123,116 +132,117 @@
             </Border>
             <Border x:Name="CardLook" Style="{StaticResource Card}" Tag="Current Preset">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Current Preset"/>
-                    <Grid x:Name="HomeLookGrid">
+                    <DockPanel Height="32"><TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Current Preset"/></DockPanel>
+                    <Grid x:Name="HomeLookGrid" Margin="0,2,0,0">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <StackPanel>
-                            <TextBlock x:Name="HomeLookName" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="HomeLookName" Text="—" TextTrimming="CharacterEllipsis"/>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <Border x:Name="HomeLookC1" Width="18" Height="18" CornerRadius="4" Margin="0,0,6,0"/>
-                                <Border x:Name="HomeLookC2" Width="18" Height="18" CornerRadius="4" Margin="0,0,8,0"/>
-                                <TextBlock x:Name="HomeLookFx" Style="{StaticResource Hint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <Border x:Name="HomeLookC1" Width="12" Height="12" CornerRadius="6" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <Border x:Name="HomeLookC2" Width="12" Height="12" CornerRadius="6" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="HomeLookFx" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                         </StackPanel>
-                        <Button x:Name="HomeLookBtn" Grid.Row="1" Content="Edit preset" Click="HomeEditLook_Click" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,10,0,0"/>
+                        <Button x:Name="HomeLookBtn" Grid.Row="1" Content="Edit preset" Click="HomeEditLook_Click" Visibility="Collapsed"/>
                     </Grid>
                 </StackPanel>
             </Border>
             <Border x:Name="CardBattery" Style="{StaticResource Card}" Tag="Battery">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery"/>
+                    <DockPanel Height="32"><TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Battery"/></DockPanel>
                     <Grid x:Name="HomeBatGrid">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <StackPanel>
-                            <TextBlock x:Name="HomeBatBig" FontSize="26" Text="—"/>
-                            <Border Height="6" Margin="0,6,0,0" CornerRadius="3" Background="{DynamicResource LineBrush}">
+                            <TextBlock x:Name="HomeBatBig" FontSize="32" FontWeight="Bold" Text="—"/>
+                            <Border x:Name="HomeBatTrack" Height="6" Margin="0,4,0,0" CornerRadius="3" Background="{DynamicResource ControlEdgeBrush}">
                                 <ProgressBar x:Name="HomeBatBar" Height="6" Maximum="100" Background="Transparent" BorderThickness="0"/>
                             </Border>
-                            <TextBlock x:Name="HomeBatState" Style="{StaticResource Hint}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="HomeBatVolt" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" ToolTip="Battery voltage (not yet checked with a meter)"/>
+                            <TextBlock x:Name="HomeBatState" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="HomeBatVolt" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="Battery voltage (not yet checked with a meter)"/>
                         </StackPanel>
-                        <Button x:Name="HomeBatBtn" Grid.Row="1" Content="Battery and power" Click="HomeDevice_Click" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,10,0,0"/>
+                        <Button x:Name="HomeBatBtn" Grid.Row="1" Content="Battery and power" Click="HomeDevice_Click" Visibility="Collapsed"/>
                     </Grid>
                 </StackPanel>
             </Border>
             <Border x:Name="CardQuick" Style="{StaticResource Card}" Tag="Quick Switches">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Quick Switches"/>
-                    <!-- v1.9.3: on its own row (top-right it sat under the card's edit tools) -->
-                    <Button x:Name="HomeQuickPick" Content="Choose switches…" Click="HomeQuickPick_Click" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+                    <DockPanel Height="32"><TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Quick Switches"/></DockPanel>
+                    <Button x:Name="HomeQuickPick" Content="Choose switches…" Click="HomeQuickPick_Click" Visibility="Collapsed"/>
                     <UniformGrid x:Name="HomeQuickList" Columns="1" VerticalAlignment="Top"/>
                 </StackPanel>
             </Border>
             <!-- v1.23 (owner): a small usage card; the title opens Device › Statistics -->
             <Border x:Name="CardUsage" Style="{StaticResource Card}" Tag="Keyboard Usage">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,6" Text="Keyboard Usage"/>
-                    <TextBlock x:Name="HomeUsageToday" FontSize="20" Text="—"/>
-                    <TextBlock x:Name="HomeUsageWeek" Style="{StaticResource Hint}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                    <Border Height="5" Margin="0,8,0,0" CornerRadius="3" Background="{DynamicResource LineBrush}" ClipToBounds="True">
+                    <DockPanel Height="32"><TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Keyboard Usage"/></DockPanel>
+                    <TextBlock x:Name="HomeUsageToday" Text="—"/>
+                    <DockPanel Margin="0,2,0,0">
+                        <TextBlock x:Name="HomeUsageShareText" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock x:Name="HomeUsageWeek" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                    <Border Height="8" Margin="0,6,0,0" CornerRadius="2" Background="{DynamicResource PlotBrush}" ClipToBounds="True">
                         <Grid x:Name="HomeUsageShare"/>
                     </Border>
-                    <TextBlock x:Name="HomeUsageShareText" Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
             </Border>
             <!-- v1.9.11 (user): battery history card - the keyboard's % over the last 24 hours -->
             <Border x:Name="CardHistory" Style="{StaticResource Card}" Tag="Battery History">
                 <StackPanel>
-                    <DockPanel>
-                        <TextBlock x:Name="HomeHistNow" DockPanel.Dock="Right" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Battery, Last 24 Hours"/>
+                    <DockPanel Height="32">
+                        <TextBlock x:Name="HomeHistNow" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Battery, Last 24 Hours"/>
                     </DockPanel>
-                    <Border Margin="0,10,0,0" CornerRadius="6" Background="{DynamicResource MapBedBrush}" Padding="8,6">
-                        <Canvas x:Name="HomeHistCanvas" Height="70" ClipToBounds="True"/>
+                    <Border CornerRadius="8" Background="{DynamicResource PlotBrush}">
+                        <Canvas x:Name="HomeHistCanvas" Height="84" ClipToBounds="True"/>
                     </Border>
-                    <StackPanel x:Name="HomeHistLegend" Margin="0,4,0,0"/>   <!-- v1.23: what the flat gap colours mean -->
-                    <TextBlock x:Name="HomeHistHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
+                    <StackPanel x:Name="HomeHistLegend" Margin="0,6,0,0" Height="75"/>   <!-- v1.23: what the flat gap colours mean -->
+                    <TextBlock x:Name="HomeHistHint" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Border>
             <!-- v1.9.11 (user): macros card - active set, how many keys changed, on / off -->
             <Border x:Name="CardMacros" Style="{StaticResource Card}" Tag="Macros">
                 <StackPanel>
-                    <DockPanel>
+                    <DockPanel Height="32">
                         <CheckBox x:Name="HomeMacrosOn" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="HomeMacrosOn_Click"
                                   AutomationProperties.Name="Macros and key changes" ToolTip="Macros and key changes on / off"/>
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Macros"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Macros"/>
                     </DockPanel>
-                    <Grid Margin="0,8,0,0">
+                    <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <StackPanel>
-                            <TextBlock x:Name="HomeMacroSet" FontSize="18" Text="—" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="HomeMacroCount" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="HomeMacroSet" Text="—" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="HomeMacroCount" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
-                        <Button x:Name="HomeMacroBtn" Grid.Row="1" Content="Edit macros" Click="HomeMacros_Click" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,10,0,0"/>
+                        <Button x:Name="HomeMacroBtn" Grid.Row="1" Content="Edit macros" Click="HomeMacros_Click" Visibility="Collapsed"/>
                     </Grid>
                 </StackPanel>
             </Border>
-            <!-- v1.9.4 focus timer card (MainWindow.Focus.cs); not in the standard layout, added with "+ Add card" -->
+            <!-- v1.9.4 focus timer card (MainWindow.Focus.cs). v1.24 (spec B §9): time + status, then Start / Skip / End timer -->
             <Border x:Name="CardFocus" Style="{StaticResource Card}" Tag="Focus Timer">
                 <StackPanel>
-                    <DockPanel>
-                        <CheckBox x:Name="HomeFocusMode" DockPanel.Dock="Right" Style="{StaticResource Switch}" Checked="HomeFocusMode_Changed" Unchecked="HomeFocusMode_Changed"
-                                  AutomationProperties.Name="Focus mode" ToolTip="Focus mode on / off"/>
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Focus Timer"/>
+                    <DockPanel Height="32">
+                        <CheckBox x:Name="HomeFocusMode" DockPanel.Dock="Right" Style="{StaticResource Switch}" Visibility="Collapsed" Checked="HomeFocusMode_Changed" Unchecked="HomeFocusMode_Changed"
+                                  AutomationProperties.Name="Focus mode"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Focus Timer"/>
                     </DockPanel>
-                    <!-- v1.9.17 (fitcheck): wide card = buttons next to the time, narrow = under it (ApplyCardSize) -->
                     <Grid x:Name="HomeFocusGrid">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <StackPanel>
-                    <DockPanel Margin="0,6,0,0">
-                        <TextBlock x:Name="HomeFocusSession" DockPanel.Dock="Right" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="HomeFocusTime" FontSize="30" FontWeight="Bold" Text="25:00"/>
-                    </DockPanel>
-                    <TextBlock x:Name="HomeFocusPhase" Style="{StaticResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                    <StackPanel x:Name="HomeFocusBtns" Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0" VerticalAlignment="Bottom">
-                        <Button x:Name="HomeFocusStart" Content="Start" Width="80" Click="HomeFocusStart_Click"/>
-                        <Button x:Name="HomeFocusSkip" Content="Skip" Margin="8,0,0,0" Click="HomeFocusSkip_Click"/>
-                    </StackPanel>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <DockPanel Height="52">
+                            <TextBlock x:Name="HomeFocusTime" FontSize="32" FontWeight="Bold" Text="25:00" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="HomeFocusPhase" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="HomeFocusSession" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <StackPanel x:Name="HomeFocusBtns" Grid.Row="1" Orientation="Horizontal" Margin="0,4,0,0">
+                            <Button x:Name="HomeFocusStart" Content="Start" MinWidth="80" Style="{StaticResource AccentButtonStyle}" Click="HomeFocusStart_Click"/>
+                            <Button x:Name="HomeFocusSkip" Content="Skip" Margin="8,0,0,0" Click="HomeFocusSkip_Click"/>
+                            <Button x:Name="HomeFocusEnd" Content="End timer" Margin="8,0,0,0" Click="HomeFocusEnd_Click"/>
+                        </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>

@@ -279,6 +279,8 @@ public partial class MainWindow
 
     /// <summary>Shows what the keyboard reports: battery indicator, power settings, onboard profiles.</summary>
     // ---- battery indicator lights ------------------------------------------------------------------
+    string? _syncWhy;
+
     void UpdateKeyboardReadback(BridgeStatus s)
     {
         bool ok = s.Reachable && s.Connected;
@@ -293,17 +295,24 @@ public partial class MainWindow
         }
         else KbPowerNow.Text = ok ? L.T("Waiting for the keyboard to report its settings…") : "";
 
-        if (HomePage.Visibility != Visibility.Visible) return;      // "Profiles on the Keyboard" card lives on Home
-        if (!ok || s.Profiles <= 0)
+        // v1.24 (spec B §5, R11): Sync's state and its reason are worked out here for Profiles too (not only while Home shows),
+        // and a greyed-out Sync says why in one line under its buttons (and in its tooltip)
+        bool canSync = ok && s.Profiles > 0;
+        string why = !s.Reachable ? L.T("The background helper isn't running.") : !s.Connected ? L.T("Keyboard not connected.") : L.T("Waiting for keyboard profiles…");
+        if (!_syncing)
         {
-            OnbInfo.Text = !s.Reachable ? L.T("The background helper isn't running.") : !s.Connected ? L.T("Keyboard not connected.") : L.T("Waiting for the keyboard…");
+            OnbSyncBtn.IsEnabled = canSync;
+            OnbSyncBtn.ToolTip = canSync ? null : why;
+            if (!canSync) { OnbSyncStatus.Text = why; _syncWhy = why; }
+            else if (_syncWhy is not null && OnbSyncStatus.Text == _syncWhy) { OnbSyncStatus.Text = ""; _syncWhy = null; }
+        }
+        if (HomePage.Visibility != Visibility.Visible) return;      // "Profiles on the Keyboard" card lives on Home
+        if (!canSync)
+        {
+            OnbInfo.Text = why;
             OnbSwitchPanel.Children.Clear();
-            OnbSyncBtn.IsEnabled = false;
-            OnbSyncBtn.ToolTip = OnbInfo.Text;       // v1.23 (review): a greyed-out Sync says why
             return;
         }
-        if (!_syncing) OnbSyncBtn.IsEnabled = true;
-        OnbSyncBtn.ToolTip = null;
         // v1.9.17 (no scrolling at 1300): one short line, the rest in the tooltip
         OnbInfo.Text = L.F($"Active: {SlotStore.Label(s.Profile)} · stored effect: {OnboardStore.FxName(s.OnboardFx)}");
         OnbInfo.ToolTip = L.F($"{s.Profiles} profiles stored on the keyboard") + (s.Firmware.Length > 0 ? L.F($" · firmware {s.Firmware}") : "");

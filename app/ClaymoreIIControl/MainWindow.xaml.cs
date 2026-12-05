@@ -72,6 +72,13 @@ public partial class MainWindow : Window
         InitFocus();                // MainWindow.Focus.cs
         InitNotify();               // MainWindow.Notify.cs (v1.9.13 notification light)
         Activated += (_, _) => NotifyRecheck();     // v1.9.17 (U3)
+        // v1.24 owner: coming back with Alt+Tab counts as keyboard input, so WPF drew the focus ring on the last clicked
+        // nav item / tab. On leaving, the focus goes to the window itself (no ring); a text field keeps it (caret).
+        Deactivated += (_, _) =>
+        {
+            if (FocusManager.GetFocusedElement(this) is not System.Windows.Controls.Primitives.TextBoxBase and not PasswordBox)
+                FocusManager.SetFocusedElement(this, this);
+        };
         InitDrive();                // MainWindow.Drive.cs
         InitExtras();               // MainWindow.Extras.cs (v1.9.16 Settings › Extras + profile pop-up)
         InitUpdates();              // MainWindow.Updates.cs (v1.9.5)
@@ -133,7 +140,9 @@ public partial class MainWindow : Window
             for (int n = 1; n <= SlotStore.Count; n++)
             {
                 int slot = n;
-                var b = new System.Windows.Controls.Primitives.ToggleButton { MinWidth = 36, Margin = new Thickness(4, 0, 0, 0), Padding = new Thickness(10, 4, 10, 4) };
+                // v1.24 (spec A §1.5): 1-5 are 32 wide, Default at least 76; the captions never change, the name has its own field
+                var b = new System.Windows.Controls.Primitives.ToggleButton { MinWidth = n == SlotStore.Count ? 76 : 32, Margin = new Thickness(n == 1 ? 0 : 4, 0, 0, 0),
+                                                                              Style = (Style)FindResource("ProfilePill") };
                 System.Windows.Automation.AutomationProperties.SetName(b, L.T("Profile ") + n);
                 // v1.9.6: Checked / Unchecked instead of Click, so a toggle from UI Automation (screen readers, uitest)
                 // switches too; setting IsChecked from code for the active profile changes nothing (slot == _slot)
@@ -152,10 +161,13 @@ public partial class MainWindow : Window
         {
             string label = SlotStore.Label(i);
             b.IsChecked = i == _slot;
-            b.Content = i == _slot ? label : SlotStore.Tag(i);
+            b.Content = i == SlotStore.Count ? L.T("Default") : SlotStore.Tag(i);
             b.ToolTip = i == _slot ? label + L.T(" — the active profile") : label + L.T(" — switch to this profile (the keyboard switches too)");
+            System.Windows.Automation.AutomationProperties.SetHelpText(b, label);
             i++;
         }
+        HeaderProfileName.Text = SlotStore.Name(_slot);
+        HeaderProfileName.ToolTip = SlotStore.Label(_slot);
         if (_page == "Profiles") BuildProfileCards();
     }
 
@@ -186,7 +198,7 @@ public partial class MainWindow : Window
             return _alive;
         }
     }
-    string NotRunningText => StillConnecting ? L.T("Connecting…") : L.T("Helper not running");
+    string NotRunningText => StillConnecting ? L.T("Connecting…") : BridgeProcessAlive ? L.T("Helper not responding") : L.T("Helper not running");   // v1.24 (spec A §1.6)
 
     async Task RefreshStatus()
     {
@@ -219,13 +231,16 @@ public partial class MainWindow : Window
         if (!s.Reachable)
         {
             BridgeGone();
+            if (_dockConfirmed) { _dockConfirmed = false; ShowDockMark(); }
             StatusText.Text = "";
             HomeConn.Text = NotRunningText; HomeSide.Text = "—"; UpdateGlance(s);   // v1.14 (D9)
             if (StillConnecting) _ = Task.Delay(5200).ContinueWith(_ => Dispatcher.BeginInvoke(() => { if (!_everReachable) ApplyStatus(new BridgeStatus(false, false, "right", -1, -1, false, "")); }));
             return;
         }
         // v1.9.4 (mockup 8): plain words in the sidebar; the service version is under Settings › More
-        StatusText.Text = s.Connected ? (s.Usb == "wired" ? (s.DonglePresent ? L.T("Wired · dongle on standby") : L.T("Wired")) : s.Usb == "dongle" ? L.T("Wireless") : L.T("Connected")) : NoKeyboardHint;   // v1.9.5 (user): short, fits the card; v1.9.17 (U1): what to do
+        // v1.24: the footer's own label says the connection; this line is only for messages (and what to do without a keyboard)
+        string connLine = s.Connected ? "" : NoKeyboardHint;
+        if (StatusText.Text != connLine && (StatusText.Text.Length == 0 || StatusText.Text == NoKeyboardHint || StatusText.Text is "Wired" or "Wireless")) StatusText.Text = connLine;
         string about = L.F($"Claymore II Control {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  background helper {s.Version}  ·  settings: {_ini.Path}")
             + Environment.NewLine + L.T("Unofficial, not affiliated with ASUS. No warranty (MIT licence).");   // v1.17: v2.0 checklist (About disclaimer)
         if (AboutText.Text != about) AboutText.Text = about;      // v1.18: status comes every few seconds, only re-lay out on a change
@@ -238,7 +253,9 @@ public partial class MainWindow : Window
         HomeSide.Text = s.Side switch { "left" => L.T("Left"), "none" => L.T("Not attached"), _ => L.T("Right") };
         if (s.Side is "left" or "right" or "none")
         {   // v1.16 (user): remember the side, so the next start draws it before the keyboard answers
-            if (s.Side != _side) BuildKeys(s.Side);
+            bool confirmed = s.Connected && s.SideRaw >= 0;      // v1.24: the dock's witness mark only for a side the keyboard reported
+            if (s.Side != _side) { _dockConfirmed = confirmed; BuildKeys(s.Side); }
+            else if (confirmed != _dockConfirmed) { _dockConfirmed = confirmed; ShowDockMark(); }
             if (s.Side != _app.LastSide) { _app.LastSide = s.Side; _app.Save(); }
         }
         // the keyboard's profile was switched (with its own key, or elsewhere): follow it
@@ -327,8 +344,9 @@ public partial class MainWindow : Window
         // v1.9.2 (user picked mockups 1 + 4): the map is smaller where the page's controls matter more, and the
         // profile row in the header is hidden where the page itself is about profiles or not about them at all
         MapBox.MaxHeight = PageMapMax();
-        MapLookBtn.Visibility = _page == "Settings" ? Visibility.Collapsed : Visibility.Visible;
-        HeaderProfileBar.Visibility = _page is "Profiles" or "Apps" or "Focus" or "Settings" ? Visibility.Collapsed : Visibility.Visible;
+        if (_page != "Home" && _page != "Settings") PreviewCard.IsHitTestVisible = !PassiveMap;
+        UpdateMapFocusable();                                  // v1.24: the map is a Tab stop where it does something
+        HeaderProfileBar.Visibility = _page is "Profiles" or "Apps" or "Focus" or "Settings" || _page == "Device" && CurrentTab == "Layout" ? Visibility.Collapsed : Visibility.Visible;   // v1.24 (R20): not on Device › Layout
         if (_page == "Profiles") BuildProfileCards();
         if (!OnFixedKeys) StopPainting();
         CloseKeyPopup();
@@ -398,14 +416,16 @@ public partial class MainWindow : Window
     void ShowSwitched()
     {
         SwitchedNote.Text = L.T("✓ Switched to ") + SlotStore.Label(_slot);
-        SwitchedNote.Visibility = Visibility.Visible;
+        // v1.24 (spec A §1.5): announced to screen readers; nothing on screen changes width
+        if (System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(SwitchedNote) is { } peer)
+            peer.RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged);
         _switchedTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _switchedTimer.Stop();
         _switchedTimer.Tick -= SwitchedDone; _switchedTimer.Tick += SwitchedDone;
         _switchedTimer.Start();
     }
 
-    void SwitchedDone(object? sender, EventArgs e) { _switchedTimer?.Stop(); SwitchedNote.Visibility = Visibility.Collapsed; }
+    void SwitchedDone(object? sender, EventArgs e) { _switchedTimer?.Stop(); }
 
     /// <summary>Switches to profile n: the keyboard's active profile, the lighting and the macros all follow.</summary>
     DateTime _switchingUntil;                      // the keyboard needs a moment to report a profile switch
