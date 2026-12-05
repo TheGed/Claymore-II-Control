@@ -104,10 +104,11 @@ public partial class MainWindow
 
     internal enum LineKind { Battery, Charging, Plugged }
 
-    /// <summary>What a reading was: on battery, charging, or on the cable and full (the charging flag stays on at 100 %
-    /// while USB powers it).</summary>
+    /// <summary>What a reading was: on battery, charging, or plugged in and full. Owner: "plugged in, full" goes by the
+    /// connection the bridge used (the usb column: "wired" = the cable to this PC), not only by the battery flag - on
+    /// the dongle a reading is never "plugged in" (a wall charger at 100 % counts as on battery).</summary>
     internal static LineKind LineOf(int state, int pct, string usb)
-        => state == 1 || usb == "wired" ? (state == 1 && pct < 100 ? LineKind.Charging : LineKind.Plugged) : LineKind.Battery;
+        => state == 1 && pct < 100 ? LineKind.Charging : usb == "wired" ? LineKind.Plugged : LineKind.Battery;
 
     internal static Brush LineBrush(LineKind k) => k switch
     {
