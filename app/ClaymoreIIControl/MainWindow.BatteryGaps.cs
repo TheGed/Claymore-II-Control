@@ -92,13 +92,13 @@ public partial class MainWindow
 
     // v1.23 (owner: "keyboard asleep and PC off are far too alike; people use it plugged in too - think of every case,
     // but don't crowd the legend"): seven hues that stay apart on dark and light cards. Readings: blue / amber / green;
-    // no readings: light grey (the common, calm case), violet, teal, pink.
+    // no readings: light grey (the common, calm case), violet, red (PC off), yellow (app closed) - owner picked red + yellow.
     internal static Brush GapBrush(GapKind k) => k switch
     {
         GapKind.Keyboard => GapFrozen(Color.FromRgb(0xB4, 0xBB, 0xC6)),   // light grey: keyboard asleep / away
         GapKind.Sleep => GapFrozen(Color.FromRgb(0x9F, 0x7A, 0xEA)),      // violet: PC asleep
-        GapKind.Off => GapFrozen(Color.FromRgb(0x2E, 0xC4, 0xB6)),        // teal: PC off
-        GapKind.App => GapFrozen(Color.FromRgb(0xEC, 0x5F, 0xB4)),        // pink: app closed
+        GapKind.Off => GapFrozen(Color.FromRgb(0xE5, 0x48, 0x4D)),        // red: PC off (owner)
+        GapKind.App => GapFrozen(Color.FromRgb(0xF2, 0xD2, 0x3C)),        // yellow: app closed (owner)
         _ => GapFrozen(Color.FromArgb(0x70, 0x90, 0x90, 0x90)),            // faint: no record
     };
 
