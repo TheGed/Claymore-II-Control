@@ -279,7 +279,13 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                 try { TimedIo(() => OpenKeyboard(), 3000, "open"); } catch (IOException) { }
                 lock (openLock) { opened = openResult && ctrl != null; openWaiting = false; }
                 now = DateTime.UtcNow;
-                if (!opened) retryAt = now.AddSeconds(2);
+                if (!opened)
+                {
+                    retryAt = now.AddSeconds(2);
+                    // v1.25 (DT-16): nothing could be opened, so the dongle can't be in either; it stayed "present" (STATUS
+                    // dongle=1) because the check that clears it runs only while a keyboard is open
+                    if (donglePresent && !sandbox) { bool any = false; foreach (string x in HidPaths()) if (x.IndexOf("pid_196b", StringComparison.OrdinalIgnoreCase) >= 0) { any = true; break; } if (!any) { donglePresent = false; Log("Dongle removed"); } }
+                }
                 else
                 {
                     dirty = true; resendFrame = true; appliedPower = ""; lastQuery = DateTime.MinValue; openedAt = now; answerLogged = false; LinkReset(); DiagReset(now);
