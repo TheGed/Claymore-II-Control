@@ -34,9 +34,12 @@ public sealed class SpreadPanel : Panel
             }
             for (int i = 0; i < n; i++) _w[i] = Math.Min(want[i], cap);
         }
+        // Measure again with a smaller width only when an item really has to give some up. A child is later
+        // re-measured alone with its last width, so a finite width here would freeze it: "Wireless" -> "Not connected"
+        // stayed as wide as "Wireless" and trimmed, and the signal pill next to it got no room.
         for (int i = 0; i < n; i++)
         {
-            kids[i].Measure(new Size(_w[i], available.Height));
+            if (_w[i] < want[i]) { kids[i].Measure(new Size(_w[i], available.Height)); }
             h = Math.Max(h, kids[i].DesiredSize.Height);
         }
         return new Size(double.IsInfinity(available.Width) ? _w.Sum() : available.Width, h);
