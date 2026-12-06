@@ -595,6 +595,13 @@ public partial class MainWindow
         else
         {
             HP.GlConn.Text = !s.Connected ? L.T("Not connected") : s.Usb == "wired" ? L.T("Wired") : s.Usb == "dongle" ? L.T("Wireless") : L.T("Connected");
+            HP.GlConn.ToolTip = null;
+            if (HasSignal(s))   // v1.25 (owner): the signal pill + answer time back next to "Wireless", on the same line
+            {
+                string word = HP.GlConn.Text;
+                SetSignal(HP.GlConn, s, false);
+                HP.GlConn.Inlines.InsertBefore(HP.GlConn.Inlines.FirstInline, new System.Windows.Documents.Run(word + "  "));
+            }
             if (HasSignal(s)) SetSignal(sub, s, false);       // the dongle's signal pill + answer time, as on the Keyboard card
             else { sub.Inlines.Clear(); sub.Text = !s.Connected ? L.T("Plug in the cable or switch it on") : ConnWords(s); }
         }

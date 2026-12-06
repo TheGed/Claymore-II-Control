@@ -8,25 +8,21 @@
            pinned at the top (full width); the cards go on a board of fixed height below (fixed card heights, a card that
            doesn't fit waits in "Add card…"); tips and the "why is it dark" line sit in a 32 px footer. -->
       <StackPanel>
-            <!-- the status strip: six readouts, each opens its page -->
+            <!-- the status strip: six readouts, each opens its page; v1.25 (owner): spread with equal gaps (SpreadPanel) -->
             <Border x:Name="CardGlance" Style="{StaticResource Card}" Tag="At a Glance" Height="56" Padding="7,0" Margin="0,0,0,12">
-                <Grid x:Name="HomeGlanceGrid" VerticalAlignment="Center">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.35*"/><ColumnDefinition Width="0.75*"/><ColumnDefinition Width="1.05*"/>
-                        <ColumnDefinition Width="1*"/><ColumnDefinition Width="0.85*"/><ColumnDefinition Width="1*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.Resources>
+                <local:SpreadPanel x:Name="HomeGlanceGrid" VerticalAlignment="Center">
+                    <local:SpreadPanel.Resources>
                         <Style TargetType="TextBlock" x:Key="StripLabel"><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/></Style>
                         <Style TargetType="TextBlock" x:Key="StripValue"><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
-                    </Grid.Resources>
-                    <Button x:Name="GlConnBtn" Style="{StaticResource GlanceItem}" Click="HomeDevice_Click" ToolTip="Open Device" AutomationProperties.Name="Keyboard connection - open Device">
+                    </local:SpreadPanel.Resources>
+                    <Button x:Name="GlConnBtn" Style="{StaticResource GlanceItem}" Margin="0" Click="HomeDevice_Click" ToolTip="Open Device" AutomationProperties.Name="Keyboard connection - open Device">
                         <StackPanel>
                             <TextBlock Style="{StaticResource StripLabel}" Text="Keyboard"/>
                             <TextBlock x:Name="GlConn" Style="{StaticResource StripValue}" Text="—"/>
                             <TextBlock x:Name="GlConnSub" Visibility="Collapsed"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="GlBatBtn" Grid.Column="1" Style="{StaticResource GlanceItem}" Click="HomeBattery_Click" ToolTip="Open Device › Battery" AutomationProperties.Name="Battery - open Device › Battery">
+                    <Button x:Name="GlBatBtn" Style="{StaticResource GlanceItem}" Margin="0" Click="HomeBattery_Click" ToolTip="Open Device › Battery" AutomationProperties.Name="Battery - open Device › Battery">
                         <StackPanel>
                             <TextBlock Style="{StaticResource StripLabel}" Text="Battery"/>
                             <TextBlock x:Name="GlBat" Style="{StaticResource StripValue}" Text="—"/>
@@ -34,33 +30,33 @@
                             <TextBlock x:Name="GlBatSub" Visibility="Collapsed"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="GlProfileBtn" Grid.Column="2" Style="{StaticResource GlanceItem}" Click="HomeProfiles_Click" ToolTip="Open Profiles" AutomationProperties.Name="Profile - open Profiles">
+                    <Button x:Name="GlProfileBtn" Style="{StaticResource GlanceItem}" Margin="0" Click="HomeProfiles_Click" ToolTip="Open Profiles" AutomationProperties.Name="Profile - open Profiles">
                         <StackPanel>
                             <TextBlock Style="{StaticResource StripLabel}" Text="Profile"/>
                             <TextBlock x:Name="GlProfile" Style="{StaticResource StripValue}" Text="—"/>
                             <TextBlock x:Name="GlProfileSub" Visibility="Collapsed"/>
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="3" Style="{StaticResource GlanceItem}" Click="HomeGo_Click" Tag="Lighting|Looks" ToolTip="Open Lighting" AutomationProperties.Name="Lighting - open Lighting">
+                    <Button Style="{StaticResource GlanceItem}" Margin="0" Click="HomeGo_Click" Tag="Lighting|Looks" ToolTip="Open Lighting" AutomationProperties.Name="Lighting - open Lighting">
                         <StackPanel>
                             <TextBlock Style="{StaticResource StripLabel}" Text="Lighting"/>
                             <TextBlock x:Name="HomeMode" Style="{StaticResource StripValue}" Text="—"/>
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="4" Style="{StaticResource GlanceItem}" Click="HomeGo_Click" Tag="Device|Layout" ToolTip="Open Device › Layout" AutomationProperties.Name="Numpad - open Device › Layout">
+                    <Button Style="{StaticResource GlanceItem}" Margin="0" Click="HomeGo_Click" Tag="Device|Layout" ToolTip="Open Device › Layout" AutomationProperties.Name="Numpad - open Device › Layout">
                         <StackPanel>
                             <TextBlock Style="{StaticResource StripLabel}" Text="Numpad"/>
                             <TextBlock x:Name="HomeSide" Style="{StaticResource StripValue}" Text="—"/>
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="5" Style="{StaticResource GlanceItem}" Click="HomeGo_Click" Tag="Apps|" ToolTip="A rule from Apps &amp; games that is in effect because its program is in front" AutomationProperties.Name="App rule now - open Apps &amp; games">
+                    <Button Style="{StaticResource GlanceItem}" Margin="0" Click="HomeGo_Click" Tag="Apps|" ToolTip="A rule from Apps &amp; games that is in effect because its program is in front" AutomationProperties.Name="App rule now - open Apps &amp; games">
                         <StackPanel>
                             <TextBlock Style="{StaticResource StripLabel}" Text="App rule now"/>
                             <TextBlock x:Name="HomeProfile" Style="{StaticResource StripValue}" Text="—"/>
                             <TextBlock x:Name="HomeRuleSub" Visibility="Collapsed"/>
                         </StackPanel>
                     </Button>
-                </Grid>
+                </local:SpreadPanel>
             </Border>
             <!-- the keyboard preview: one 32 px header (title, what a click does, style shortcut, Edit Home), then the map -->
             <Border x:Name="CardMap" Tag="Keyboard Map" Style="{StaticResource LeadCard}" Background="{DynamicResource MapBedBrush}" Height="264" Margin="0,0,0,12">
