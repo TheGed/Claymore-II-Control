@@ -222,7 +222,9 @@ static partial class ClaymoreIIBridge
                 try { xfer(true, new byte[] { 0x00, 0xFA }); } catch (IOException) { }
                 Func<byte[], string> h = r => r == null ? "none" : BitConverter.ToString(r, 1, Math.Min(6, r.Length - 1));
                 Log("Link nudge (dongle only): read " + h(dd) + ", RF check " + h(rf) + " - press a key to wake the keyboard");
-                pairState = "dnudged:" + (rf != null && rf.Length > 2 && rf[1] == 0xFA ? "ok" : "no_answer");
+                // the dongle answers its pairing read; "check RF connection" alone is refused (FF AA, seen 2026-12-06), so the
+                // read decides whether the dongle answered at all
+                pairState = "dnudged:" + (dd != null && dd.Length > 2 && dd[1] == 0xFA ? "ok" : "no_answer");
                 return;
             }
             step(false, unlock, "keyboard unlock");                                              // 1
