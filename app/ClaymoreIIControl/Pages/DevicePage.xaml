@@ -406,6 +406,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="ISO / ANSI" Width="140" VerticalAlignment="Center"/>
                         <ComboBox x:Name="LayoutBox" Width="225" SelectionChanged="Layout_Changed">
+                            <ComboBoxItem Tag="auto">Detect automatically</ComboBoxItem>
                             <ComboBoxItem Tag="iso">ISO (tall Enter)</ComboBoxItem>
                             <ComboBoxItem Tag="ansi">ANSI (wide Enter)</ComboBoxItem>
                         </ComboBox>

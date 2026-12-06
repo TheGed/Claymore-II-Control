@@ -597,6 +597,7 @@ static partial class ClaymoreIIBridge
             appliedPower = sig; powerAppliedAt = DateTime.UtcNow;
             Log("Keyboard settings applied: sleep=" + (awake ? "never (focus mode)" : s.KbSleep) + " saving=" + s.PowerSaving + " low_alert=" + s.LowAlert + " indicator=" + s.Indicator);
             QueryBattery();                                   // read the values back
+            if (usbKind == "wired") HidWrite(new byte[] { 0x00, 0x12, 0x12 });   // v1.25: the keyboard's layout (cable only)
         }
         catch (IOException e) { Log("Keyboard settings failed: " + e.Message); }
     }

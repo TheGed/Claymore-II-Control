@@ -407,6 +407,8 @@ static partial class ClaymoreIIBridge
         eventsPath = Path.Combine(dir, "battery-events.csv");      // v1.23
         sidePath = Path.Combine(dir, "numpad-side.txt");   // v1.16: last known numpad side, shown until the keyboard answers
         LoadLastSide();
+        layoutPath = Path.Combine(dir, "keyboard-layout.txt");   // v1.25: last layout the keyboard reported (12 12)
+        LoadLastLayout();
         if (test) return Test();
 
         bool created;

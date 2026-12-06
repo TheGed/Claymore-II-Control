@@ -1282,6 +1282,15 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **Empty catches:** the app's start-up moves (`MainWindow.xaml.cs`), active-profile save, Undo snapshot / restore and
   restore rollback now write to `ClaymoreIIControl.log`; the rest stay silent on purpose (best-effort cleanup, COM
   release, clipboard, a log that can't be written).
+- **ISO / ANSI from the keyboard:** bridge sends `12 12` after the power settings on the cable (`ApplyPower`), keeps
+  type + nation in `keyboard-layout.txt` (`SetKbLayout` / `LoadLastLayout`, `Bridge.Keyboard.cs`), STATUS `kblayout`
+  `kbnation`; `IsoNow()` replaces `cfg.Iso` (scan 0x2B). `[keyboard] layout = auto` is the new default (old installs
+  keep their iso / ansi). App: Device › ISO / ANSI has "Detect automatically" (`LayoutSetting`, `FollowKeyboardLayout`);
+  the first-run window keeps "auto" unless the other radio is picked. The nation byte is not used (a Turkish board says UK).
+- **Full `12 xx` sweep** (protocol.md): the Get family is fully mapped. Voltage meter check dropped (owner: the
+  keyboard can't be opened, and we can't act on a wrong reading anyway).
+- **"Keyboard charged" at plug-in fixed** (`MainWindow.Battery.cs`: not charging on the cable = full only at 95 %+ for
+  a minute; AD7).
 - README "Why it's built this way"; repo topics; Lock me in for websites dropped (owner).
 
 ### v1.24 (UI polish part 2: GPT-6.2 "sol" designed it - specs A/B/C in the session notes, Claude built it)

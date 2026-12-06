@@ -101,6 +101,7 @@ static partial class ClaymoreIIBridge
         public string WheelCycleKey = "M3", WheelHoldKey = "M4";   // [wheel] cycle_key / hold_key: key name or "none"
         public double BeamWidth = 0.175;            // visor beam half-width as a fraction of the sweep
         public bool Iso = true;                     // ISO layout: scan 0x2B is the key next to Enter (IsoHash)
+        public string Layout = "auto";              // v1.25: auto (the keyboard's 12 12) | iso | ansi
         public int IniSlot = 1;                     // [profiles] active: profile in use when the keyboard can't tell us
         public int Slot;                            // profile whose lighting + macro set are in use now (0 = no profile files)
         public string[] SpecialCodes = (string[])SPECIAL_DEFAULTS.Clone();   // per SPECIAL_NAMES: hid:<hex> | vk:<hex> | ""
@@ -191,8 +192,8 @@ static partial class ClaymoreIIBridge
         "follow_idle = hold\r\n" +
         "; numpad side: auto (detected live) | left | right\r\n" +
         "numpad = auto\r\n" +
-        "; layout = iso (key next to Enter, short left Shift) | ansi\r\n" +
-        "layout = iso\r\n" +
+        "; layout = auto (the keyboard tells it on the cable) | iso (key next to Enter, short left Shift) | ansi\r\n" +
+        "layout = auto\r\n" +
         "\r\n" +
         "[wheel]\r\n" +
         "; numpad wheel: volume (the keyboard's own volume control) | scroll (mouse wheel) | hscroll (sideways scroll) |\r\n" +
@@ -656,7 +657,7 @@ static partial class ClaymoreIIBridge
                 switch (k)
                 {
                     case "base": s.Base = v.ToLowerInvariant(); break;
-                    case "layout": s.Iso = !v.Equals("ansi", StringComparison.OrdinalIgnoreCase); break;
+                    case "layout": s.Layout = v.ToLowerInvariant(); s.Iso = !v.Equals("ansi", StringComparison.OrdinalIgnoreCase); break;
                     case "numpad":
                         if (!cmdLineSide)
                         {

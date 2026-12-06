@@ -48,6 +48,33 @@ static partial class ClaymoreIIBridge
         try { string t = File.Exists(sidePath) ? File.ReadAllText(sidePath).Trim() : ""; if (t == "left" || t == "right" || t == "none") { side = t; savedSide = t; } } catch { }
     }
 
+    // v1.25 (owner 2026-12-06): the keyboard's own layout from 12 12 (GearLink "KeyboardLayoutNation"): [5] type
+    // 1 = 104 keys / ANSI, 2 = 105 / ISO, 3 = 107; [6] nation (GearLink's table; the owner's Turkish ISO board says 4 =
+    // UK, as Armoury draws it, so the nation is logged only). Answers on the cable only (00 00 over the dongle), so the
+    // last value is kept in keyboard-layout.txt. [keyboard] layout = auto uses it.
+    static volatile int kbLayout = -1, kbNation = -1;
+    static string layoutPath;
+    static void LoadLastLayout()
+    {
+        try
+        {
+            var p = File.Exists(layoutPath) ? File.ReadAllText(layoutPath).Trim().Split(' ') : new string[0];
+            int t, n;
+            if (p.Length == 2 && int.TryParse(p[0], out t) && int.TryParse(p[1], out n) && t >= 1 && t <= 3) { kbLayout = t; kbNation = n; }
+        }
+        catch { }
+    }
+    static void SetKbLayout(int type, int nation)
+    {
+        if (type < 1 || type > 3 || (type == kbLayout && nation == kbNation)) return;
+        Log("Keyboard layout (12 12): " + LayoutWord(type) + ", nation " + nation);
+        kbLayout = type; kbNation = nation;
+        try { if (layoutPath != null) File.WriteAllText(layoutPath, type + " " + nation); } catch (Exception e) { Log("keyboard-layout.txt: " + e.Message); }
+    }
+    static string LayoutWord(int type) { return type == 1 ? "ansi" : type == 2 ? "iso" : type == 3 ? "107" : "-"; }
+    /// <summary>ISO for the key next to Enter: the setting, or with "auto" what the keyboard said (ISO until it did).</summary>
+    static bool IsoNow() { var s = cfg; return s.Layout == "auto" ? kbLayout != 1 : s.Iso; }
+
     static volatile int battery = -1, batteryState = -1;   // percent, charging state (as reported)
     static volatile bool noBattery;                     // v1.9.5: cable in, battery voltage 0 = no battery connected (verified)
     static int zeroVoltReads;                           // v1.9.7: zero-voltage readings in a row (reader thread only)
@@ -130,6 +157,7 @@ static partial class ClaymoreIIBridge
                 powerRaw = BitConverter.ToString(buf, 0, Math.Min(n, 24)).Replace("-", " ");
             }
             else if (n > 6 && buf[1] == 0x12 && buf[2] == 0x02) indicatorMode = buf[6];        // 0 follows lighting, 1 battery
+            else if (n > 6 && buf[1] == 0x12 && buf[2] == 0x12) SetKbLayout(buf[5], buf[6]);   // v1.25: layout (cable only)
             else if (n > 17 && buf[1] == 0x12 && buf[2] == 0x00)
             {
                 // device info 00 12 00: [5..8] firmware (LE), [9] onboard profiles, [10] active profile's effect,
