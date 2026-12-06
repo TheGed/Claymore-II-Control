@@ -2,6 +2,21 @@
 
 What changed in each version of Claymore II Control, newest first. Downloads: [Releases](https://github.com/TheGed/Claymore-II-Control/releases).
 
+- **1.25:** **clearer words everywhere** - every page's text was reviewed (plain words, one term for one thing:
+  "Macros and key assignments", "Time left", "background service", "Retry connection"…) and all 12 languages follow;
+  a [translation glossary](app/ClaymoreIIControl/Lang/glossary.md) and a blank file for new languages make fixes and
+  new languages easier (CONTRIBUTING.md › Translations, "New language" issue form). The **sidebar card** has three
+  parts (connection → Device, battery → Battery, today's use → Statistics) and says when the keyboard is asleep, off or
+  out of range instead of showing an old battery line; the **Good / Fair / Weak** wireless rating is the same on Home,
+  the sidebar and Device. **Home**: the status strip is spread evenly, **Current Preset** shows every colour the preset
+  uses, card titles no longer sit under the edit grip. New lighting mode **Stored lighting** (the keyboard shows its
+  own stored profile), **Retry connection** next to Dongle pairing (works with the dongle alone), a "numpad isn't
+  attached" note where the numpad's keys and wheel are set. **OpenRGB**: the Start button no longer breaks OpenRGB (it
+  starts OpenRGB with its window, never a second copy, and shows while it runs with which profile it started). Fixed:
+  M1 + M2 now really ends focus mode (the M keys also react faster), no false "Keyboard charged" when the cable goes in,
+  the cable takes over within about a second, the E1.31 port is only open while OpenRGB sync is on, the dongle shows as
+  unplugged when it is. Releases are now built on GitHub. Notes: [what we found out about the Claymore II](CLAYMORE-II-FINDINGS.md)
+  (on the cable the keyboard needs Windows' "Allow this device to wake the computer"; the dongle doesn't).
 - **1.24.2:** Device › Overview › **Dongle pairing…** first checks whether the keyboard and the dongle still hold the
   same pairing data and re-pairs only when they don't (when they match, the link was only stuck: unplug the cable,
   replug the dongle, press a key). Keyboard check has a **wheel speed** measurement; it showed the keyboard's own volume

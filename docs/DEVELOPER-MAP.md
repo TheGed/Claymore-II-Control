@@ -1301,6 +1301,22 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   profile. Sync / Travel mode leave that profile's stored lighting as it is (`MatchLookInto` returns at once). Chip
   `SrcOnboard` on Lighting › Effects reuses the Home card's "Stored lighting" texts (no new translations).
 - **Home status strip** (owner): `SpreadPanel.cs` lays the six readouts out at their own width with equal gaps (first at the left edge, last at the right); too narrow, the widest give up width first. On the dongle `GlConn` shows "Wireless" + the signal pill + answer time on one line (`SetSignal`).
+- **Sidebar status card** (owner): three buttons in `MainWindow.xaml` (StatusMain → Device Overview, StatusBatteryRow
+  = bar + % + state / "… left" → Battery, StatusTodayBtn = "Used today" from `GetUsage().OnToday` → Statistics); dongle
+  asleep / off / out of range replaces the battery line (`LinkAsleep`), `wait` (6 s settle) shows no "linking…" and no
+  old pill. Signal pill `Pill()` / `AppendPill()` in `MainWindow.LinkPill.cs` is the one look for Home, sidebar, Device.
+- **Wording review + translations** (owner): every UI text reviewed page by page by GPT, the owner ticked a checkbox
+  file; decisions in the shared notes `wording-review-decisions.md` and in `Lang/glossary.md` (one term → one
+  translation per language). Scripts: scratch `rewrite.py` rewrites `L.T`/`L.F` literals via `tools/i18n.py` parse()
+  (holes keep their expressions). `tools/i18n.py keys` also writes `Lang/_new-language.json` (blank, not embedded).
+  Translations: one GPT job per language (sol, low), then Claude checks terms / placeholders.
+- **OpenRGB start** (`Services/OpenRgbLocator.cs`): `State()` = NotRunning / InTray / Open (this session only; the
+  OpenRGB service in session 0 has no window and runs no plugins). Always `--gui` (a lone `--profile` makes OpenRGB a
+  one-shot command that quits, freezing plugin effects); OpenRGB is NOT single-instance, so a running one is never
+  started again; a tray-hidden Qt window must not get ShowWindow (paints white). Settings › OpenRGB refreshes every 2 s
+  while open; `RunningProfile()` reads the start profile from the command line (WMI COM, once per start).
+- **Numpad not attached** note (`NoPadKeys/Wheel/Level/Profile`), **Current Preset** dots for every colour of the
+  preset (`UpdateHomeCards`), Home edit mode indents card headers (`_hdrMargin`).
 - **Owner's `<` key (left of Z) LED dark** (2026-12-06): dark in the app, in the keyboard's own effect and after Fn + Esc;
   the key types. Hardware, not our frames (LED id 44 lights nothing, id 52 = Z works).
 - README "Why it's built this way"; repo topics; Lock me in for websites dropped (owner).

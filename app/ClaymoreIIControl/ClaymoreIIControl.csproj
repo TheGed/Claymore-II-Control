@@ -15,7 +15,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ClaymoreIIControl</AssemblyName>
     <RootNamespace>ClaymoreIIControl</RootNamespace>
-    <Version>1.24.2</Version>
+    <Version>1.25</Version>
     <Product>Claymore II Control</Product>
     <!-- v1.20 (review PUB-3): the same product name, company and plain version in the app, the bridge and the Setup
          (SignPath checks file metadata); no "+commit" in the product version -->
