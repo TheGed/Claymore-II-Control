@@ -95,5 +95,7 @@ Compress-Archive -Path $stage -DestinationPath $zip
 Remove-Item $stage -Recurse -Force
 # v1.9.5: checksums for the app's updater (attach SHA256SUMS.txt to every GitHub release)
 $sums = "$root\release\SHA256SUMS.txt"
-Set-Content $sums -Encoding ASCII -Value @($setup, $zip | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $_ -Leaf) })
+# v2.0.1: LF line ends, so `sha256sum -c SHA256SUMS.txt` works on Linux too (CRLF left a CR on each file name)
+$lines = @($setup, $zip | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $_ -Leaf) })
+[IO.File]::WriteAllText($sums, ($lines -join "`n") + "`n", [Text.Encoding]::ASCII)
 foreach ($f in $setup, $zip) { Write-Host ("Release: {0} ({1:N0} MB)" -f $f, ((Get-Item $f).Length / 1MB)) }

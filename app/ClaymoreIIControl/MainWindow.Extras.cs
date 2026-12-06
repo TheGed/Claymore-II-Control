@@ -76,6 +76,7 @@ public partial class MainWindow
         _app.Extras = list;
         _app.Save();
         AppLog.Write($"Extra {id} {(on ? "on" : "off")}");
+        if (on && list.Contains("focus")) { DefaultFocusKeys(); BuildFocusKeys(); }
         ApplyExtras();
     }
 

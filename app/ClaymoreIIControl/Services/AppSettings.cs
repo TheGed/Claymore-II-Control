@@ -132,6 +132,9 @@ public sealed class AppSettings
     public Dictionary<string, string> NotifySeen { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>F-row colours per phase (RRGGBB; null = the classic red / green / blue).</summary>
     public string? FocusColor { get; set; }
+    /// <summary>v2.0.1 (owner's laptop test): M1 / M2 got their default focus jobs once (start / pause, skip; together
+    /// = focus mode on / off). Never again after that, so a key the user cleared stays clear.</summary>
+    public bool FocusKeysDefaulted { get; set; }
     public string? BreakColor { get; set; }
     public string? LongColor { get; set; }
     /// <summary>v1.9.5 (user): used-up F keys: "black" | "normal" (the lighting shows through) | RRGGBB.</summary>

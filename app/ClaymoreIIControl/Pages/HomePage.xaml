@@ -133,10 +133,13 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <StackPanel>
-                            <TextBlock x:Name="HomeLookName" Text="—" TextTrimming="CharacterEllipsis"/>
-                            <!-- v1.25 (owner): every colour the preset uses (effect, background, key colours, ripples, lock keys) -->
+                            <!-- v1.25 (owner): every colour the preset uses (effect, background, key colours, ripples, lock keys);
+                                 v2.0.1: on the name's line (a row of their own was cut off by the card's fixed height) -->
+                            <DockPanel>
+                                <StackPanel x:Name="HomeLookDots" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                <TextBlock x:Name="HomeLookName" Text="—" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
                             <TextBlock x:Name="HomeLookFx" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
-                            <WrapPanel x:Name="HomeLookDots" Margin="0,6,0,0"/>
                         </StackPanel>
                         <Button x:Name="HomeLookBtn" Grid.Row="1" Content="Edit preset" Click="HomeEditLook_Click" Visibility="Collapsed"/>
                     </Grid>

@@ -2286,5 +2286,6 @@
  "Hold Pause for 3 seconds to turn them on again.": "Przytrzymaj Pause przez 3 sekundy, aby znów je włączyć.",
  "Pause key": "Klawisz Pause",
  "Hold Pause for 3 seconds to turn macros and key assignments off. Hold it again to turn them back on.": "Przytrzymaj Pause przez 3 sekundy, aby wyłączyć makra i przypisania klawiszy. Przytrzymaj go ponownie, aby je włączyć.",
- "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "W każdym profilu. Przytrzymaj Pause 3 sekundy, aby przełączyć z klawiatury."
+ "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "W każdym profilu. Przytrzymaj Pause 3 sekundy, aby przełączyć z klawiatury.",
+ "Pressing two M keys with timer jobs together always switches focus mode on or off.": "Naciśnięcie razem dwóch klawiszy M z funkcjami minutnika zawsze włącza lub wyłącza tryb skupienia."
 }

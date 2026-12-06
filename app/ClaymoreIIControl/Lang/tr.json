@@ -2286,5 +2286,6 @@
  "Hold Pause for 3 seconds to turn them on again.": "Yeniden açmak için Pause tuşunu 3 saniye basılı tutun.",
  "Pause key": "Pause tuşu",
  "Hold Pause for 3 seconds to turn macros and key assignments off. Hold it again to turn them back on.": "Makroları ve tuş atamalarını kapatmak için Pause tuşunu 3 saniye basılı tutun. Yeniden açmak için tekrar basılı tutun.",
- "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "Her profilde. Klavyeden açıp kapatmak için Pause tuşunu 3 saniye basılı tutun."
+ "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "Her profilde. Klavyeden açıp kapatmak için Pause tuşunu 3 saniye basılı tutun.",
+ "Pressing two M keys with timer jobs together always switches focus mode on or off.": "Zamanlayıcı görevi olan iki M tuşuna birlikte basmak odak modunu her zaman açar veya kapatır."
 }

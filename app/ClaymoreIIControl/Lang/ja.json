@@ -2286,5 +2286,6 @@
  "Hold Pause for 3 seconds to turn them on again.": "Pause キーを 3 秒間長押しすると、再びオンになります。",
  "Pause key": "Pause キー",
  "Hold Pause for 3 seconds to turn macros and key assignments off. Hold it again to turn them back on.": "Pause キーを 3 秒間長押しすると、マクロとキー割り当てがオフになります。もう一度長押しするとオンに戻ります。",
- "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "全プロファイル共通。Pause キーを 3 秒長押しでキーボードから切り替え。"
+ "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "全プロファイル共通。Pause キーを 3 秒長押しでキーボードから切り替え。",
+ "Pressing two M keys with timer jobs together always switches focus mode on or off.": "タイマー機能を割り当てた M キーを 2 つ同時に押すと、いつでも集中モードのオン / オフを切り替えます。"
 }

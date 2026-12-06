@@ -2286,5 +2286,6 @@
  "Hold Pause for 3 seconds to turn them on again.": "按住 Pause 键 3 秒可再次开启。",
  "Pause key": "Pause 键",
  "Hold Pause for 3 seconds to turn macros and key assignments off. Hold it again to turn them back on.": "按住 Pause 键 3 秒可关闭宏和按键分配。再次按住即可重新开启。",
- "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "适用于所有配置文件。按住 Pause 键 3 秒可从键盘切换。"
+ "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "适用于所有配置文件。按住 Pause 键 3 秒可从键盘切换。",
+ "Pressing two M keys with timer jobs together always switches focus mode on or off.": "同时按下两个带计时器功能的 M 键，始终会开启或关闭专注模式。"
 }

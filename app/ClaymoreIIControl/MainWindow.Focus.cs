@@ -49,6 +49,7 @@ public partial class MainWindow
         Fill(FP.LongEveryBox, 2, 3, 4, 5, 6);
         foreach (var box in new[] { FP.FocusFlashBox })
             foreach (var (tag, label) in FlashLights) box.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
+        DefaultFocusKeys();
         LoadFocusSettings();
         LoadFocusExtras();
         _focusLoading = false;
@@ -240,7 +241,9 @@ public partial class MainWindow
     /// <summary>The ⋯ menu: another phase right now (a running one ends as skipped), or arm the timer without starting it.</summary>
     internal void FocusMore(FrameworkElement at)
     {
-        var m = new ContextMenu { PlacementTarget = at, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        // v2.0.1: the menu took the ⋯ button's icon font (Segoe Fluent Icons) = squares instead of text on PCs where
+        // that font has no letters. Use the window's text font.
+        var m = new ContextMenu { PlacementTarget = at, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, FontFamily = FontFamily };
         var another = new MenuItem { Header = L.T("Start a session or break") };
         foreach (var (tag, word) in new[] { ("focus", L.T("Focus")), ("break", L.T("Short break")), ("long", L.T("Long break")) })
         {
@@ -561,6 +564,15 @@ public partial class MainWindow
                 var keys = FocusKeyChoices.ToList();
                 if (current is not null && !keys.Contains(current)) keys.Add(current);         // set in Macros & wheel on another key
                 foreach (var k in keys) box.Items.Add(new ComboBoxItem { Content = KeyboardLayout.DisplayName(k), Tag = k });
+                if (job == "mode")
+                {
+                    // v2.0.1 (owner): the chord is a choice of its own, shown as selected when it is what switches focus mode
+                    var chord = FocusChordKeys(entries);
+                    string chordText = chord.Count == 2 ? $"{chord[0]} + {chord[1]}" : "M1 + M2";
+                    box.Items.Insert(1, new ComboBoxItem { Content = chordText, Tag = "chord" });
+                    if (current is null && chord.Count == 2) current = "chord";
+                    box.ToolTip = L.T("Pressing two M keys with timer jobs together always switches focus mode on or off.");
+                }
                 SelectByTag(box, current ?? "");
                 box.SelectionChanged += FocusKey_Changed;
                 Grid.SetRow(box, r); Grid.SetColumn(box, 1); grid.Children.Add(box);
@@ -574,9 +586,51 @@ public partial class MainWindow
     void FocusKey_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_focusKeysLoading || sender is not ComboBox { Tag: string job, SelectedItem: ComboBoxItem { Tag: string key } }) return;
+        if (key == "chord")
+        {
+            // the chord needs two M keys with timer jobs: give M1 / M2 their suggested jobs if they have none, and free
+            // the separate focus-mode key so there is one way to do it
+            var entries = KeysIni().Entries("keys").ToList();
+            var pairs = new List<(string, string)> { ("mode", "") };
+            if (FocusChordKeys(entries).Count < 2)
+                foreach (var (j, k) in FocusSuggested)
+                    if (!entries.Any(kv => kv.Key == k && kv.Value.TrimStart().StartsWith("focus:", StringComparison.OrdinalIgnoreCase))) pairs.Add((j, k));
+            AssignFocusKeys(pairs);
+            BuildFocusKeys();
+            return;
+        }
         if (!AssignFocusKeys(new[] { (job, key) })) { BuildFocusKeys(); return; }
         BuildFocusKeys();
     }
+
+    /// <summary>v2.0.1 (owner): with the Focus Timer on, M1 = start / pause, M2 = skip and M1 + M2 together = focus mode
+    /// on / off from the start, so a running timer can always be stopped from the keyboard. Only once, only when no key
+    /// has a focus job yet and M1 and M2 are free (a macro there is never replaced).</summary>
+    internal void DefaultFocusKeys()
+    {
+        if (_app.FocusKeysDefaulted || !ExtraOn("focus")) return;
+        try
+        {
+            var ini = KeysIni();
+            var entries = ini.Entries("keys").ToList();
+            bool anyFocus = entries.Any(kv => kv.Value.TrimStart().StartsWith("focus:", StringComparison.OrdinalIgnoreCase));
+            bool free = FocusSuggested.All(p => (ini.Get("keys", p.Key) ?? "").Trim().Length == 0);
+            if (!anyFocus && free)
+            {
+                foreach (var (job, key) in FocusSuggested) ini.Set("keys", key, "focus:" + job);
+                ini.Save();
+                AppLog.Write("Focus keys: M1 / M2 given their default jobs");
+            }
+        }
+        catch { return; }
+        _app.FocusKeysDefaulted = true;
+        _app.Save();
+    }
+
+    /// <summary>Two numpad M keys with a focus job = pressing them together switches focus mode (bridge FocusKeyEdge).</summary>
+    static List<string> FocusChordKeys(IEnumerable<KeyValuePair<string, string>> entries) => entries
+        .Where(kv => kv.Key is "M1" or "M2" or "M3" or "M4" && kv.Value.TrimStart().StartsWith("focus:", StringComparison.OrdinalIgnoreCase))
+        .Select(kv => kv.Key).OrderBy(k => k).Take(2).ToList();
 
     internal void FocusSuggestedKeys()
     {

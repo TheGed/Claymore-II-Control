@@ -536,12 +536,20 @@ public partial class MainWindow
             if ((look.Get("locks", "on") ?? "true") == "true") Add(look.Get("locks", "color"), L.T("Lock-key lights"));
         }
         HP.HomeLookDots.Children.Clear();
-        foreach (var (hex, roles) in dots)
+        const int MaxDots = 8;                                                  // v2.0.1: one line next to the name
+        foreach (var (hex, roles) in dots.Take(MaxDots))
             HP.HomeLookDots.Children.Add(new Border
             {
-                Width = 12, Height = 12, CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 6, 4), Background = Sw(hex),
+                Width = 12, Height = 12, CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 5, 0), Background = Sw(hex),
                 BorderThickness = new Thickness(1), BorderBrush = (Brush)FindResource("LineBrush"),   // a black or near-black dot stays visible
                 ToolTip = string.Join(" · ", roles) + " · #" + hex,
+            });
+        if (dots.Count > MaxDots)
+            HP.HomeLookDots.Children.Add(new TextBlock
+            {
+                Text = $"+{dots.Count - MaxDots}", FontSize = 12, VerticalAlignment = VerticalAlignment.Center,
+                Foreground = (Brush)FindResource("MutedBrush"),
+                ToolTip = string.Join(Environment.NewLine, dots.Skip(MaxDots).Select(d => string.Join(" · ", d.Roles) + " · #" + d.Hex)),
             });
         HP.HomeLookDots.Visibility = dots.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
