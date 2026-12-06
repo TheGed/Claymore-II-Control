@@ -55,7 +55,18 @@ sections below means sent to / read from a real Claymore II by this project.
 | `12 00` | [5..8] firmware, little-endian (`04 93 30 00` = 30.93.04) · [9] number of onboard profiles (6) · [10] effect of the active profile · [11] active profile (1..6) · [17] numpad side (00 = left, 01 = right, FF = no numpad — verified 2026-11-14, wired). **On the cable (verified 2026-11-25):** [13..16] = 0, [18..21] = numpad firmware (`03 00 02` = 2.00.03). **On the dongle (verified 2026-11-18):** [5..8] = the dongle's firmware (2.00.04), [13..16] = the keyboard's (30.93.04); [18..21] = numpad firmware (2.00.03, numpad on the left). Reply on the dongle: `00 12 00 00 00 04 00 02 00 06 00 01 01 04 93 30 00 00 03 00 02`. (`12 04`, GearLink's keypad-info query, answers `FF AA` = not supported.) |
 | `12 01` | [6] battery % · [7] sleep code · [8] power saving · [9] charging (1) · [10] low-battery level % |
 | `12 02` | [6] battery indicator: 0 follows the lighting, 1 shows the battery |
-| `12 12` | layout code |
+| `12 12` | **KeyboardLayoutNation** (GearLink name): [5] layout (GearLink: 1 = Key104 / ANSI, 2 = Key105 / ISO, 3 = Key107), [6] nation (GearLink table: 4 = UK, 17 = US, 18 = TR, …). Owner's ISO keyboard on the cable: `02 04` = ISO, UK — matches. **Over the dongle the reply is `00 00`** (not passed on). Not used by the app yet (it guesses ISO / ANSI from the Windows layout) |
+| `12 13` | **KeyboardNationId** (GearLink name): all zeros on cable and dongle (not set on this keyboard) |
+
+**Full read-only sweep `12 00`…`12 FF` (v1.25, 2026-12-06, desk command `QUERYRAW`, owner's keyboard, cable then
+dongle):** only `12 00`, `01`, `02`, `12`, `13` answer. On the **cable** every other query gets **no reply at all**; over
+the **dongle** the dongle answers **`FF AA`** (not supported) for every other one (a few first went silent, all gave
+`FF AA` when asked again: dropped replies, not hidden queries). Names from GearLink's query list: 0 BasicInfo,
+1 CurrentPower, 2 RGBMode, 3 ConnectionType, 4 KeyPadState, 5 HWInfo, 6 BLEHostLEDState, 7 WindowsLighting,
+8 AutonomousModeState, 0x12 KeyboardLayoutNation, 0x13 KeyboardNationId, 0x14 FWInfo, 0x15 PollingRate, 0x16 WDLState;
+the Claymore II has only the first three and the two layout ones. **The `12` (Get) family is fully mapped.** Side
+facts from the sweep: on the cable `12 01` [11] = [6] again (battery %), [12..13] = voltage; `12 02` [6] = 0 while the
+app draws the battery bars.
 
 Reading a profile's stored lighting (`25 0E`) is not supported (`FF AA`). Onboard sync is therefore one-way.
 
