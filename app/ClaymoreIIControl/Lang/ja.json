@@ -2260,5 +2260,10 @@
  "the keyboard can't store this action": "この動作はキーボードに保存できない",
  "the write failed": "書き込みに失敗",
  "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "アプリなしでも、ほかの PC でも動作します。対応: 別の単独のキー、キーの組み合わせ（キーボードマクロとして保存）、マウスの左 / 右ボタン、音量を上げる、ミュート、オフ。キーボードのアクティブな保存プロファイルにだけ保存されます（キーボードで確認済み）。",
- "unplug the cable to read": "ケーブルを抜くと読み取れます"
+ "unplug the cable to read": "ケーブルを抜くと読み取れます",
+ "If the keyboard won't link over the dongle: plug in the USB cable too, press the button, then unplug the cable. It runs the last steps of ASUS's pairing again and changes no pairing data.": "ドングル経由でキーボードが接続できない場合は、USBケーブルも接続し、ボタンを押してからケーブルを抜いてください。ASUSのペアリング手順の最後の部分だけをやり直します。ペアリング情報は変更されません。",
+ "Nudge the link": "接続を再試行",
+ "Nudging the link…": "接続を再試行中…",
+ "Done: unplug the USB cable now. The keyboard should link over the dongle.": "完了：USBケーブルを抜いてください。キーボードがドングル経由で接続されるはずです。",
+ "Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.": "スキップしました：キーボードとドングルのペアリング情報が一致しません。「デバイス」ページの「ドングルのペアリング…」を使用してください。"
 }

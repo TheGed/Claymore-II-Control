@@ -2260,5 +2260,10 @@
  "the keyboard can't store this action": "tej akcji nie można zapisać w klawiaturze",
  "the write failed": "zapis się nie powiódł",
  "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Działa bez aplikacji i na innych komputerach. Możliwe przypisania: inny pojedynczy klawisz, kombinacja klawiszy (zapisana jako makro klawiatury), lewy / prawy przycisk myszy, głośniej, wycisz, wył. Przypisanie jest zapisywane tylko w aktywnym profilu w pamięci klawiatury (sprawdzono na klawiaturze).",
- "unplug the cable to read": "odłącz kabel, aby odczytać"
+ "unplug the cable to read": "odłącz kabel, aby odczytać",
+ "If the keyboard won't link over the dongle: plug in the USB cable too, press the button, then unplug the cable. It runs the last steps of ASUS's pairing again and changes no pairing data.": "Jeśli klawiatura nie łączy się przez odbiornik, podłącz też kabel USB, naciśnij przycisk i odłącz kabel. Ostatnie etapy parowania ASUS zostaną powtórzone bez zmiany danych parowania.",
+ "Nudge the link": "Ponów połączenie",
+ "Nudging the link…": "Ponawianie połączenia…",
+ "Done: unplug the USB cable now. The keyboard should link over the dongle.": "Gotowe: odłącz teraz kabel USB. Klawiatura powinna połączyć się przez odbiornik.",
+ "Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.": "Pominięto: klawiatura i odbiornik mają różne dane parowania. Użyj opcji „Parowanie odbiornika…” na stronie „Urządzenie”."
 }

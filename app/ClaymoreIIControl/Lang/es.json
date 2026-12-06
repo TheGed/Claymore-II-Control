@@ -2260,5 +2260,10 @@
  "the keyboard can't store this action": "esta acción no se puede guardar en el teclado",
  "the write failed": "falló la escritura",
  "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Funciona sin la aplicación y en otros PC. Posible para: otra tecla, una combinación de teclas (guardada como macro del teclado), botón izquierdo / derecho del ratón, subir volumen, silenciar, desactivar. Se guarda solo en el perfil guardado activo del teclado (comprobado en el teclado).",
- "unplug the cable to read": "desconecta el cable para leerlo"
+ "unplug the cable to read": "desconecta el cable para leerlo",
+ "If the keyboard won't link over the dongle: plug in the USB cable too, press the button, then unplug the cable. It runs the last steps of ASUS's pairing again and changes no pairing data.": "Si el teclado no se conecta a través del receptor, conecta también el cable USB, pulsa el botón y desconecta el cable. Se repiten los últimos pasos del emparejamiento de ASUS sin cambiar los datos de emparejamiento.",
+ "Nudge the link": "Reactivar conexión",
+ "Nudging the link…": "Reactivando la conexión…",
+ "Done: unplug the USB cable now. The keyboard should link over the dongle.": "Listo: desconecta el cable USB. El teclado debería conectarse a través del receptor.",
+ "Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.": "Omitido: el teclado y el receptor tienen datos de emparejamiento distintos. Usa «Emparejar receptor…» en la página «Dispositivo»."
 }

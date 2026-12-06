@@ -2260,5 +2260,10 @@
  "the keyboard can't store this action": "diese Aktion kann nicht auf der Tastatur gespeichert werden",
  "the write failed": "beim Schreiben ist ein Fehler aufgetreten",
  "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Funktioniert ohne die App und an anderen PCs. Möglich für: eine andere einzelne Taste, eine Tastenkombination (als Tastaturmakro gespeichert), linke / rechte Maustaste, lauter, stumm, aus. Wird nur im aktiven gespeicherten Profil der Tastatur gesichert (auf der Tastatur geprüft).",
- "unplug the cable to read": "zum Lesen Kabel ziehen"
+ "unplug the cable to read": "zum Lesen Kabel ziehen",
+ "If the keyboard won't link over the dongle: plug in the USB cable too, press the button, then unplug the cable. It runs the last steps of ASUS's pairing again and changes no pairing data.": "Wenn sich die Tastatur nicht über den Dongle verbindet: Schließen Sie zusätzlich das USB-Kabel an, klicken Sie auf die Schaltfläche und ziehen Sie das Kabel wieder ab. Dabei werden die letzten Schritte der ASUS-Kopplung wiederholt, ohne die Kopplungsdaten zu ändern.",
+ "Nudge the link": "Verbindung reaktivieren",
+ "Nudging the link…": "Verbindung wird reaktiviert…",
+ "Done: unplug the USB cable now. The keyboard should link over the dongle.": "Fertig: Ziehen Sie jetzt das USB-Kabel ab. Die Tastatur sollte sich über den Dongle verbinden.",
+ "Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.": "Übersprungen: Tastatur und Dongle haben unterschiedliche Kopplungsdaten. Verwenden Sie „Dongle-Kopplung…“ auf der Seite „Gerät“."
 }

@@ -104,6 +104,23 @@ public partial class MainWindow
                 (state.Contains("cleared_") ? L.T("\n\nThe old pairing was already cleared. Try again, or use ASUS's Pairing Tool.") : L.T("\n\nNothing was changed.")));
     }
 
+    // ---- v1.25 (owner): nudge a stuck dongle link: the pairing tool's last RF steps, no new pairing data (PAIR NUDGE) ----
+    internal async void NudgeDongle_Click(object sender, RoutedEventArgs e)
+    {
+        var s = _last;
+        if (s is null || !s.Connected || s.Usb != "wired" || !s.DonglePresent)
+        {
+            Dialog.Info(this, L.T("Nudge the link"), L.T("Plug in the USB cable AND the dongle at the same time (the app must show “Wired · dongle on standby”), then try again."));
+            return;
+        }
+        string? state = await RunPairAsync("PAIR NUDGE", L.T("Nudging the link…"));
+        if (state is null) return;
+        Dialog.Info(this, L.T("Nudge the link"),
+            state.StartsWith("nudged:") ? L.T("Done: unplug the USB cable now. The keyboard should link over the dongle.")
+            : state.StartsWith("nudge_skipped:") ? L.T("Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.")
+            : L.T("Couldn't start: ") + state.Replace("error:", "").Replace('_', ' '));
+    }
+
     /// <summary>Starts a PAIR command and waits for its end state (PAIR GET); null = it couldn't start (a dialog said why).</summary>
     async System.Threading.Tasks.Task<string?> RunPairAsync(string cmd, string busy)
     {

@@ -2260,5 +2260,10 @@
  "the keyboard can't store this action": "bu işlem klavyeye kaydedilemez",
  "the write failed": "yazma başarısız oldu",
  "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Uygulama olmadan ve diğer bilgisayarlarda çalışır. Şunlar için mümkün: başka bir tek tuş, bir tuş kombinasyonu (klavye makrosu olarak saklanır), sol / sağ fare düğmesi, sesi aç, sessiz, kapalı. Yalnızca klavyenin etkin saklı profiline kaydedilir (klavyede doğrulandı).",
- "unplug the cable to read": "okumak için kabloyu çıkarın"
+ "unplug the cable to read": "okumak için kabloyu çıkarın",
+ "If the keyboard won't link over the dongle: plug in the USB cable too, press the button, then unplug the cable. It runs the last steps of ASUS's pairing again and changes no pairing data.": "Klavye alıcı üzerinden bağlanmıyorsa USB kablosunu da takın, düğmeye basın ve kabloyu çıkarın. ASUS eşleştirmesinin son adımları tekrarlanır, eşleştirme verileri değişmez.",
+ "Nudge the link": "Bağlantıyı canlandır",
+ "Nudging the link…": "Bağlantı canlandırılıyor…",
+ "Done: unplug the USB cable now. The keyboard should link over the dongle.": "Tamamlandı: Şimdi USB kablosunu çıkarın. Klavyenin alıcı üzerinden bağlanması gerekir.",
+ "Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.": "Atlandı: Klavye ile alıcının eşleştirme verileri uyuşmuyor. Cihaz sayfasındaki “Alıcı eşleştirme…” düğmesini kullanın."
 }

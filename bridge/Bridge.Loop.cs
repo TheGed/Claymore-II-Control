@@ -103,7 +103,7 @@ static partial class ClaymoreIIBridge
         if (req != "STATUS" && req != "FRAME" && req != "LAYERS" && req != "KEYS" && req != "WHEEL MEASURE GET" && req != "LEARN GET" && req != "FOCUS POLL" && !req.StartsWith("NOTIFY")) lastBridgeActivity = DateTime.UtcNow;
         string reply = null;
         // v1.9.15 (review S6): desk-test commands only with [debug] desk_tests = true (or in the sandbox)
-        bool deskCmd = req == "POWERRAW" || req.StartsWith("QUERYRAW ") || req.StartsWith("RAWSEND ") || req.StartsWith("KBSLEEP ") || req.StartsWith("FRONT ") || req == "PAIR CLEAR" || req == "PAIR UNPAIR" || req == "PAIR NUDGE";
+        bool deskCmd = req == "POWERRAW" || req.StartsWith("QUERYRAW ") || req.StartsWith("RAWSEND ") || req.StartsWith("KBSLEEP ") || req.StartsWith("FRONT ") || req == "PAIR CLEAR" || req == "PAIR UNPAIR";   // v1.25: PAIR NUDGE is in the Keyboard check window (owner)
         if (deskCmd && !cfg.DeskTests && !sandbox) { reply = req.Split(' ')[0] + " error=off"; req = ""; }
         // v1.9.15 (review S5): a failing command must never end the bridge (lighting and macros would stop)
         try {

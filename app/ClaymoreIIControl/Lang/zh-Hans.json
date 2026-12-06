@@ -2260,5 +2260,10 @@
  "the keyboard can't store this action": "键盘无法保存此操作",
  "the write failed": "写入失败",
  "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "无需应用也能工作，在其他电脑上同样有效。可用于：另一个单键、组合键（存为键盘宏）、鼠标左 / 右键、音量增大、静音、关闭。仅保存在键盘内存中当前启用的配置文件里（已在键盘上验证）。",
- "unplug the cable to read": "拔掉线缆才能读取"
+ "unplug the cable to read": "拔掉线缆才能读取",
+ "If the keyboard won't link over the dongle: plug in the USB cable too, press the button, then unplug the cable. It runs the last steps of ASUS's pairing again and changes no pairing data.": "如果键盘无法通过接收器连接，请同时接上 USB 线，点击按钮，然后拔下 USB 线。此操作只会重跑 ASUS 配对流程的最后几个步骤，不会更改配对数据。",
+ "Nudge the link": "重试连接",
+ "Nudging the link…": "正在重试连接…",
+ "Done: unplug the USB cable now. The keyboard should link over the dongle.": "已完成：请拔下 USB 线。键盘应能通过接收器连接。",
+ "Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.": "已跳过：键盘与接收器的配对数据不一致。请使用“设备”页面上的“接收器配对…”。"
 }
