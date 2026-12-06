@@ -2233,5 +2233,15 @@
  "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "Boş zamanlarımda yaptım ve ücretsiz paylaştım. Klavyenizi yeniden kendinize ait hissettiriyorsa görevini yerine getirmiş demektir.",
  "Moved to the app ✓": "Uygulamaya taşındı ✓",
  "Removed from the keyboard ✓": "Klavye belleğinden kaldırıldı ✓",
- "{0} is no longer stored on the keyboard: it now works only while the app runs.": "{0} tuşunun ataması artık klavye belleğinde değil. Yalnızca uygulama çalışırken geçerli."
+ "{0} is no longer stored on the keyboard: it now works only while the app runs.": "{0} tuşunun ataması artık klavye belleğinde değil. Yalnızca uygulama çalışırken geçerli.",
+ "Checking the pairing…": "Eşleşme denetleniyor…",
+ "Re-pair anyway": "Yine de yeniden eşleştir",
+ "Re-pair only if the keyboard still doesn't link after that.": "Bu adımlardan sonra klavye hâlâ bağlanmıyorsa yeniden eşleştirin.",
+ "The keyboard and the dongle hold different pairing data, so they can't link.\n\n": "Klavye ve alıcıda farklı eşleşme verileri saklı, bu yüzden birbirlerine bağlanamıyorlar.\n\n",
+ "The keyboard and the dongle still hold the same pairing data, so nothing was lost: the link was only stuck.\n\n": "Klavye ve alıcıdaki eşleşme verileri hâlâ aynı. Hiçbir şey kaybolmadı, yalnızca bağlantı takılmıştı.\n\n",
+ "The pairing data couldn't be read: ": "Eşleşme verileri okunamadı: ",
+ "The pairing is fine": "Eşleşme sorunsuz",
+ "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Bu denetim çoğu zaman bağlantıyı düzeltir. USB kablosunu çıkarın, ardından alıcıyı çıkarıp yeniden takın ve bir tuşa basın.\n\n",
+ "Dongle pairing…": "Alıcı eşleştirme…",
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Klavye 2.4 GHz alıcı üzerinden artık bağlanmıyorsa uygulama, klavye ve alıcıdaki eşleşme verilerinin hâlâ aynı olup olmadığını denetler ve yeniden bağlanmalarına yardımcı olur. USB kablosunun ve alıcının aynı anda takılı olması gerekir."
 }

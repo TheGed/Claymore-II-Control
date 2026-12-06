@@ -2233,5 +2233,15 @@
  "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "Ich habe die App in meiner Freizeit entwickelt und kostenlos zur Verfügung gestellt. Wenn sich deine Tastatur damit wieder wie deine eigene anfühlt, hat die App ihren Zweck erfüllt.",
  "Moved to the app ✓": "In die App verschoben ✓",
  "Removed from the keyboard ✓": "Aus dem Tastaturspeicher entfernt ✓",
- "{0} is no longer stored on the keyboard: it now works only while the app runs.": "Die Belegung für {0} ist nicht mehr auf der Tastatur gespeichert und funktioniert nur noch, wenn die App läuft."
+ "{0} is no longer stored on the keyboard: it now works only while the app runs.": "Die Belegung für {0} ist nicht mehr auf der Tastatur gespeichert und funktioniert nur noch, wenn die App läuft.",
+ "Checking the pairing…": "Kopplung wird geprüft…",
+ "Re-pair anyway": "Trotzdem neu koppeln",
+ "Re-pair only if the keyboard still doesn't link after that.": "Nur neu koppeln, wenn sich die Tastatur danach immer noch nicht verbindet.",
+ "The keyboard and the dongle hold different pairing data, so they can't link.\n\n": "In der Tastatur und im Dongle sind unterschiedliche Kopplungsdaten gespeichert. Deshalb können sie sich nicht verbinden.\n\n",
+ "The keyboard and the dongle still hold the same pairing data, so nothing was lost: the link was only stuck.\n\n": "In der Tastatur und im Dongle sind noch dieselben Kopplungsdaten gespeichert. Es ist nichts verloren gegangen – nur die Verbindung hing fest.\n\n",
+ "The pairing data couldn't be read: ": "Kopplungsdaten konnten nicht gelesen werden: ",
+ "The pairing is fine": "Kopplung in Ordnung",
+ "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Oft reicht diese Prüfung schon, damit die Verbindung wieder klappt. Ziehen Sie das USB-Kabel ab, stecken Sie dann den Dongle aus und wieder ein und drücken Sie eine Taste.\n\n",
+ "Dongle pairing…": "Dongle-Kopplung…",
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Wenn sich die Tastatur nicht mehr über den Dongle (2.4 GHz) verbindet: Die App prüft, ob die Kopplungsdaten noch übereinstimmen, und hilft, die Verbindung wiederherzustellen. USB-Kabel und Dongle müssen gleichzeitig angesteckt sein."
 }

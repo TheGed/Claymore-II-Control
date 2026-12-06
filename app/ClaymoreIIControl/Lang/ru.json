@@ -2233,5 +2233,15 @@
  "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "Я сделал это приложение в свободное время и поделился им бесплатно. Если с ним вы снова почувствуете, что клавиатура действительно ваша, значит, оно своё дело сделало.",
  "Moved to the app ✓": "Перенесено в приложение ✓",
  "Removed from the keyboard ✓": "Удалено из памяти клавиатуры ✓",
- "{0} is no longer stored on the keyboard: it now works only while the app runs.": "Назначение клавиши {0} больше не хранится в памяти клавиатуры и действует только при запущенном приложении."
+ "{0} is no longer stored on the keyboard: it now works only while the app runs.": "Назначение клавиши {0} больше не хранится в памяти клавиатуры и действует только при запущенном приложении.",
+ "Checking the pairing…": "Проверка сопряжения…",
+ "Re-pair anyway": "Всё равно сопрячь заново",
+ "Re-pair only if the keyboard still doesn't link after that.": "Повторите сопряжение, только если после этого клавиатура всё ещё не подключается.",
+ "The keyboard and the dongle hold different pairing data, so they can't link.\n\n": "В клавиатуре и приёмнике сохранены разные данные сопряжения, поэтому они не могут соединиться.\n\n",
+ "The keyboard and the dongle still hold the same pairing data, so nothing was lost: the link was only stuck.\n\n": "Данные сопряжения в клавиатуре и приёмнике по-прежнему совпадают. Ничего не потерялось — просто зависло соединение.\n\n",
+ "The pairing data couldn't be read: ": "Не удалось прочитать данные сопряжения: ",
+ "The pairing is fine": "Сопряжение в порядке",
+ "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Часто этой проверки достаточно, чтобы соединение заработало. Отсоедините USB-кабель, затем выньте и снова вставьте приёмник и нажмите любую клавишу.\n\n",
+ "Dongle pairing…": "Сопряжение с приёмником…",
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Если клавиатура больше не подключается через приёмник (2.4 GHz), приложение проверит, совпадают ли данные сопряжения, и поможет восстановить соединение. USB-кабель и приёмник должны быть подключены одновременно."
 }

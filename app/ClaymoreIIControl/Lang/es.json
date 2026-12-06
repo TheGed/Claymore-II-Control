@@ -2233,5 +2233,15 @@
  "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "La hice en mi tiempo libre y la compartí gratis. Si consigue que vuelvas a sentir que tu teclado es tuyo, ha cumplido su cometido.",
  "Moved to the app ✓": "Transferido a la aplicación ✓",
  "Removed from the keyboard ✓": "Eliminado de la memoria del teclado ✓",
- "{0} is no longer stored on the keyboard: it now works only while the app runs.": "La asignación de {0} ya no se guarda en el teclado y solo funciona mientras la aplicación está en ejecución."
+ "{0} is no longer stored on the keyboard: it now works only while the app runs.": "La asignación de {0} ya no se guarda en el teclado y solo funciona mientras la aplicación está en ejecución.",
+ "Checking the pairing…": "Comprobando el emparejamiento…",
+ "Re-pair anyway": "Volver a emparejar de todos modos",
+ "Re-pair only if the keyboard still doesn't link after that.": "Vuelve a emparejarlos solo si el teclado sigue sin conectarse después de eso.",
+ "The keyboard and the dongle hold different pairing data, so they can't link.\n\n": "El teclado y el receptor guardan datos de emparejamiento distintos, así que no pueden conectarse entre sí.\n\n",
+ "The keyboard and the dongle still hold the same pairing data, so nothing was lost: the link was only stuck.\n\n": "El teclado y el receptor siguen guardando los mismos datos de emparejamiento. No se ha perdido nada: la conexión solo se había quedado bloqueada.\n\n",
+ "The pairing data couldn't be read: ": "No se han podido leer los datos de emparejamiento: ",
+ "The pairing is fine": "Emparejamiento correcto",
+ "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Esta comprobación suele desbloquear la conexión. Desconecta el cable USB, luego desconecta el receptor, vuelve a enchufarlo y pulsa una tecla.\n\n",
+ "Dongle pairing…": "Emparejar receptor…",
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Si el teclado ya no se conecta a través del receptor de 2.4 GHz, la aplicación comprueba si sus datos de emparejamiento aún coinciden y te ayuda a volver a conectarlos. El cable USB y el receptor deben estar enchufados al mismo tiempo."
 }

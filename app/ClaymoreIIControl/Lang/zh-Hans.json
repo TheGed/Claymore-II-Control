@@ -2233,5 +2233,15 @@
  "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "我利用空闲时间做了这款应用，并免费分享出来。如果它能让你重新觉得这把键盘是自己的，那它就起到作用了。",
  "Moved to the app ✓": "已移至应用 ✓",
  "Removed from the keyboard ✓": "已从键盘内存中移除 ✓",
- "{0} is no longer stored on the keyboard: it now works only while the app runs.": "{0} 的按键设置不再保存在键盘内存中，仅在应用运行时生效。"
+ "{0} is no longer stored on the keyboard: it now works only while the app runs.": "{0} 的按键设置不再保存在键盘内存中，仅在应用运行时生效。",
+ "Checking the pairing…": "正在检查配对…",
+ "Re-pair anyway": "仍要重新配对",
+ "Re-pair only if the keyboard still doesn't link after that.": "只有完成这些步骤后键盘仍无法连接，才需要重新配对。",
+ "The keyboard and the dongle hold different pairing data, so they can't link.\n\n": "键盘和接收器中保存的配对数据不一致，因此无法连接。\n\n",
+ "The keyboard and the dongle still hold the same pairing data, so nothing was lost: the link was only stuck.\n\n": "键盘和接收器中保存的配对数据仍然一致。数据没有丢失，只是连接卡住了。\n\n",
+ "The pairing data couldn't be read: ": "无法读取配对数据： ",
+ "The pairing is fine": "配对正常",
+ "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "这项检查通常就能恢复连接。请拔下 USB 线，再拔下接收器并重新插入，最后按下键盘上的任意键。\n\n",
+ "Dongle pairing…": "接收器配对…",
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "如果键盘无法再通过 2.4 GHz 接收器连接，应用会检查两者的配对数据是否仍然一致，并帮你恢复连接。USB 线和接收器必须同时插好。"
 }

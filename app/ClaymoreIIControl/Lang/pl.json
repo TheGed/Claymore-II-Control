@@ -2233,5 +2233,15 @@
  "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "Stworzyłem ją w wolnym czasie i udostępniłem za darmo. Jeśli dzięki niej znów poczujesz, że twoja klawiatura jest naprawdę twoja, to znaczy, że spełniła swoje zadanie.",
  "Moved to the app ✓": "Przeniesiono do aplikacji ✓",
  "Removed from the keyboard ✓": "Usunięto z pamięci klawiatury ✓",
- "{0} is no longer stored on the keyboard: it now works only while the app runs.": "Przypisanie klawisza {0} nie jest już zapisane w pamięci klawiatury i działa tylko wtedy, gdy aplikacja jest uruchomiona."
+ "{0} is no longer stored on the keyboard: it now works only while the app runs.": "Przypisanie klawisza {0} nie jest już zapisane w pamięci klawiatury i działa tylko wtedy, gdy aplikacja jest uruchomiona.",
+ "Checking the pairing…": "Sprawdzanie parowania…",
+ "Re-pair anyway": "Mimo to sparuj ponownie",
+ "Re-pair only if the keyboard still doesn't link after that.": "Sparuj urządzenia ponownie tylko wtedy, gdy po tych krokach klawiatura nadal się nie łączy.",
+ "The keyboard and the dongle hold different pairing data, so they can't link.\n\n": "W klawiaturze i odbiorniku zapisane są różne dane parowania, więc urządzenia nie mogą się połączyć.\n\n",
+ "The keyboard and the dongle still hold the same pairing data, so nothing was lost: the link was only stuck.\n\n": "Klawiatura i odbiornik nadal mają takie same dane parowania. Nic nie zginęło — zawiesiło się tylko połączenie.\n\n",
+ "The pairing data couldn't be read: ": "Nie udało się odczytać danych parowania: ",
+ "The pairing is fine": "Parowanie jest w porządku",
+ "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Samo sprawdzenie często odblokowuje połączenie. Odłącz kabel USB, wyjmij i włóż ponownie odbiornik, a potem naciśnij dowolny klawisz.\n\n",
+ "Dongle pairing…": "Parowanie odbiornika…",
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Jeśli klawiatura nie łączy się już przez odbiornik 2.4 GHz, aplikacja sprawdza, czy dane parowania nadal się zgadzają, i pomaga przywrócić połączenie. Kabel USB i odbiornik muszą być podłączone jednocześnie."
 }

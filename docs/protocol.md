@@ -66,7 +66,7 @@ Reading a profile's stored lighting (`25 0E`) is not supported (`FF AA`). Onboar
 | `51 39 00 00 m` | power saving: 0 off, 1 lights off, 2 dim |
 | `51 0A 00 00 m` | battery indicator: 0 follows the lighting, 1 shows the battery |
 | `51 3A 00 00 p` | low-battery lighting alert at p % (0 = never, `19` = 25 %, `32` = 50 % — Armoury's three choices). Verified 2026-11-25 (Armoury capture, cable). Read back in `12 01` [10]. v1.9.11: `[power] low_alert` |
-| `51 20 key 00 t1 t2` | **hardware key remap** (ChangeKey), stored on the keyboard after `50 55`. **Verified 2026-11-25 (Armoury captures, cable, F2 = `71`):** Default `FF` · Disable `00` · another key = that key's id (C → `30`) · left mouse button `F0 01` · right mouse button `F1 01` · Volume up `BB` · Mute `B8`. Armoury's software-only actions (Windows shortcut, preset text, open website, launch app) set the key to `00` (disabled) and are done by Armoury. Key ids = the Azoth list below (Esc `6E`, F1–F12 `70`–`7B`, A `1F`, B `32`, C `30`, Fn `9F`, M1–M4 `B4 B5 B7 B8`, numpad `5A`–`6C`) |
+| `51 20 key 00 t1 t2` | **hardware key remap** (ChangeKey), stored on the keyboard after `50 55`. **Verified 2026-11-25 (Armoury captures, cable, F2 = `71`):** Default `FF` · Disable `00` · another key = that key's id (C → `30`) · left mouse button `F0 01` · right mouse button `F1 01` · Volume up `BB` · Mute `B8`. **Desk-tested 2026-12-06 (owner, dongle):** a stored remap (F2 → C) and a stored macro (F3 → Ctrl+A) work with the app and the helper closed; a remap applies **only in the stored profile it was written to** (Fn + 2 left F2 normal). Armoury's software-only actions (Windows shortcut, preset text, open website, launch app) set the key to `00` (disabled) and are done by Armoury. Key ids = the Azoth list below (Esc `6E`, F1–F12 `70`–`7B`, A `1F`, B `32`, C `30`, Fn `9F`, M1–M4 `B4 B5 B7 B8`, numpad `5A`–`6C`) |
 | `43 on` | **SwitchKeyLog** (name from Armoury's `AacKbHal_x64.dll`): `43 01` = keyboard reports key events to the app, `43 00` = off. Armoury sends `43 00` twice before its profile push (capture: `43` + zeros). Effect on our 0xFFC0 key reports unverified |
 | `51 37 00 00 v` | a fourth power setting: Armoury's `SetPower` accepts only `51 37`…`51 3A`. `38`/`39`/`3A` are known (above); **`37` was never sent in our captures, meaning unknown** |
 | `51 31 00 00 v` | **SetPollingRate** (Armoury base class for RF keyboards, byte [4] = value as given). Not sent in our captures, values unknown; the Claymore II page in Armoury has no polling-rate choice |
@@ -184,6 +184,10 @@ Effect types: 0 static, 1 breathing, 2 colour cycle, 3 reactive, 4 wave, 5 rippl
   - Steps 1–6 + `FA` (the keyboard gets new pairing data, the dongle doesn't) **do** unpair: link down, no typing.
   - The full sequence then paired them again in about 3 s.
   - Read and write the dongle on two handles: on one synchronous handle the write waits behind the pending read.
+- **Read-only check (2026-12-06, our bridge `PAIR READ`):** steps 1, 2, `FA 20 02` on K and on D, then `FA` on both.
+  After the third "pairing loss" both sides held the same 17 bytes: the pairing was intact, the link was stuck. Cable out
+  + dongle replug then linked at once, while a dongle replug before the read had not (seen once - the service-mode visit
+  probably resets a stuck link state; unverified).
 - **Re-implement from this table only:** the tool is ASUS code (see `docs/armoury-crate-findings.md` section 6).
 
 ## Not found / not used

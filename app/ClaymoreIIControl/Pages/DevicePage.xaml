@@ -61,8 +61,9 @@
                         <Button Content="Keyboard check…" Click="KeyboardCheck_Click"
                                 ToolTip="See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised"/>
                         <!-- v1.9.11 (user OK 2026-11-25): re-pair the keyboard with its dongle, our own code from the captured protocol -->
-                        <Button Content="Re-pair dongle…" Click="RepairDongle_Click" Margin="8,0,0,0"
-                                ToolTip="When the keyboard no longer links over the 2.4 GHz dongle: pair them again. Needs the USB cable and the dongle plugged in at the same time."/>
+                        <!-- v1.24.2: checks both sides' pairing data first (PAIR READ), re-pairs only when they differ or on request -->
+                        <Button Content="Dongle pairing…" Click="RepairDongle_Click" Margin="8,0,0,0"
+                                ToolTip="When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time."/>
                     </StackPanel>
                 </StackPanel>
             </Border>

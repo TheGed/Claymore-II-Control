@@ -2233,5 +2233,15 @@
  "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "Fiz o app no meu tempo livre e compartilhei de graça. Se ele fizer você sentir que seu teclado é seu de novo, cumpriu seu papel.",
  "Moved to the app ✓": "Movido para o app ✓",
  "Removed from the keyboard ✓": "Removido da memória do teclado ✓",
- "{0} is no longer stored on the keyboard: it now works only while the app runs.": "A atribuição de {0} não está mais salva no teclado e só funciona enquanto o app está em execução."
+ "{0} is no longer stored on the keyboard: it now works only while the app runs.": "A atribuição de {0} não está mais salva no teclado e só funciona enquanto o app está em execução.",
+ "Checking the pairing…": "Verificando o pareamento…",
+ "Re-pair anyway": "Parear mesmo assim",
+ "Re-pair only if the keyboard still doesn't link after that.": "Só refaça o pareamento se o teclado ainda não se conectar depois disso.",
+ "The keyboard and the dongle hold different pairing data, so they can't link.\n\n": "O teclado e o receptor têm dados de pareamento diferentes, por isso não conseguem se conectar.\n\n",
+ "The keyboard and the dongle still hold the same pairing data, so nothing was lost: the link was only stuck.\n\n": "O teclado e o receptor ainda têm os mesmos dados de pareamento. Nada foi perdido: só a conexão ficou travada.\n\n",
+ "The pairing data couldn't be read: ": "Não foi possível ler os dados de pareamento: ",
+ "The pairing is fine": "Pareamento OK",
+ "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Essa verificação costuma destravar a conexão. Desconecte o cabo USB, retire e reconecte o receptor e depois pressione uma tecla.\n\n",
+ "Dongle pairing…": "Parear receptor…",
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Se o teclado não se conectar mais pelo receptor de 2.4 GHz, o app verifica se os dados de pareamento ainda coincidem e ajuda a restabelecer a conexão. O cabo USB e o receptor precisam estar conectados ao mesmo tempo."
 }

@@ -2233,5 +2233,15 @@
  "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "L’ho creata nel tempo libero e l’ho condivisa gratis. Se ti fa sentire che la tastiera è di nuovo davvero tua, ha fatto il suo lavoro.",
  "Moved to the app ✓": "Spostato nell’app ✓",
  "Removed from the keyboard ✓": "Rimosso dalla memoria della tastiera ✓",
- "{0} is no longer stored on the keyboard: it now works only while the app runs.": "L’assegnazione di {0} non è più salvata sulla tastiera e funziona solo quando l’app è in esecuzione."
+ "{0} is no longer stored on the keyboard: it now works only while the app runs.": "L’assegnazione di {0} non è più salvata sulla tastiera e funziona solo quando l’app è in esecuzione.",
+ "Checking the pairing…": "Verifica dell’associazione…",
+ "Re-pair anyway": "Riassocia comunque",
+ "Re-pair only if the keyboard still doesn't link after that.": "Ripeti l’associazione solo se, dopo questi passaggi, la tastiera non si connette ancora.",
+ "The keyboard and the dongle hold different pairing data, so they can't link.\n\n": "La tastiera e il ricevitore hanno dati di associazione diversi, quindi non riescono a connettersi tra loro.\n\n",
+ "The keyboard and the dongle still hold the same pairing data, so nothing was lost: the link was only stuck.\n\n": "La tastiera e il ricevitore hanno ancora gli stessi dati di associazione. Non è andato perso nulla: la connessione si era solo bloccata.\n\n",
+ "The pairing data couldn't be read: ": "Impossibile leggere i dati di associazione: ",
+ "The pairing is fine": "Associazione corretta",
+ "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Questa verifica spesso sblocca la connessione. Scollega il cavo USB, poi scollega e ricollega il ricevitore e premi un tasto.\n\n",
+ "Dongle pairing…": "Associazione ricevitore…",
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Se la tastiera non si connette più tramite il ricevitore a 2.4 GHz, l’app verifica se i dati di associazione coincidono ancora e ti aiuta a ripristinare la connessione. Il cavo USB e il ricevitore devono essere collegati contemporaneamente."
 }

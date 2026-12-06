@@ -120,7 +120,7 @@ static partial class ClaymoreIIBridge
     // While it runs nothing else is sent (KbReady is false, HidWrite refuses other threads).
     static volatile string pairState = "idle";          // idle | running | done | error:<text>
     static volatile bool pairingActive;
-    static volatile int pairStopAt;                  // test commands: 5 = PAIR CLEAR, 6 = PAIR UNPAIR, 0 = full pairing
+    static volatile int pairStopAt;                  // test commands: 2 = PAIR READ, 5 = PAIR CLEAR, 6 = PAIR UNPAIR, 0 = full pairing
     [ThreadStatic] static bool pairWriter;
     static readonly object pairLock = new object();
     static byte[] pairReplyK, pairReplyD;
@@ -143,13 +143,15 @@ static partial class ClaymoreIIBridge
         // leave the mode), to check that clearing really unpairs before testing PAIR START. Not in the app's UI.
         // PAIR UNPAIR = steps 1-6: clear both, give the keyboard NEW pairing data and don't write it to the dongle, so
         // the two no longer match (desk test: PAIR CLEAR alone left them linked, even after a power cycle).
-        if (req != "PAIR START" && req != "PAIR CLEAR" && req != "PAIR UNPAIR") return "PAIR error=unknown";
+        // v1.24.2 (owner, 2026-12-06, third pairing loss): PAIR READ = unlock both, read both sides' pairing data
+        // (FA 20 02), leave the mode - changes nothing; shows which side forgot. Result in "PAIR GET" and the log.
+        if (req != "PAIR START" && req != "PAIR CLEAR" && req != "PAIR UNPAIR" && req != "PAIR READ") return "PAIR error=unknown";
         if (pairState == "running") return "PAIR busy";
         if (sandbox) return "PAIR error=sandbox";
         if (ctrl == null || usbKind != "wired") return "PAIR error=needs_cable";
         bool dp = false; foreach (var x in HidPaths()) { string l = x.ToLowerInvariant(); if (l.Contains("vid_0b05") && l.Contains("pid_196b")) dp = true; }
         if (!dp) return "PAIR error=needs_dongle";
-        pairState = "running"; pairStopAt = req == "PAIR CLEAR" ? 5 : req == "PAIR UNPAIR" ? 6 : 0;
+        pairState = "running"; pairStopAt = req == "PAIR READ" ? 2 : req == "PAIR CLEAR" ? 5 : req == "PAIR UNPAIR" ? 6 : 0;
         new Thread(RunPairing) { IsBackground = true, Name = "dongle pairing" }.Start();
         return "PAIR started";
     }
@@ -184,7 +186,7 @@ static partial class ClaymoreIIBridge
             pairingActive = true;
             Thread.Sleep(300);                       // let a frame that is being sent finish
             dReader.Start();
-            Log("Dongle pairing started (cable + dongle)");
+            Log(pairStopAt == 2 ? "Dongle pairing data read started (cable + dongle, changes nothing)" : "Dongle pairing started (cable + dongle)");
 
             Func<bool, byte[], byte[]> xfer = (toDongle, cmd) =>
             {
@@ -207,7 +209,19 @@ static partial class ClaymoreIIBridge
             byte[] unlock = { 0x00, 0xFA, 0x00, 0xD6, 0xA5 };
             step(false, unlock, "keyboard unlock");                                              // 1
             step(true, unlock, "dongle unlock");                                                 // 2
-            xfer(false, new byte[] { 0x00, 0xFA, 0x20, 0x02 });                                  // 3 (FF AA the first time: harmless)
+            var r3 = xfer(false, new byte[] { 0x00, 0xFA, 0x20, 0x02 });                         // 3 (FF AA the first time: harmless)
+            if (pairStopAt == 2)
+            {
+                Func<byte[], string> hex = r => r == null ? "none" : r.Length >= 21 && r[1] == 0xFA ? BitConverter.ToString(r, 4, 17).Replace("-", " ") : "reply " + BitConverter.ToString(r, 1, Math.Min(4, r.Length - 1));
+                var k = r3 != null && r3[1] == 0xFA ? r3 : xfer(false, new byte[] { 0x00, 0xFA, 0x20, 0x02 });
+                var d = xfer(true, new byte[] { 0x00, 0xFA, 0x20, 0x02 });
+                try { xfer(false, new byte[] { 0x00, 0xFA }); } catch (IOException) { }
+                try { xfer(true, new byte[] { 0x00, 0xFA }); } catch (IOException) { }
+                string hk = hex(k), hd = hex(d);
+                Log("Pairing data: keyboard " + hk + " | dongle " + hd + (hk == hd ? " (same)" : " (DIFFERENT)"));
+                pairState = "read:" + (hk == hd ? "same" : "different") + "|k=" + hk.Replace(' ', '.') + "|d=" + hd.Replace(' ', '.');
+                return;
+            }
             cleared = true;
             step(false, new byte[] { 0x00, 0xFA, 0x20, 0x00, 0x00, 0x01 }, "keyboard clear");    // 4
             step(true, new byte[] { 0x00, 0xFA, 0x20, 0x00, 0x00, 0x01 }, "dongle clear");       // 5

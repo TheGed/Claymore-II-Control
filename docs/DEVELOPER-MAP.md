@@ -822,6 +822,10 @@ tried on the keyboard yet (desk tests M1–M9 in `docs/desk-tests.md`).
   - Wait 3 s for the reply (`BridgeClient.SlowCommandAsync`).
 - **Re-pair dongle** (`Bridge.Hardware.cs` `RunPairing`, app `MainWindow.Device.cs` `RepairDongle_Click`): verified on the keyboard 2026-11-26 (M4). Test-only control commands `PAIR CLEAR` (steps 1–5, does not unpair) and `PAIR UNPAIR` (steps 1–6, really unpairs) — no UI;
   - `PAIR START` / `PAIR GET`, cable + dongle only.
+  - v1.24.2 `PAIR READ` (owner, 2026-12-06): unlock both, read both sides' 17 bytes (`FA 20 02`), leave; changes nothing.
+    `PAIR GET` → `read:same|k=..|d=..` or `read:different|…`. The Device button is now "Dongle pairing…": it reads first and
+    offers re-pairing only when the two differ (or "Re-pair anyway"). Reason: the third "lost pairing" had the SAME data on
+    both sides - the link was stuck, and the read + a dongle replug brought it back (desk-tests M3).
   - While it runs, `pairingActive` makes `KbReady()` false and `HidWrite` refuses every thread except the pairing one.
   - The dongle's vendor handle is opened on its own, with its own reader. `PairReply` takes the FA / FF AA replies.
   - Errors after step 4 say "cleared": the old pairing is gone, so the user needs a retry or the ASUS tool.

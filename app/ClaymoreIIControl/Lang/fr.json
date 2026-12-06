@@ -2233,5 +2233,15 @@
  "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "Je l’ai créée sur mon temps libre et partagée gratuitement. Si elle vous permet de retrouver un clavier qui vous ressemble, elle a rempli son rôle.",
  "Moved to the app ✓": "Transféré vers l’appli ✓",
  "Removed from the keyboard ✓": "Supprimé de la mémoire du clavier ✓",
- "{0} is no longer stored on the keyboard: it now works only while the app runs.": "L’affectation de {0} n’est plus enregistrée sur le clavier et ne fonctionne que si l’appli est en cours d’exécution."
+ "{0} is no longer stored on the keyboard: it now works only while the app runs.": "L’affectation de {0} n’est plus enregistrée sur le clavier et ne fonctionne que si l’appli est en cours d’exécution.",
+ "Checking the pairing…": "Vérification de l’appairage…",
+ "Re-pair anyway": "Réappairer quand même",
+ "Re-pair only if the keyboard still doesn't link after that.": "Ne relancez l’appairage que si le clavier ne se connecte toujours pas après cela.",
+ "The keyboard and the dongle hold different pairing data, so they can't link.\n\n": "Les données d’appairage enregistrées dans le clavier et le récepteur sont différentes. Ils ne peuvent donc pas se connecter.\n\n",
+ "The keyboard and the dongle still hold the same pairing data, so nothing was lost: the link was only stuck.\n\n": "Le clavier et le récepteur ont toujours les mêmes données d’appairage. Rien n’a été perdu : la connexion était simplement bloquée.\n\n",
+ "The pairing data couldn't be read: ": "Impossible de lire les données d’appairage : ",
+ "The pairing is fine": "L’appairage est correct",
+ "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Cette vérification suffit souvent à débloquer la connexion. Débranchez le câble USB, puis débranchez et rebranchez le récepteur. Appuyez ensuite sur une touche.\n\n",
+ "Dongle pairing…": "Appairage du récepteur…",
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Si le clavier ne se connecte plus via le récepteur 2.4 GHz, l’application vérifie que leurs données d’appairage correspondent toujours et vous aide à rétablir la connexion. Le câble USB et le récepteur doivent être branchés en même temps."
 }

@@ -2233,5 +2233,15 @@
  "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "空いた時間に作って、無料で公開しました。このアプリでキーボードがまた自分のものだと感じられるなら、役目は果たせたと思います。",
  "Moved to the app ✓": "アプリに移動しました ✓",
  "Removed from the keyboard ✓": "キーボードのメモリから削除しました ✓",
- "{0} is no longer stored on the keyboard: it now works only while the app runs.": "{0} の割り当てはキーボードに保存されていません。アプリの実行中のみ有効です。"
+ "{0} is no longer stored on the keyboard: it now works only while the app runs.": "{0} の割り当てはキーボードに保存されていません。アプリの実行中のみ有効です。",
+ "Checking the pairing…": "ペアリングを確認中…",
+ "Re-pair anyway": "それでも再ペアリング",
+ "Re-pair only if the keyboard still doesn't link after that.": "それでもキーボードがつながらない場合にだけ、再ペアリングしてください。",
+ "The keyboard and the dongle hold different pairing data, so they can't link.\n\n": "キーボードとドングルに保存されているペアリング情報が異なるため、接続できません。\n\n",
+ "The keyboard and the dongle still hold the same pairing data, so nothing was lost: the link was only stuck.\n\n": "キーボードとドングルのペアリング情報は今も一致しています。情報は失われておらず、接続が一時的に止まっていただけです。\n\n",
+ "The pairing data couldn't be read: ": "ペアリング情報を読み取れませんでした: ",
+ "The pairing is fine": "ペアリングに問題なし",
+ "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "この確認だけで接続が戻ることもよくあります。USB ケーブルを抜き、次にドングルを抜き差ししてから、キーボードのキーを押してください。\n\n",
+ "Dongle pairing…": "ドングルのペアリング…",
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "キーボードが 2.4 GHz ドングル経由でつながらなくなったときに使います。キーボードとドングルのペアリング情報が一致しているか確認し、再接続を案内します。USB ケーブルとドングルの両方を接続しておく必要があります。"
 }
