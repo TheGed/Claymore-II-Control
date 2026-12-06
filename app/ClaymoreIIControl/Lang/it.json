@@ -194,7 +194,7 @@
  "Keyboard": "Tastiera",
  "Keyboard not connected": "Tastiera non connessa",
  "Keyboard said {0}%": "La tastiera indica {0}%",
- "Keyboard {0} · Dongle {1} · Numpad {2}": "Tastiera {0} · Dongle {1} · Tastierino {2}",
+ "Keyboard: {0} · Dongle: {1} · Numpad: {2}": "Tastiera: {0} · Dongle: {1} · Tastierino: {2}",
  "Latest known from ASUS: keyboard {0}, dongle {1}, numpad {2} (built into this app version, no online check).": "Ultime versioni note di ASUS: tastiera {0}, dongle {1}, tastierino {2} (incluse in questa versione dell'app, nessun controllo online).",
  "Newer ASUS firmware for: ": "Firmware ASUS più recente per: ",
  "No time on battery recorded yet. One row appears each time the cable comes out.": "Nessun uso a batteria registrato. Appare una riga ogni volta che il cavo si scollega.",

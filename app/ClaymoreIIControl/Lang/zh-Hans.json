@@ -194,7 +194,7 @@
  "Keyboard": "键盘",
  "Keyboard not connected": "键盘未连接",
  "Keyboard said {0}%": "键盘报告 {0}%",
- "Keyboard {0} · Dongle {1} · Numpad {2}": "键盘 {0} · 接收器 {1} · 数字小键盘 {2}",
+ "Keyboard: {0} · Dongle: {1} · Numpad: {2}": "键盘：{0} · 接收器：{1} · 数字小键盘：{2}",
  "Latest known from ASUS: keyboard {0}, dongle {1}, numpad {2} (built into this app version, no online check).": "ASUS 最新已知版本：键盘 {0}，接收器 {1}，数字小键盘 {2}（内置于此应用版本，不联网检查）。",
  "Newer ASUS firmware for: ": "有较新的 ASUS 固件： ",
  "No time on battery recorded yet. One row appears each time the cable comes out.": "尚未记录电池使用时间。每次拔下数据线会新增一行。",

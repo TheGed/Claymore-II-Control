@@ -194,7 +194,7 @@
  "Keyboard": "Teclado",
  "Keyboard not connected": "Teclado não conectado",
  "Keyboard said {0}%": "O teclado informou {0}%",
- "Keyboard {0} · Dongle {1} · Numpad {2}": "Teclado {0} · Dongle {1} · Numpad {2}",
+ "Keyboard: {0} · Dongle: {1} · Numpad: {2}": "Teclado: {0} · Dongle: {1} · Numpad: {2}",
  "Latest known from ASUS: keyboard {0}, dongle {1}, numpad {2} (built into this app version, no online check).": "Mais recente conhecido da ASUS: teclado {0}, dongle {1}, numpad {2} (incluído nesta versão do app, sem verificação online).",
  "Newer ASUS firmware for: ": "Firmware ASUS mais novo para: ",
  "No time on battery recorded yet. One row appears each time the cable comes out.": "Nenhum tempo na bateria registrado. Uma linha aparece a cada vez que o cabo sai.",

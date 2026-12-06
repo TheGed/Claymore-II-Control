@@ -10,7 +10,7 @@
     <!-- v1.18 (user: "texts look pixelated"): the root grid is opaque, so WPF may use ClearType even over the Fluent backdrop -->
     <Grid x:Name="RootGrid" Background="{DynamicResource BgBrush}" >
         <Grid.ColumnDefinitions>
-            <ColumnDefinition x:Name="RailColumn" Width="220"/>
+            <ColumnDefinition x:Name="RailColumn" Width="240"/>   <!-- v1.25 (owner): 240, "Keyboard not connected" was cut off -->
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
@@ -96,13 +96,13 @@
                             <TextBlock x:Name="StatusIcon" DockPanel.Dock="Left" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Text="&#xE701;" VerticalAlignment="Center"
                                        Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0"/>
                             <TextBlock x:Name="StatusBattery" DockPanel.Dock="Right" Text="" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="StatusConn" Text="Connecting…" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="StatusConn" Text="Connecting…" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                         </DockPanel>
                         <Grid x:Name="StatusBatteryRow" Margin="0,8,0,0" Height="6">
                             <Border Background="{DynamicResource ControlEdgeBrush}" CornerRadius="3"/>
                             <Border x:Name="StatusBatteryFill" Background="{DynamicResource AccentMarkBrush}" CornerRadius="3" RenderTransformOrigin="0,0.5"/>
                         </Grid>
-                        <TextBlock x:Name="StatusSub" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="StatusSub" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Button>
                 <Button x:Name="StatusRestart" Style="{StaticResource SubtleButton}" Content="Start again" Visibility="Collapsed" Margin="0,6,0,0" MinHeight="24" Height="24" Padding="8,0" FontSize="12"

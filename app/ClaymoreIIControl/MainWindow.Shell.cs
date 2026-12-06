@@ -88,7 +88,7 @@ public partial class MainWindow
         if (top) { TopNavHost.Content = Nav; TopStatusHost.Content = StatusCard; }
         else { RailNavHost.Content = Nav; RailStatusHost.Content = StatusCard; }
         Rail.Visibility = top ? Visibility.Collapsed : Visibility.Visible;
-        RailColumn.Width = top ? new GridLength(0) : new GridLength(220);
+        RailColumn.Width = top ? new GridLength(0) : new GridLength(240);   // v1.25: was 220
         TopBar.Visibility = top ? Visibility.Visible : Visibility.Collapsed;
         Grid.SetColumn(PageScroll, top ? 0 : 1); Grid.SetColumnSpan(PageScroll, top ? 2 : 1);
         // v1.24 owner: the status is its own card (no rule above it); in the top bar it is 240 wide

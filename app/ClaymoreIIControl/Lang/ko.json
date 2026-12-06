@@ -194,7 +194,7 @@
  "Keyboard": "키보드",
  "Keyboard not connected": "키보드가 연결되지 않음",
  "Keyboard said {0}%": "키보드 보고: {0}%",
- "Keyboard {0} · Dongle {1} · Numpad {2}": "키보드 {0} · 동글 {1} · 숫자패드 {2}",
+ "Keyboard: {0} · Dongle: {1} · Numpad: {2}": "키보드: {0} · 동글: {1} · 숫자패드: {2}",
  "Latest known from ASUS: keyboard {0}, dongle {1}, numpad {2} (built into this app version, no online check).": "ASUS 최신 확인 버전: 키보드 {0}, 동글 {1}, 숫자패드 {2}(이 앱 버전에 내장, 온라인 확인 아님).",
  "Newer ASUS firmware for: ": "새 ASUS 펌웨어: ",
  "No time on battery recorded yet. One row appears each time the cable comes out.": "배터리 사용 기록이 아직 없습니다. 케이블을 뽑을 때마다 한 줄씩 추가됩니다.",

@@ -251,7 +251,7 @@
  "Keyboard %": "MainWindow.BatteryHealth.cs",
  "Keyboard not connected": "MainWindow.BatteryHealth.cs",
  "Keyboard reports {0}%": "MainWindow.BatteryHealth.cs",
- "Keyboard {0} · Dongle {1} · Numpad {2}": "MainWindow.BatteryHealth.cs",
+ "Keyboard: {0} · Dongle: {1} · Numpad: {2}": "MainWindow.BatteryHealth.cs",
  "Latest known from ASUS: keyboard {0}, dongle {1}, numpad {2} (built into this app version, no online check).": "MainWindow.BatteryHealth.cs",
  "Level as the keyboard logged it · chart voltage (smoothed)": "MainWindow.BatteryHealth.cs",
  "Newer ASUS firmware for: ": "MainWindow.BatteryHealth.cs",

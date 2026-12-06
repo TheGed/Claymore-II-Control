@@ -194,7 +194,7 @@
  "Keyboard": "Klavye",
  "Keyboard not connected": "Klavye bağlı değil",
  "Keyboard said {0}%": "Klavye %{0} bildirdi",
- "Keyboard {0} · Dongle {1} · Numpad {2}": "Klavye {0} · Alıcı {1} · Numpad {2}",
+ "Keyboard: {0} · Dongle: {1} · Numpad: {2}": "Klavye: {0} · Alıcı: {1} · Numpad: {2}",
  "Latest known from ASUS: keyboard {0}, dongle {1}, numpad {2} (built into this app version, no online check).": "ASUS'tan bilinen en son sürümler: klavye {0}, alıcı {1}, numpad {2} (bu uygulama sürümüne gömülü, çevrimiçi denetim yok).",
  "Newer ASUS firmware for: ": "Daha yeni ASUS bellenimi: ",
  "No time on battery recorded yet. One row appears each time the cable comes out.": "Pilde geçen süre henüz kaydedilmedi. Kablo her çıkarıldığında bir satır eklenir.",

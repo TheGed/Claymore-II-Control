@@ -194,7 +194,7 @@
  "Keyboard": "Клавиатура",
  "Keyboard not connected": "Клавиатура не подключена",
  "Keyboard said {0}%": "Клавиатура сообщила: {0}%",
- "Keyboard {0} · Dongle {1} · Numpad {2}": "Клавиатура {0} · Приёмник {1} · Блок {2}",
+ "Keyboard: {0} · Dongle: {1} · Numpad: {2}": "Клавиатура: {0} · Приёмник: {1} · Блок: {2}",
  "Latest known from ASUS: keyboard {0}, dongle {1}, numpad {2} (built into this app version, no online check).": "Последние известные версии ASUS: клавиатура {0}, приёмник {1}, цифровой блок {2} (встроены в эту версию приложения, без проверки в сети).",
  "Newer ASUS firmware for: ": "Новая прошивка ASUS для: ",
  "No time on battery recorded yet. One row appears each time the cable comes out.": "Записей от батареи пока нет. Строка появляется при отключении кабеля.",
