@@ -113,11 +113,15 @@ public partial class MainWindow
             if (ended.Length > 0) PhaseEnded(ended);
             else if (before > 60 && _focus.LeftSeconds <= 60 && !_focus.Paused) FocusSounds.Play(_app.FocusSoundWarn, _app.FocusVolume);
             await FocusBridge();
+            if (_focusKeyPending || FocusBridgeStale()) await FocusBridge();   // v1.25: changed while we were asking
             ShowFocus();
             FocusToast(false);
         }
         finally { _focusBusy = false; }
     }
+
+    /// <summary>v1.25: the bridge still draws the F-row although focus mode is off (or the other way round).</summary>
+    bool FocusBridgeStale() => _focus is not null && _focusBridgeOn != (_focus.Active && _app.FocusFRow);
 
     /// <summary>Tells the bridge what to draw (or to stop drawing) and reads the key-job counts from its reply.</summary>
     async Task FocusBridge()
@@ -273,7 +277,10 @@ public partial class MainWindow
         try
         {
             await FocusBridge();
-            if (_focusKeyPending) await FocusBridge();     // a key came in while the first read was on its way
+            // a key came in while the first read was on its way, or a key job changed focus mode during it (v1.25, owner:
+            // M1 + M2 turned focus mode off in the app but the F-row kept blinking "ready": FocusMode's own FocusNow
+            // found us busy and nothing told the bridge FOCUS OFF, and the once-a-second tick only runs while it's on)
+            for (int i = 0; i < 3 && (_focusKeyPending || FocusBridgeStale()); i++) await FocusBridge();
         }
         finally { _focusBusy = false; }
         FocusTimerSync();

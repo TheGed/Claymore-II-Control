@@ -103,13 +103,14 @@ static partial class ClaymoreIIBridge
         if (req != "STATUS" && req != "FRAME" && req != "LAYERS" && req != "KEYS" && req != "WHEEL MEASURE GET" && req != "LEARN GET" && req != "FOCUS POLL" && !req.StartsWith("NOTIFY")) lastBridgeActivity = DateTime.UtcNow;
         string reply = null;
         // v1.9.15 (review S6): desk-test commands only with [debug] desk_tests = true (or in the sandbox)
-        bool deskCmd = req == "POWERRAW" || req.StartsWith("QUERYRAW ") || req.StartsWith("KBSLEEP ") || req.StartsWith("FRONT ") || req == "PAIR CLEAR" || req == "PAIR UNPAIR" || req == "PAIR NUDGE";
+        bool deskCmd = req == "POWERRAW" || req.StartsWith("QUERYRAW ") || req.StartsWith("RAWSEND ") || req.StartsWith("KBSLEEP ") || req.StartsWith("FRONT ") || req == "PAIR CLEAR" || req == "PAIR UNPAIR" || req == "PAIR NUDGE";
         if (deskCmd && !cfg.DeskTests && !sandbox) { reply = req.Split(' ')[0] + " error=off"; req = ""; }
         // v1.9.15 (review S5): a failing command must never end the bridge (lighting and macros would stop)
         try {
         if (req.Length == 0) { }
         else if (req == "STATUS") reply = StatusLine();
         else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
+        else if (req.StartsWith("RAWSEND ")) reply = RawSend(req.Substring(8));       // v1.25: the four unknown write commands, desk test only
         else if (req.StartsWith("QUERYRAW ")) reply = QueryRaw(req.Substring(9));   // v1.25: read-only 12 xx probe (Fn + F12 research)
         else if (req == "POWERRAW") { try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { } Thread.Sleep(150); reply = "POWERRAW " + powerRaw; }   // v1.9.5: D5
         else if (req.StartsWith("KBSLEEP "))

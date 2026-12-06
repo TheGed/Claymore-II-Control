@@ -1290,6 +1290,12 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   keyboard can't be opened, and we can't act on a wrong reading anyway).
 - **"Keyboard charged" at plug-in fixed** (`MainWindow.Battery.cs`: not charging on the cable = full only at 95 %+ for
   a minute; AD7).
+- **Write commands tested** (`RAWSEND`, desk only, whitelist 43 / 41 / 51 31 / 51 37): `51 37`, `51 31` not supported;
+  `43`, `41` (00 / 01) accepted but change nothing we use (protocol.md Settings). All write commands Armoury's HAL
+  knows are now tested or verified.
+- **M1 + M2 turned focus mode off only in the app** (`MainWindow.Focus.cs`): the chord's `FocusMode(false)` ran inside a
+  `FocusBridge` (busy), so `FOCUS OFF` was never sent and the F-row kept blinking "ready". `FocusNow` / `FocusTick` now
+  ask again while `FocusBridgeStale()` or a key is pending; the owner also felt every M key react faster after it.
 - README "Why it's built this way"; repo topics; Lock me in for websites dropped (owner).
 
 ### v1.24 (UI polish part 2: GPT-6.2 "sol" designed it - specs A/B/C in the session notes, Claude built it)

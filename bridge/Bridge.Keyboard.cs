@@ -78,14 +78,31 @@ static partial class ClaymoreIIBridge
     static volatile byte[] queryWant;
     static volatile string queryReply;
 
-    static string QueryRaw(string hex)
+    // v1.25 (owner 2026-12-06: "try them all, Fn + Esc fixes it"): RAWSEND sends ONE of the unknown write commands from
+    // Armoury's HAL, nothing else: 43 00/01 (SwitchKeyLog), 41 00-03 (SwitchSync / OpenRGB's "allow remote control"),
+    // 51 31 … (SetPollingRate), 51 37 … (SetPower, mice-style power config). Returns the keyboard's echo or FF AA.
+    static volatile bool rawWrite;
+    static string RawSend(string hex)
     {
         var parts = hex.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length < 2 || parts.Length > 4) return "QUERYRAW bad";
+        if (parts.Length < 2 || parts.Length > 10) return "RAWSEND bad";
+        var q = new byte[parts.Length];
+        for (int i = 0; i < parts.Length; i++)
+            if (!byte.TryParse(parts[i], System.Globalization.NumberStyles.HexNumber, null, out q[i])) return "RAWSEND bad";
+        bool ok = (q[0] == 0x43 && q[1] <= 1) || (q[0] == 0x41 && q[1] <= 3) || (q[0] == 0x51 && (q[1] == 0x31 || q[1] == 0x37));
+        if (!ok) return "RAWSEND only 43 / 41 / 51 31 / 51 37";
+        rawWrite = true;
+        try { return "RAWSEND " + QueryRaw(hex, true).Substring(9); } finally { rawWrite = false; }
+    }
+
+    static string QueryRaw(string hex, bool write = false)
+    {
+        var parts = hex.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2 || parts.Length > (write ? 10 : 4)) return "QUERYRAW bad";
         var q = new byte[parts.Length];
         for (int i = 0; i < parts.Length; i++)
             if (!byte.TryParse(parts[i], System.Globalization.NumberStyles.HexNumber, null, out q[i])) return "QUERYRAW bad";
-        if (q[0] != 0x12) return "QUERYRAW only 12 xx (read-only)";
+        if (q[0] != 0x12 && !(write && rawWrite)) return "QUERYRAW only 12 xx (read-only)";
         queryReply = null;
         queryWant = q;
         var pkt = new byte[q.Length + 1];
@@ -94,7 +111,7 @@ static partial class ClaymoreIIBridge
         for (int i = 0; i < 15 && queryReply == null; i++) Thread.Sleep(100);
         queryWant = null;
         string r = queryReply ?? "none";
-        Log("Test: query " + BitConverter.ToString(q).Replace("-", " ") + " -> " + r);
+        Log("Test: " + (write ? "WRITE " : "query ") + BitConverter.ToString(q).Replace("-", " ") + " -> " + r);
         return "QUERYRAW " + r;
     }
 
@@ -102,7 +119,7 @@ static partial class ClaymoreIIBridge
     static void HandleReport(byte[] buf, int n)
     {
         var want = queryWant;
-        if (want != null && n > 2 && ((buf[1] == want[0] && buf[2] == want[1]) || (buf[1] == 0xFF && buf[2] == 0xAA)))
+        if (want != null && n > 2 && ((buf[1] == want[0] && (buf[2] == want[1] || want[0] != 0x12)) || (buf[1] == 0xFF && buf[2] == 0xAA)))
             queryReply = BitConverter.ToString(buf, 0, Math.Min(n, 24)).Replace("-", " ");
         if (PairReply(buf, n, false)) return;            // v1.9.11: a reply to the dongle pairing (Bridge.Hardware.cs)
         {
