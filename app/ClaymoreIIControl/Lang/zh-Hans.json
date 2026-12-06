@@ -2269,5 +2269,12 @@
  "Done: press a key. The keyboard should link over the dongle now.": "已完成：请按任意键。键盘现在应该能通过接收器连接了。",
  "The dongle didn't answer. Unplug it and plug it in again.": "接收器未响应。请拔下后重新插入。",
  "Plug in the dongle first.": "请先插入接收器。",
- "The numpad isn't attached right now; its keys and wheel keep their settings.": "数字小键盘当前未连接，按键和滚轮的设置会保留。"
+ "The numpad isn't attached right now; its keys and wheel keep their settings.": "数字小键盘当前未连接，按键和滚轮的设置会保留。",
+ "About {0} d {1} h left": "剩余约 {0} 天 {1} 小时",
+ "About {0} h left": "剩余约 {0} 小时",
+ "About {0} min left": "剩余约 {0} 分钟",
+ "Under 15 min left": "剩余不到 15 分钟",
+ "Battery level — click for Device › Battery": "电量 — 点击打开“设备 › 电池”",
+ "Battery state - open Device › Statistics": "电池状态 - 打开“设备 › 统计”",
+ "Battery state and how long the keyboard can still stay awake on this charge — click for Device › Statistics": "电池状态和键盘以当前电量还能保持唤醒的时间 — 点击打开“设备 › 统计”"
 }

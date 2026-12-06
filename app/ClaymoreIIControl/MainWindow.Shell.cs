@@ -163,16 +163,18 @@ public partial class MainWindow
             sub = BatteryMath.State(s) ?? "";
             if (sub == L.T("On the cable")) sub = "";                       // the first line already says "Cable"
             if (battery && s.BatteryState != 1 && s.Mv > 0 && BatteryMath.EstimateShown(s) is int est and >= 0 && BatteryMath.TimeLeft(est) is TimeSpan tl)
-                sub += (sub.Length > 0 ? " · " : "") + RoundLeft(tl);           // "On battery · About 1 d 7 h" (time it can still be awake)
+                sub += (sub.Length > 0 ? " · " : "") + RoundLeft(tl, true);     // v1.25 (owner: unclear): "On battery · About 1 d 7 h left"
         }
         else if (s.Reachable) sub = L.T("Plug in the cable or the dongle");
         StatusSub.Text = sub;
-        StatusSub.Visibility = sub.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        StatusSub.Visibility = StatusSubBtn.Visibility = sub.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         StatusMain.ToolTip = (bar ? L.F($"{label} · Battery {shown}%") : label) + " — " + L.T("click for Device") + (rated ? Environment.NewLine + Environment.NewLine + BatteryMath.LinkDetail(s) : "");
         System.Windows.Automation.AutomationProperties.SetName(StatusMain, (bar ? L.F($"{label} · Battery {shown}%") : label) + (sub.Length > 0 ? " · " + sub : ""));
     }
 
     void StatusCard_Click(object sender, RoutedEventArgs e) => Select("Device", "Overview");
+    void StatusBattery_Click(object sender, RoutedEventArgs e) => Select("Device", "Battery");   // v1.25 (owner): the card's three parts
+    void StatusStats_Click(object sender, RoutedEventArgs e) => Select("Device", "Stats");
 
     /// <summary>v1.24 (owner): the version, always at the bottom of the page list; click = Settings › About (updates).</summary>
     void VersionLabel_Click(object sender, RoutedEventArgs e) => Select("Settings", "About");

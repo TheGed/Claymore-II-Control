@@ -2269,5 +2269,12 @@
  "Done: press a key. The keyboard should link over the dongle now.": "Fertig: Drücken Sie eine Taste. Die Tastatur sollte sich jetzt über den Dongle verbinden.",
  "The dongle didn't answer. Unplug it and plug it in again.": "Der Dongle hat nicht reagiert. Ziehen Sie ihn ab und stecken Sie ihn wieder ein.",
  "Plug in the dongle first.": "Stecken Sie zuerst den Dongle ein.",
- "The numpad isn't attached right now; its keys and wheel keep their settings.": "Der Ziffernblock ist gerade nicht angebracht. Die Einstellungen für seine Tasten und sein Rad bleiben erhalten."
+ "The numpad isn't attached right now; its keys and wheel keep their settings.": "Der Ziffernblock ist gerade nicht angebracht. Die Einstellungen für seine Tasten und sein Rad bleiben erhalten.",
+ "About {0} d {1} h left": "Noch etwa {0} T. {1} Std.",
+ "About {0} h left": "Noch etwa {0} Std.",
+ "About {0} min left": "Noch etwa {0} Min.",
+ "Under 15 min left": "Noch unter 15 Min.",
+ "Battery level — click for Device › Battery": "Akkustand — Klick öffnet Gerät › Akku",
+ "Battery state - open Device › Statistics": "Akkustatus - Gerät › Statistik öffnen",
+ "Battery state and how long the keyboard can still stay awake on this charge — click for Device › Statistics": "Akkustatus und verbleibende Zeit, die die Tastatur mit der aktuellen Ladung wach bleiben kann — Klick öffnet Gerät › Statistik"
 }

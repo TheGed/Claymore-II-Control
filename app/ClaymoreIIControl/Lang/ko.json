@@ -2269,5 +2269,12 @@
  "Done: press a key. The keyboard should link over the dongle now.": "완료되었습니다. 아무 키나 누르세요. 이제 키보드가 동글을 통해 연결될 것입니다.",
  "The dongle didn't answer. Unplug it and plug it in again.": "동글이 응답하지 않았습니다. 동글을 뽑았다가 다시 꽂으세요.",
  "Plug in the dongle first.": "먼저 동글을 꽂으세요.",
- "The numpad isn't attached right now; its keys and wheel keep their settings.": "현재 숫자패드가 연결되어 있지 않습니다. 키와 휠 설정은 그대로 유지됩니다."
+ "The numpad isn't attached right now; its keys and wheel keep their settings.": "현재 숫자패드가 연결되어 있지 않습니다. 키와 휠 설정은 그대로 유지됩니다.",
+ "About {0} d {1} h left": "약 {0}일 {1}시간 남음",
+ "About {0} h left": "약 {0}시간 남음",
+ "About {0} min left": "약 {0}분 남음",
+ "Under 15 min left": "15분 미만 남음",
+ "Battery level — click for Device › Battery": "배터리 잔량 — 클릭하면 장치 › 배터리로 이동",
+ "Battery state - open Device › Statistics": "배터리 상태 - 장치 › 통계 열기",
+ "Battery state and how long the keyboard can still stay awake on this charge — click for Device › Statistics": "배터리 상태와 현재 충전량으로 키보드가 절전 모드에 들어가지 않고 작동할 수 있는 남은 시간 — 클릭하면 장치 › 통계로 이동"
 }

@@ -76,35 +76,54 @@
         <Border x:Name="StatusCard" Grid.Row="1" Visibility="Collapsed" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,8,0,0"
                 AutomationProperties.Name="Status">
             <StackPanel>
-                <!-- v1.24 owner: the whole card is one button (old card was better than a bare line): connection + %, a bar,
-                     then the battery state and the time left -->
-                <Button x:Name="StatusMain" Click="StatusCard_Click" Cursor="Hand" HorizontalContentAlignment="Stretch"
-                        ToolTip="Keyboard and battery — click for Device" AutomationProperties.Name="Keyboard status">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="Bd" Background="{DynamicResource SurfBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="10" Padding="12,10">
-                                <ContentPresenter/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surf2HoverBrush}"/></Trigger>
-                                <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surf2PressBrush}"/></Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
+                <!-- v1.25 (owner): one card, three parts with their own click: the connection row opens Device › Overview,
+                     the battery bar + % Device › Battery, the state / time-left line Device › Statistics -->
+                <Border Background="{DynamicResource SurfBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="10" Padding="6">
+                    <Border.Resources>
+                        <Style x:Key="StatusPart" TargetType="Button">
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="6,4">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surf2HoverBrush}"/></Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surf2HoverBrush}"/></Trigger>
+                                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surf2PressBrush}"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Border.Resources>
                     <StackPanel>
-                        <DockPanel>
-                            <TextBlock x:Name="StatusIcon" DockPanel.Dock="Left" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Text="&#xE701;" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0"/>
-                            <TextBlock x:Name="StatusBattery" DockPanel.Dock="Right" Text="" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="StatusConn" Text="Connecting…" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                        </DockPanel>
-                        <Grid x:Name="StatusBatteryRow" Margin="0,8,0,0" Height="6">
-                            <Border Background="{DynamicResource ControlEdgeBrush}" CornerRadius="3"/>
-                            <Border x:Name="StatusBatteryFill" Background="{DynamicResource AccentMarkBrush}" CornerRadius="3" RenderTransformOrigin="0,0.5"/>
-                        </Grid>
-                        <TextBlock x:Name="StatusSub" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                        <Button x:Name="StatusMain" Style="{StaticResource StatusPart}" Click="StatusCard_Click"
+                                ToolTip="Keyboard and battery — click for Device" AutomationProperties.Name="Keyboard status">
+                            <DockPanel>
+                                <TextBlock x:Name="StatusIcon" DockPanel.Dock="Left" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Text="&#xE701;" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0"/>
+                                <TextBlock x:Name="StatusConn" Text="Connecting…" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            </DockPanel>
+                        </Button>
+                        <Button x:Name="StatusBatteryRow" Style="{StaticResource StatusPart}" Click="StatusBattery_Click" Margin="0,2,0,0"
+                                ToolTip="Battery level — click for Device › Battery" AutomationProperties.Name="Battery - open Device › Battery">
+                            <DockPanel>
+                                <TextBlock x:Name="StatusBattery" DockPanel.Dock="Right" Text="" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                <Grid Height="6" VerticalAlignment="Center">
+                                    <Border Background="{DynamicResource ControlEdgeBrush}" CornerRadius="3"/>
+                                    <Border x:Name="StatusBatteryFill" Background="{DynamicResource AccentMarkBrush}" CornerRadius="3" RenderTransformOrigin="0,0.5"/>
+                                </Grid>
+                            </DockPanel>
+                        </Button>
+                        <Button x:Name="StatusSubBtn" Style="{StaticResource StatusPart}" Click="StatusStats_Click" Margin="0,2,0,0"
+                                ToolTip="Battery state and how long the keyboard can still stay awake on this charge — click for Device › Statistics" AutomationProperties.Name="Battery state - open Device › Statistics">
+                            <TextBlock x:Name="StatusSub" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                        </Button>
                     </StackPanel>
-                </Button>
+                </Border>
                 <Button x:Name="StatusRestart" Style="{StaticResource SubtleButton}" Content="Start again" Visibility="Collapsed" Margin="0,6,0,0" MinHeight="24" Height="24" Padding="8,0" FontSize="12"
                         HorizontalAlignment="Left" Click="StatusRestart_Click" AutomationProperties.Name="Start the helper again"
                         ToolTip="Starts the background helper (ClaymoreIIBridge.exe) again. The app also tries this by itself."/>

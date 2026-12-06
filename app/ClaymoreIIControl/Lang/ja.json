@@ -2269,5 +2269,12 @@
  "Done: press a key. The keyboard should link over the dongle now.": "完了しました。いずれかのキーを押してください。キーボードがドングル経由で接続されるはずです。",
  "The dongle didn't answer. Unplug it and plug it in again.": "ドングルから応答がありませんでした。抜いてから差し直してください。",
  "Plug in the dongle first.": "先にドングルを差し込んでください。",
- "The numpad isn't attached right now; its keys and wheel keep their settings.": "テンキーは現在未接続です。キーとホイールの設定はそのままです。"
+ "The numpad isn't attached right now; its keys and wheel keep their settings.": "テンキーは現在未接続です。キーとホイールの設定はそのままです。",
+ "About {0} d {1} h left": "残り約 {0} 日 {1} 時間",
+ "About {0} h left": "残り約 {0} 時間",
+ "About {0} min left": "残り約 {0} 分",
+ "Under 15 min left": "残り 15 分未満",
+ "Battery level — click for Device › Battery": "バッテリー残量 — クリックでデバイス › バッテリーへ",
+ "Battery state - open Device › Statistics": "バッテリーの状態 - デバイス › 統計を開く",
+ "Battery state and how long the keyboard can still stay awake on this charge — click for Device › Statistics": "バッテリーの状態と、現在の充電量でキーボードがスリープせずに動作できる残り時間 — クリックでデバイス › 統計へ"
 }

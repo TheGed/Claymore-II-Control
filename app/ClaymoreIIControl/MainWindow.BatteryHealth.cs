@@ -119,12 +119,18 @@ public partial class MainWindow
         : L.F($"About {(int)Math.Round(est / 5.0, MidpointRounding.AwayFromZero) * 5}%");
 
     /// <summary>v1.24 (R10): time left - under 15 min, quarter hours below an hour, whole hours above ("About 1 d 3 h").</summary>
-    static string RoundLeft(TimeSpan t)
+    static string RoundLeft(TimeSpan t, bool withLeft = false)
     {
         double m = t.TotalMinutes;
+        int q = (int)Math.Round(m / 15, MidpointRounding.AwayFromZero) * 15, h = (int)Math.Round(m / 60, MidpointRounding.AwayFromZero);
+        if (withLeft)   // v1.25 (owner): standing alone (sidebar) the time needs "left", as whole sentences per language
+        {
+            if (m < 15) return L.T("Under 15 min left");
+            if (m < 60) return L.F($"About {q} min left");
+            return h >= 24 ? L.F($"About {h / 24} d {h % 24} h left") : L.F($"About {h} h left");
+        }
         if (m < 15) return L.T("Under 15 min");
-        if (m < 60) return L.F($"About {(int)Math.Round(m / 15, MidpointRounding.AwayFromZero) * 15} min");
-        int h = (int)Math.Round(m / 60, MidpointRounding.AwayFromZero);
+        if (m < 60) return L.F($"About {q} min");
         return h >= 24 ? L.F($"About {h / 24} d {h % 24} h") : L.F($"About {h} h");
     }
 

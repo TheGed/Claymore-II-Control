@@ -2269,5 +2269,12 @@
  "Done: press a key. The keyboard should link over the dongle now.": "Готово: нажмите любую клавишу. Теперь клавиатура должна подключиться через приёмник.",
  "The dongle didn't answer. Unplug it and plug it in again.": "Приёмник не ответил. Отключите его и подключите снова.",
  "Plug in the dongle first.": "Сначала подключите приёмник.",
- "The numpad isn't attached right now; its keys and wheel keep their settings.": "Цифровой блок сейчас не подключён. Настройки его клавиш и колеса сохраняются."
+ "The numpad isn't attached right now; its keys and wheel keep their settings.": "Цифровой блок сейчас не подключён. Настройки его клавиш и колеса сохраняются.",
+ "About {0} d {1} h left": "Осталось около {0} д {1} ч",
+ "About {0} h left": "Осталось около {0} ч",
+ "About {0} min left": "Осталось около {0} мин",
+ "Under 15 min left": "Осталось менее 15 мин",
+ "Battery level — click for Device › Battery": "Уровень заряда батареи — щёлкните, чтобы открыть «Устройство › Батарея»",
+ "Battery state - open Device › Statistics": "Состояние батареи - открыть «Устройство › Статистика»",
+ "Battery state and how long the keyboard can still stay awake on this charge — click for Device › Statistics": "Состояние батареи и время, в течение которого клавиатура ещё может работать без перехода в спящий режим при текущем заряде — щёлкните, чтобы открыть «Устройство › Статистика»"
 }

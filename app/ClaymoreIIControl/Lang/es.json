@@ -2269,5 +2269,12 @@
  "Done: press a key. The keyboard should link over the dongle now.": "Listo: pulsa una tecla. El teclado debería conectarse ahora a través del receptor.",
  "The dongle didn't answer. Unplug it and plug it in again.": "El receptor no ha respondido. Desconéctalo y vuelve a conectarlo.",
  "Plug in the dongle first.": "Conecta primero el receptor.",
- "The numpad isn't attached right now; its keys and wheel keep their settings.": "El teclado numérico no está conectado. Se conservan los ajustes de sus teclas y su rueda."
+ "The numpad isn't attached right now; its keys and wheel keep their settings.": "El teclado numérico no está conectado. Se conservan los ajustes de sus teclas y su rueda.",
+ "About {0} d {1} h left": "Quedan unos {0} d {1} h",
+ "About {0} h left": "Quedan unas {0} h",
+ "About {0} min left": "Quedan unos {0} min",
+ "Under 15 min left": "Quedan menos de 15 min",
+ "Battery level — click for Device › Battery": "Nivel de batería — clic para ir a Dispositivo › Batería",
+ "Battery state - open Device › Statistics": "Estado de la batería - abrir Dispositivo › Estadísticas",
+ "Battery state and how long the keyboard can still stay awake on this charge — click for Device › Statistics": "Estado de la batería y cuánto tiempo más puede seguir activo el teclado con esta carga — clic para ir a Dispositivo › Estadísticas"
 }

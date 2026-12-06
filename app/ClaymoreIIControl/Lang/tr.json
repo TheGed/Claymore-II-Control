@@ -2269,5 +2269,12 @@
  "Done: press a key. The keyboard should link over the dongle now.": "Tamamlandı: Bir tuşa basın. Klavye artık alıcı üzerinden bağlanabilmeli.",
  "The dongle didn't answer. Unplug it and plug it in again.": "Alıcı yanıt vermedi. Çıkarıp tekrar takın.",
  "Plug in the dongle first.": "Önce alıcıyı takın.",
- "The numpad isn't attached right now; its keys and wheel keep their settings.": "Numpad şu anda takılı değil. Tuş ve tekerlek ayarları korunur."
+ "The numpad isn't attached right now; its keys and wheel keep their settings.": "Numpad şu anda takılı değil. Tuş ve tekerlek ayarları korunur.",
+ "About {0} d {1} h left": "Yaklaşık {0} g {1} sa kaldı",
+ "About {0} h left": "Yaklaşık {0} sa kaldı",
+ "About {0} min left": "Yaklaşık {0} dk kaldı",
+ "Under 15 min left": "15 dk’dan az kaldı",
+ "Battery level — click for Device › Battery": "Pil seviyesi — Cihaz › Pil sayfasını açmak için tıklayın",
+ "Battery state - open Device › Statistics": "Pil durumu - Cihaz › İstatistik sayfasını aç",
+ "Battery state and how long the keyboard can still stay awake on this charge — click for Device › Statistics": "Pil durumu ve klavyenin mevcut şarjla uykuya geçmeden ne kadar daha çalışabileceği — Cihaz › İstatistik sayfasını açmak için tıklayın"
 }
