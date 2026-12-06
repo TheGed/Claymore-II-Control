@@ -2261,9 +2261,12 @@
  "the write failed": "쓰기 실패",
  "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "앱 없이도, 다른 PC에서도 작동합니다. 다른 단일 키, 키 조합(키보드 매크로로 저장), 마우스 왼쪽 / 오른쪽 버튼, 볼륨 높이기, 음소거, 끄기가 가능합니다. 키보드의 사용 중인 저장 프로필에만 저장됩니다(키보드에서 확인됨).",
  "unplug the cable to read": "케이블을 뽑아야 읽을 수 있음",
- "If the keyboard won't link over the dongle: plug in the USB cable too, press the button, then unplug the cable. It runs the last steps of ASUS's pairing again and changes no pairing data.": "키보드가 동글을 통해 연결되지 않으면 USB 케이블도 연결한 뒤 버튼을 누르고 케이블을 빼세요. ASUS 페어링의 마지막 단계만 다시 실행하며 페어링 데이터는 변경하지 않습니다.",
  "Nudge the link": "연결 다시 시도",
  "Nudging the link…": "연결 다시 시도 중…",
  "Done: unplug the USB cable now. The keyboard should link over the dongle.": "완료: 이제 USB 케이블을 빼세요. 키보드가 동글을 통해 연결될 것입니다.",
- "Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.": "건너뜀: 키보드와 동글의 페어링 데이터가 일치하지 않습니다. ‘장치’ 페이지에서 ‘동글 페어링…’을 사용하세요."
+ "Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.": "건너뜀: 키보드와 동글의 페어링 데이터가 일치하지 않습니다. ‘장치’ 페이지에서 ‘동글 페어링…’을 사용하세요.",
+ "When the keyboard won't link over the dongle: runs the last steps of ASUS's pairing again and changes no pairing data. Works with the dongle alone, or with the USB cable plugged in too.": "키보드가 동글을 통해 연결되지 않을 때 ASUS 페어링의 마지막 단계만 다시 실행합니다. 페어링 정보는 바뀌지 않습니다. 동글만 꽂아도, USB 케이블을 함께 연결해도 사용할 수 있습니다.",
+ "Done: press a key. The keyboard should link over the dongle now.": "완료되었습니다. 아무 키나 누르세요. 이제 키보드가 동글을 통해 연결될 것입니다.",
+ "The dongle didn't answer. Unplug it and plug it in again.": "동글이 응답하지 않았습니다. 동글을 뽑았다가 다시 꽂으세요.",
+ "Plug in the dongle first.": "먼저 동글을 꽂으세요."
 }

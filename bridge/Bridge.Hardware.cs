@@ -151,10 +151,13 @@ static partial class ClaymoreIIBridge
         if (req != "PAIR START" && req != "PAIR CLEAR" && req != "PAIR UNPAIR" && req != "PAIR READ" && req != "PAIR NUDGE") return "PAIR error=unknown";
         if (pairState == "running") return "PAIR busy";
         if (sandbox) return "PAIR error=sandbox";
-        if (ctrl == null || usbKind != "wired") return "PAIR error=needs_cable";
+        // v1.25 (owner: "it must work with the dongle alone, that's when the link is stuck"): on the dongle, PAIR NUDGE
+        // talks to the dongle only (unlock, read, "check RF connection", leave); nothing reaches the keyboard
+        bool dongleOnly = req == "PAIR NUDGE" && ctrl != null && usbKind == "dongle";
+        if (!dongleOnly && (ctrl == null || usbKind != "wired")) return "PAIR error=needs_cable";
         bool dp = false; foreach (var x in HidPaths()) { string l = x.ToLowerInvariant(); if (l.Contains("vid_0b05") && l.Contains("pid_196b")) dp = true; }
         if (!dp) return "PAIR error=needs_dongle";
-        pairState = "running"; pairStopAt = req == "PAIR READ" ? 2 : req == "PAIR NUDGE" ? 3 : req == "PAIR CLEAR" ? 5 : req == "PAIR UNPAIR" ? 6 : 0;
+        pairState = "running"; pairStopAt = req == "PAIR READ" ? 2 : req == "PAIR NUDGE" ? (dongleOnly ? 4 : 3) : req == "PAIR CLEAR" ? 5 : req == "PAIR UNPAIR" ? 6 : 0;
         new Thread(RunPairing) { IsBackground = true, Name = "dongle pairing" }.Start();
         return "PAIR started";
     }
@@ -189,7 +192,7 @@ static partial class ClaymoreIIBridge
             pairingActive = true;
             Thread.Sleep(300);                       // let a frame that is being sent finish
             dReader.Start();
-            Log(pairStopAt == 3 ? "Dongle link nudge started (cable + dongle, writes no pairing data)" : pairStopAt == 2 ? "Dongle pairing data read started (cable + dongle, changes nothing)" : "Dongle pairing started (cable + dongle)");
+            Log(pairStopAt == 4 ? "Dongle link nudge started (dongle only, writes no pairing data)" : pairStopAt == 3 ? "Dongle link nudge started (cable + dongle, writes no pairing data)" : pairStopAt == 2 ? "Dongle pairing data read started (cable + dongle, changes nothing)" : "Dongle pairing started (cable + dongle)");
 
             Func<bool, byte[], byte[]> xfer = (toDongle, cmd) =>
             {
@@ -210,6 +213,18 @@ static partial class ClaymoreIIBridge
             };
 
             byte[] unlock = { 0x00, 0xFA, 0x00, 0xD6, 0xA5 };
+            if (pairStopAt == 4)
+            {
+                // v1.25: dongle-only nudge (the keyboard isn't reachable while the link is stuck)
+                step(true, unlock, "dongle unlock");
+                var dd = xfer(true, new byte[] { 0x00, 0xFA, 0x20, 0x02 });
+                var rf = xfer(true, new byte[] { 0x00, 0xFA, 0x20, 0x06 });
+                try { xfer(true, new byte[] { 0x00, 0xFA }); } catch (IOException) { }
+                Func<byte[], string> h = r => r == null ? "none" : BitConverter.ToString(r, 1, Math.Min(6, r.Length - 1));
+                Log("Link nudge (dongle only): read " + h(dd) + ", RF check " + h(rf) + " - press a key to wake the keyboard");
+                pairState = "dnudged:" + (rf != null && rf.Length > 2 && rf[1] == 0xFA ? "ok" : "no_answer");
+                return;
+            }
             step(false, unlock, "keyboard unlock");                                              // 1
             step(true, unlock, "dongle unlock");                                                 // 2
             var r3 = xfer(false, new byte[] { 0x00, 0xFA, 0x20, 0x02 });                         // 3 (FF AA the first time: harmless)

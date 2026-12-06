@@ -2261,9 +2261,12 @@
  "the write failed": "не удалось записать",
  "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Работает без приложения и на других ПК. Можно назначить другую клавишу, сочетание клавиш (хранится как макрос клавиатуры), левую / правую кнопку мыши, «громче», «без звука» или «выкл.». Назначение сохраняется только в активном профиле в памяти клавиатуры (проверено на клавиатуре).",
  "unplug the cable to read": "отсоедините кабель",
- "If the keyboard won't link over the dongle: plug in the USB cable too, press the button, then unplug the cable. It runs the last steps of ASUS's pairing again and changes no pairing data.": "Если клавиатура не подключается через приёмник, подключите также USB-кабель, нажмите кнопку и отсоедините кабель. Последние шаги сопряжения ASUS повторятся без изменения данных сопряжения.",
  "Nudge the link": "Возобновить связь",
  "Nudging the link…": "Возобновление связи…",
  "Done: unplug the USB cable now. The keyboard should link over the dongle.": "Готово: отсоедините USB-кабель. Клавиатура должна подключиться через приёмник.",
- "Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.": "Пропущено: данные сопряжения клавиатуры и приёмника не совпадают. Нажмите «Сопряжение с приёмником…» на странице «Устройство»."
+ "Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.": "Пропущено: данные сопряжения клавиатуры и приёмника не совпадают. Нажмите «Сопряжение с приёмником…» на странице «Устройство».",
+ "When the keyboard won't link over the dongle: runs the last steps of ASUS's pairing again and changes no pairing data. Works with the dongle alone, or with the USB cable plugged in too.": "Если клавиатура не подключается через приёмник, повторяет последние шаги сопряжения ASUS, не меняя данные сопряжения. Работает как с одним приёмником, так и с дополнительно подключённым кабелем USB.",
+ "Done: press a key. The keyboard should link over the dongle now.": "Готово: нажмите любую клавишу. Теперь клавиатура должна подключиться через приёмник.",
+ "The dongle didn't answer. Unplug it and plug it in again.": "Приёмник не ответил. Отключите его и подключите снова.",
+ "Plug in the dongle first.": "Сначала подключите приёмник."
 }

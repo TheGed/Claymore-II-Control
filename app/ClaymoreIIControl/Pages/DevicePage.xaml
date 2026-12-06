@@ -66,7 +66,7 @@
                                 ToolTip="When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time."/>
                         <!-- v1.25 (owner): the pairing tool's closing RF steps without new pairing data (bridge PAIR NUDGE) -->
                         <Button Content="Nudge the link" Click="NudgeDongle_Click" Margin="8,0,0,8"
-                                ToolTip="If the keyboard won't link over the dongle: plug in the USB cable too, press the button, then unplug the cable. It runs the last steps of ASUS's pairing again and changes no pairing data."/>
+                                ToolTip="When the keyboard won't link over the dongle: runs the last steps of ASUS's pairing again and changes no pairing data. Works with the dongle alone, or with the USB cable plugged in too."/>
                     </WrapPanel>
                 </StackPanel>
             </Border>

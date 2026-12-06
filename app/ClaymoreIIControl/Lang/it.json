@@ -2261,9 +2261,12 @@
  "the write failed": "scrittura non riuscita",
  "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Funziona senza l'app e su altri PC. Possibile per: un altro tasto singolo, una combinazione di tasti (salvata come macro della tastiera), pulsante sinistro / destro del mouse, volume su, muto, off. L'assegnazione viene salvata solo nel profilo attivo nella memoria della tastiera (verificato sulla tastiera).",
  "unplug the cable to read": "scollega il cavo per leggere",
- "If the keyboard won't link over the dongle: plug in the USB cable too, press the button, then unplug the cable. It runs the last steps of ASUS's pairing again and changes no pairing data.": "Se la tastiera non si connette tramite il ricevitore, collega anche il cavo USB, premi il pulsante e scollega il cavo. Gli ultimi passaggi dell’associazione ASUS vengono ripetuti senza modificare i dati di associazione.",
  "Nudge the link": "Riattiva connessione",
  "Nudging the link…": "Riattivazione della connessione…",
  "Done: unplug the USB cable now. The keyboard should link over the dongle.": "Fatto: scollega ora il cavo USB. La tastiera dovrebbe connettersi tramite il ricevitore.",
- "Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.": "Operazione saltata: la tastiera e il ricevitore hanno dati di associazione diversi. Usa «Associazione ricevitore…» nella pagina «Dispositivo»."
+ "Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.": "Operazione saltata: la tastiera e il ricevitore hanno dati di associazione diversi. Usa «Associazione ricevitore…» nella pagina «Dispositivo».",
+ "When the keyboard won't link over the dongle: runs the last steps of ASUS's pairing again and changes no pairing data. Works with the dongle alone, or with the USB cable plugged in too.": "Se la tastiera non si connette tramite il ricevitore, ripete gli ultimi passaggi dell’associazione ASUS senza modificare i dati di associazione. Funziona con il solo ricevitore o anche con il cavo USB collegato.",
+ "Done: press a key. The keyboard should link over the dongle now.": "Fatto: premi un tasto. Ora la tastiera dovrebbe connettersi tramite il ricevitore.",
+ "The dongle didn't answer. Unplug it and plug it in again.": "Il ricevitore non ha risposto. Scollegalo e ricollegalo.",
+ "Plug in the dongle first.": "Collega prima il ricevitore."
 }
