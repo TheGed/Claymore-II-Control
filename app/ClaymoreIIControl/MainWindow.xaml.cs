@@ -1530,7 +1530,7 @@ public partial class MainWindow : Window
     static string OrgbButtonText() => OpenRgbLocator.State() switch
     {
         OpenRgbLocator.RunState.Open => L.T("Switch to OpenRGB"),
-        OpenRgbLocator.RunState.InTray => L.T("Show OpenRGB"),
+        OpenRgbLocator.RunState.InTray => L.T("Show OpenRGB…"),
         _ => L.T("Start OpenRGB"),
     };
 
@@ -1543,6 +1543,8 @@ public partial class MainWindow : Window
             exe = PickOpenRgb();
             if (exe is null) return;
         }
+        if (OpenRgbLocator.State() == OpenRgbLocator.RunState.InTray)   // v1.25: it can only be opened from its own tray icon
+        { Dialog.Info(this, L.T("OpenRGB is in the system tray"), L.T("OpenRGB is already running. Double-click its icon in the system tray to open its window.")); return; }
         if (OpenRgbLocator.Open(exe, OpenRgbLocator.FindProfile(_app)) is { } err)
             Dialog.Info(this, L.T("Couldn't start OpenRGB"), err);
         await Task.Delay(1500);                                    // OpenRGB needs a moment to show its window

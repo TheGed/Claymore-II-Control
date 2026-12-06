@@ -137,10 +137,13 @@ public static class OpenRgbLocator
         return found;
     }
 
-    /// <summary>Starts OpenRGB, shows it from the tray, or brings its window to the front. Null on success, else an error.
-    /// v1.25 (owner: "it breaks OpenRGB, a white window"): a window OpenRGB hid in the tray must never be shown with
-    /// ShowWindow - Qt doesn't know and paints it white. OpenRGB is single-instance (its logs: a second start ends after
-    /// ~40 ms and hands over), so starting it again (no arguments, no profile reload) makes OpenRGB show itself.</summary>
+    /// <summary>Starts OpenRGB or brings its window to the front. Null on success, else an error; InTray = nothing done
+    /// (the caller tells the user to open it from its tray icon).
+    /// v1.25 (owner: "it breaks OpenRGB, a white window", tested on the owner's PC):
+    /// - OpenRGB given only "--profile" runs as a command line tool: it applies the profile once and quits (~40 ms in its
+    ///   log), so effects from the Effects plugin froze on their last frame. "--gui" keeps the window app running.
+    /// - OpenRGB is NOT single-instance: a second start opens a second copy. So a running one is never started again.
+    /// - A window OpenRGB hid in the tray must not be shown with ShowWindow: Qt doesn't know and paints it white.</summary>
     public static string? Open(string exe, string? profile)
     {
         var state = Find(out IntPtr w);
@@ -150,10 +153,12 @@ public static class OpenRgbLocator
             SetForegroundWindow(w);
             return null;
         }
+        if (state == RunState.InTray) return null;
         try
         {
             var psi = new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! };
-            if (state == RunState.NotRunning && !string.IsNullOrEmpty(profile)) { psi.ArgumentList.Add("--profile"); psi.ArgumentList.Add(profile); }   // v1.9.15 (review S13)
+            psi.ArgumentList.Add("--gui");
+            if (!string.IsNullOrEmpty(profile)) { psi.ArgumentList.Add("--profile"); psi.ArgumentList.Add(profile); }   // v1.9.15 (review S13)
             Process.Start(psi);
             return null;
         }
