@@ -8,3 +8,5 @@ publish/
 build/
 release/
 *.local.cs
+
+__pycache__/
