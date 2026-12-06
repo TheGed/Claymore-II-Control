@@ -154,17 +154,19 @@ public sealed class KeyboardCheckWindow : Window
         int rate = int.TryParse(kv.GetValueOrDefault("rate"), out int rt) ? rt : 0;
         _wheelNow.Text = L.F($"Now: {rate} steps a second");
         _wheelBar.Value = Math.Min(rate, _wheelBar.Maximum);
-        var turns = new List<(int steps, double sec)>();
+        var turns = new List<(int steps, double sec, bool up)>();
         foreach (var t in (kv.GetValueOrDefault("turns") ?? "-").Split(';'))
         {
             var a = t.Split(':');
-            if (a.Length == 2 && int.TryParse(a[0], out int st) && int.TryParse(a[1], out int ms)) turns.Add((st, Math.Max(ms, 1) / 1000.0));
+            if (a.Length == 2 && int.TryParse(a[0].TrimStart('+', '-'), out int st) && int.TryParse(a[1], out int ms)) turns.Add((st, Math.Max(ms, 1) / 1000.0, !a[0].StartsWith('-')));
         }
+        int total = int.TryParse(kv.GetValueOrDefault("n"), out int tt) ? tt : turns.Count;
         var lines = new List<string>();
         for (int i = 0; i < turns.Count; i++)
         {
-            var (st, sec) = turns[i];
-            lines.Add(L.F($"Turn {i + 1}: {st} steps in {sec:0.0} s ({st / sec:0} a second)"));
+            var (st, sec, up) = turns[i];
+            // numbered over the whole measurement (the bridge keeps the last 6); ↑ / ↓ = direction
+            lines.Add((up ? "↑ " : "↓ ") + L.F($"Turn {total - turns.Count + i + 1}: {st} steps in {sec:0.0} s ({st / sec:0} a second)"));
         }
         _wheelTurns.Text = string.Join("\n", lines);
         // v1.24.2: finished turns also go to the list, so "Save the list to a file" keeps them
