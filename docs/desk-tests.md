@@ -39,7 +39,7 @@ or when something looks wrong (then say the row id). Rows marked **obsolete** / 
 | A5 | M1 / M2 "Nothing" | Keys: M1 and M2 = Nothing; press them while music plays | No track change | — |
 | A6 | M3 "Keyboard's own" | Keys: M3 = Keyboard's own; press it | Play / pause works | — |
 | A7 | Fn-row media keys | While M keys have jobs, press Fn + the F-row media keys | They still work (volume, play, next…) | — |
-| A8 | Battery bars per profile | Profile 1 bars = levels, profile 2 = follow lighting; Fn + 1 / Fn + 2 | Bars change with the profile | — |
+| A8 | Battery bars per profile | Profile 1 bars = levels, profile 2 = follow lighting; Fn + 1 / Fn + 2 | Bars change with the profile | —  — **✅ 2026-12-06 (cable + dongle):** profile 1 levels, profile 2 follow the lighting, the bars change with Fn + 1 / Fn + 2 |
 | A9 | Tray badge | Look at the tray icon while charging | Green bolt (charging) or tick (charged) | STATUS `charging=` |
 | A10 | Styles on your screen | Settings › Appearance › Minimal, 3D, 3D soft | Badges readable in Minimal; 3D styles look right | — |
 
@@ -370,7 +370,7 @@ Steps in detail: `docs/review-2026-12-fable-public.md` section 6 (same DT number
 | DT-6 | Laptop with Modern Standby (`powercfg /a`): close the lid, keyboard on the cable | Do the lights go off within about a minute (v1.21 COD-9), and come back on opening? |
 | DT-7 | Drive: connect in Edge / Chrome / Firefox; once press "Cancel sign-in" while the browser waits | Answer page closes or changes its last line; Cancel shows "Sign-in cancelled." at once |
 | DT-8 | Update over a slow line (~5 Mbit/s) from Settings › Updates | "Downloading… n %" counts up, the installer starts |
-| DT-9 | Cable + dongle plugged in: Device › Overview › Firmware | Dongle version shown, or "not known yet" (tooltip explains); after one dongle session, is the version there on the cable? |
+| DT-9 | Cable + dongle plugged in: Device › Overview › Firmware | Dongle version shown, or "not known yet" (tooltip explains); after one dongle session, is the version there on the cable?  — **✅ 2026-12-06:** shown on the cable after a dongle session; v1.25: "plug it in to read" when the dongle is out, "unplug the cable to read" when on the cable and not read yet (owner) |
 | DT-10 | From a second PC with the same account: `[IO.Pipes.NamedPipeClientStream]::new('<pc>', 'ClaymoreIIControl-<SID>', 'InOut').Connect(2000)` | Access denied |
 
 ## AB. v1.21 checks (added 2026-12-02) — review leftovers
