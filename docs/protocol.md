@@ -203,6 +203,10 @@ Effect types: 0 static, 1 breathing, 2 colour cycle, 3 reactive, 4 wave, 5 rippl
   get no answer at all, `12 00 03` returns the normal `12 00` reply; no charge-mode query here**; (2) store a remap
   "spare key → F12" on the keyboard and press **Fn + that key**: if the firmware applies the Fn layer after the remap,
   it toggles fast charging / passthrough (check with a phone on the passthrough port, or `12 01` [9]).
+  **Done 2026-12-06, ❌:** the stored Pause → F12 works, Fn + Pause does nothing (a receiver on the passthrough port
+  never dropped): the firmware's Fn layer reads the physical key before the remap. **Fn + F12 stays out of reach
+  without a working F12 switch.** Side fact: the keyboard's passthrough port and the keyboard itself sit on one
+  internal USB hub (Genesys 05E3:0610; keyboard = port 1, passthrough = port 2).
 - Battery charge limit: no command in any source (Armoury HAL, GearLink keyboard + mouse code, SignalRGB, OpenRGB).
   GearLink's mice only have "battery type" and a full-charge light. Not available.
 - Hardware macro sequences: **exist** (`53` + `51 18`, verified on the wire 2026-11-25), see "Hardware macros" below.
