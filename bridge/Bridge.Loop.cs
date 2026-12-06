@@ -335,6 +335,15 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                 else if (idleNow) { dirty = true; Log("No input for " + (limit / 60).ToString("0.#") + " min: lights off" + (usbKind == "wired" ? "" : ", the keyboard sleeps 1 min later")); }
                 else { dirty = true; resendFrame = true; lastQuery = DateTime.MinValue; LinkAfterSleep(); DiagReset(now); if (!blackout) Log("Input again: lighting back"); }
             }
+            // v1.25 (owner 2026-12-06: "the app takes the lighting over late after plugging the cable in"): plugging the
+            // cable in drops the dongle link first and the keyboard shows up on the cable a moment later, but the cable
+            // check below runs only every 10 s while typing on the dongle (log: link down 14:34:18, cable seen 14:34:28).
+            // For 20 s after a link drop the device list is checked once a second.
+            if (ctrl != null && !sandbox && usbKind == "dongle" && linkState == 0 && (now - linkDownAt).TotalSeconds < 20 && (now - lastWiredLook).TotalSeconds >= 1)
+            {
+                lastWiredLook = now;
+                if (WiredPresent(HidPaths())) { Log("USB cable plugged in: switching from the dongle to the cable (seen right after the link drop)"); CloseKeyboard(); retryAt = now.AddSeconds(1); continue; }
+            }
             // v1.9.11: on the dongle a question waits until no frame went out for 100 ms (one in flight made the keyboard drop the answer)
             if (ctrl != null && (now - lastQuery).TotalSeconds > QueryGap(now) && !(usbKind == "dongle" && !sandbox && readyNow && (now - lastSend).TotalMilliseconds < 100 && (now - lastQuery).TotalSeconds < QueryGap(now) + 5))   // never held back more than 5 s (an animation sends every 67 ms)
             {
@@ -553,6 +562,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
         return quiet > 0 ? quiet + (now - lastSend).TotalSeconds : DONGLE_FRAME_GAP_S;
     }
     /// <summary>Status query interval: 3 s, on the dongle 10 s while typing or while the link is weak.</summary>
+    static DateTime lastWiredLook = DateTime.MinValue;   // v1.25: fast cable check after a dongle link drop
     static double QueryGap(DateTime now)
     {
         return usbKind == "dongle" && !sandbox && IdleSeconds() < 5 ? 10 : 3;
