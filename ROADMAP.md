@@ -1603,6 +1603,8 @@ review items go to v1.6 — see "v1.5 plan" above.
   by itself — e.g. a USB re-enumeration/reset of the Claymore after resume — and offer it as an **option in the UI**.
   Research first whether this is possible without admin rights (principle 2); if it needs admin, present the
   trade-off. Meanwhile the bridge no longer freezes when the keyboard stays suspended.
+  **2026-12-06 (AD6):** only the cable is affected; on the dongle the keyboard links again by itself with wake off.
+  Written in README (sleep section + Known limits) and CLAYMORE-II-FINDINGS.md.
 
 ## Notes from testing
 - OpenRGB's window must start after the OpenRGB service has finished detecting devices (a few seconds after boot),

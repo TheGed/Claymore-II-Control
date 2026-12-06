@@ -300,6 +300,12 @@ needed for the battery reminders and the battery bar.
 The background helper also handles sleep: the keyboard goes black when the PC sleeps or shuts down (if you want),
 and the helper reopens it and re-sends the lighting when the PC wakes up.
 
+**Wake-up on the dongle vs the cable:** on the dongle this works as it should, whatever Windows' wake setting is:
+the keyboard links again by itself. On the USB cable, Windows leaves the keyboard suspended after sleep unless
+**Allow this device to wake the computer** is on for it (Device Manager › Keyboards › each Claymore II entry ›
+Power Management); without it, the keyboard stays dark until the cable is replugged. So if you use the cable and
+don't want the keyboard to wake the PC, use the dongle instead.
+
 ## Porting to another ASUS keyboard
 
 This app supports only the Claymore II, but many ROG keyboards speak the same command family. To adapt a fork to

@@ -129,4 +129,6 @@ Gigabyte B650 GAMING X AX V2 (ARGB header 1 = front fan 12 LEDs, header 2 = rear
 (LED 1 at the bottom; front stick = "Fury Slot 2"), ISO keyboard, numpad usually left. OpenRGB 1.1 official MSI
 (service in Program Files, config in `service_config`); user's OpenRGB window has Effects + Visual Map plugins,
 map "PC" = keyboard → front fan → RAM front (top→bottom) → RAM rear (bottom→top) → rear fan.
-Keyboard needs "Allow this device to wake the computer" enabled, otherwise it stays suspended after sleep.
+On the CABLE the keyboard needs "Allow this device to wake the computer" enabled, otherwise it stays suspended after sleep;
+the dongle works without it (AD6, 2026-12-06). Owner's PC: wake off for the dongle + both Logitech receivers (only the
+power button / Wake-on-LAN wake the PC), the cable entries keep it on.
