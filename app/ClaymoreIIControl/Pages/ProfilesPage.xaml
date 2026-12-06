@@ -9,7 +9,7 @@
             <Border Style="{StaticResource LeadCard}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="Active Profile"/>
-                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,8" Text="While the app is running"/>
+                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,8" Text="While the app is in the foreground"/>
                     <WrapPanel>
                         <ComboBox x:Name="ProfileBox" Width="240" Margin="0,0,8,8" SelectionChanged="Profile_Changed"
                                   ToolTip="Profiles 1–5 and Default are stored on the keyboard. Switch profiles here or press Fn + 1…6 on the keyboard to switch in both places."/>

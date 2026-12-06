@@ -1429,7 +1429,7 @@ public partial class MainWindow : Window
         if (hw)
         {
             // v1.9.11: give the key its normal job back in the keyboard too
-            if (await _bridge.SlowCommandAsync("HW " + key + " default") != "HW ok") { StatusText.Text = L.T("The keyboard didn't take it back (asleep or not connected); try again"); return; }
+            if (await _bridge.SlowCommandAsync("HW " + key + " default") != "HW ok") { StatusText.Text = L.T("Couldn't restore this key on the keyboard. Wake the keyboard or connect it, then try again."); return; }
         }
         var undo = UndoFiles();
         ini.Remove("keys", key); ini.Remove("hold", key); ini.Save();

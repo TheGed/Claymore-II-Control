@@ -12,7 +12,7 @@
                                 ToolTip="To add a rule, choose an open app, type its file name or browse for it"/>
                         <TextBlock x:Name="AppRulesTitle" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="App Rules"/>
                     </DockPanel>
-                    <TextBlock DockPanel.Dock="Top" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8" Text="While the app is running"
+                    <TextBlock DockPanel.Dock="Top" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8" Text="While the app is in the foreground"
                                ToolTip="While a listed app is in the foreground, the keyboard uses that app's lighting preset and key set. When you switch away, the previous settings return."/>
                     <TextBlock DockPanel.Dock="Bottom" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0" Text="Rules match apps by file name only. Nothing is logged."/>
                     <TextBlock x:Name="AppNow" DockPanel.Dock="Bottom" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0"/>
