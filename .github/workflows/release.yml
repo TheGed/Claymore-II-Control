@@ -1,5 +1,5 @@
 # v1.19 (test runs green 2026-12-02): builds a release from the public source on GitHub's Windows runner. Started by
-# hand only (Actions › Release › Run). Needs repo secrets GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET (the Drive backup's
+# hand only (Actions › Release › Run). Needs the secrets GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET in the "release" environment (v1.24.1; required reviewer: the owner) (the Drive backup's
 # desktop client; without them the build works but Drive backup says "not set up"). v1.23: no code signing (owner
 # 2026-12-03, SignPath Foundation declined; docs/code-signing.md is history only).
 #
@@ -20,6 +20,9 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    # v1.24.1: the Google secrets are environment secrets of "release"; the job waits until the owner approves the run
+    # (Kaan88 has write access, so a repo secret could be read by any workflow he pushes)
+    environment: release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
