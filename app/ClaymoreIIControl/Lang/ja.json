@@ -2259,5 +2259,6 @@
  "the keyboard can't change this key": "このキーはキーボード側では変更できない",
  "the keyboard can't store this action": "この動作はキーボードに保存できない",
  "the write failed": "書き込みに失敗",
- "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "アプリなしでも、ほかの PC でも動作します。対応: 別の単独のキー、キーの組み合わせ（キーボードマクロとして保存）、マウスの左 / 右ボタン、音量を上げる、ミュート、オフ。キーボードのアクティブな保存プロファイルにだけ保存されます（キーボードで確認済み）。"
+ "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "アプリなしでも、ほかの PC でも動作します。対応: 別の単独のキー、キーの組み合わせ（キーボードマクロとして保存）、マウスの左 / 右ボタン、音量を上げる、ミュート、オフ。キーボードのアクティブな保存プロファイルにだけ保存されます（キーボードで確認済み）。",
+ "unplug the cable to read": "ケーブルを抜くと読み取れます"
 }

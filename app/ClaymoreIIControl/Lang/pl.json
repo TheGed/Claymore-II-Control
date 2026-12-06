@@ -2259,5 +2259,6 @@
  "the keyboard can't change this key": "tego klawisza nie można zmienić w klawiaturze",
  "the keyboard can't store this action": "tej akcji nie można zapisać w klawiaturze",
  "the write failed": "zapis się nie powiódł",
- "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Działa bez aplikacji i na innych komputerach. Możliwe przypisania: inny pojedynczy klawisz, kombinacja klawiszy (zapisana jako makro klawiatury), lewy / prawy przycisk myszy, głośniej, wycisz, wył. Przypisanie jest zapisywane tylko w aktywnym profilu w pamięci klawiatury (sprawdzono na klawiaturze)."
+ "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Działa bez aplikacji i na innych komputerach. Możliwe przypisania: inny pojedynczy klawisz, kombinacja klawiszy (zapisana jako makro klawiatury), lewy / prawy przycisk myszy, głośniej, wycisz, wył. Przypisanie jest zapisywane tylko w aktywnym profilu w pamięci klawiatury (sprawdzono na klawiaturze).",
+ "unplug the cable to read": "odłącz kabel, aby odczytać"
 }

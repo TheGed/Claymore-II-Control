@@ -2259,5 +2259,6 @@
  "the keyboard can't change this key": "эту клавишу нельзя изменить на клавиатуре",
  "the keyboard can't store this action": "это действие нельзя сохранить на клавиатуре",
  "the write failed": "не удалось записать",
- "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Работает без приложения и на других ПК. Можно назначить другую клавишу, сочетание клавиш (хранится как макрос клавиатуры), левую / правую кнопку мыши, «громче», «без звука» или «выкл.». Назначение сохраняется только в активном профиле в памяти клавиатуры (проверено на клавиатуре)."
+ "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Работает без приложения и на других ПК. Можно назначить другую клавишу, сочетание клавиш (хранится как макрос клавиатуры), левую / правую кнопку мыши, «громче», «без звука» или «выкл.». Назначение сохраняется только в активном профиле в памяти клавиатуры (проверено на клавиатуре).",
+ "unplug the cable to read": "отсоедините кабель"
 }

@@ -2259,5 +2259,6 @@
  "the keyboard can't change this key": "esta tecla no se puede cambiar en el teclado",
  "the keyboard can't store this action": "esta acción no se puede guardar en el teclado",
  "the write failed": "falló la escritura",
- "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Funciona sin la aplicación y en otros PC. Posible para: otra tecla, una combinación de teclas (guardada como macro del teclado), botón izquierdo / derecho del ratón, subir volumen, silenciar, desactivar. Se guarda solo en el perfil guardado activo del teclado (comprobado en el teclado)."
+ "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Funciona sin la aplicación y en otros PC. Posible para: otra tecla, una combinación de teclas (guardada como macro del teclado), botón izquierdo / derecho del ratón, subir volumen, silenciar, desactivar. Se guarda solo en el perfil guardado activo del teclado (comprobado en el teclado).",
+ "unplug the cable to read": "desconecta el cable para leerlo"
 }

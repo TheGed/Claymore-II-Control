@@ -2259,5 +2259,6 @@
  "the keyboard can't change this key": "此键无法在键盘上更改",
  "the keyboard can't store this action": "键盘无法保存此操作",
  "the write failed": "写入失败",
- "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "无需应用也能工作，在其他电脑上同样有效。可用于：另一个单键、组合键（存为键盘宏）、鼠标左 / 右键、音量增大、静音、关闭。仅保存在键盘内存中当前启用的配置文件里（已在键盘上验证）。"
+ "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "无需应用也能工作，在其他电脑上同样有效。可用于：另一个单键、组合键（存为键盘宏）、鼠标左 / 右键、音量增大、静音、关闭。仅保存在键盘内存中当前启用的配置文件里（已在键盘上验证）。",
+ "unplug the cable to read": "拔掉线缆才能读取"
 }

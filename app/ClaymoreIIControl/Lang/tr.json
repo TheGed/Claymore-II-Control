@@ -2259,5 +2259,6 @@
  "the keyboard can't change this key": "bu tuş klavyede değiştirilemez",
  "the keyboard can't store this action": "bu işlem klavyeye kaydedilemez",
  "the write failed": "yazma başarısız oldu",
- "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Uygulama olmadan ve diğer bilgisayarlarda çalışır. Şunlar için mümkün: başka bir tek tuş, bir tuş kombinasyonu (klavye makrosu olarak saklanır), sol / sağ fare düğmesi, sesi aç, sessiz, kapalı. Yalnızca klavyenin etkin saklı profiline kaydedilir (klavyede doğrulandı)."
+ "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Uygulama olmadan ve diğer bilgisayarlarda çalışır. Şunlar için mümkün: başka bir tek tuş, bir tuş kombinasyonu (klavye makrosu olarak saklanır), sol / sağ fare düğmesi, sesi aç, sessiz, kapalı. Yalnızca klavyenin etkin saklı profiline kaydedilir (klavyede doğrulandı).",
+ "unplug the cable to read": "okumak için kabloyu çıkarın"
 }

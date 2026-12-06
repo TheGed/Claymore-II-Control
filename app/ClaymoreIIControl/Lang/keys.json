@@ -2099,5 +2099,6 @@
  "Close (Esc)": "Ui.cs",
  "Fair": "names",
  "Good": "names",
- "Weak": "names"
+ "Weak": "names",
+ "unplug the cable to read": "MainWindow.BatteryHealth.cs"
 }
