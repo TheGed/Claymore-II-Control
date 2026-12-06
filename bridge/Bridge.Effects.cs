@@ -34,7 +34,7 @@ static partial class ClaymoreIIBridge
     /// <summary>Key index for a scan code. On ISO boards scan 0x2B is the key next to Enter, not the ANSI backslash.</summary>
     static int KeyIndex(int scan)
     {
-        if (scan == 0x2B && IsoNow()) return ISO_HASH;
+        if (scan == 0x2B && cfg.Iso) return ISO_HASH;
         int[] t = scanIndex;
         if (t == null)
         {

@@ -12,7 +12,6 @@ public sealed record BridgeStatus(bool Reachable, bool Connected, string Side, i
     /// <summary>v1.9.3: dongle firmware (read while on the dongle, kept after) and numpad firmware; "" = unknown</summary>
     public string DongleFirmware { get; init; } = "";
     public string NumpadFirmware { get; init; } = "";
-    public string KbLayout { get; init; } = "-";   // v1.25: iso | ansi | 107 | - (the keyboard's 12 12, cable only, kept by the bridge)
     /// <summary>v1.24: the numpad byte the keyboard reported (-1 = not read yet): the side is confirmed, not remembered.</summary>
     public int SideRaw { get; init; } = -1;
     public int Profiles { get; init; } = -1;
@@ -206,7 +205,6 @@ public sealed class BridgeClient : IDisposable
             Firmware = kv.GetValueOrDefault("fw", "-") is var fw && fw != "-" ? fw : "",
             DongleFirmware = kv.GetValueOrDefault("dongle_fw", "-") is var dfw && dfw != "-" ? dfw : "",
             NumpadFirmware = kv.GetValueOrDefault("numpad_fw", "-") is var nfw && nfw != "-" ? nfw : "",
-            KbLayout = kv.GetValueOrDefault("kblayout", "-"),
             SideRaw = I("sideraw"), Profiles = I("profiles"), Profile = I("profile"), OnboardFx = I("fx"), Idle = I("idle"), Saving = I("saving"),
             LowLevel = I("lowlevel"), Indicator = I("indicator"), Onboard = kv.GetValueOrDefault("onboard", "idle"),
             ShowingOnboard = I("show") == 1, IndicatorLeds = kv.GetValueOrDefault("indleds", "auto"),

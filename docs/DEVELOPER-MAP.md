@@ -1282,11 +1282,10 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **Empty catches:** the app's start-up moves (`MainWindow.xaml.cs`), active-profile save, Undo snapshot / restore and
   restore rollback now write to `ClaymoreIIControl.log`; the rest stay silent on purpose (best-effort cleanup, COM
   release, clipboard, a log that can't be written).
-- **ISO / ANSI from the keyboard:** bridge sends `12 12` after the power settings on the cable (`ApplyPower`), keeps
-  type + nation in `keyboard-layout.txt` (`SetKbLayout` / `LoadLastLayout`, `Bridge.Keyboard.cs`), STATUS `kblayout`
-  `kbnation`; `IsoNow()` replaces `cfg.Iso` (scan 0x2B). `[keyboard] layout = auto` is the new default (old installs
-  keep their iso / ansi). App: Device › ISO / ANSI has "Detect automatically" (`LayoutSetting`, `FollowKeyboardLayout`);
-  the first-run window keeps "auto" unless the other radio is picked. The nation byte is not used (a Turkish board says UK).
+- **`12 12` is not the layout here:** a build that read ISO / ANSI from it (layout = auto) was taken back out the
+  same day: the reply went from `02 04` to `00 00` when the owner removed a stored remap (protocol.md, desk test AD8).
+- **Cable seen ~1 s after a dongle link drop** (`BridgeLoop`, `lastWiredLook`): plugging the cable in drops the link
+  first; the cable check used to run only every 10 s while typing on the dongle.
 - **Full `12 xx` sweep** (protocol.md): the Get family is fully mapped. Voltage meter check dropped (owner: the
   keyboard can't be opened, and we can't act on a wrong reading anyway).
 - **"Keyboard charged" at plug-in fixed** (`MainWindow.Battery.cs`: not charging on the cable = full only at 95 %+ for

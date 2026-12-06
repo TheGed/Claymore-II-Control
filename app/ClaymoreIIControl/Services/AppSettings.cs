@@ -66,7 +66,6 @@ public sealed class AppSettings
     public string? HomeCardsOld { get; set; }
     /// <summary>v1.9.17 (U6): presets named "… look" were renamed to "… preset" once.</summary>
     public bool PresetsRenamed { get; set; }
-    public bool LayoutAutoMoved { get; set; }   // v1.25: the old default "layout = iso" became "auto" once
     /// <summary>v1.9.17 (U20): Home tips the user closed (colour | keys | battery).</summary>
     public List<string> HomeTipsHidden { get; set; } = new();
     /// <summary>v1.9 switches on the Home "Quick Switches" card (ripples, locks, macros, openrgb, battery); null = standard</summary>

@@ -13,7 +13,6 @@ public sealed class FirstRunWindow : Window
     readonly IniFile _ini;
     readonly AppSettings _app;
     readonly RadioButton _iso = new() { Content = L.T("ISO — tall Enter, short left Shift with an extra key next to it"), GroupName = "layout" };
-    bool _layoutAuto, _layoutStart;
     readonly RadioButton _ansi = new() { Content = L.T("ANSI — wide Enter, long left Shift"), GroupName = "layout", Margin = new Thickness(0, 6, 0, 0) };
     readonly ComboBox _numpad = new() { Width = 220, HorizontalAlignment = HorizontalAlignment.Left };
     readonly CheckBox _start = new() { Content = L.T("Start keyboard lighting when I sign in"), IsChecked = true };
@@ -40,9 +39,6 @@ public sealed class FirstRunWindow : Window
         string? layout = _ini.Get("keyboard", "layout");
         bool iso = layout is null || !layout.Equals("ansi", StringComparison.OrdinalIgnoreCase);
         (iso ? _iso : _ansi).IsChecked = true;
-        // v1.25: "auto" (or nothing yet) stays auto unless the person picks the other layout here
-        _layoutAuto = layout is null || layout.Equals("auto", StringComparison.OrdinalIgnoreCase);
-        _layoutStart = iso;
 
         foreach (var (tag, text) in new[] { ("auto", L.T("Detect automatically")), ("left", L.T("Always left")), ("right", L.T("Always right")) })
             _numpad.Items.Add(new ComboBoxItem { Tag = tag, Content = text });
@@ -96,8 +92,7 @@ public sealed class FirstRunWindow : Window
         try
         {
             _ini.Load();
-            bool isoNow = _iso.IsChecked == true;
-            _ini.Set("keyboard", "layout", _layoutAuto && isoNow == _layoutStart ? "auto" : isoNow ? "iso" : "ansi");
+            _ini.Set("keyboard", "layout", _iso.IsChecked == true ? "iso" : "ansi");
             _ini.Set("keyboard", "numpad", (_numpad.SelectedItem as ComboBoxItem)?.Tag as string ?? "auto");
             _ini.Save();
 

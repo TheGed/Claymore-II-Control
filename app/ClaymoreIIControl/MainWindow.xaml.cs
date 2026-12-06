@@ -60,14 +60,7 @@ public partial class MainWindow : Window
         _slot = SlotStore.ActiveFromIni(_ini);
         _slotIni = new IniFile(SlotStore.FileOf(_slot));
         EditLook(LookStore.LookOf(_slot));
-        // v1.25 (owner): older versions wrote "layout = iso" as the default; it becomes "auto" once (ANSI stays ANSI)
-        if (!_app.LayoutAutoMoved)
-        {
-            try { if (string.Equals(_ini.Get("keyboard", "layout"), "iso", StringComparison.OrdinalIgnoreCase)) { _ini.Set("keyboard", "layout", "auto"); _ini.Save(); } }
-            catch (Exception ex) { AppLog.Write("Layout move: " + ex.Message); }
-            _app.LayoutAutoMoved = true; _app.Save();
-        }
-        _iso = !string.Equals(_ini.Get("keyboard", "layout"), "ansi", StringComparison.OrdinalIgnoreCase);   // "auto": ISO until the keyboard says (FollowKeyboardLayout)
+        _iso = !string.Equals(_ini.Get("keyboard", "layout"), "ansi", StringComparison.OrdinalIgnoreCase);
         KeyboardLayout.SetLabels(_ini.Get("keyboard", "labels"));
         BuildKeys(LastSide);
         FillMacroKeys();
@@ -229,7 +222,6 @@ public partial class MainWindow : Window
         if (s.Reachable) { _last = s; _misses = 0; _bridgeTries = 0; _everReachable = true; _lastReachAt = DateTime.Now; }
         AppLog.Change("bridge", !s.Reachable ? "Bridge not answering" : s.Connected ? $"Bridge {s.Version}: keyboard connected ({s.Usb})" : $"Bridge {s.Version}: keyboard not found");
         UpdateKeyboardReadback(s);
-        FollowKeyboardLayout(s);
         UpdateStatusCard(s);
         if (_page == "Home") UpdateHomeDark(s);     // v1.9.18 F1
         if (_page == "Lighting" && OnTab("MoreLights")) ShowNewLightsState();
@@ -506,7 +498,7 @@ public partial class MainWindow : Window
             EffBeam.Value = GetD("effect", "beam_width", 0.175);
             EffFps.Value = GetD("effect", "fps", 30);
             SelectTag(NumpadSide, Get("keyboard", "numpad", "auto"));
-            SelectTag(LayoutBox, LayoutSetting());
+            SelectTag(LayoutBox, _iso ? "iso" : "ansi");
             LoadLabelLayouts();
             TrayAtSignIn.IsChecked = StartupManager.TrayAtSignIn;
             LoadOpenRgbSettings();
@@ -1735,22 +1727,11 @@ public partial class MainWindow : Window
         FillMacroKeys();
     }
 
-    /// <summary>v1.25: [keyboard] layout = auto (the default) | iso | ansi; a missing value counts as auto.</summary>
-    string LayoutSetting() => (_ini.Get("keyboard", "layout") ?? "auto").ToLowerInvariant() is var v && (v == "iso" || v == "ansi") ? v : "auto";
-
-    /// <summary>v1.25: with "auto" the map follows the layout the keyboard reports on the cable (12 12, kept by the bridge).</summary>
-    void FollowKeyboardLayout(BridgeStatus s)
-    {
-        if (s.KbLayout is not ("iso" or "ansi") || LayoutSetting() != "auto") return;
-        bool iso = s.KbLayout == "iso";
-        if (iso != _iso) SetLayout(iso);
-    }
-
     internal void Layout_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_loading || LayoutBox.SelectedItem is not ComboBoxItem { Tag: string t }) return;
         Set("keyboard", "layout", t);
-        SetLayout(t == "auto" ? _last?.KbLayout != "ansi" : t == "iso");
+        SetLayout(t == "iso");
     }
 
     void LoadLabelLayouts()
