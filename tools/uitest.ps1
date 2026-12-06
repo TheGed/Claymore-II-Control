@@ -83,7 +83,11 @@ function Choose($id) { (Pat (Must (ById $win $id) $id) $SEL).Select(); Start-Sle
 function MenuPick($btnId, $item) {
     Click $(if ($btnId -is [string]) { ById $win $btnId } else { $btnId }); Start-Sleep -Milliseconds 300
     $m = Until { $AE::RootElement.FindFirst($TS::Descendants, (And (Cond $AE::NameProperty $item) (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::MenuItem)))) } 2000
-    if (-not $m) { throw "menu item '$item' not found" }
+    if (-not $m) {   # v1.25: a menu clicked right after the page rebuilt may not open - try the button once more
+        Click $(if ($btnId -is [string]) { ById $win $btnId } else { $btnId }); Start-Sleep -Milliseconds 500
+        $m = Until { $AE::RootElement.FindFirst($TS::Descendants, (And (Cond $AE::NameProperty $item) (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::MenuItem)))) } 2000
+    }
+    if (-not $m) { $all = @($AE::RootElement.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::MenuItem))) | ForEach-Object { $_.Current.Name }); throw "menu item '$item' not found (menu items now: $($all -join ' | '))" }
     Click $m
 }
 function Page($contains) {
@@ -169,9 +173,9 @@ $tests['home-cards'] = {
     $p = (ById $win 'GlProfile').Current.Name
     Check 'home: glance shows the profile' ($p -and $p -ne '—') "profile='$p'"
     # v1.24: the strip and the map are pinned; the board has a fixed height, a card is only added where it fits
-    Click (ByName $win 'Edit Home'); MenuPick 'HomeAddBtn' 'Profiles on the Keyboard'
+    Click (ById $win 'HomeEditBtn'); MenuPick 'HomeAddBtn' 'Profiles on the Keyboard'
     Check 'home: optional card added back' ([bool](Until { (ById $win 'OnbInfo') -and (AppJson) -match '"HomeCards":"quick:S,macros:S,history:S,usage:S,focus:S,look:S,profiles:S"' } 3000)) ([regex]'"HomeCards":"[^"]*"').Match((AppJson)).Value
-    Click (ByName $win 'Reset to default'); Click (ByName $win 'Done')
+    Click (ById $win 'HomeResetBtn'); Click (ById $win 'HomeEditBtn')
 }
 $tests['effects'] = {
     Page 'Lighting'; Tab 'Effects'
@@ -360,7 +364,7 @@ $tests['wheel-key'] = {
 $tests['paint'] = {
     Page 'Lighting'; Tab 'Key Colours'
     Check 'paint controls on Lighting' ((ById $win 'PaintToggle') -ne $null -and (ById $win 'EraseToggle') -ne $null) "info=$((ById $win 'PaintInfo').Current.Name)"
-    Check 'groups + coloured list on Lighting' ((ByName $win '+ New group') -ne $null -and (ByName $win 'Coloured Now') -ne $null) ''
+    Check 'groups + coloured list on Lighting' ((ByName $win '+ New group') -ne $null -and (ByName $win 'Painted Keys') -ne $null) ''
     # paint / eraser switch off when leaving the tab (user, 2026-11-13); nothing is painted here
     (Pat (ById $win 'EraseToggle') $TOG).Toggle(); Start-Sleep -Milliseconds 300
     $on = (Pat (ById $win 'EraseToggle') $TOG).Current.ToggleState -eq 'On'
@@ -396,7 +400,7 @@ $tests['macro-recorder'] = {
     if (Visible $field) { SelectItem $field "Today's date" }
     $v = (Pat (ById $win 'MacroValue') $VAL).Current.Value
     Check 'text macro: Insert field puts {date} in' ((Visible $field) -and $v -match '\{date\}') "value=$v"
-    (Pat (Must (ByName (ById $win 'MacroTypeChips') 'Recorded macro (keys with waits)') 'Recorded chip') $SEL).Select(); Start-Sleep -Milliseconds 300
+    (Pat (Must (ByName (ById $win 'MacroTypeChips') 'Recorded macro (keypresses and pauses)') 'Recorded chip') $SEL).Select(); Start-Sleep -Milliseconds 300
     $steps = ById $win 'MacroSteps'
     Check 'recorded macro: Record or edit steps button' ((Visible $steps) -and -not (Visible (ById $win 'MacroValue'))) ''
     Click $steps
@@ -404,9 +408,9 @@ $tests['macro-recorder'] = {
     $ok = $false; $delOk = $false; $refused = $false
     if ($d) {
         Click (ByName $d 'Add a wait'); Start-Sleep -Milliseconds 300
-        $ok = (ByName $d 'Wait of step 1 in milliseconds') -ne $null -and (ByName $d 'Record delays') -ne $null
+        $ok = (ByName $d 'Wait time for step 1 in milliseconds') -ne $null -and (ByName $d 'Record delays') -ne $null
         Click (ByName $d 'Delete step 1'); Start-Sleep -Milliseconds 300
-        $delOk = (ByName $d 'Wait of step 1 in milliseconds') -eq $null
+        $delOk = (ByName $d 'Wait time for step 1 in milliseconds') -eq $null
         Click (ByName $d 'OK'); Start-Sleep -Milliseconds 300
         $refused = (ByName $d 'Record at least one key first.') -ne $null
         Click (ByName $d 'Cancel'); Start-Sleep -Milliseconds 400
@@ -431,7 +435,7 @@ $tests['app-rule'] = {
 $tests['home-edit'] = {
     # v1.9 Home cards (user picked 2A): edit mode, move a card, reset
     Page 'Home'
-    Click (ByName $win 'Edit Home')
+    Click (ById $win 'HomeEditBtn')
     # v1.24: each card has a grip and a "Card options" menu (Move earlier / later, widths, Hide card)
     $tools = @($win.FindAll($TS::Descendants, (And (Cond $AE::NameProperty 'Card options') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))))
     Check 'home: edit tools on the cards' ($tools.Count -ge 2 -and (ByName $win 'Done') -ne $null -and (ByName $win 'Add card…') -ne $null) "menus=$($tools.Count)"
@@ -441,7 +445,7 @@ $tests['home-edit'] = {
     MenuPick $tools[0] 'Move later'
     $aj = AppJson
     Check 'home: card order saved' ($aj -match [regex]::Escape('"HomeCards":"' + ($c -join ','))) ([regex]'"HomeCards":"[^"]*"').Match($aj).Value
-    Click (ByName $win 'Reset to default'); Click (ByName $win 'Done')
+    Click (ById $win 'HomeResetBtn'); Click (ById $win 'HomeEditBtn')
     $aj = AppJson
     Check 'home: reset + done' ($aj -match '"HomeCards":null' -and (ByName $win 'Edit Home') -ne $null -and (Visible (ById $win 'GlBat'))) "cards=$(([regex]'"HomeCards":[^,]*').Match($aj).Value)"
 }
@@ -451,23 +455,23 @@ $tests['undo-tips'] = {
     $tip = ByName $win 'Close the tip Pick a colour'
     if ($tip) { Click $tip }
     Check 'home tip closes for good' ((AppJson) -match '"HomeTipsHidden":\[[^\]]*"colour"') "tip found=$([bool]$tip)"
-    Click (ByName $win 'Edit Home')
+    Click (ById $win 'HomeEditBtn'); Start-Sleep -Milliseconds 600   # v1.25: the edit tools appear after the board rebuilds
     $tools = @($win.FindAll($TS::Descendants, (And (Cond $AE::NameProperty 'Card options') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))))
     MenuPick $tools[0] 'Move later'
     $moved = [regex]::Match((AppJson), '"HomeCards":"([^"]*)"').Groups[1].Value
-    Click (ByName $win 'Reset to default')
+    Click (ById $win 'HomeResetBtn')
     Check 'undo bar after a reset' (Visible (ById $win 'UndoBtn')) ''
     Click (ById $win 'UndoBtn')
     $aj = AppJson
     Check 'undo puts the cards back' ($moved -and $aj -match [regex]::Escape('"HomeCards":"' + $moved + '"')) "moved=$moved now=$(([regex]'"HomeCards":[^,]*').Match($aj).Value)"
-    Click (ByName $win 'Reset to default'); Click (ByName $win 'Done')
+    Click (ById $win 'HomeResetBtn'); Click (ById $win 'HomeEditBtn')
 }
 $tests['game-profile'] = {
     # v1.9 (user picked 1A): own profile for a rule, edited in the rule
     Page 'Apps'
     Click (ByName $win 'Add game or app')
     (Pat (ById $win 'AppExe') $VAL).SetValue('SelfTest Game'); Start-Sleep -Milliseconds 300
-    SelectItem (ById $win 'AppProfile') 'Own profile for this program'
+    SelectItem (ById $win 'AppProfile') 'Separate profile for this app'
     Click (ByName $win 'Save rule')
     $apps = if (Test-Path "$data\Apps.ini") { Get-Content "$data\Apps.ini" -Raw } else { '' }
     $gf = "$data\Games\selftest game.exe.ini"
@@ -491,8 +495,8 @@ $tests['macro-sets'] = {
     $ms = Get-Content (NamedPath $msets 'UiTest renamed') -Raw
     $ms = if ($ms -match '(?m)^\[keys\]') { $ms -replace '(?m)^\[keys\]\s*$', "[keys]`r`nF13 = text:uitest" } else { $ms + "`r`n[keys]`r`nF13 = text:uitest`r`n" }
     [IO.File]::WriteAllText((NamedPath $msets 'UiTest renamed'), $ms, (New-Object Text.UTF8Encoding $true))
-    MenuPick 'MacroSetMore' 'Reset all keys…'
-    $btn = Until { $AE::RootElement.FindFirst($TS::Descendants, (And (Cond $AE::NameProperty 'Reset all keys') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))) } 3000
+    MenuPick 'MacroSetMore' 'Restore default keys…'
+    $btn = Until { $AE::RootElement.FindFirst($TS::Descendants, (And (Cond $AE::NameProperty 'Restore all keys') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))) } 3000
     $asked = $btn -ne $null; if ($btn) { Click $btn; Start-Sleep -Milliseconds 400 }
     Check 'macro set: reset all keys asks, then clears' ($asked -and -not ((Get-Content (NamedPath $msets 'UiTest renamed') -Raw) -match 'F13')) "asked=$asked"
 }
@@ -621,7 +625,7 @@ $tests['focus'] = {
     Page 'Focus'; Tab 'Timer'
     # v1.24 (R18): no Focus mode switch on the page; "Arm timer" in the ⋯ menu shows the ready look, End timer clears it
     if ((ById $win 'FocusEndBtn').Current.IsEnabled) { Click (ById $win 'FocusEndBtn'); Start-Sleep -Milliseconds 500 }
-    MenuPick 'FocusMoreBtn' 'Arm timer' 
+    MenuPick 'FocusMoreBtn' 'Get timer ready' 
     $f12r = Until { $x = (Frame).Substring(14 * 6, 6); if ($x -ne '000000' -and $x -ne 'FF1818' -and $x -ne '006FFF') { $x } } 3000; if (-not $f12r) { $f12r = (Frame).Substring(14 * 6, 6) }
     Check 'focus mode on = ready look' ($f12r -ne '000000' -and $f12r -ne 'FF1818' -and $f12r -ne '006FFF') "f12 ready=$f12r"
     $fc = [regex]::Match((AppJson), '"FocusColor":"([0-9A-Fa-f]{6})"').Groups[1].Value.ToUpper(); if (-not $fc) { $fc = 'FF1818' }
