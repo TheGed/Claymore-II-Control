@@ -7,6 +7,7 @@
             <!-- v1.9.5 (user): the macro set sits on the Keys tab (no own tab); rare actions in the ⋯ menu like lighting presets -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
+                    <TextBlock x:Name="NoPadKeys" Style="{StaticResource Hint}" Margin="0,0,0,8" Visibility="Collapsed" Text="The numpad isn't attached right now; its keys and wheel keep their settings."/>
                     <WrapPanel>
                         <TextBlock Text="Key set" Width="120" VerticalAlignment="Center"/>
                         <ComboBox x:Name="MacroSetBox" Width="200" SelectionChanged="MacroSet_Changed" AutomationProperties.Name="Key set"
@@ -219,6 +220,7 @@
             <Border Style="{StaticResource LeadCard}">
                 <StackPanel x:Name="WheelPanel">
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Default wheel action"/>
+                    <TextBlock x:Name="NoPadWheel" Style="{StaticResource Hint}" Margin="0,0,0,8" Visibility="Collapsed" Text="The numpad isn't attached right now; its keys and wheel keep their settings."/>
                     <DockPanel>
                         <TextBlock Text="Action" Width="184" VerticalAlignment="Center"/>
                         <ComboBox x:Name="WheelModeBox" Width="280" HorizontalAlignment="Left" SelectionChanged="WheelMode_Changed">

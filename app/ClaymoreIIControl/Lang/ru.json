@@ -2268,5 +2268,6 @@
  "When the keyboard won't link over the dongle: runs the last steps of ASUS's pairing again and changes no pairing data. Works with the dongle alone, or with the USB cable plugged in too.": "Если клавиатура не подключается через приёмник, повторяет последние шаги сопряжения ASUS, не меняя данные сопряжения. Работает как с одним приёмником, так и с дополнительно подключённым кабелем USB.",
  "Done: press a key. The keyboard should link over the dongle now.": "Готово: нажмите любую клавишу. Теперь клавиатура должна подключиться через приёмник.",
  "The dongle didn't answer. Unplug it and plug it in again.": "Приёмник не ответил. Отключите его и подключите снова.",
- "Plug in the dongle first.": "Сначала подключите приёмник."
+ "Plug in the dongle first.": "Сначала подключите приёмник.",
+ "The numpad isn't attached right now; its keys and wheel keep their settings.": "Цифровой блок сейчас не подключён. Настройки его клавиш и колеса сохраняются."
 }

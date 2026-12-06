@@ -2268,5 +2268,6 @@
  "When the keyboard won't link over the dongle: runs the last steps of ASUS's pairing again and changes no pairing data. Works with the dongle alone, or with the USB cable plugged in too.": "Se o teclado não se conectar pelo receptor, repete as últimas etapas do pareamento da ASUS sem alterar os dados de pareamento. Funciona só com o receptor ou com o cabo USB conectado também.",
  "Done: press a key. The keyboard should link over the dongle now.": "Pronto: pressione uma tecla. O teclado deve se conectar pelo receptor agora.",
  "The dongle didn't answer. Unplug it and plug it in again.": "O receptor não respondeu. Desconecte-o e conecte-o novamente.",
- "Plug in the dongle first.": "Conecte o receptor primeiro."
+ "Plug in the dongle first.": "Conecte o receptor primeiro.",
+ "The numpad isn't attached right now; its keys and wheel keep their settings.": "O Numpad não está conectado. As configurações das teclas e da roda são mantidas."
 }

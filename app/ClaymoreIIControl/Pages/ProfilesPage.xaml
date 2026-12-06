@@ -40,6 +40,7 @@
                                   ToolTip="What the numpad wheel does in this profile"/>
                         <Button Content="Edit wheel" Click="ProfileEditWheel_Click" Margin="0,0,8,8" ToolTip="Next-mode key, hold key and shortcuts"/>
                     </WrapPanel>
+                    <TextBlock x:Name="NoPadProfile" Style="{StaticResource Hint}" Margin="0,0,0,8" Visibility="Collapsed" Text="The numpad isn't attached right now; its keys and wheel keep their settings."/>
                     <WrapPanel>
                         <TextBlock Text="Battery lights" Width="154" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <ComboBox x:Name="ProfileIndicatorBox" Width="330" Margin="0,0,8,8" SelectionChanged="ProfileIndicator_Changed"

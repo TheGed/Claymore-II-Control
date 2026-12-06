@@ -2268,5 +2268,6 @@
  "When the keyboard won't link over the dongle: runs the last steps of ASUS's pairing again and changes no pairing data. Works with the dongle alone, or with the USB cable plugged in too.": "키보드가 동글을 통해 연결되지 않을 때 ASUS 페어링의 마지막 단계만 다시 실행합니다. 페어링 정보는 바뀌지 않습니다. 동글만 꽂아도, USB 케이블을 함께 연결해도 사용할 수 있습니다.",
  "Done: press a key. The keyboard should link over the dongle now.": "완료되었습니다. 아무 키나 누르세요. 이제 키보드가 동글을 통해 연결될 것입니다.",
  "The dongle didn't answer. Unplug it and plug it in again.": "동글이 응답하지 않았습니다. 동글을 뽑았다가 다시 꽂으세요.",
- "Plug in the dongle first.": "먼저 동글을 꽂으세요."
+ "Plug in the dongle first.": "먼저 동글을 꽂으세요.",
+ "The numpad isn't attached right now; its keys and wheel keep their settings.": "현재 숫자패드가 연결되어 있지 않습니다. 키와 휠 설정은 그대로 유지됩니다."
 }

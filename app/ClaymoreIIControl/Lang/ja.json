@@ -2268,5 +2268,6 @@
  "When the keyboard won't link over the dongle: runs the last steps of ASUS's pairing again and changes no pairing data. Works with the dongle alone, or with the USB cable plugged in too.": "キーボードがドングル経由で接続できない場合に、ASUSのペアリング手順の最後の部分だけをやり直します。ペアリング情報は変更されません。ドングルだけでも、USBケーブルを同時に接続していても使えます。",
  "Done: press a key. The keyboard should link over the dongle now.": "完了しました。いずれかのキーを押してください。キーボードがドングル経由で接続されるはずです。",
  "The dongle didn't answer. Unplug it and plug it in again.": "ドングルから応答がありませんでした。抜いてから差し直してください。",
- "Plug in the dongle first.": "先にドングルを差し込んでください。"
+ "Plug in the dongle first.": "先にドングルを差し込んでください。",
+ "The numpad isn't attached right now; its keys and wheel keep their settings.": "テンキーは現在未接続です。キーとホイールの設定はそのままです。"
 }

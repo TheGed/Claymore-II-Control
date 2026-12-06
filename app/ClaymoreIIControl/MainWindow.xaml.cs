@@ -251,6 +251,9 @@ public partial class MainWindow : Window
         else if (!s.Connected) { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = L.T("Plug in the cable or switch it on"); HP.HomeConnSub.ToolTip = NoKeyboardHint; }   // v1.9.17 (U1)
         else { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = Cap(s.Usb == "wired" && s.DonglePresent ? L.T("dongle on standby") : s.Usb == "dongle" ? BatteryMath.LinkAsleep(s) : ""); HP.HomeConnSub.ToolTip = null; }
         HomeSide.Text = s.Side switch { "left" => L.T("Left"), "none" => L.T("Not attached"), _ => L.T("Right") };
+        // v1.25 (owner): where the numpad's keys / wheel are set, say it isn't attached (the settings stay)
+        var pad = s.Connected && s.Side == "none" ? Visibility.Visible : Visibility.Collapsed;
+        MacrosPage.NoPadKeys.Visibility = MacrosPage.NoPadWheel.Visibility = LightingPage.NoPadLevel.Visibility = ProfilesPage.NoPadProfile.Visibility = pad;
         if (s.Side is "left" or "right" or "none")
         {   // v1.16 (user): remember the side, so the next start draws it before the keyboard answers
             bool confirmed = s.Connected && s.SideRaw >= 0;      // v1.24: the dock's witness mark only for a side the keyboard reported

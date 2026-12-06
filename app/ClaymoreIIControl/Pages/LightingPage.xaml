@@ -488,6 +488,7 @@
             <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0" VerticalAlignment="Stretch">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Level Bars"/>
+                    <TextBlock x:Name="NoPadLevel" Style="{StaticResource Hint}" Margin="0,0,0,4" Visibility="Collapsed" Text="The numpad isn't attached right now; its keys and wheel keep their settings."/>
                     <CheckBox x:Name="LevelBarBox" Style="{StaticResource SwitchRow}" Content="Show the wheel's level on keys 1–0" Checked="NewLights_Click" Unchecked="NewLights_Click"
                               AutomationProperties.Name="Wheel level bar on"
                               ToolTip="Volume shows green to red, screen brightness white. Only in the Volume and Screen brightness wheel modes; the lighting comes back a second later."/>

@@ -2268,5 +2268,6 @@
  "When the keyboard won't link over the dongle: runs the last steps of ASUS's pairing again and changes no pairing data. Works with the dongle alone, or with the USB cable plugged in too.": "Klavye alıcı üzerinden bağlanmadığında ASUS eşleştirmesinin son adımlarını tekrarlar ve eşleştirme verilerini değiştirmez. Yalnızca alıcı takılıyken de USB kablosu da takılıyken de çalışır.",
  "Done: press a key. The keyboard should link over the dongle now.": "Tamamlandı: Bir tuşa basın. Klavye artık alıcı üzerinden bağlanabilmeli.",
  "The dongle didn't answer. Unplug it and plug it in again.": "Alıcı yanıt vermedi. Çıkarıp tekrar takın.",
- "Plug in the dongle first.": "Önce alıcıyı takın."
+ "Plug in the dongle first.": "Önce alıcıyı takın.",
+ "The numpad isn't attached right now; its keys and wheel keep their settings.": "Numpad şu anda takılı değil. Tuş ve tekerlek ayarları korunur."
 }
