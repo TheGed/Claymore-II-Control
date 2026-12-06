@@ -106,6 +106,10 @@ Clearing alone does not unpair; new data on one side only does. Verified (re-pai
 - **Reading stored lighting back** (`25 0E`): not supported.
 - **Firmware:** through Armoury Crate, or ASUS's own stand-alone tool from an ASUS forum post ("MA02 FW update": keyboard 30.93.04, numpad 2.00.03, dongle 2.00.04, all files signed by ASUSTeK; the keyboard switches to `0B05:1935` to be flashed). The owner re-flashed all three with it on 2026-12-06 (result 255 = success each). This app never flashes.
 - **Polling rate** and the mice-style power command: not supported.
+- **Waking without Windows' wake permission** (2026-12-06, permission off on every entry, PC woken with the mouse):
+  on the cable the keyboard stays suspended after wake, every write times out until the cable is replugged; on the
+  dongle it links again at once. Keep "Allow this device to wake the computer" on for the cable entries; an app
+  without admin rights can't fix it.
 
 ## Open questions and suspicions
 
