@@ -1325,7 +1325,9 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   (dongle, link down = asleep): a fresh bridge answers STATUS in < 80 ms from the start, the app showed "Wireless" at
   once. `build.ps1 -Release` stops without `Services\DriveClient.local.cs` (v1.24 shipped without it from a worktree:
   copy that git-ignored file into every new worktree before a release). Owner (2026-12-06): the battery gaps stay
-  DASHED (v1.24 look), not the v1.23 flat lines.
+  DASHED (v1.24 look), not the v1.23 flat lines. Owner (2026-12-06): the numpad dock mark beside the wheel is removed
+  (`DrawDockMark` gone; it told nothing the map doesn't show); `_dockConfirmed` still splits Porcelain's plate and Key
+  Atlas's gasket.
 - Was open: the bridge answers nothing for up to ~40 s after its own start while the dongle link is down (seen after
   reinstalls; desk check). With the link up a fresh bridge answers STATUS in < 40 ms from 0.1 s on (measured), so it
   is link-down only. The bridge now logs "Slow loop pass: N ms (in: <part>, link …)" when one pass holds the loop for

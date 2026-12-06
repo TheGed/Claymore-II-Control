@@ -220,8 +220,7 @@ public partial class MainWindow
                 double gap = s.Id switch { "minimal" => 12, "ink" => 5, _ => 8 };
                 var gasket = new Rectangle { Width = 2, Height = Math.Max(0, Math.Min(groups[0].Y1, groups[1].Y1) + 6 - 2 * gap), Fill = s.Gasket, IsHitTestVisible = false };
                 Canvas.SetLeft(gasket, j - 1); Canvas.SetTop(gasket, 2 + gap);
-                c.Children.Add(gasket);
-                if (confirmed) DrawDockMark(c, j, moduleLeft);
+                c.Children.Add(gasket);       // owner 2026-12-06: no dock mark beside the wheel (said nothing the map doesn't show)
             }
         }
         if (s.Id == "ink" && groups.FirstOrDefault(g => !g.Num) is { X1: > 0 } main) DrawRegistration(c, main.X0);

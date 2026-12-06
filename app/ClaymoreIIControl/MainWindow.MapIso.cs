@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -186,42 +186,6 @@ public partial class MainWindow
     }
 
     // ---- the dock between the main board and the numpad -----------------------------------------------------------------
-    /// <summary>The mark that says "the keyboard reported this side now" (per style; only while confirmed).</summary>
-    void DrawDockMark(Canvas c, double j, bool moduleLeft)
-    {
-        var s = _skin;
-        double m = moduleLeft ? -1 : 1;           // the module's side of the joint
-        void Put(UIElement e, double x, double y) { Canvas.SetLeft(e, x); Canvas.SetTop(e, y); c.Children.Add(e); }
-        switch (s.Id)
-        {
-            case "neon":
-                foreach (double y in new[] { 2 + 12.5, 2 + 28.5 })
-                {
-                    c.Children.Add(new Line { X1 = j - 6, X2 = j - 1, Y1 = y, Y2 = y, StrokeThickness = 1, Stroke = moduleLeft ? s.Witness : s.ShellEdge, IsHitTestVisible = false });
-                    c.Children.Add(new Line { X1 = j + 1, X2 = j + 6, Y1 = y, Y2 = y, StrokeThickness = 1, Stroke = moduleLeft ? s.ShellEdge : s.Witness, IsHitTestVisible = false });
-                }
-                break;
-            case "glass":
-                Put(new Border { Width = 4, Height = 10, CornerRadius = new CornerRadius(2), Background = s.Witness, IsHitTestVisible = false }, j + 2 * m - 2, 33 - 5);
-                break;
-            case "ink":
-                {
-                    double y = PreviewTop + 2 * Unit;
-                    var g = Geometry.Parse(FormattableString.Invariant($"M{j - 4 * m},{y - 4} L{j + 4 * m},{y - 4} L{j + 4 * m},{y + 4} L{j - 4 * m},{y + 4}"));
-                    g.Freeze();
-                    // the spine sits on the module: for a left module the points are (4,-4) -> (-4,-4) -> (-4,4) -> (4,4)
-                    c.Children.Add(new Path { Data = g, Stroke = s.Witness, StrokeThickness = 1, StrokeLineJoin = PenLineJoin.Miter, IsHitTestVisible = false });
-                    break;
-                }
-            case "minimal":
-                Put(new Border { Width = 2, Height = 14, CornerRadius = new CornerRadius(1), Background = s.Witness, IsHitTestVisible = false }, moduleLeft ? j - 1 - 5 - 2 : j + 1 + 5, 2 + 9);
-                break;
-            default:   // 3D: an accent mark 2 x 10, 1 DIP from the gasket on the module's side
-                Put(new Border { Width = 2, Height = 10, CornerRadius = new CornerRadius(1), Background = s.Witness, IsHitTestVisible = false }, moduleLeft ? j - 4 : j + 2, 2 + 10);
-                break;
-        }
-    }
-
     /// <summary>Key Atlas: registration crosses in the four gaps of the main board's function row.</summary>
     void DrawRegistration(Canvas c, double mainX0)
     {
@@ -255,7 +219,6 @@ public partial class MainWindow
             var gasket = new Rectangle { Width = 2, Height = bottom - 2 - 4, Fill = s.Gasket, IsHitTestVisible = false };
             Canvas.SetLeft(gasket, j - 1); Canvas.SetTop(gasket, 2 + 2);
             c.Children.Add(gasket);
-            DrawDockMark(c, j, moduleLeft);
         }
         else Plate(l + 4, r - 4);
     }
