@@ -740,6 +740,12 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
   signed release and the public announcement. Checked before the switch: no keys / tokens / passwords in the git
   history (2026-12-02, only the variable names `client_id` / `client_secret`); history kept as it is (owner). The
   owner flips the switch (Settings › General › Change visibility); Claude doesn't.
+- **Announcement post (owner, 2026-12-06):** v1.25 does every open item, then v2.0. One shared English post for most
+  places, saying openly that it was built with Claude. Draft + Reddit / forum research in the v1.25 chat's shared
+  notes (`v2.0-announcement-final.md`, `v2.0-announcement-research.md`). Not on the ASUS forum; not on r/opensource
+  (bans AI-made projects since Oct 2026). The battery run-down test moves to after v2.0 (owner, 2026-12-06).
+  Owner (same day): put porting to other ASUS keyboards up front ("I want people to use our code"): the post has a
+  "Have a different ASUS keyboard?" part (owner meant the posts; no repo change asked).
 - **One Fable review before the quiet public switch (owner, 2026-12-02):** security (hook, pipe, ports, installer,
   updater), UI / UX (every page and dialog, words, languages) and a code read; fix what it finds, then go public.
 - **Done 2026-12-06 (owner said yes to each upload):** v1.24.1 scanned on VirusTotal: `Setup.exe` **0/66**

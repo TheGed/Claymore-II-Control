@@ -14,8 +14,11 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 - Principles (non-negotiable, see ROADMAP): keyboard only (never control other RGB devices), **no admin rights**
   anywhere, vanilla OpenRGB for sync, light on resources, local/private.
 - **Every finished version ends with commit + push + GitHub release** (user rule 2026-11-30, no need to ask):
-  `.\build.ps1 -Release` → `gh release create v<ver>` with the Setup, the portable zip and `SHA256SUMS.txt` (the
-  app's updater needs it), short English notes. Then the next version starts in a new chat (if the app refuses to start it, e.g. a side session under Remote
+  from v1.25 (owner 2026-12-06: "no work for me") GitHub builds it: push main + tag `v<ver>` →
+  `gh workflow run release.yml -f version=v<ver>` → `gh run watch` → the run leaves a DRAFT release with the Setup, the
+  portable zip and `SHA256SUMS.txt` (the app's updater needs it) → Claude writes short English notes and publishes it
+  (`gh release edit v<ver> --notes-file … --draft=false`). No approval click (reviewer removed). Local
+  `.\build.ps1 -Release` + `gh release create` stays the fallback. VirusTotal only for v2.0 or on a report (ask first). Then the next version starts in a new chat (if the app refuses to start it, e.g. a side session under Remote
   Control, leave the handoff in the shared notes folder and tell the user to open the chat in the desktop app). Other commits only when
   the user asks. GitHub repo is **public** (quietly, no announcement yet); v2.0 = the announcement (ROADMAP
   "v2.0 = going public"). **No code signing at all** (owner 2026-12-03, after SignPath Foundation said no): releases

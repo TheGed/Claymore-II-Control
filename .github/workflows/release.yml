@@ -1,5 +1,7 @@
 # v1.19 (test runs green 2026-12-02): builds a release from the public source on GitHub's Windows runner. Started by
-# hand only (Actions › Release › Run). Needs the secrets GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET in the "release" environment (v1.24.1; required reviewer: the owner) (the Drive backup's
+# hand only (Actions › Release › Run, or `gh workflow run release.yml -f version=v<ver>`). v1.25: the "publish" job
+# makes a DRAFT GitHub release with the Setup, the portable zip and SHA256SUMS.txt; Claude writes the notes and
+# publishes it. Needs the secrets GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET in the "release" environment (the Drive backup's
 # desktop client; without them the build works but Drive backup says "not set up"). v1.23: no code signing (owner
 # 2026-12-03, SignPath Foundation declined; docs/code-signing.md is history only).
 #
@@ -20,8 +22,9 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    # v1.24.1: the Google secrets are environment secrets of "release"; the job waits until the owner approves the run
-    # (Kaan88 has write access, so a repo secret could be read by any workflow he pushes)
+    # v1.24.1: the Google secrets are environment secrets of "release". v1.25 (owner, 2026-12-06): no required reviewer
+    # any more - the Google desktop client ships inside every exe anyway, so it is not a real secret; if it ever leaks
+    # the owner makes a new one.
     environment: release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
@@ -90,3 +93,27 @@ jobs:
           path: release/*
           if-no-files-found: error
           retention-days: 7
+
+  # v1.25: a separate job with write access and NO secrets turns the build into a draft GitHub release.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the draft release
+      actions: read     # download this run's artifact
+    steps:
+      - name: Draft release with Setup, portable zip and SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.version }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN" --repo "$REPO" --name "release-$TAG" --dir out
+          ls -la out
+          files=(out/*-Setup.exe out/*.zip out/SHA256SUMS.txt)
+          for f in "${files[@]}"; do [ -f "$f" ] || { echo "missing $f"; exit 1; }; done
+          (cd out && sha256sum -c SHA256SUMS.txt --ignore-missing)
+          gh release create "$TAG" "${files[@]}" --repo "$REPO" --draft --verify-tag \
+            --title "Claymore II Control $TAG" --notes "Built by GitHub Actions run $RUN from tag $TAG. Notes follow."
