@@ -57,17 +57,17 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Keyboard Check"/>
                     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="See live what the keyboard reports: Fn + 1…6, M1–M4 and the wheel."/>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <Button Content="Keyboard check…" Click="KeyboardCheck_Click"
+                    <WrapPanel Margin="0,8,0,0">   <!-- v1.25: wraps if a long translation doesn't fit three buttons in a row -->
+                        <Button Content="Keyboard check…" Click="KeyboardCheck_Click" Margin="0,0,0,8"
                                 ToolTip="See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised"/>
                         <!-- v1.9.11 (user OK 2026-11-25): re-pair the keyboard with its dongle, our own code from the captured protocol -->
                         <!-- v1.24.2: checks both sides' pairing data first (PAIR READ), re-pairs only when they differ or on request -->
-                        <Button Content="Dongle pairing…" Click="RepairDongle_Click" Margin="8,0,0,0"
+                        <Button Content="Dongle pairing…" Click="RepairDongle_Click" Margin="8,0,0,8"
                                 ToolTip="When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time."/>
                         <!-- v1.25 (owner): the pairing tool's closing RF steps without new pairing data (bridge PAIR NUDGE) -->
-                        <Button Content="Nudge the link" Click="NudgeDongle_Click" Margin="8,0,0,0"
+                        <Button Content="Nudge the link" Click="NudgeDongle_Click" Margin="8,0,0,8"
                                 ToolTip="If the keyboard won't link over the dongle: plug in the USB cable too, press the button, then unplug the cable. It runs the last steps of ASUS's pairing again and changes no pairing data."/>
-                    </StackPanel>
+                    </WrapPanel>
                 </StackPanel>
             </Border>
             </local:FillStack>
