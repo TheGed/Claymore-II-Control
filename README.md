@@ -13,7 +13,7 @@ A free, lightweight Armoury Crate alternative for the **ASUS ROG Claymore II** o
 
 In short, compared with Armoury Crate: no admin rights for per-user use, no Windows services or kernel drivers, a fraction of the memory, and features Armoury lacks: per-key colours and ripples over effects, live and music effects, a numpad wheel with modes, battery history, a focus timer, OpenRGB sync and re-pairing the dongle. [Full comparison](#compared-with-armoury-crate).
 
-**Contents:** [Built for one keyboard](#built-for-one-keyboard) · [Words the app uses](#words-the-app-uses) · [Compared with Armoury Crate](#compared-with-armoury-crate) · [Install](#install) · [Explore the app](#explore-the-app) · [What's new](#whats-new) · [Sync with OpenRGB](#sync-with-openrgb) · [Start with Windows](#start-with-windows) · [Porting to another ASUS keyboard](#porting-to-another-asus-keyboard) · [Known limits](#known-limits) · [Help and project notes](#help-and-project-notes) · [Contributors](#contributors) · [Credits](#credits) · [License](#license)
+**Contents:** [Built for one keyboard](#built-for-one-keyboard) · [Why it's built this way](#why-its-built-this-way) · [Words the app uses](#words-the-app-uses) · [Compared with Armoury Crate](#compared-with-armoury-crate) · [Install](#install) · [Explore the app](#explore-the-app) · [What's new](#whats-new) · [Sync with OpenRGB](#sync-with-openrgb) · [Start with Windows](#start-with-windows) · [Porting to another ASUS keyboard](#porting-to-another-asus-keyboard) · [Known limits](#known-limits) · [Help and project notes](#help-and-project-notes) · [Contributors](#contributors) · [Credits](#credits) · [License](#license)
 
 ![Home page showing a rainbow-lit keyboard with the numpad on the left, plus quick switches and battery, macro and timer cards](docs/screenshots/home.png)
 
@@ -27,6 +27,30 @@ In short, compared with Armoury Crate: no admin rights for per-user use, no Wind
 - **Local by default.** No account is needed, and key presses are not logged or uploaded. Battery history and diagnostic logs are local. The app only goes online for optional Google Drive backups or GitHub update checks and downloads you choose. See [Privacy](PRIVACY.md) for what is read and stored.
 
 This is an unofficial project. It is not affiliated with, endorsed by or sponsored by ASUSTeK Computer Inc. or the OpenRGB project. ASUS, ROG, Claymore and Armoury Crate are trademarks of their respective owners.
+
+## Why it's built this way
+
+- **Windows only.** Armoury Crate is a Windows app, so that's where people need a replacement. Building for one system
+  let the app go deep instead of wide.
+- **The hard part isn't the language.** Talking to the keyboard (USB HID packets) works the same everywhere. Most of
+  the work is tied to the operating system: catching key presses for macros and remaps, sleep and wake, starting with
+  Windows, the tray icon, the program in front, notifications, the sound level and screen brightness. A cross-platform
+  language would still need that code written once per system. On Linux, catching keys needs a root-installed udev
+  rule (against our no-admin rule); on macOS, the user has to grant Input Monitoring and Accessibility.
+- **C# and .NET.** The background helper runs on the .NET Framework that comes with Windows, so it needs no runtime
+  download and stays at about 30–40 MB of RAM. The settings window is WPF on .NET 10, bundled with the installer, and
+  uses memory only while it is open.
+- **Why not Electron or a web UI?** Electron apps usually use 100–200 MB of RAM. That's the kind of weight this
+  project set out to remove.
+- **What we'd pick for other systems.** Avalonia (C# on Windows, Linux and macOS) would keep most of the code. Rust
+  with Tauri or egui would be the smallest, but it would be a full rewrite. Qt and C++ is what OpenRGB uses. In every
+  case, the system-specific parts above would still be separate code.
+- **One keyboard, done properly.** Supporting one model means every feature can be checked on the real keyboard. If
+  you want another ASUS keyboard or another system, the keyboard protocol is the part worth reusing: see
+  [Porting to another ASUS keyboard](#porting-to-another-asus-keyboard).
+
+Why the app behaves the way it does (sleep, battery number, macros, panic keys): see
+[Why it works this way](docs/reference.md#why-it-works-this-way).
 
 ## Words the app uses
 
