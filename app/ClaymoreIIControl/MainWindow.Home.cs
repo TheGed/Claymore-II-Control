@@ -591,17 +591,14 @@ public partial class MainWindow
     {
         if (!Ready) return;
         var sub = HP.GlConnSub;
-        if (s is null || !s.Reachable) { HP.GlConn.Text = NotRunningText; sub.Inlines.Clear(); sub.Text = ""; }
+        if (s is null || !s.Reachable) { HP.GlConn.Text = NotRunningText; HP.GlConnSig.Visibility = Visibility.Collapsed; sub.Inlines.Clear(); sub.Text = ""; }
         else
         {
             HP.GlConn.Text = !s.Connected ? L.T("Not connected") : s.Usb == "wired" ? L.T("Wired") : s.Usb == "dongle" ? L.T("Wireless") : L.T("Connected");
-            HP.GlConn.ToolTip = null;
-            if (HasSignal(s))   // v1.25 (owner): the signal pill + answer time back next to "Wireless", on the same line
-            {
-                string word = HP.GlConn.Text;
-                SetSignal(HP.GlConn, s, false);
-                HP.GlConn.Inlines.InsertBefore(HP.GlConn.Inlines.FirstInline, new System.Windows.Documents.Run(word + "  "));
-            }
+            // v1.25 (owner): the signal pill + answer time next to "Wireless", in their own TextBlock (inline pills in the
+            // trimmed value text measured wrong after a replug: "Wirele…" under the pill)
+            if (HasSignal(s)) { SetSignal(HP.GlConnSig, s, false); HP.GlConnSig.Visibility = Visibility.Visible; }
+            else { HP.GlConnSig.Inlines.Clear(); HP.GlConnSig.ToolTip = null; HP.GlConnSig.Visibility = Visibility.Collapsed; }
             if (HasSignal(s)) SetSignal(sub, s, false);       // the dongle's signal pill + answer time, as on the Keyboard card
             else { sub.Inlines.Clear(); sub.Text = !s.Connected ? L.T("Plug in the cable or switch it on") : ConnWords(s); }
         }

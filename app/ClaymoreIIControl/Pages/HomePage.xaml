@@ -18,7 +18,7 @@
                     <Button x:Name="GlConnBtn" Style="{StaticResource GlanceItem}" Margin="0" Click="HomeDevice_Click" ToolTip="Open Device" AutomationProperties.Name="Keyboard connection - open Device">
                         <StackPanel>
                             <TextBlock Style="{StaticResource StripLabel}" Text="Keyboard"/>
-                            <TextBlock x:Name="GlConn" Style="{StaticResource StripValue}" Text="—"/>
+                            <StackPanel Orientation="Horizontal"><TextBlock x:Name="GlConn" Style="{StaticResource StripValue}" Text="—"/><TextBlock x:Name="GlConnSig" FontSize="13" Margin="8,0,0,0" Visibility="Collapsed"/></StackPanel>
                             <TextBlock x:Name="GlConnSub" Visibility="Collapsed"/>
                         </StackPanel>
                     </Button>
