@@ -18,7 +18,7 @@
                     <Button x:Name="GlConnBtn" Style="{StaticResource GlanceItem}" Margin="0" Click="HomeDevice_Click" ToolTip="Open Device" AutomationProperties.Name="Keyboard connection - open Device">
                         <StackPanel>
                             <TextBlock Style="{StaticResource StripLabel}" Text="Keyboard"/>
-                            <StackPanel Orientation="Horizontal"><TextBlock x:Name="GlConn" Style="{StaticResource StripValue}" Text="—"/><TextBlock x:Name="GlConnSig" FontSize="13" Margin="8,0,0,0" Visibility="Collapsed"/></StackPanel>
+                            <StackPanel Orientation="Horizontal"><TextBlock x:Name="GlConnIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock x:Name="GlConn" Style="{StaticResource StripValue}" Text="—"/><TextBlock x:Name="GlConnSig" FontSize="13" Margin="2,0,0,0" Visibility="Collapsed"/></StackPanel>
                             <TextBlock x:Name="GlConnSub" Visibility="Collapsed"/>
                         </StackPanel>
                     </Button>

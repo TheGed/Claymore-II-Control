@@ -142,7 +142,7 @@ public static class BatteryMath
     };
 
     /// <summary>Short form for Home and the sidebar: "Wired" / "Wired · dongle on standby" / "Wireless" / "".</summary>
-    public static string LinkShort(BridgeStatus s, bool withQuality = true) => s.Usb == "wired" ? (s.DonglePresent ? L.T("Wired · dongle on standby") : L.T("Wired"))
+    public static string LinkShort(BridgeStatus s, bool withQuality = true) => s.Usb == "wired" ? (s.DonglePresent ? L.T("Wired · dongle on standby") : L.T("Cable"))
         : s.Usb == "dongle" ? L.T("Wireless") + (LinkAsleep(s) is { Length: > 0 } z ? " · " + z : withQuality && LinkQuality(s) is { Length: > 0 } q ? L.F($" · {q} · {s.LinkMs} ms") : "") : "";
 
     /// <summary>v1.9.6 (user): connection quality from the bridge's own measurement (the keyboard reports no signal

@@ -23,20 +23,35 @@ public partial class MainWindow
     static void SetSignal(TextBlock tb, BridgeStatus s, bool longForm)
     {
         tb.Inlines.Clear();
-        string q = BatteryMath.LinkQuality(s);
         if (!HasSignal(s)) return;
         double fs = Math.Max(11, tb.FontSize - 1);
+        tb.Inlines.Add(new InlineUIContainer(Pill(s, fs)) { BaselineAlignment = BaselineAlignment.Center });
+        tb.Inlines.Add(new Run(" ⓘ ") { FontSize = fs, Foreground = Brushes.Gray });
+        tb.Inlines.Add(new Run((longForm ? L.T("Answers in ") : "") + s.LinkMs + " ms" + (longForm && s.LinkLost > 0 ? L.F($" · {s.LinkLost}% lost") : "")));
+        tb.ToolTip = BatteryMath.LinkDetail(s);
+    }
+
+    /// <summary>The coloured Good / Fair / Weak pill (same colours everywhere).</summary>
+    static Border Pill(BridgeStatus s, double fs)
+    {
+        string q = BatteryMath.LinkQuality(s);
         Color c = q switch { "Good" => Color.FromRgb(0x5C, 0xC8, 0x6E), "Fair" => Color.FromRgb(0xE8, 0xB3, 0x4A), _ => Color.FromRgb(0xE2, 0x5D, 0x5D) };
-        var pill = new Border
+        return new Border
         {
             Background = new SolidColorBrush(Color.FromArgb(0x38, c.R, c.G, c.B)),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(7, 0, 7, 1),
-            Child = new TextBlock { Text = L.T(q), Foreground = new SolidColorBrush(c), FontSize = fs },
+            Child = new TextBlock { Text = L.T(q), Foreground = new SolidColorBrush(c), FontSize = fs, FontWeight = FontWeights.Normal },
         };
-        tb.Inlines.Add(new InlineUIContainer(pill) { BaselineAlignment = BaselineAlignment.Center });
-        tb.Inlines.Add(new Run(" ⓘ ") { FontSize = fs, Foreground = Brushes.Gray });
-        tb.Inlines.Add(new Run((longForm ? L.T("Answers in ") : "") + s.LinkMs + " ms" + (longForm && s.LinkLost > 0 ? L.F($" · {s.LinkLost}% lost") : "")));
-        tb.ToolTip = BatteryMath.LinkDetail(s);
+    }
+
+    /// <summary>v1.25 (GPT plan, owner OK): compact places (sidebar, Home strip) show only the pill after the word;
+    /// the answer time and the explanation go into the tooltip. Returns false when there is no rating to show.</summary>
+    static bool AppendPill(TextBlock tb, BridgeStatus s)
+    {
+        if (!HasSignal(s)) return false;
+        tb.Inlines.Add(new Run(" "));
+        tb.Inlines.Add(new InlineUIContainer(Pill(s, Math.Max(11, tb.FontSize - 1))) { BaselineAlignment = BaselineAlignment.Center });
+        return true;
     }
 }

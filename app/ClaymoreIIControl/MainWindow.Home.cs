@@ -591,13 +591,17 @@ public partial class MainWindow
     {
         if (!Ready) return;
         var sub = HP.GlConnSub;
-        if (s is null || !s.Reachable) { HP.GlConn.Text = NotRunningText; HP.GlConnSig.Visibility = Visibility.Collapsed; sub.Inlines.Clear(); sub.Text = ""; }
+        if (s is null || !s.Reachable) { HP.GlConn.Text = NotRunningText; HP.GlConnIcon.Text = ""; HP.GlConnSig.Visibility = Visibility.Collapsed; sub.Inlines.Clear(); sub.Text = ""; }
         else
         {
-            HP.GlConn.Text = !s.Connected ? L.T("Not connected") : s.Usb == "wired" ? L.T("Wired") : s.Usb == "dongle" ? L.T("Wireless") : L.T("Connected");
+            // v1.25 (GPT plan, owner OK): icon + word + Good/Fair/Weak pill; asleep / off / linking replace the word
+            string away = s.Connected ? BatteryMath.LinkAsleep(s) : "";
+            HP.GlConn.Text = !s.Connected ? L.T("Not connected") : away.Length > 0 ? Cap(away) : s.Usb == "wired" ? L.T("Cable") : s.Usb == "dongle" ? L.T("Wireless") : L.T("Connected");
+            HP.GlConnIcon.Text = !s.Connected ? "" : s.Usb == "wired" ? "" : s.Usb == "dongle" ? "" : "";
             // v1.25 (owner): the signal pill + answer time next to "Wireless", in their own TextBlock (inline pills in the
             // trimmed value text measured wrong after a replug: "Wirele…" under the pill)
-            if (HasSignal(s)) { SetSignal(HP.GlConnSig, s, false); HP.GlConnSig.Visibility = Visibility.Visible; }
+            HP.GlConnSig.Inlines.Clear();
+            if (AppendPill(HP.GlConnSig, s)) { HP.GlConnSig.ToolTip = BatteryMath.LinkDetail(s); HP.GlConnSig.Visibility = Visibility.Visible; }
             else { HP.GlConnSig.Inlines.Clear(); HP.GlConnSig.ToolTip = null; HP.GlConnSig.Visibility = Visibility.Collapsed; }
             if (HasSignal(s)) SetSignal(sub, s, false);       // the dongle's signal pill + answer time, as on the Keyboard card
             else { sub.Inlines.Clear(); sub.Text = !s.Connected ? L.T("Plug in the cable or switch it on") : ConnWords(s); }

@@ -92,7 +92,7 @@ public partial class MainWindow
         BhBig.Text = known ? BatteryMath.ShownText(s) : "—";
         BhBig.ToolTip = known ? L.T("The keyboard's own battery level.") : null;
         System.Windows.Automation.AutomationProperties.SetName(BhBig, known ? L.F($"Keyboard reports {BatteryMath.Shown(s)}%") : L.T("Battery not reported"));
-        string link = known ? BatteryMath.LinkShort(s!, false) : "";
+        string link = s is { Reachable: true, Connected: true } ? BatteryMath.LinkShort(s, true) : "";   // v1.25 (GPT plan): with the rating, also when no % is known
         bool charging = known && s!.BatteryState == 1;
         var run = CurrentRun();
         string state = s is null || !s.Reachable ? (StillConnecting ? L.T("Connecting…") : NotRunningText)

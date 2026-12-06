@@ -145,6 +145,7 @@ public partial class MainWindow
         string away = s.Reachable && s.Connected ? BatteryMath.LinkAsleep(s) : "";
         bool gone = s.LinkState is "off" or "lost";
         StatusConn.Text = label; StatusIcon.Text = icon;
+        bool rated = away.Length == 0 && s.Reachable && AppendPill(StatusConn, s);   // v1.25: "Wireless [Good]"
         StatusIcon.SetResourceReference(TextBlock.ForegroundProperty, restart ? "DangerBrush" : "MutedBrush");
         StatusRestart.Visibility = restart ? Visibility.Visible : Visibility.Collapsed;
         // v1.24 owner (the old card said more): % on the right of the first line, a bar, then the state + time left;
@@ -167,7 +168,7 @@ public partial class MainWindow
         else if (s.Reachable) sub = L.T("Plug in the cable or the dongle");
         StatusSub.Text = sub;
         StatusSub.Visibility = sub.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        StatusMain.ToolTip = (bar ? L.F($"{label} · Battery {shown}%") : label) + " — " + L.T("click for Device");
+        StatusMain.ToolTip = (bar ? L.F($"{label} · Battery {shown}%") : label) + " — " + L.T("click for Device") + (rated ? Environment.NewLine + Environment.NewLine + BatteryMath.LinkDetail(s) : "");
         System.Windows.Automation.AutomationProperties.SetName(StatusMain, (bar ? L.F($"{label} · Battery {shown}%") : label) + (sub.Length > 0 ? " · " + sub : ""));
     }
 
