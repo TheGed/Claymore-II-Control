@@ -1491,7 +1491,7 @@ public partial class MainWindow : Window
                        : taskExe is not null && exe == taskExe ? L.F($"from your sign-in task “{taskName}”")
                        : exe is null ? "" : L.T("found automatically");
             OrgbHint.Text = exe is null
-                ? "OpenRGB wasn't found. Click Browse… and pick OpenRGB.exe."
+                ? L.T("OpenRGB wasn't found. Click Browse… and choose OpenRGB.exe.")
                 : L.F($"App: {src}. “Open OpenRGB” brings OpenRGB to the front if it's already running. Otherwise, it starts OpenRGB with the profile above.");
         }
         finally { _loading = was; }
@@ -1529,7 +1529,7 @@ public partial class MainWindow : Window
         string? exe = OpenRgbLocator.FindExe(_app);
         if (exe is null)
         {
-            if (!Dialog.Confirm(this, L.T("OpenRGB wasn't found"), "Show where OpenRGB.exe is on this PC?", "Find OpenRGB.exe…")) return;
+            if (!Dialog.Confirm(this, L.T("OpenRGB wasn't found"), L.T("Show where OpenRGB.exe is on this PC?"), L.T("Find OpenRGB.exe…"))) return;
             exe = PickOpenRgb();
             if (exe is null) return;
         }
