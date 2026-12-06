@@ -110,6 +110,8 @@ Get-FileHash -Algorithm SHA256 -Path '.\ClaymoreIIControl-<version>-Setup.exe'
 
 Compare the hash with the entry for that exact file in `SHA256SUMS.txt`. If it doesn't match, don't run or extract the download. If Setup shows **Windows protected your PC**, check the source and checksum first; then you can choose **More info › Run anyway**.
 
+**Scanned:** the 1.24.1 Setup was clean on [VirusTotal (0 of 66 engines)](https://www.virustotal.com/gui/file/efabe116caa3c9482ad97160f434c86ab7ae903cfa978ec2bedca890ac988766) and has been sent to Microsoft for a SmartScreen review. The portable ZIP was flagged by 2 of 64 smaller engines ([report](https://www.virustotal.com/gui/file/9b53fa628d6940408fffc870c9e92bd73be9418344e97e0b980ab5e9a20d2f6a)): a machine-learning guess and a name match to an unrelated kernel-driver tool. The same files are clean inside the Setup, and the app has no kernel driver. You can look up any release the same way with its SHA-256.
+
 Connect by USB cable or the 2.4 GHz dongle. You can leave the dongle plugged in while charging: the app prefers the cable when both are connected and returns to the dongle when you unplug the cable. Don't run Armoury Crate or SignalRGB alongside it; they'll compete for the keyboard.
 
 **From source** (needs the .NET 10 SDK)

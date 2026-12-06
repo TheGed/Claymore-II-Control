@@ -48,7 +48,7 @@ While a version is being built, the user can do the desk tests of the version be
 | **v1.19** (released 2026-12-02) | Finish v1.18.1 + going public | Macros key selection, one dialog look, laptop brightness (WMI), pipe line cap, fresh-data texts, repo public, Pages site, Google sign-in in production, porting guide, signing prepared (SignPath). | Z1-Z5, Drive sign-in with a non-test account |
 | **v1.18.1** (built 2026-12-02, NOT released: owner says not fixed yet, v1.19 finishes it) | Owner fixes | Logo click chooser back, thick II everywhere, tray icon redrawn with a battery bar, Static picker in its card, equal map size, ClearType. | tray icon + logo clicks on the real PC |
 | **v1.18** (released 2026-12-02, without the owner) | Review + docs | Review fixes of the v1.17 parts, hold time in the UI, README "What's new", CONTRIBUTING + issue forms. | none new |
-| **v2.0** | Going public | See "v2.0 = going public" below (no code signing: owner 2026-12-03), Google Drive out of "Testing", Google token server on Cloudflare Workers if still wanted (user decision 2026-11-30, needs the user's Cloudflare sign-in). | |
+| **v2.0** | Going public | See "v2.0 = going public" below (no code signing: owner 2026-12-03), Google Drive out of "Testing" (done 2026-12-06: In production; branding verification pending), ~~Google token server on Cloudflare Workers~~ **dropped (owner, 2026-12-06)**: Google treats a desktop client secret as not secret, the flow is PKCE + loopback, and a server would break "local / private". | |
 
 **v1.9.16 notes:** O6 FileSystemWatcher tested and not usable (events only when Windows closes the store file,
 12 s+ late) → 500 ms check. O2 / O3 are in, behind `[performance] still_resend` / `device_watch` (ini, off) until desk
@@ -742,6 +742,14 @@ v1.9.1 was never released: its log export (built, tested, not committed) ships i
   owner flips the switch (Settings › General › Change visibility); Claude doesn't.
 - **One Fable review before the quiet public switch (owner, 2026-12-02):** security (hook, pipe, ports, installer,
   updater), UI / UX (every page and dialog, words, languages) and a code read; fix what it finds, then go public.
+- **Done 2026-12-06 (owner said yes to each upload):** v1.24.1 scanned on VirusTotal: `Setup.exe` **0/66**
+  (https://www.virustotal.com/gui/file/efabe116caa3c9482ad97160f434c86ab7ae903cfa978ec2bedca890ac988766),
+  `Portable.zip` **2/64** (Elastic ML "moderate confidence", Zillya "Tool.KDU.Win64" - false positives, the same files
+  are clean inside the Setup; https://www.virustotal.com/gui/file/9b53fa628d6940408fffc870c9e92bd73be9418344e97e0b980ab5e9a20d2f6a).
+  Microsoft file submission (Software developer, product: Microsoft Defender SmartScreen, "Incorrect detection"):
+  Setup.exe, **Submission ID 433fb088-0d9d-4ee0-95c3-03f98cb15b2b**, submitted 2026-12-06 03:55, status Submitted -
+  check the analyst comment later at https://www.microsoft.com/en-us/wdsi/submission/433fb088-0d9d-4ee0-95c3-03f98cb15b2b
+  (owner's Microsoft account). GitHub: secret scanning + push protection, Dependabot, CodeQL on.
 - **Proof that it is safe to install (no keylogger):** research and pick with the user, e.g.
   - code signing (free for open source via SignPath Foundation, or Azure Trusted Signing) so Windows SmartScreen
     and antivirus trust the installer;
@@ -1653,7 +1661,7 @@ review items go to v1.6 — see "v1.5 plan" above.
 - **Done 2026-11-30 (v1.9.14):** Kaan's open PR #3 (security hardening, from 2026-11-24, no longer mergeable after the bridge split) applied by hand: link launch ignores other switches, safe backup restore, updater name / URL / checksum checks, one-line ini values, OpenRGB packet cap, exclusive bridge ports (DEVELOPER-MAP v1.9.14). PR closed with a note.
 - **Done 2026-11-30 (v1.9.14):** Notification Light is opt-in per app: by default no app lights the logo; only apps the user turns on by hand in the Per App list do (today every notification lights it unless the app is set to No light). Built: seen apps are remembered, Add App… picks from the Start menu (desk test N11).
 - **Done 2026-11-30 (v1.9.14):** when an app in the Per App list has its own look, give that row its own Try it button (like the main Try it).
-- 2026-11-30 (user decision): the Google token server will run on Cloudflare Workers (free plan, `*.workers.dev` HTTPS address, no DuckDNS needed); the secret lives only in the Worker's secret variable. Not built yet; needs the user's Cloudflare sign-in.
+- ~~2026-11-30 (user decision): the Google token server will run on Cloudflare Workers (free plan, `*.workers.dev` HTTPS address, no DuckDNS needed); the secret lives only in the Worker's secret variable. Not built yet; needs the user's Cloudflare sign-in.~~ **Dropped (owner, 2026-12-06)** after checking Google's desktop-app guidance: no token server.
 - 2026-11-30 (user): Fable review for more holes like PR #3 + general optimization, read-only, report in docs/review-2026-12-fable.md (prompt given in chat; the user opens the Fable chat).
 - **2026-11-30 (user decisions on the Fable review, asked one by one):** all answers are in "Next versions" at the top (versions v1.9.15 - v2.0, later, not doing).
 - 2026-11-30 (user, future; planned as v1.11, see "Next versions"): language option in the app (Settings) + translations: the most widely spoken languages and Turkish. Exact language list to decide with the user (candidates: English, Chinese, Hindi, Spanish, French, Arabic, Bengali, Portuguese, Russian, Japanese, German + Turkish). Needs all UI texts moved to resource files first; check that translated texts still fit at 1300 (fitcheck) and the tray / toast / installer texts too.
