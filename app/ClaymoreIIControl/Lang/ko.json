@@ -1830,10 +1830,6 @@
  "About": "정보",
  "Control what you own…": "내 것은 내가 다룬다…",
  "Why this app exists": "이 앱이 만들어진 이유",
- "I love my Claymore II: a keyboard whose numpad moves to either side, with a light under every key. But to control it, I had to keep Armoury Crate running: a big suite with services, admin rights and background updates, all for one keyboard.": "저는 제 Claymore II를 정말 좋아합니다. 숫자 키패드를 양쪽 어디에나 붙일 수 있고, 모든 키 아래에 조명이 있는 키보드죠. 하지만 이걸 제어하려면 Armoury Crate를 계속 켜 둬야 했습니다. 서비스, 관리자 권한, 백그라운드 업데이트가 딸린 커다란 프로그램을 키보드 하나 때문에요.",
- "So I started a small side project: one app that does everything the keyboard can do and nothing it doesn't need. It needs no admin rights, keeps everything on this PC and works together with OpenRGB for the rest of the setup.": "그래서 작은 개인 프로젝트를 시작했습니다. 키보드가 할 수 있는 모든 것은 하고, 필요 없는 것은 하지 않는 앱 하나. 관리자 권한이 필요 없고, 모든 것을 이 PC에 보관하며, 나머지 장치는 OpenRGB와 함께 작동합니다.",
- "Each part was worked out and tried on a real keyboard, one test at a time: lighting, macros, the numpad, the battery, the profiles stored on the keyboard. What began as a lighting tool grew into a full control app in 12 languages.": "모든 부분을 실제 키보드에서 하나씩 시험하며 알아냈습니다. 조명, 매크로, 숫자 키패드, 배터리, 키보드에 저장되는 프로필까지. 조명 도구로 시작한 것이 12개 언어를 지원하는 완전한 제어 앱이 되었습니다.",
- "It is made by one person who cares about this keyboard, in spare time, and shared for free. If it makes your keyboard yours again, it has done its job.": "이 키보드를 아끼는 한 사람이 여가 시간에 만들어 무료로 공유합니다. 여러분의 키보드가 다시 여러분의 것이 된다면, 이 앱은 제 몫을 다한 것입니다.",
  "— Görkem": "— Görkem",
  "What it stands for": "지키는 원칙",
  "• Only the keyboard: your other RGB devices are never touched.": "• 키보드만: 다른 RGB 장치는 절대 건드리지 않습니다.",
@@ -1847,7 +1843,6 @@
  "Report a problem": "문제 신고",
  "Logo on the map: the app's own design": "맵의 로고: 앱 고유 디자인",
  "Open settings folder": "설정 폴더 열기",
- "I built it together with Claude, Anthropic's AI assistant: I tested every step on my keyboard and made the decisions, and Claude wrote most of the code with me.": "Anthropic의 AI 어시스턴트 Claude와 함께 만들었습니다. 모든 단계를 제 키보드로 시험하고 결정은 제가 내렸으며, 코드의 대부분은 Claude가 저와 함께 작성했습니다.",
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "공식 로고 같은 다른 로고를 원하시나요? 설정 폴더에 logo.svg 또는 logo.png를 넣고 앱을 다시 시작하세요.",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: 경로(path)만 그려집니다. logo.png: 투명 배경, 약 2:1 비율(예: 400 x 200 px), 최대 1 MB. 파일의 색상은 무시되며, 로고는 두 조명의 색으로 표시됩니다.",
  "Logo on the map: your own logo.{0}": "맵의 로고: 내 logo.{0}",
@@ -2230,5 +2225,10 @@
  "Turn on Paint keys, then click or drag over keys in the preview.": "‘키 칠하기’를 켠 다음 미리 보기에서 키를 클릭하거나 키 위로 드래그하세요.",
  "Click a key to change its colour or macro.": "키를 클릭해 색상이나 매크로를 바꿉니다.",
  "Plug in the cable or the dongle": "케이블이나 동글을 연결하세요",
- "click for Device": "클릭하면 장치로 이동"
+ "click for Device": "클릭하면 장치로 이동",
+ "I love my Claymore II. The numpad comes off and fits on either side, and I love typing on my linear ROG RX Red optical-mechanical switches. Their RGB LEDs sit in the centre of the stem, so light shines straight through the centred letters rather than coming from the top edge, as on typical Cherry MX-style switches.": "저는 제 Claymore II를 정말 좋아해요. 숫자 키패드를 떼어 양쪽 어느 쪽에든 붙일 수 있고, 리니어 방식의 ROG RX Red 광기계식 스위치로 타이핑하는 것도 무척 좋아해요. RGB LED가 스템 중앙에 있어서 일반적인 Cherry MX 스타일 스위치처럼 위쪽 가장자리에서 빛이 비치는 대신, 가운데에 있는 글자를 빛이 곧바로 통과해요.",
+ "To control it, I had to keep Armoury Crate running, with its services, admin rights and background updates, all for one keyboard. So I started a side project: one app just for the keyboard. It needs no admin rights, keeps everything on this PC and works alongside OpenRGB for the rest of my setup.": "키보드를 제어하려면 Armoury Crate를 계속 실행해 둬야 했어요. 키보드 한 대 때문에 서비스에 관리자 권한에 백그라운드 업데이트까지 따라왔죠. 그래서 키보드 전용 앱을 만드는 개인 프로젝트를 시작했어요. 관리자 권한이 필요 없고, 모든 데이터가 이 PC에만 남으며, 나머지 장비에 쓰는 OpenRGB와 함께 사용할 수 있어요.",
+ "I tried everything on my keyboard, one test at a time: lighting, macros, the numpad, the battery and onboard profiles. A lighting tool grew into a full control app in 12 languages.": "제 키보드에서 조명, 매크로, 숫자 키패드, 배터리, 온보드 프로필까지 하나씩 모두 테스트해 봤어요. 조명 도구로 시작한 앱은 12개 언어를 지원하는 종합 제어 앱이 됐어요.",
+ "I built it with Claude, Anthropic’s AI assistant. I tested every step and made the decisions; Claude wrote most of the code.": "Anthropic의 AI 어시스턴트 Claude와 함께 만들었어요. 단계마다 테스트하고 결정하는 일은 제가 맡았고, 코드는 대부분 Claude가 작성했어요.",
+ "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "틈틈이 시간을 내서 만들고 무료로 공유했어요. 이 앱 덕분에 키보드가 다시 내 것처럼 느껴진다면, 제 역할을 다한 거예요."
 }

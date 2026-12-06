@@ -1481,7 +1481,7 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **Typed text (COD-13):** `{space}` field (bridge, filled in before the others); app `EdgeSpaces` on save; Keys page
   field list has "Space (start or end)".
 - **`[debug] read_only` (PUB-9):** `Settings.ReadOnly`; `HidWrite` drops every command except `00 C0` frames and
-  `00 12` questions and logs each dropped command once. For porting (`docs/porting.md` step 1.3); ini only.
+  `00 12` questions and logs each dropped command once. For porting (`PORTING.md` step 1.3); ini only.
 - **README (PUB-8):** "Words the app uses" glossary, no version tags in the tour / table, "What's new" = two newest
   versions + `CHANGELOG.md`, reference parts in `docs/reference.md` (links there are relative to `docs/`). New
   versions: add the line to both README "What's new" (drop the oldest of the two) and `CHANGELOG.md`.
@@ -1537,7 +1537,7 @@ Status per finding: the table at the top of that file. Desk tests: `docs/desk-te
 - Installed folder and zip carry `LICENSE.txt` + `THIRD-PARTY-NOTICES.txt`. `L.RuntimeWords()` lists texts translated
   only at run time ("Vibrant", "You can close this tab.") so `tools/i18n.py keys` keeps them.
 - Docs: PRIVACY.md + `site/privacy.html` (notification senders stored, clipboard, running programs, focus log, Drive
-  zip contents), README (no version in prose, pipe, selftest / uitest, portable folder), `docs/porting.md` (first
+  zip contents), README (no version in prose, pipe, selftest / uitest, portable folder), `PORTING.md` (first
   start writes settings), `docs/security-review.md`, CLAUDE.md.
 - **Words (owner, UX-5):** the bridge is the **"background helper"** for users ("helper" where space is short:
   "Helper not running", "Start the helper again"); never "service" or "driver" in UI or user docs. Promise: "no
@@ -1598,7 +1598,7 @@ Status per finding: the table at the top of that file. Desk tests: `docs/desk-te
   SignPath asks for), `.github/workflows/release.yml` (manual start only, never run yet: .NET 10 + Inno Setup via
   Chocolatey, Google client from repo secrets, `build.ps1 -Release`, uploads `release/*`). Owner: repo goes public
   quietly before v2.0 (SignPath needs it), announcement at v2.0; one Fable review before the switch.
-- **`docs/porting.md`:** how to adapt a fork to another ASUS keyboard (ids, LED table, map, features per file, safe
+- **`PORTING.md`:** how to adapt a fork to another ASUS keyboard (ids, LED table, map, features per file, safe
   testing). This repo stays Claymore II only; linked from README Known limits and CONTRIBUTING.
 - README after a fresh-eyes review: page count, no-scaling text, OpenRGB vs "keyboard only", SmartScreen hash check,
   General merged, firmware bullet indent, exact sleep values, focus-log.csv in the file table. Open items for the

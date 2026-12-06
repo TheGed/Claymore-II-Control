@@ -13,7 +13,7 @@ A free, lightweight Armoury Crate alternative for the **ASUS ROG Claymore II** o
 
 In short, compared with Armoury Crate: no admin rights for per-user use, no Windows services or kernel drivers, a fraction of the memory, and features Armoury lacks: per-key colours and ripples over effects, live and music effects, a numpad wheel with modes, battery history, a focus timer, OpenRGB sync and re-pairing the dongle. [Full comparison](#compared-with-armoury-crate).
 
-**Contents:** [Built for one keyboard](#built-for-one-keyboard) · [Words the app uses](#words-the-app-uses) · [Compared with Armoury Crate](#compared-with-armoury-crate) · [Install](#install) · [Explore the app](#explore-the-app) · [What's new](#whats-new) · [Sync with OpenRGB](#sync-with-openrgb) · [Start with Windows](#start-with-windows) · [Known limits](#known-limits) · [Help and project notes](#help-and-project-notes) · [Contributors](#contributors) · [Credits](#credits) · [License](#license)
+**Contents:** [Built for one keyboard](#built-for-one-keyboard) · [Words the app uses](#words-the-app-uses) · [Compared with Armoury Crate](#compared-with-armoury-crate) · [Install](#install) · [Explore the app](#explore-the-app) · [What's new](#whats-new) · [Sync with OpenRGB](#sync-with-openrgb) · [Start with Windows](#start-with-windows) · [Porting to another ASUS keyboard](#porting-to-another-asus-keyboard) · [Known limits](#known-limits) · [Help and project notes](#help-and-project-notes) · [Contributors](#contributors) · [Credits](#credits) · [License](#license)
 
 ![Home page showing a rainbow-lit keyboard with the numpad on the left, plus quick switches and battery, macro and timer cards](docs/screenshots/home.png)
 
@@ -274,6 +274,22 @@ needed for the battery reminders and the battery bar.
 The background helper also handles sleep: the keyboard goes black when the PC sleeps or shuts down (if you want),
 and the helper reopens it and re-sends the lighting when the PC wakes up.
 
+## Porting to another ASUS keyboard
+
+This app supports only the Claymore II, but many ROG keyboards speak the same command family. To adapt a fork to
+yours, [PORTING.md](PORTING.md) lists every place where the Claymore II is built into the code and the path
+we took to learn its protocol:
+
+- public sources first: SignalRGB's Claymore II plugin, OpenRGB's ASUS Aura keyboard driver, ASUS's GearLink web
+  configurator;
+- Armoury Crate in a throwaway VirtualBox VM, with the USB traffic recorded from the host
+  (`VBoxManage … usbattach … --capturefile`), one click at a time;
+- the keyboard's own reports for the extra keys, and a light finder for LEDs no table lists;
+- everything verified on the real keyboard, guesses marked "unverified" ([docs/protocol.md](docs/protocol.md));
+- Claude Code (Opus 5.5, medium effort) as the pair programmer for reading sources, decoding captures and the code.
+
+Nothing has been tried on another keyboard yet. Verified notes for other models are welcome as an issue.
+
 ## Known limits
 
 - **Keyboard shortcuts and firmware:** The app can't switch **Fn + F12** (fast charging / USB passthrough). Use the keyboard shortcut. Firmware versions are compared with the ASUS versions known when the app was released, not checked online.
@@ -286,7 +302,7 @@ and the helper reopens it and re-sends the lighting when the PC wakes up.
 
 - **Something not working?** Use **Settings › General › Save logs for a bug report…** and attach the ZIP to a [GitHub issue](https://github.com/TheGed/Claymore-II-Control/issues). Include what happened and whether you were on cable or dongle. The export excludes pressed keys, macros and typed text, and masks program names from rules and notifications. You can inspect the ZIP before sharing it.
 - **Moving from Armoury Crate?** See the [comparison and test notes](docs/armoury-crate-findings.md) for what was observed and how it was checked.
-- **Looking under the hood?** See the [reference](docs/reference.md) for settings files and macro syntax, the [porting guide](docs/porting.md) for adapting a fork to another keyboard, and the [changelog](CHANGELOG.md) for release history. No other keyboard model is supported.
+- **Looking under the hood?** See the [reference](docs/reference.md) for settings files and macro syntax, the [porting guide](PORTING.md) for adapting a fork to another keyboard, and the [changelog](CHANGELOG.md) for release history. No other keyboard model is supported.
 
 ## Contributors
 

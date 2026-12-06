@@ -1830,10 +1830,6 @@
  "About": "Hakkında",
  "Control what you own…": "Sahip olduğunu kontrol et…",
  "Why this app exists": "Bu uygulama neden var",
- "I love my Claymore II: a keyboard whose numpad moves to either side, with a light under every key. But to control it, I had to keep Armoury Crate running: a big suite with services, admin rights and background updates, all for one keyboard.": "Claymore II'mi seviyorum: numpad'i iki yana da takılabilen, her tuşunun altında ışık olan bir klavye. Ama onu kontrol etmek için Armoury Crate'i açık tutmam gerekiyordu: hizmetleri, yönetici izinleri ve arka plan güncellemeleriyle koca bir paket, hepsi tek bir klavye için.",
- "So I started a small side project: one app that does everything the keyboard can do and nothing it doesn't need. It needs no admin rights, keeps everything on this PC and works together with OpenRGB for the rest of the setup.": "Ben de küçük bir yan proje başlattım: klavyenin yapabildiği her şeyi yapan, ihtiyacı olmayan hiçbir şeyi yapmayan tek bir uygulama. Yönetici izni istemez, her şeyi bu bilgisayarda tutar ve kurulumun geri kalanı için OpenRGB ile birlikte çalışır.",
- "Each part was worked out and tried on a real keyboard, one test at a time: lighting, macros, the numpad, the battery, the profiles stored on the keyboard. What began as a lighting tool grew into a full control app in 12 languages.": "Her parça gerçek bir klavyede, tek tek denenerek çözüldü: aydınlatma, makrolar, numpad, pil, klavyede saklanan profiller. Bir aydınlatma aracı olarak başlayan şey, 12 dilde tam bir kontrol uygulamasına dönüştü.",
- "It is made by one person who cares about this keyboard, in spare time, and shared for free. If it makes your keyboard yours again, it has done its job.": "Bu klavyeyi önemseyen tek bir kişi tarafından, boş zamanlarında yapıldı ve ücretsiz paylaşılıyor. Klavyeni yeniden senin yaptıysa, görevini yerine getirmiştir.",
  "— Görkem": "— Görkem",
  "What it stands for": "Neyi savunuyor",
  "• Only the keyboard: your other RGB devices are never touched.": "• Yalnızca klavye: diğer RGB cihazlarınıza asla dokunulmaz.",
@@ -1847,7 +1843,6 @@
  "Report a problem": "Sorun bildir",
  "Logo on the map: the app's own design": "Haritadaki logo: uygulamanın kendi tasarımı",
  "Open settings folder": "Ayarlar klasörünü aç",
- "I built it together with Claude, Anthropic's AI assistant: I tested every step on my keyboard and made the decisions, and Claude wrote most of the code with me.": "Uygulamayı Anthropic'in yapay zekâ asistanı Claude ile birlikte yaptım: her adımı kendi klavyemde test ettim ve kararları ben verdim, kodun çoğunu Claude benimle birlikte yazdı.",
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "Resmî logo gibi başka bir logo mu istiyorsunuz? Ayarlar klasörüne bir logo.svg ya da logo.png koyun ve uygulamayı yeniden başlatın.",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: yalnızca yolları (path) çizilir. logo.png: saydam arka plan, yaklaşık 2:1 (örneğin 400 x 200 piksel), en fazla 1 MB. Dosyadaki renkler kullanılmaz: logo, iki ışığının renklerini gösterir.",
  "Logo on the map: your own logo.{0}": "Haritadaki logo: sizin logo.{0} dosyanız",
@@ -2230,5 +2225,10 @@
  "Turn on Paint keys, then click or drag over keys in the preview.": "“Tuşları boya”yı aç, ardından önizlemede tuşlara tıkla veya imleci tuşların üzerinde sürükle.",
  "Click a key to change its colour or macro.": "Rengini ya da makrosunu değiştirmek için bir tuşa tıklayın.",
  "Plug in the cable or the dongle": "Kabloyu ya da dongle'ı takın",
- "click for Device": "Cihaz için tıklayın"
+ "click for Device": "Cihaz için tıklayın",
+ "I love my Claymore II. The numpad comes off and fits on either side, and I love typing on my linear ROG RX Red optical-mechanical switches. Their RGB LEDs sit in the centre of the stem, so light shines straight through the centred letters rather than coming from the top edge, as on typical Cherry MX-style switches.": "Claymore II klavyemi çok seviyorum. Sayısal tuş takımı çıkarılıp iki taraftan birine takılabiliyor. Doğrusal ROG RX Red optik-mekanik anahtarlarımla yazı yazmaya da bayılıyorum. RGB LED’leri anahtar gövdesinin tam ortasında yer alıyor. Böylece ışık, tipik Cherry MX tarzı anahtarlardaki gibi üst kenardan gelmek yerine ortadaki harflerin içinden doğrudan geçiyor.",
+ "To control it, I had to keep Armoury Crate running, with its services, admin rights and background updates, all for one keyboard. So I started a side project: one app just for the keyboard. It needs no admin rights, keeps everything on this PC and works alongside OpenRGB for the rest of my setup.": "Klavyeyi kontrol edebilmek için Armoury Crate’i sürekli açık tutmam gerekiyordu. Servisler, yönetici izinleri, arka planda güncellemeler… Hepsi tek bir klavye için. Ben de ek bir projeye başladım: sadece klavyeye özel bir uygulama. Yönetici izni istemiyor, her şeyi bu bilgisayarda tutuyor ve diğer ekipmanlarım için kullandığım OpenRGB ile birlikte çalışıyor.",
+ "I tried everything on my keyboard, one test at a time: lighting, macros, the numpad, the battery and onboard profiles. A lighting tool grew into a full control app in 12 languages.": "Kendi klavyemde her şeyi tek tek denedim: aydınlatmayı, makroları, sayısal tuş takımını, pili ve klavyenin belleğindeki profilleri. Aydınlatma aracı olarak başlayan proje, 12 dilde kullanılabilen kapsamlı bir kontrol uygulamasına dönüştü.",
+ "I built it with Claude, Anthropic’s AI assistant. I tested every step and made the decisions; Claude wrote most of the code.": "Uygulamayı Anthropic’in yapay zekâ asistanı Claude ile geliştirdim. Her adımı ben test ettim, kararları ben verdim; kodun büyük bölümünü Claude yazdı.",
+ "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "Boş zamanlarımda yaptım ve ücretsiz paylaştım. Klavyenizi yeniden kendinize ait hissettiriyorsa görevini yerine getirmiş demektir."
 }

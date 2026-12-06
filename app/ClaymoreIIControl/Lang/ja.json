@@ -1830,10 +1830,6 @@
  "About": "このアプリについて",
  "Control what you own…": "自分のものは、自分で操る…",
  "Why this app exists": "このアプリが生まれた理由",
- "I love my Claymore II: a keyboard whose numpad moves to either side, with a light under every key. But to control it, I had to keep Armoury Crate running: a big suite with services, admin rights and background updates, all for one keyboard.": "私は Claymore II が大好きです。テンキーを左右どちらにも付けられ、すべてのキーの下にライトがあるキーボードです。でも操作するには Armoury Crate を動かし続ける必要がありました。サービス、管理者権限、バックグラウンド更新を伴う大きなソフトを、キーボード 1 台のために。",
- "So I started a small side project: one app that does everything the keyboard can do and nothing it doesn't need. It needs no admin rights, keeps everything on this PC and works together with OpenRGB for the rest of the setup.": "そこで小さな個人プロジェクトを始めました。キーボードにできることはすべてでき、不要なことは何もしないアプリです。管理者権限は不要で、すべてをこの PC に保存し、ほかの機器は OpenRGB と連携します。",
- "Each part was worked out and tried on a real keyboard, one test at a time: lighting, macros, the numpad, the battery, the profiles stored on the keyboard. What began as a lighting tool grew into a full control app in 12 languages.": "どの機能も実機のキーボードで一つずつ試しながら作りました。ライティング、マクロ、テンキー、バッテリー、キーボードに保存されるプロファイル。ライティングツールとして始まったものが、12 言語の本格的なアプリになりました。",
- "It is made by one person who cares about this keyboard, in spare time, and shared for free. If it makes your keyboard yours again, it has done its job.": "このキーボードを大切に思う一人の個人が、空き時間に作り、無料で公開しています。あなたのキーボードが再びあなたのものになれば、それで役目は果たせています。",
  "— Görkem": "— Görkem",
  "What it stands for": "大切にしていること",
  "• Only the keyboard: your other RGB devices are never touched.": "• キーボードだけ: ほかの RGB 機器には一切触れません。",
@@ -1847,7 +1843,6 @@
  "Report a problem": "問題を報告",
  "Logo on the map: the app's own design": "マップのロゴ: アプリ独自のデザイン",
  "Open settings folder": "設定フォルダーを開く",
- "I built it together with Claude, Anthropic's AI assistant: I tested every step on my keyboard and made the decisions, and Claude wrote most of the code with me.": "このアプリは Anthropic の AI アシスタント Claude と一緒に作りました。すべてのステップを自分のキーボードで試して判断は私が行い、コードの大部分は Claude が私と一緒に書きました。",
  "Want a different logo, such as the official one? Put a logo.svg or logo.png in the settings folder and restart the app.": "公式ロゴなど別のロゴにしたい場合は、設定フォルダーに logo.svg か logo.png を置き、アプリを再起動してください。",
  "logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights.": "logo.svg: パスだけが描画されます。logo.png: 背景は透明、縦横比は約 2:1 (例: 400 x 200 px)、1 MB まで。ファイルの色は使われず、ロゴは 2 つのライトの色で表示されます。",
  "Logo on the map: your own logo.{0}": "マップのロゴ: あなたの logo.{0}",
@@ -2230,5 +2225,10 @@
  "Turn on Paint keys, then click or drag over keys in the preview.": "「キーをペイント」をオンにし、プレビューでキーをクリックするか、キーの上をドラッグしてください。",
  "Click a key to change its colour or macro.": "キーをクリックして色やマクロを変更します。",
  "Plug in the cable or the dongle": "ケーブルかドングルを接続してください",
- "click for Device": "クリックでデバイスへ"
+ "click for Device": "クリックでデバイスへ",
+ "I love my Claymore II. The numpad comes off and fits on either side, and I love typing on my linear ROG RX Red optical-mechanical switches. Their RGB LEDs sit in the centre of the stem, so light shines straight through the centred letters rather than coming from the top edge, as on typical Cherry MX-style switches.": "Claymore IIが大好きです。テンキーは取り外して左右どちらにも取り付けられますし、リニアタイプの光学メカニカルスイッチ、ROG RX Redの打ち心地も気に入っています。RGB LEDがステムの中心にあるので、一般的なCherry MXタイプのスイッチのように上端から光が差すのではなく、中央に配置された文字を光がまっすぐ透過します。",
+ "To control it, I had to keep Armoury Crate running, with its services, admin rights and background updates, all for one keyboard. So I started a side project: one app just for the keyboard. It needs no admin rights, keeps everything on this PC and works alongside OpenRGB for the rest of my setup.": "キーボードを操作するには、たった1台のために、サービスや管理者権限、バックグラウンドでの更新を伴うArmoury Crateを起動したままにしておく必要がありました。そこで、キーボード専用のアプリを作ることにしました。管理者権限は不要で、すべてのデータはこのPC内に留まり、ほかの機器に使っているOpenRGBとも併用できます。",
+ "I tried everything on my keyboard, one test at a time: lighting, macros, the numpad, the battery and onboard profiles. A lighting tool grew into a full control app in 12 languages.": "自分のキーボードで、ライティング、マクロ、テンキー、バッテリー、オンボードプロファイルを一つずつ、すべて試しました。ライティング用のツールは、12言語に対応した総合コントロールアプリになりました。",
+ "I built it with Claude, Anthropic’s AI assistant. I tested every step and made the decisions; Claude wrote most of the code.": "AnthropicのAIアシスタント、Claudeと一緒に開発しました。各段階でテストを行い、判断を下したのは私で、コードの大半を書いたのはClaudeです。",
+ "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "空いた時間に作って、無料で公開しました。このアプリでキーボードがまた自分のものだと感じられるなら、役目は果たせたと思います。"
 }

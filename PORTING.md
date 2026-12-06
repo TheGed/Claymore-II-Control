@@ -5,6 +5,8 @@ on the real thing). Many ASUS ROG keyboards speak the same command family, thoug
 a realistic project. This guide shows where the Claymore II is baked into the code and how to find your own
 keyboard's values safely.
 
+*Checked against the code of v1.24.1 (December 2026).*
+
 **Nothing here has been tried on another keyboard.** Treat every value below as "true for the Claymore II, unknown
 for yours" until you have checked it on your device.
 
@@ -13,7 +15,7 @@ for yours" until you have checked it on your device.
 - **Is your keyboard already supported elsewhere?** Look at [OpenRGB](https://openrgb.org)'s supported devices
   ("ASUS Aura USB" / "ASUS Aura keyboard") and SignalRGB's public plugins. If either drives your keyboard, its
   source tells you the USB ids, the LED numbers and the packet layout. This project learned the Claymore II that way
-  (see [protocol.md](protocol.md), "Where each part came from").
+  (see [protocol.md](docs/protocol.md), "Where each part came from").
 - **Licences:** OpenRGB is GPL-2.0-or-later. Take **facts** (ids, byte values, report layouts) and write your own
   code, as this project did; copying their code would make your fork GPL. This project is MIT.
 - **Your device, your risk.** Wrong commands can change stored profiles or settings. Nothing in this project writes
@@ -51,11 +53,11 @@ next one checked.
    key presses.
 6. **Find unknown lights with the finder** (step 2 below): the battery bars had no public LED ids.
 7. **Verify everything on the real keyboard, and write down what is only a guess.** Every row in
-   [protocol.md](protocol.md) says where it came from and whether it was verified. Things that need someone at the
-   keyboard go into a desk-test list ([desk-tests.md](desk-tests.md)) instead of being written down as fact.
+   [protocol.md](docs/protocol.md) says where it came from and whether it was verified. Things that need someone at the
+   keyboard go into a desk-test list ([desk-tests.md](docs/desk-tests.md)) instead of being written down as fact.
 8. **An AI pair programmer.** Most of this project's code and research was done with Claude Code (Anthropic), model
    Opus 5.5 at medium effort, with the owner testing on the keyboard; a stronger model (Fable) reviewed it now and
-   then. It works well for reading plugin / driver sources, decoding captures and keeping notes like protocol.md
+   then, and OpenAI's GPT-6.2 designed the v1.23 / v1.24 look (keyboard styles, layout, charts) and wrote the README. It works well for reading plugin / driver sources, decoding captures and keeping notes like protocol.md
    current. Give it this guide, protocol.md and DEVELOPER-MAP.md as a start, and test every command it suggests on
    your own keyboard yourself.
 
@@ -74,6 +76,10 @@ next one checked.
    `bridge/Bridge.Keyboard.cs`). With the switch, `HidWrite` sends only lighting frames (`00 C0`) and questions
    (`00 12`); every other command is dropped and named once in the log ("Read-only ([debug] read_only): not sent 51 38").
    Settings shown in the app can then differ from the keyboard: that is expected while the switch is on.
+4. **Every write has a time limit** (v1.24.1): the control handle is opened twice, the second time overlapped
+   (`OverlappedTwin` in `bridge/Bridge.Keyboard.cs`), and `WriteLimited` cancels a write after 1 s. A keyboard that
+   doesn't answer a command (asleep, wrong report size, unsupported command) makes that write fail instead of
+   freezing the bridge. Keep this when you change `HidWrite`.
 
 ## Step 2: map the LEDs
 
@@ -100,7 +106,8 @@ The bridge draws a 21 x 7 grid and sends each key's colour to an **LED id**:
 | Dongle interface (pairing, link events) | `bridge/Bridge.Hardware.cs` (dongle open) |
 | Device name shown to the user | app texts ("Claymore II"), `install/ClaymoreIIControl.iss`, README; rename your fork |
 | Key table and positions | `bridge/ClaymoreIIBridge.cs` (step 2) |
-| Map drawn in the app | `app/ClaymoreIIControl/Services/KeyboardLayout.cs` (rows of keys with widths, ISO / ANSI, numpad side) |
+| Map drawn in the app | `app/ClaymoreIIControl/Services/KeyboardLayout.cs` (rows of keys with widths, ISO / ANSI, numpad side); the drawing itself in `MainWindow.Map.cs` (logo + light bars in `BuildLogoAndBars`, the wheel, the case), `MainWindow.MapSkins.cs` (the five keyboard styles) and `MainWindow.MapIso.cs` (the two-piece ISO Enter) |
+| Logo on the map | `app/ClaymoreIIControl/Services/MapLogo.cs` (the app's own "C II"; users can drop in a `logo.svg` / `logo.png`) |
 | OpenRGB device (21 x 7 matrix, 147 LEDs) | `app/ClaymoreIIControl/Services/OpenRGBClient.cs`; change the matrix if your grid differs |
 
 ## Step 4: decide what your keyboard has
@@ -138,5 +145,5 @@ matching setting.
   them. This repository itself will keep supporting only the Claymore II.
 - Never post key-state reports or USB captures that contain what you typed.
 
-See also: [DEVELOPER-MAP.md](DEVELOPER-MAP.md) (how the code fits together), [protocol.md](protocol.md) (every
-command, with its source), [CONTRIBUTING.md](../CONTRIBUTING.md).
+See also: [DEVELOPER-MAP.md](docs/DEVELOPER-MAP.md) (how the code fits together), [protocol.md](docs/protocol.md) (every
+command, with its source), [CONTRIBUTING.md](CONTRIBUTING.md).

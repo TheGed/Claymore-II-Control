@@ -373,7 +373,7 @@ public partial class MainWindow
                 }
                 if (pl.Points.Count > 0) pl.Points.Add(new Point(x, pl.Points[^1].Y));     // level: horizontal, then vertical
                 pl.Points.Add(new Point(x, yl));
-                if (!double.IsNaN(yv)) pv.Points.Add(new Point(x, yv));                    // voltage: straight joins
+                if (!double.IsNaN(yv)) pv!.Points.Add(new Point(x, yv));                    // voltage: straight joins
                 if (r.T >= from && r.T <= to) _bhSamples.Add((x, r, yl, yv, k));
             }
             Mark(cur, runX0, X(run[^1].T));
