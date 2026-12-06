@@ -324,6 +324,7 @@ public partial class MainWindow : Window
                  ("Lighting", LightingPage), ("Apps", AppsPage), ("Focus", FocusPage), ("Device", DevicePage), ("Settings", SettingsPage) })
             el.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         if (page == "Macros") RefreshMacroList();
+        if (page == "Settings") SettingsPage.OrgbOpenBtn.Content = OrgbButtonText();   // v1.25: says start / show / switch
         if (page == "Apps") LoadApps();
         if (page == "Home") _ = RefreshStatus();
         if (page == "Focus") { ShowFocusLog(); ShowFocus(); ShowLockState(); }
@@ -620,7 +621,7 @@ public partial class MainWindow : Window
         bool installed = !reachable && await Task.Run(() => OpenRgbLocator.FindExe(_app) is not null);
         var lp = LightingPage;
         lp.OrgbOpen.Visibility = reachable ? Visibility.Collapsed : Visibility.Visible;
-        lp.OrgbOpen.Content = installed ? L.T("Open OpenRGB") : L.T("Get OpenRGB");
+        lp.OrgbOpen.Content = installed ? OrgbButtonText() : L.T("Get OpenRGB");
         lp.OrgbAdd.Visibility = lp.OrgbRemove.Visibility = reachable ? Visibility.Visible : Visibility.Collapsed;
         OrgbStatus.Text = !reachable
             ? (installed ? L.T("OpenRGB isn't running. Open it and select SDK Server tab › Start Server.") : L.T("OpenRGB isn't installed. Download and install it for free, then return here."))
@@ -1482,9 +1483,9 @@ public partial class MainWindow : Window
             ShowPathEnd(OrgbPathBox, exe);                         // v1.17: a long path shows its end (the file name) + full path as tooltip
             var (taskExe, taskProfile, taskName) = OpenRgbLocator.FromTask();
             OrgbProfileBox.Items.Clear();
-            OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = null, Content = taskProfile is null ? L.T("Automatic (none found)") : L.T("Automatic (sign-in task)"),   // v1.20 (UX-6): shorter, fits the box
+            OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = null, Content = taskProfile is null ? L.T("Automatic (none found)") : L.F($"Same as sign-in ({taskProfile})"),   // v1.25 (owner): shows the profile   // v1.20 (UX-6): shorter, fits the box
                 ToolTip = taskProfile is null ? null : L.F($"Automatic — same as your sign-in task (“{taskProfile}”)") });
-            OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = "", Content = L.T("No profile") });
+            OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = "", Content = L.T("OpenRGB default settings") });   // v1.25 (owner): no --profile
             foreach (var n in OpenRgbLocator.Profiles(exe)) OrgbProfileBox.Items.Add(new ComboBoxItem { Tag = n, Content = n });
             OrgbProfileBox.SelectedItem = OrgbProfileBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, _app.OpenRgbProfile)) ?? OrgbProfileBox.Items[0];
             string src = _app.OpenRgbPath is not null && exe == _app.OpenRgbPath ? L.T("chosen by you")
@@ -1492,7 +1493,8 @@ public partial class MainWindow : Window
                        : exe is null ? "" : L.T("found automatically");
             OrgbHint.Text = exe is null
                 ? L.T("OpenRGB wasn't found. Click Browse… and choose OpenRGB.exe.")
-                : L.F($"App: {src}. “Open OpenRGB” brings OpenRGB to the front if it's already running. Otherwise, it starts OpenRGB with the profile above.");
+                : L.F($"App: {src}. The button starts OpenRGB with the profile above, or shows it if it's already running.");
+            SettingsPage.OrgbOpenBtn.Content = OrgbButtonText();
         }
         finally { _loading = was; }
     }
@@ -1524,7 +1526,15 @@ public partial class MainWindow : Window
         _app.OpenRgbProfile = it.Tag as string; _app.Save();
     }
 
-    internal void OpenOpenRGB_Click(object sender, RoutedEventArgs e)
+    /// <summary>v1.25 (owner): the button says what it will do - start OpenRGB, show it from the tray, or switch to it.</summary>
+    static string OrgbButtonText() => OpenRgbLocator.State() switch
+    {
+        OpenRgbLocator.RunState.Open => L.T("Switch to OpenRGB"),
+        OpenRgbLocator.RunState.InTray => L.T("Show OpenRGB"),
+        _ => L.T("Start OpenRGB"),
+    };
+
+    internal async void OpenOpenRGB_Click(object sender, RoutedEventArgs e)
     {
         string? exe = OpenRgbLocator.FindExe(_app);
         if (exe is null)
@@ -1535,6 +1545,8 @@ public partial class MainWindow : Window
         }
         if (OpenRgbLocator.Open(exe, OpenRgbLocator.FindProfile(_app)) is { } err)
             Dialog.Info(this, L.T("Couldn't start OpenRGB"), err);
+        await Task.Delay(1500);                                    // OpenRGB needs a moment to show its window
+        SettingsPage.OrgbOpenBtn.Content = OrgbButtonText();
     }
 
     internal void OpenIni_Click(object sender, RoutedEventArgs e) =>

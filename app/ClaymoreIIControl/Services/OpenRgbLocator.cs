@@ -99,12 +99,28 @@ public static class OpenRgbLocator
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
 
-    /// <summary>Brings a running OpenRGB window (also one hidden in the tray) to the front. True if one was found.</summary>
-    static bool ActivateRunning()
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);
+
+    /// <summary>v1.25 (owner): what OpenRGB is doing in this Windows session. The OpenRGB service (session 0) doesn't
+    /// count: it has no window and runs no effects plugins.</summary>
+    public enum RunState { NotRunning, InTray, Open }
+
+    public static RunState State() => Find(out _);
+
+    static RunState Find(out IntPtr window)
     {
+        window = IntPtr.Zero;
         int session = Process.GetCurrentProcess().SessionId;
         var pids = Process.GetProcessesByName("OpenRGB").Where(p => p.SessionId == session).Select(p => (uint)p.Id).ToHashSet();
-        if (pids.Count == 0) return false;
+        if (pids.Count == 0) return RunState.NotRunning;
+        IntPtr found = MainWindow(pids);
+        window = found;
+        return found != IntPtr.Zero && IsWindowVisible(found) ? RunState.Open : RunState.InTray;
+    }
+
+    static IntPtr MainWindow(HashSet<uint> pids)
+    {
         IntPtr found = IntPtr.Zero;
         EnumWindows((h, _) =>
         {
@@ -118,21 +134,26 @@ public static class OpenRgbLocator
             if (sb.ToString().StartsWith("OpenRGB", StringComparison.Ordinal)) { found = h; return false; }
             return true;
         }, IntPtr.Zero);
-        if (found == IntPtr.Zero) return false;
-        ShowWindow(found, 9 /* SW_RESTORE */);
-        ShowWindow(found, 5 /* SW_SHOW */);
-        SetForegroundWindow(found);
-        return true;
+        return found;
     }
 
-    /// <summary>Opens OpenRGB. Returns null on success or an error message.</summary>
+    /// <summary>Starts OpenRGB, shows it from the tray, or brings its window to the front. Null on success, else an error.
+    /// v1.25 (owner: "it breaks OpenRGB, a white window"): a window OpenRGB hid in the tray must never be shown with
+    /// ShowWindow - Qt doesn't know and paints it white. OpenRGB is single-instance (its logs: a second start ends after
+    /// ~40 ms and hands over), so starting it again (no arguments, no profile reload) makes OpenRGB show itself.</summary>
     public static string? Open(string exe, string? profile)
     {
-        if (ActivateRunning()) return null;
+        var state = Find(out IntPtr w);
+        if (state == RunState.Open)
+        {
+            if (IsIconic(w)) ShowWindow(w, 9 /* SW_RESTORE */);
+            SetForegroundWindow(w);
+            return null;
+        }
         try
         {
             var psi = new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! };
-            if (!string.IsNullOrEmpty(profile)) { psi.ArgumentList.Add("--profile"); psi.ArgumentList.Add(profile); }   // v1.9.15 (review S13)
+            if (state == RunState.NotRunning && !string.IsNullOrEmpty(profile)) { psi.ArgumentList.Add("--profile"); psi.ArgumentList.Add(profile); }   // v1.9.15 (review S13)
             Process.Start(psi);
             return null;
         }
