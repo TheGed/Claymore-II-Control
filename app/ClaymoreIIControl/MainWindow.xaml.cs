@@ -275,6 +275,7 @@ public partial class MainWindow : Window
             "follow" => s.Sync ? L.T("OpenRGB sync") : L.T("OpenRGB sync (waiting)"),
             "static" => L.T("Solid colour"),
             "off" => L.T("Lights off"),
+            "onboard" => L.T("Stored lighting"),
             _ => EffectName(ActiveLookIni().Get("effect", "name") ?? "wave")      // v1.9.17 (U12): which effect
         };
         if (_page == "Apps") ShowAppNow(s);
@@ -487,7 +488,7 @@ public partial class MainWindow : Window
             _ini.Load(); _slotIni.Load(); _lookIni.Load();
             MigrateStaticEffect();
             string src = Get("keyboard", "base", "effect");
-            (src == "follow" ? SrcFollow : src == "static" ? SrcStatic : src == "off" ? SrcOff : SrcEffect).IsChecked = true;
+            (src == "follow" ? SrcFollow : src == "static" ? SrcStatic : src == "off" ? SrcOff : src == "onboard" ? SrcOnboard : SrcEffect).IsChecked = true;
             SelectTag(EffectBox, Get("effect", "name", "wave"));
             ShowColors(ShownEffect);                                       // v1.9.6: colour list + background
             BasePicker.Show(Get("keyboard", "base_color", "0040FF"), _app.RecentColors);
@@ -591,7 +592,7 @@ public partial class MainWindow : Window
     internal void Source_Changed(object sender, RoutedEventArgs e)
     {
         UpdateLightingCards();
-        Set("keyboard", "base", SrcFollow.IsChecked == true ? "follow" : SrcStatic.IsChecked == true ? "static" : SrcOff.IsChecked == true ? "off" : "effect");
+        Set("keyboard", "base", SrcFollow.IsChecked == true ? "follow" : SrcStatic.IsChecked == true ? "static" : SrcOff.IsChecked == true ? "off" : SrcOnboard.IsChecked == true ? "onboard" : "effect");
         if (SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
     }
 
@@ -1630,7 +1631,7 @@ public partial class MainWindow : Window
         menu.Items.Add(new WinForms.ToolStripMenuItem(L.T("Lights off"), null, (_, _) =>
         {
             if (bas != "off") { _app.LastLightBase = bas; _app.Save(); }
-            TrayWrite(("keyboard", "base", bas == "off" ? (_app.LastLightBase is "static" or "follow" ? _app.LastLightBase : "effect") : "off"));
+            TrayWrite(("keyboard", "base", bas == "off" ? (_app.LastLightBase is "static" or "follow" or "onboard" ? _app.LastLightBase : "effect") : "off"));
         }) { Checked = bas == "off" });
         menu.Items.Add(new WinForms.ToolStripMenuItem(L.T("Why is my keyboard dark?"), null, async (_, _) => await AskWhyDark()));   // v1.9.18 F1
         menu.Items.Add(new WinForms.ToolStripSeparator());

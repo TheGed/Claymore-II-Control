@@ -58,6 +58,8 @@
                         <RadioButton x:Name="SrcStatic" GroupName="src" Content="Solid colour" Checked="Source_Changed" Style="{StaticResource ChipRadio}"/>
                         <RadioButton x:Name="SrcFollow" GroupName="src" Content="OpenRGB sync" Checked="Source_Changed" Style="{StaticResource ChipRadio}"
                                      ToolTip="The keyboard follows whatever OpenRGB shows (sync with the rest of your PC)."/>
+                        <RadioButton x:Name="SrcOnboard" GroupName="src" Content="Stored lighting" Checked="Source_Changed" Style="{StaticResource ChipRadio}"
+                                     ToolTip="Only the lighting stored on the keyboard (edited under Profiles › Edit stored lighting…). Fn + 1…6 switch its profiles. Macros keep working."/>
                         <RadioButton x:Name="SrcOff" GroupName="src" Content="Off" Checked="Source_Changed" Style="{StaticResource ChipRadio}"
                                      ToolTip="All lights off. Per-key colours, lock-key lights, ripples and the battery lights still show."/>
                     </StackPanel>

@@ -468,7 +468,10 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             if (cfg.LocksOn && LockState() != lockState) dirty = true;   // a lock key was toggled: redraw its light
             if (onboardShow && DateTime.UtcNow > onboardShowUntil) { onboardShow = false; dirty = true; resendFrame = true; Log("Our lighting resumed"); }
             if (indTest != null && DateTime.UtcNow > indTestUntil) { indTest = null; dirty = true; }
-            bool wantOnboard = cfg.Control == "onboard";
+            // v1.25 (owner): a preset can use the lighting stored on the keyboard (Lighting mode "Stored lighting",
+            // base = onboard): then this profile hands the lighting to the keyboard like control = onboard, and Fn + n /
+            // a profile whose preset has another mode takes it back
+            bool wantOnboard = cfg.Control == "onboard" || cfg.Base == "onboard";
             if (wantOnboard != onboardMode)
             {
                 onboardMode = wantOnboard; dirty = true; resendFrame = true; handBackPending = wantOnboard;

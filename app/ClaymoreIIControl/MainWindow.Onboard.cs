@@ -191,6 +191,7 @@ public partial class MainWindow
         bool GetB(string sec, string key, bool def) => p.Get(sec, key) is { } v ? v is "true" or "1" : def;
         string bas = Get("keyboard", "base", "effect"), eff = Get("effect", "name", "wave");
         if (bas == "follow") return L.T("This profile uses OpenRGB sync, which can't be stored in the keyboard — pick an effect here instead.");
+        if (bas == "onboard") return null;      // v1.25: the preset already uses the stored lighting: keep it as it is
         var s = _slots[index];
         string c1 = Get("effect", "color1", "009BFF").TrimStart('#').ToUpperInvariant(), c2 = Get("effect", "color2", "FF008C").TrimStart('#').ToUpperInvariant();
         s.Random = false; s.Color2 = null; s.Background = null;

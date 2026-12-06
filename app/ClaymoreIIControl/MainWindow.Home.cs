@@ -494,6 +494,7 @@ public partial class MainWindow
             "follow" => L.T("Colours from OpenRGB"),
             "static" => L.T("Solid colour"),
             "off" => L.T("Lights off"),
+            "onboard" => L.T("Stored lighting"),
             _ => TrayEffects.FirstOrDefault(t => t.Item1 == eff).Item2 ?? eff
         };
         HP.HomeLookFx.Text = fxName;

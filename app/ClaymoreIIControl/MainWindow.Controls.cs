@@ -50,6 +50,7 @@ public partial class MainWindow
     internal RadioButton SrcStatic => LightingPage.SrcStatic;
     internal RadioButton SrcFollow => LightingPage.SrcFollow;
     internal RadioButton SrcOff => LightingPage.SrcOff;
+    internal RadioButton SrcOnboard => LightingPage.SrcOnboard;   // v1.25
     internal Border EffectCard => LightingPage.EffectCard;
     internal ComboBox EffectBox => LightingPage.EffectBox;
     internal Button BgColorBtn => LightingPage.BgColorBtn;     // v1.9.6: the colour list is built in MainWindow.Effects.cs

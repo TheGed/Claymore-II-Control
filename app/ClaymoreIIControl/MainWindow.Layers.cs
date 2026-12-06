@@ -223,6 +223,7 @@ public partial class MainWindow
         "static" => L.T("Solid colour"),
         "follow" => L.T("OpenRGB sync"),
         "off" => L.T("Off (dark)"),
+        "onboard" => L.T("Stored lighting"),
         _ when b.StartsWith("effect:") => L.T("Effect: ") + EffectName(b[7..]),
         _ => b
     };
@@ -371,7 +372,7 @@ public partial class MainWindow
         bool dark = s.Lit is >= 0 and < 4;
         if (bas == "off")
             return new(L.T("The lighting is turned off (Lights off)."), L.T("Turn the lights on"), () =>
-                TrayWrite(("keyboard", "base", _app.LastLightBase is "static" or "follow" ? _app.LastLightBase : "effect")), dark);
+                TrayWrite(("keyboard", "base", _app.LastLightBase is "static" or "follow" or "onboard" ? _app.LastLightBase : "effect")), dark);
         if (bright <= 5)
             return new(L.F($"The lighting brightness is {bright:0}%."), L.T("Set it to 100%"), () => TrayWrite(("effect", "brightness", "100")), dark);
         if (s.Evening < 100)
