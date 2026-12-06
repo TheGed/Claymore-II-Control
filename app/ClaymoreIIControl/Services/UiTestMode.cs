@@ -9,7 +9,7 @@ namespace ClaymoreIIControl.Services;
 /// tray icon, starts / watches no bridge, changes no sign-in entries, plays no sound, shows no notification, looks for
 /// no updates, skips the first-run window and the tour, and none of its windows ever shows on the screen or takes the
 /// front: every top-level window of the UI thread is cloaked (DWM: drawn nowhere, still there for UI Automation) and
-/// refused activation. File dialogs are not opened: the path comes from "uitest-file.txt" in the data folder.</summary>
+/// refused activation (v2.0.0: the cloak doesn't hold for drop-downs; the real guard is uitest.ps1's own desktop). File dialogs are not opened: the path comes from "uitest-file.txt" in the data folder.</summary>
 public static class UiTestMode
 {
     public static bool On { get; private set; }

@@ -187,7 +187,7 @@ public partial class MainWindow
     void ShowVersion()
     {
         var v = typeof(MainWindow).Assembly.GetName().Version;
-        VersionLabel.Content = v is null ? "" : $"v{v.Major}.{v.Minor}" + (v.Build > 0 ? $".{v.Build}" : "");
+        VersionLabel.Content = v is null ? "" : $"v{v.ToString(3)}";   // v2.0.0 (owner): always three parts, as the tags and releases
         VersionLabel.ToolTip = L.F($"Claymore II Control {v?.ToString(3)} — click to check for updates (Settings › About)");
     }
 

@@ -107,7 +107,8 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 - `build.ps1` — builds bridge + app into `build/` (no NuGet downloads; framework-dependent app).
 - `tools/selftest.ps1` (bridge, over the control port, real keyboard) and `tools/uitest.ps1` (app via UI Automation;
   v1.9.10: own data folder + sandbox bridge + app `--uitest` (`Services/UiTestMode.cs`: windows cloaked, never
-  activated, file dialogs via `uitest-file.txt`), so it never touches the user's keyboard, profiles or focus).
+  activated, file dialogs via `uitest-file.txt`), so it never touches the user's keyboard, profiles or focus; v2.0.0: runs on a second Windows desktop, `-Here` = on yours).
+  README pictures: `tools/readme-shots.ps1` (second desktop, app `--shots`).
   Both: independent groups, a failure doesn't stop the run, `-Only a,b` / `-From x` / `-List`. Selftest ~40 s, uitest
   ~90 s. `tools/measure.ps1` = CPU / memory numbers. UI rules + words for new pages: DEVELOPER-MAP 5q.
 - `tools/openrgb-wake-fix.ps1` — optional OpenRGB helper (not part of the app): after wake, rescan OpenRGB + re-apply

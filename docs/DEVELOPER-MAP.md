@@ -1264,6 +1264,16 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
+### v2.0.0 (2026-12-06): going public - uitest off the screen, README pictures
+- **uitest on its own desktop:** the cloak in `UiTestMode` did not hold (measured: no cloak, drop-down popups topmost at the
+  bottom right, the foreground lost after Expand), so `tools/uitest.ps1` now starts itself again on a second Windows desktop
+  (`CreateDesktop` in WinSta0, no admin; child processes inherit it, UI Automation works inside it) and prints its log.
+  `-Here` = old behaviour on your own desktop (to watch a check). Checked by the owner: typing went on undisturbed.
+- **`tools/readme-shots.ps1`:** README pictures on a second desktop: data copy (rainbow presets) + sandbox bridge + app
+  `--shots` (rendered with RenderTargetBitmap; `PrintWindow` gives an empty white window there), then copies the six README
+  files into `docs/screenshots` (no title bar). `tools/screenshots.ps1` got `-Dir` (e.g. `build`) and a temp folder per run.
+- Sidebar version always three parts (`v2.0.0`), like the tags. README: Dongle pairing… / Retry connection, Key Assignments.
+
 ### v1.25 (in progress, 2026-12-06: everything left before v2.0; ROADMAP "Next versions" row)
 - **Releases on GitHub:** `release.yml` job `publish` (no secrets, `contents: write` + `actions: read`) downloads the
   build artifact, checks `SHA256SUMS.txt` with `sha256sum -c`, makes a **draft** release; the `release` environment has

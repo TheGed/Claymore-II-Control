@@ -11,7 +11,8 @@ param([string]$Out = "$PSScriptRoot\..\docs\screenshots",
       [switch]$Sandbox,
       [string]$Effect = '',     # -Sandbox only: every preset in the copy shows this effect (e.g. rainbow, for README pictures)
       [string]$Style = '',      # -Sandbox only: keyboard style in the copy (3d | neon | glass | ink | minimal)
-      [string]$Theme = '')      # -Sandbox only: window theme in the copy (windows | paper | mono | …)
+      [string]$Theme = '',      # -Sandbox only: window theme in the copy (windows | paper | mono | …)
+      [string]$Dir = "$env:LOCALAPPDATA\Programs\ClaymoreIIControl")   # v2.0.0: another build, e.g. .\build
 $ErrorActionPreference = 'Stop'
 $Pages = $Pages -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }    # "-Pages a,b" arrives as one string with -File
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
@@ -47,9 +48,10 @@ function Capture($h, $file) {
 }
 
 New-Item -ItemType Directory -Force $Out | Out-Null
-$dir = "$env:LOCALAPPDATA\Programs\ClaymoreIIControl"; $exe = "$dir\ClaymoreIIControl.exe"
+$dir = (Resolve-Path $Dir).Path; $exe = "$dir\ClaymoreIIControl.exe"
+if (-not (Test-Path $exe)) { $exe = "$dir\app\ClaymoreIIControl.exe" }    # build.ps1 puts the app in build\app
 if ($Sandbox) {
-    $data = "$env:TEMP\ClaymoreShots"; Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
+    $data = "$env:TEMP\ClaymoreShots-$PID"    # own folder per run: a left-over copy made Copy-Item nest the new one inside it
     Copy-Item "$env:LOCALAPPDATA\ClaymoreIIControl" $data -Recurse
     Get-ChildItem $data -Filter *.log -Recurse | Remove-Item -Force
     $aj = Join-Path $data "app.json"
@@ -97,6 +99,6 @@ try {
     }
 }
 finally {
-    if ($Sandbox) { Stop-Process -Id $p.Id, $b.Id -Force -ErrorAction SilentlyContinue; Remove-Item Env:CLAYMORE_DATA, Env:CLAYMORE_PORT }
+    if ($Sandbox) { Stop-Process -Id $p.Id, $b.Id -Force -ErrorAction SilentlyContinue; Remove-Item Env:CLAYMORE_DATA, Env:CLAYMORE_PORT; Start-Sleep 1; Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue }
     else { Get-Process ClaymoreIIControl -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Process $exe -ArgumentList '--tray' }
 }

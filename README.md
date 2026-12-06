@@ -11,7 +11,7 @@ A free, lightweight Armoury Crate alternative for the **ASUS ROG Claymore II** o
 
 **[Download the latest release](https://github.com/TheGed/Claymore-II-Control/releases/latest)** · [Install and verify](#install) · [Explore the app](#explore-the-app) · [Privacy](PRIVACY.md)
 
-In short, compared with Armoury Crate: no admin rights for per-user use, no Windows services or kernel drivers, a fraction of the memory, and features Armoury lacks: per-key colours and ripples over effects, live and music effects, a numpad wheel with modes, battery history, a focus timer, OpenRGB sync and re-pairing the dongle. [Full comparison](#compared-with-armoury-crate).
+In short, compared with Armoury Crate: no admin rights for per-user use, no Windows services or kernel drivers, a fraction of the memory, and features Armoury lacks: per-key colours and ripples over effects, live and music effects, a numpad wheel with modes, battery history, a focus timer, OpenRGB sync and dongle pairing. [Full comparison](#compared-with-armoury-crate).
 
 **Contents:** [Built for one keyboard](#built-for-one-keyboard) · [Why it's built this way](#why-its-built-this-way) · [Words the app uses](#words-the-app-uses) · [Compared with Armoury Crate](#compared-with-armoury-crate) · [Install](#install) · [Explore the app](#explore-the-app) · [What's new](#whats-new) · [Sync with OpenRGB](#sync-with-openrgb) · [Start with Windows](#start-with-windows) · [Porting to another ASUS keyboard](#porting-to-another-asus-keyboard) · [Known limits](#known-limits) · [Help and project notes](#help-and-project-notes) · [Contributors](#contributors) · [Credits](#credits) · [License](#license)
 
@@ -101,7 +101,7 @@ sources listed below the tables.
 | **Low-battery lighting alert** (25 % / 50 % / never) | ✅ Yes | ✅ Yes **(tested)** |
 | **Sleep and power saving** | ✅ The keyboard's sleep timer and power saving, plus a separate timer when plugged in, and lights off when the PC sleeps or shuts down | ✅ The keyboard's sleep timer and power saving **(tested)** |
 | **Wireless wake-up** | ✅ Waits for the dongle to report the keyboard, then stays quiet a few seconds, like Armoury | ✅ Sends nothing on wake; but when the keyboard switches cable ↔ dongle it rewrites the whole profile, which reset my sleep setting **(tested)** |
-| **Re-pair the dongle** | ✅ A button on Device (tested: unpaired the keyboard on purpose, then paired it again in 3 s) | ❌ Not in Armoury; ASUS has a separate Pairing Tool **(tested)** |
+| **Dongle pairing** | ✅ A button on Device (tested: unpaired the keyboard on purpose, then paired it again in 3 s) | ❌ Not in Armoury; ASUS has a separate Pairing Tool **(tested)** |
 | **Profile files** | ✅ Imports and exports Armoury's `.rog` files (lighting, battery bars, power, Alt + Tab block), plus a full backup to a zip or Google Drive | ✅ `.rog` export / import (without macros) **(tested)** |
 | **Sync with your other RGB** | ✅ Through [OpenRGB](https://openrgb.org): free, open source, many brands [6]. Optional | ⚠️ Aura Sync: ASUS and Aura-compatible devices only [2]; an extra download **(tested)** |
 | **Firmware updates** | ❌ Shows the versions and links ASUS's own updater | ✅ Checks and installs the keyboard firmware (not the dongle or numpad). One of my checks failed with "Unable to retrieve updates" **(tested)** |
@@ -219,9 +219,9 @@ Set the wheel to volume, vertical or horizontal scroll, zoom, screen brightness 
 <details>
 <summary>See the key assignment editor</summary>
 
-![Macros and Wheel Keys tab showing the shared key-set selector and a list of changed keys on the right](docs/screenshots/macros.png)
+![Macros & Wheel Keys tab showing the shared key-set selector and the Key Assignments list on the right](docs/screenshots/macros.png)
 
-*The Changed Keys list shows what each assignment does and opens it for editing.*
+*The Key Assignments list shows what each assigned key does and opens it for editing.*
 
 </details>
 
@@ -237,7 +237,7 @@ The optional session log stays on your PC and can be cleared or disabled. **Lock
 
 ### Device
 
-- **Overview:** See the connection, reported charge, battery lights and firmware versions. Set separate idle lighting timers for cable and wireless use, turn lights off when the PC sleeps or shuts down, and use **Re-pair dongle** if the keyboard loses its pairing. The app links to ASUS's updater and can release the keyboard while it runs; it does not download or flash firmware itself.
+- **Overview:** See the connection, reported charge, battery lights and firmware versions. Set separate idle lighting timers for cable and wireless use, turn lights off when the PC sleeps or shuts down, use **Dongle pairing…** if the keyboard loses its pairing, and **Retry connection** if the dongle link gets stuck. The app links to ASUS's updater and can release the keyboard while it runs; it does not download or flash firmware itself.
 - **Battery:** Compare level and voltage history over 24 hours, 7 days or 30 days, and zoom in with the mouse wheel. The app can keep one reading per minute locally for up to 90 days. It shows rough estimates of drain and remaining awake time, and can remind you to plug in or unplug. Reminders and the optional tray battery indicator need the app in the tray. There is no known charge-limit command: reminders don't stop charging.
 - **Statistics:** See keyboard-on time by day, cable versus dongle use, charging sessions and time spent asleep. Gaps in the battery charts are marked separately from actual readings.
 - **Layout:** Choose ISO or ANSI, adjust key labels or override the numpad side. **Keyboard check** helps confirm that profile shortcuts, M1–M4 and the wheel are recognised.
@@ -347,7 +347,7 @@ Nothing has been tried on another keyboard yet. Verified notes for other models 
 
 - Protocol knowledge comes from SignalRGB's publicly distributed Claymore II plugin and from OpenRGB's ASUS Aura keyboard driver. This project re-implements it and copies no code.
 - [OpenRGB](https://openrgb.org), for the E1.31 device and sync.
-- [Asus-pairing-utility-tool](https://github.com/GG-GhostGaming/Asus-pairing-utility-tool) by GG-GhostGaming, which shares ASUS's pairing utility. Watching it pair the Claymore II with its dongle showed us the pairing steps behind **Re-pair dongle…** (re-implemented from our own notes; no ASUS code is copied).
+- [Asus-pairing-utility-tool](https://github.com/GG-GhostGaming/Asus-pairing-utility-tool) by GG-GhostGaming, which shares ASUS's pairing utility. Watching it pair the Claymore II with its dongle showed us the pairing steps behind **Dongle pairing…** (re-implemented from our own notes; no ASUS code is copied).
 - Keycap font: [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch) (SIL Open Font License).
 - Everything shipped with the app and its licences: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 

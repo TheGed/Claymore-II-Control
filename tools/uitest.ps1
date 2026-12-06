@@ -6,15 +6,17 @@
       -List         list the check ids and exit
       -Dir folder   test another copy (default: the installed one, %LOCALAPPDATA%\Programs\ClaymoreIIControl)
       -Keep         keep the test's data folder afterwards (it is always kept when a check failed)
+      -Here         run on your own desktop (to watch a check); without it the test runs on a desktop of its own
   v1.9.10 (user 2026-11-25: "it must not affect my use of the PC or the keyboard, and must go on when a check fails"):
   - Your keyboard, your settings and your running app are never touched. The test starts its own bridge in the
     sandbox (--sandbox: a simulated keyboard, no HID writes, no key hook, own pipe: sandbox id 5580) and its own copy of the app
     (--uitest) on a fresh data folder in %TEMP%. Your bridge and your app keep running as they are.
-  - Nothing shows on the screen or takes the front: the test app's windows, drop-down lists, menus and dialogs are
-    cloaked and never activated, file dialogs are answered through uitest-file.txt, no sound, no notification.
+  - Nothing shows on the screen or takes the front (v2.0.0): the whole run happens on a second Windows desktop that
+    nobody looks at, so its windows, drop-down lists, menus and dialogs can't take your mouse or keyboard; the test
+    app is also never activated, file dialogs are answered through uitest-file.txt, no sound, no notification.
   - Every check runs on its own: a failure or an error is recorded and the test goes on with the next check.
 #>
-param([string[]]$Only, [string]$From, [switch]$List, [string]$Dir = "$env:LOCALAPPDATA\Programs\ClaymoreIIControl", [switch]$Keep)
+param([string[]]$Only, [string]$From, [switch]$List, [string]$Dir = "$env:LOCALAPPDATA\Programs\ClaymoreIIControl", [switch]$Keep, [switch]$Here)
 $ErrorActionPreference = 'Stop'
 $clock = [Diagnostics.Stopwatch]::StartNew()
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -648,6 +650,72 @@ $run = @($tests.Keys)
 if ($From) { $i = $run.IndexOf($From); if ($i -lt 0) { throw "no check '$From' (see -List)" }; $run = $run[$i..($run.Count - 1)] }
 if ($Only) { $Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ }); $run = @($run | Where-Object { $id = $_; @($Only | Where-Object { $id -like $_ }).Count -gt 0 }) }
 if (-not $run) { throw 'no check matches (see -List)' }
+
+# ---- v2.0.0: run on a desktop of its own ------------------------------------------------------------------------------
+# Owner 2026-12-06: drop-down lists popped up at the bottom-right and took the mouse and the keyboard during the run.
+# Measured: the DWM cloak of UiTestMode never took (cloaked=0 on every window), WPF keeps an opened list on the screen
+# (bottom-right corner, topmost, hit-testable) and opening it left no foreground window, so typing went nowhere.
+# Fix: the test runs in a second Windows desktop (CreateDesktop, no admin), like a second screen nobody looks at:
+# its windows, lists, menus and focus changes stay there; the user's desktop, mouse and keyboard are never touched.
+# The bridge and app the test starts inherit that desktop. -Here runs on the user's desktop (to watch a check).
+if (-not $Here -and -not $env:CLAYMORE_UITEST_DESKTOP) {
+    Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class UiTestDesk {
+  [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern IntPtr CreateDesktop(string name, IntPtr dev, IntPtr dm, int flags, uint access, IntPtr sa);
+  [DllImport("user32.dll")] public static extern bool CloseDesktop(IntPtr h);
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] public struct SI { public int cb; public string r; public string desk; public string title; public int x, y, w, h, cx, cy, fill, flags; public short show, r2; public IntPtr r3, i, o, e; }
+  [StructLayout(LayoutKind.Sequential)] public struct PI { public IntPtr hp, ht; public int pid, tid; }
+  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern bool CreateProcess(string app, string cmd, IntPtr pa, IntPtr ta, bool inh, uint flags, IntPtr env, string dir, ref SI si, out PI pi);
+  [DllImport("kernel32.dll")] public static extern uint WaitForSingleObject(IntPtr h, uint ms);
+  [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
+}
+'@
+    $deskName = "ClaymoreUiTest-$port"; $log = "$env:TEMP\ClaymoreUiTest-$port.log"
+    Remove-Item $log -ErrorAction SilentlyContinue
+    $desk = [UiTestDesk]::CreateDesktop($deskName, [IntPtr]::Zero, [IntPtr]::Zero, 0, 0x10000000, [IntPtr]::Zero)   # GENERIC_ALL
+    if ($desk -eq [IntPtr]::Zero) { throw "could not make the test desktop (error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())); -Here runs on yours" }
+    $a = @()
+    if ($Only) { $a += "-Only '$($Only -join ',')'" }
+    if ($From) { $a += "-From '$From'" }
+    if ($PSBoundParameters.ContainsKey('Dir')) { $a += "-Dir '$Dir'" }
+    if ($Keep) { $a += '-Keep' }
+    $shell = (Get-Process -Id $PID).Path
+    $cmd = "`"$shell`" -NoProfile -ExecutionPolicy Bypass -Command `"& '$PSCommandPath' $($a -join ' ') *> '$log'`""
+    $si = New-Object UiTestDesk+SI; $si.cb = [Runtime.InteropServices.Marshal]::SizeOf($si); $si.desk = "WinSta0\$deskName"
+    $pi = New-Object UiTestDesk+PI
+    $env:CLAYMORE_UITEST_DESKTOP = '1'     # the copy started below inherits it and runs the checks itself
+    try {
+        # CREATE_NO_WINDOW; PowerShell turns $null into "", so the program and folder are given in full
+        if (-not [UiTestDesk]::CreateProcess($shell, $cmd, [IntPtr]::Zero, [IntPtr]::Zero, $false, 0x08000000, [IntPtr]::Zero, $PSScriptRoot, [ref]$si, [ref]$pi)) {
+            throw "could not start the test on its desktop (error $([Runtime.InteropServices.Marshal]::GetLastWin32Error()))"
+        }
+        "uitest runs on its own desktop ($deskName): keep using the PC as usual"
+        $shown = 0; $done = $false
+        while (-not $done) {
+            $done = [UiTestDesk]::WaitForSingleObject($pi.hp, 500) -eq 0
+            $lines = @(try { Get-Content $log -ErrorAction Stop } catch { })
+            if ($lines.Count -gt $shown) { $lines[$shown..($lines.Count - 1)]; $shown = $lines.Count }
+        }
+        $last = @(Get-Content $log -ErrorAction SilentlyContinue | Where-Object { $_ -like 'uitest:*' } | Select-Object -Last 1)
+        $ok = $last.Count -and $last[0] -like '*all passed*'
+    }
+    finally {
+        Remove-Item Env:CLAYMORE_UITEST_DESKTOP -ErrorAction SilentlyContinue
+        if ($pi.hp -ne [IntPtr]::Zero) {
+            # stopped with Ctrl+C: end the hidden run too, and what it started
+            if ([UiTestDesk]::WaitForSingleObject($pi.hp, 0) -ne 0) {
+                Stop-Process -Id $pi.pid -Force -ErrorAction SilentlyContinue
+                Get-CimInstance Win32_Process -Filter "Name like 'ClaymoreII%'" | Where-Object { $_.CommandLine -match '--sandbox|--uitest' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            }
+            [void][UiTestDesk]::CloseHandle($pi.hp); [void][UiTestDesk]::CloseHandle($pi.ht)
+        }
+        [void][UiTestDesk]::CloseDesktop($desk)
+        Remove-Item $log -ErrorAction SilentlyContinue
+    }
+    if (-not $ok) { exit 1 }
+    return
+}
 
 # ---- run ------------------------------------------------------------------------------------------------------------
 $errors = @(); $failed = @()
