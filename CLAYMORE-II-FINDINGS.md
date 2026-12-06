@@ -63,7 +63,7 @@ All 256 queries `12 00` … `12 FF` were sent on the cable and over the dongle (
 | `12 00` | BasicInfo | Firmware (keyboard; over the dongle also dongle + numpad), number of profiles, active profile and its effect, numpad side, dongle link byte | Verified |
 | `12 01` | CurrentPower | Battery %, sleep code, power saving, charging flag, low-battery alert level, battery voltage (mV) | Verified (voltage not checked against a meter) |
 | `12 02` | RGBMode | Battery indicator mode: 0 follows the lighting, 1 shows the battery | Verified |
-| `12 12` | KeyboardLayoutNation (Armoury: GetMultiLayout) | `02 04` while a remap was stored on the keyboard, `00 00` after it was removed. **Not the layout** on this keyboard, whatever GearLink says | Unverified meaning |
+| `12 12` | KeyboardLayoutNation (Armoury: GetMultiLayout) | `02 04` twice (Armoury captures 11-25, and once on 12-06), `00 00` ever since. **Not the layout** on this keyboard, whatever GearLink says | Unverified meaning |
 | `12 13` | KeyboardNationId | Always zero | Tested, no effect |
 
 Every other `12 xx` gets no reply on the cable and `FF AA` from the dongle.
@@ -111,13 +111,13 @@ Clearing alone does not unpair; new data on one side only does. Verified (re-pai
 
 | Question | What we know | How to settle it |
 |---|---|---|
-| What is `12 12`? | `02 04` with a remap stored, `00 00` after removing it | Store one, then two remaps, read after each ([desk test AD8](docs/desk-tests.md)) |
+| What is `12 12`? | `02 04` seen twice, `00 00` since. Ruled out (2026-12-06): stored remaps, the battery level, the keyboard drawing its own battery bars, the charging animation, the power switch, a dongle → cable switch | Note the keyboard's state the next time it reads `02 04` |
 | Which LED ids are the battery light bars? | 12 candidate ids; the app uses 22, 30, 38, 46 and the bars follow the lighting, but which ids are real and their order is unverified | The app's "Find the indicator lights" test |
 | The dongle link sometimes stays down after the cable is pulled | Seen 4 times; pairing data stays identical on both sides; replugging the dongle fixes it | Next time: `PAIR NUDGE` (RF steps without new pairing data) before replugging (AD4) |
 | What do `FA 20 04` / `05` do? | Part of the pairing tool's closing steps | Same as above |
 | Is `03 81 02 01 pct` a battery event? | Two sightings | Watch for it while charging |
 | Does the battery voltage match a meter? | Readings are plausible for a Li-ion cell | Needs the keyboard opened; dropped (the app shows the keyboard's own %) |
-| Can the power switch / cable state be read? | Not looked at yet | Read `12 01` with the switch on / off, cable in (AD5) |
+| Can the power switch be read? | On the cable: no, nothing changes and the keyboard keeps running on USB power (2026-12-06). On the dongle the link simply drops | — |
 
 ## How the tests were done
 
