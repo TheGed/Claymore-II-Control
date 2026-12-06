@@ -1300,6 +1300,7 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `control = onboard` (`wantOnboard` in `BridgeLoop`: hand back, draw nothing, macros keep working), so it is per
   profile. Sync / Travel mode leave that profile's stored lighting as it is (`MatchLookInto` returns at once). Chip
   `SrcOnboard` on Lighting › Effects reuses the Home card's "Stored lighting" texts (no new translations).
+- **Home status strip** (owner): `SpreadPanel.cs` lays the six readouts out at their own width with equal gaps (first at the left edge, last at the right); too narrow, the widest give up width first. On the dongle `GlConn` shows "Wireless" + the signal pill + answer time on one line (`SetSignal`).
 - **Owner's `<` key (left of Z) LED dark** (2026-12-06): dark in the app, in the keyboard's own effect and after Fn + Esc;
   the key types. Hardware, not our frames (LED id 44 lights nothing, id 52 = Z works).
 - README "Why it's built this way"; repo topics; Lock me in for websites dropped (owner).
