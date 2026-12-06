@@ -140,19 +140,24 @@ public partial class MainWindow
             icon = s.Usb == "wired" ? "" : s.Usb == "dongle" ? "" : "";
             battery = s.Usb != "wired" && BatteryMath.Shown(s) >= 0 && !s.NoBattery;
         }
+        // v1.25 (owner): only the dongle answers (keyboard asleep, off or out of range) - say so instead of a battery
+        // line that looks like the keyboard is working; the last % stays only while it's merely asleep
+        string away = s.Reachable && s.Connected ? BatteryMath.LinkAsleep(s) : "";
+        bool gone = s.LinkState is "off" or "lost";
         StatusConn.Text = label; StatusIcon.Text = icon;
         StatusIcon.SetResourceReference(TextBlock.ForegroundProperty, restart ? "DangerBrush" : "MutedBrush");
         StatusRestart.Visibility = restart ? Visibility.Visible : Visibility.Collapsed;
         // v1.24 owner (the old card said more): % on the right of the first line, a bar, then the state + time left;
         // on the cable too while the keyboard reports its charge
-        int shown = s.Reachable && s.Connected && !s.NoBattery ? BatteryMath.Shown(s) : -1;
+        int shown = s.Reachable && s.Connected && !s.NoBattery && !gone ? BatteryMath.Shown(s) : -1;
         bool bar = shown >= 0;
         StatusBattery.Text = bar ? shown + "%" : "";
         StatusBatteryRow.Visibility = bar ? Visibility.Visible : Visibility.Collapsed;
         StatusBatteryFill.RenderTransform = new ScaleTransform(Math.Clamp(shown, 0, 100) / 100.0, 1);   // follows the card's width
         StatusBatteryFill.SetResourceReference(Border.BackgroundProperty, bar && shown <= 20 && !BatteryMath.Charging(s) ? "DangerBrush" : "AccentMarkBrush");
         string sub = "";
-        if (s.Reachable && s.Connected)
+        if (away.Length > 0) sub = Cap(away);
+        else if (s.Reachable && s.Connected)
         {
             sub = BatteryMath.State(s) ?? "";
             if (sub == L.T("On the cable")) sub = "";                       // the first line already says "Cable"
