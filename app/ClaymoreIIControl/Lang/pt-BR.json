@@ -2254,5 +2254,10 @@
  "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "A volta rápida deu mais passos ({0} em vez de {1}): é o próprio teclado que acelera a roda.",
  "Turn the wheel…": "Gire a roda…",
  "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "Volta {0}: {1} passos em {2:0.0} s ({3:0} por segundo)",
- "Wheel speed: measuring": "Velocidade da roda: medição em andamento"
+ "Wheel speed: measuring": "Velocidade da roda: medição em andamento",
+ "Key changes are stored in this profile only (checked on the keyboard): the other profiles keep their own keys. Take them back any time with Travel mode › Back to the app.": "As alterações de teclas são armazenadas só neste perfil (verificado no teclado). Os outros perfis mantêm suas próprias atribuições. Você pode trazer as alterações de volta ao app quando quiser em Modo viagem › Voltar ao app.",
+ "the keyboard can't change this key": "esta tecla não pode ser alterada no teclado",
+ "the keyboard can't store this action": "esta ação não pode ser armazenada no teclado",
+ "the write failed": "falha na gravação",
+ "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Funciona sem o app e em outros PCs. Possível para: outra tecla simples, uma combinação de teclas (armazenada como macro do teclado), botão esquerdo / direito do mouse, aumentar volume, mudo, desligado. Salvo só no perfil armazenado ativo do teclado (verificado no teclado)."
 }

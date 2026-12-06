@@ -7,8 +7,8 @@ namespace ClaymoreIIControl;
 /// same on a PC without the app: every stored profile gets the keyboard effect closest to its preset (as "Match
 /// preset" + Sync), and the active profile's simple key changes become hardware key jobs (`HW key action`, as the
 /// "Store on the keyboard" tick on Macros › Keys). Keys it moved are listed in the key set's `[travel] keys`, so
-/// "Back to the app" can give them back. Unverified on the keyboard: whether the keyboard keeps hardware key jobs per
-/// stored profile, and that they work with no software running (desk tests H / AC).</summary>
+/// "Back to the app" can give them back. Verified on the keyboard (owner, 2026-12-06 desk tests M5/M6): hardware key jobs are kept per
+/// stored profile, and they work with no software running (desk tests H / AC).</summary>
 public partial class MainWindow
 {
     /// <summary>Actions the bridge's HwTarget / HwComboSteps can store (the rest is refused by the bridge anyway).</summary>
@@ -54,7 +54,7 @@ public partial class MainWindow
             + L.T("• Lighting: every profile stored on the keyboard gets the keyboard effect closest to its preset.") + "\n"
             + L.F($"• Keys: {candidates.Count} key change(s) of the profile “{SlotStore.Name(_slot)}” (key set “{setName}”) move into the keyboard.") + "\n"
             + (stays.Count > 0 ? L.F($"• Stay in the app (the keyboard can't hold them): {string.Join(", ", stays.Take(8))}{(stays.Count > 8 ? " …" : "")}") + "\n" : "")
-            + "\n" + L.T("Not checked on the keyboard yet: whether it keeps key changes per profile. Take them back any time with Travel mode › Back to the app.");
+            + "\n" + L.T("Key changes are stored in this profile only (checked on the keyboard): the other profiles keep their own keys. Take them back any time with Travel mode › Back to the app.");
         if (!Dialog.Confirm(this, L.T("Travel mode"), text, L.T("Write to keyboard"))) return;
 
         // 1. lighting: closest effect for every profile, then one Sync
@@ -87,7 +87,11 @@ public partial class MainWindow
                     notes.Add(L.T("The keyboard stopped answering (asleep or unplugged) — press a key and run Travel mode again."));
                     break;
                 }
-                refused.Add(KeyWord(k));
+                // v1.24.2 (owner's desk test): say why, not only which key
+                string why = r.Contains("key_not_supported") ? L.T("the keyboard can't change this key")
+                           : r.Contains("action_not_supported") ? L.T("the keyboard can't store this action")
+                           : L.T("the write failed");
+                refused.Add($"{KeyWord(k)} ({why})");
             }
         }
         finally

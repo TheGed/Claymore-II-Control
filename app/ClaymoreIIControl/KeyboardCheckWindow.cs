@@ -31,7 +31,6 @@ public sealed class KeyboardCheckWindow : Window
     readonly TextBlock _wheelNow = new() { Margin = new Thickness(0, 8, 0, 0) };
     readonly ProgressBar _wheelBar = new() { Maximum = 40, Height = 6, Margin = new Thickness(0, 4, 0, 0) };
     readonly TextBlock _wheelTurns = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
-    readonly TextBlock _wheelResult = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 4, 0, 0) };
     bool _measuring;
     int _wheelLogged;                                   // finished turns already written to the list
     int _lastProfile = -2, _rawN = -1;
@@ -86,7 +85,6 @@ public sealed class KeyboardCheckWindow : Window
         root.Children.Add(_wheelNow);
         root.Children.Add(_wheelBar);
         root.Children.Add(_wheelTurns);
-        root.Children.Add(_wheelResult);
         Ui.Muted(_wheelTurns);
         ShowWheelRows(false);
 
@@ -108,8 +106,7 @@ public sealed class KeyboardCheckWindow : Window
             _measuring = !_measuring;
             _wheelBtn.Content = _measuring ? L.T("Stop measuring") : L.T("Start measuring");
             await _bridge.CommandAsync(_measuring ? "WHEEL MEASURE ON" : "WHEEL MEASURE OFF");
-            if (_measuring) { _wheelTurns.Text = ""; _wheelResult.Text = ""; _wheelNow.Text = L.T("Turn the wheel…"); _wheelLogged = 0; Add(L.T("Wheel speed: measuring")); }
-            else if (_wheelResult.Text.Length > 0) Add(_wheelResult.Text);
+            if (_measuring) { _wheelTurns.Text = ""; _wheelNow.Text = L.T("Turn the wheel…"); _wheelLogged = 0; Add(L.T("Wheel speed: measuring")); }
             _wheelBar.Value = 0;
             ShowWheelRows(_measuring);
         };
@@ -138,12 +135,12 @@ public sealed class KeyboardCheckWindow : Window
         }
     }
 
-    /// <summary>The live rows show only while measuring; finished turns and the result stay after Stop.</summary>
+    /// <summary>The live rows show only while measuring; finished turns stay after Stop. v1.24.2: no automatic verdict -
+    /// it can't know how far each turn went (the owner's measurement: a 2-turn sample read as "speeds up").</summary>
     void ShowWheelRows(bool measuring)
     {
         _wheelNow.Visibility = _wheelBar.Visibility = measuring ? Visibility.Visible : Visibility.Collapsed;
         _wheelTurns.Visibility = measuring || _wheelTurns.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _wheelResult.Visibility = measuring || _wheelResult.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     async Task PollWheel()
@@ -173,11 +170,6 @@ public sealed class KeyboardCheckWindow : Window
         int n = int.TryParse(kv.GetValueOrDefault("n"), out int tn) ? tn : 0;
         for (int i = Math.Max(0, lines.Count - (n - _wheelLogged)); i < lines.Count && n > _wheelLogged; i++) Add(lines[i]);
         _wheelLogged = n;
-        if (turns.Count < 2) { _wheelResult.Text = turns.Count == 1 ? L.T("Now one full turn at a clearly different speed.") : ""; return; }
-        var slow = turns.MinBy(t => t.steps / t.sec); var fast = turns.MaxBy(t => t.steps / t.sec);
-        if (fast.steps / fast.sec < 2 * (slow.steps / slow.sec)) _wheelResult.Text = L.T("Now one full turn at a clearly different speed.");
-        else if (fast.steps >= 1.3 * slow.steps) _wheelResult.Text = L.F($"The fast turn gave more steps ({fast.steps} instead of {slow.steps}): the keyboard speeds the wheel up itself.");
-        else _wheelResult.Text = L.F($"Fast and slow turns gave about the same number of steps ({fast.steps} and {slow.steps}): the keyboard doesn't speed the wheel up, it only sends the steps faster.");
     }
 
     void Add(string line)

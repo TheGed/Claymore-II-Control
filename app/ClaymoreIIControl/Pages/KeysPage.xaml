@@ -184,7 +184,7 @@
                             <Button x:Name="MacroRemoveBtn" Content="Remove" Width="90" Margin="8,0,0,0" Click="MacroRemove_Click"/>
                             <!-- v1.9.11 (user decision: per-key toggle): store the job in the keyboard itself (51 20 / 53 + 50 55) -->
                             <CheckBox x:Name="MacroOnKeyboard" Content="Store on the keyboard" Margin="16,0,0,0" VerticalAlignment="Center"
-                                      ToolTip="Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile (unverified)."/>
+                                      ToolTip="Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard)."/>
                             <TextBlock x:Name="MacroSaved" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}"/>
                         </StackPanel>
                     </Grid>

@@ -2254,5 +2254,10 @@
  "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "快转一圈的步数更多（{0} 步，慢转时为 {1} 步）：键盘本身会给滚轮加速。",
  "Turn the wheel…": "转动滚轮…",
  "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "第 {0} 圈：{2:0.0} 秒内转了 {1} 步（每秒 {3:0} 步）",
- "Wheel speed: measuring": "滚轮速度：正在测量"
+ "Wheel speed: measuring": "滚轮速度：正在测量",
+ "Key changes are stored in this profile only (checked on the keyboard): the other profiles keep their own keys. Take them back any time with Travel mode › Back to the app.": "按键更改只保存在此配置文件中（已在键盘上验证）。其他配置文件的按键设置不变。你可以随时通过「旅行模式 › 返回应用」将这些更改移回应用。",
+ "the keyboard can't change this key": "此键无法在键盘上更改",
+ "the keyboard can't store this action": "键盘无法保存此操作",
+ "the write failed": "写入失败",
+ "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "无需应用也能工作，在其他电脑上同样有效。可用于：另一个单键、组合键（存为键盘宏）、鼠标左 / 右键、音量增大、静音、关闭。仅保存在键盘内存中当前启用的配置文件里（已在键盘上验证）。"
 }

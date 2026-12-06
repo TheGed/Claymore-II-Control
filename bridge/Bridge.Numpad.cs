@@ -292,11 +292,10 @@ static partial class ClaymoreIIBridge
     {
         if (!WheelTakesOver()) return;
         string mode = WheelModeNow();
-        int n = WheelSpeed(up);
-        if (mode == "scroll") MouseWheel((up ? 120 : -120) * n, false);
-        else if (mode == "hscroll") MouseWheel((up ? -120 : 120) * n, false, true);    // up = left, like Shift + mouse wheel
+        if (mode == "scroll") MouseWheel(up ? 120 : -120, false);
+        else if (mode == "hscroll") MouseWheel(up ? -120 : 120, false, true);    // up = left, like Shift + mouse wheel
         else if (mode == "zoom") MouseWheel(up ? 120 : -120, true);                    // zoom stays one step: big jumps feel wrong
-        else if (mode == "brightness") Brightness((up ? 10 : -10) * n);
+        else if (mode == "brightness") Brightness(up ? 2 : -2);                       // like the volume: 2 % a step, ~36 % a turn
         else if (mode == "macros")
         {
             string action;
@@ -304,21 +303,10 @@ static partial class ClaymoreIIBridge
         }
     }
 
-    // v1.9.11 (user: "the keyboard's own volume wheel speeds up when turned fast, ours is a fixed step"): a fast turn
-    // counts more. Notches closer than 45 ms in the same direction = 3 steps, closer than 100 ms = 2, else 1.
-    // Our own guess at the feel (unverified how the keyboard's built-in volume wheel does it; v1.24.2: measure it with
-    // Keyboard check › Wheel speed / WHEEL MEASURE, desk-tests N10). Macros stay one per notch.
-    static DateTime lastNotch = DateTime.MinValue;
-    static bool lastNotchUp;
-    static int WheelSpeed(bool up)
-    {
-        var now = DateTime.UtcNow;
-        double ms = (now - lastNotch).TotalMilliseconds;
-        bool same = up == lastNotchUp;
-        lastNotch = now; lastNotchUp = up;
-        if (!same) return 1;
-        return ms < 45 ? 3 : ms < 100 ? 2 : 1;
-    }
+    // v1.24.2 (measured 2026-12-06, Keyboard check › Wheel speed): the keyboard's own volume wheel does NOT speed up -
+    // about 18 steps a full turn at 25 or 150 steps a second alike; a fast turn only sends its steps faster. So every mode
+    // is one unit a step, like the volume (2 %), and the old guessed speed-up (v1.9.11: < 45 ms = 3, < 100 ms = 2) is gone:
+    // a normal turn has 7-40 ms between steps, so it made almost every step count 3 times.
 
     [StructLayout(LayoutKind.Sequential)]
     struct MOUSE_INPUT { public uint type, pad0; public int dx, dy; public uint mouseData, dwFlags, time; public IntPtr extra; }

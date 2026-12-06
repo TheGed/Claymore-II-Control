@@ -2254,5 +2254,10 @@
  "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "Быстрый оборот дал больше шагов ({0} вместо {1}): клавиатура сама ускоряет работу колёсика.",
  "Turn the wheel…": "Поверните колёсико…",
  "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "Оборот {0}: за {2:0.0} с шагов: {1} ({3:0} шаг/с)",
- "Wheel speed: measuring": "Скорость колёсика: идёт измерение"
+ "Wheel speed: measuring": "Скорость колёсика: идёт измерение",
+ "Key changes are stored in this profile only (checked on the keyboard): the other profiles keep their own keys. Take them back any time with Travel mode › Back to the app.": "Изменения клавиш сохраняются только в этом профиле (проверено на клавиатуре). В остальных профилях назначения клавиш не меняются. Изменения можно в любой момент вернуть в приложение: Режим поездки › Вернуть в приложение.",
+ "the keyboard can't change this key": "эту клавишу нельзя изменить на клавиатуре",
+ "the keyboard can't store this action": "это действие нельзя сохранить на клавиатуре",
+ "the write failed": "не удалось записать",
+ "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Работает без приложения и на других ПК. Можно назначить другую клавишу, сочетание клавиш (хранится как макрос клавиатуры), левую / правую кнопку мыши, «громче», «без звука» или «выкл.». Назначение сохраняется только в активном профиле в памяти клавиатуры (проверено на клавиатуре)."
 }

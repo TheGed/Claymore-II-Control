@@ -2254,5 +2254,10 @@
  "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "Hızlı turda daha fazla adım sayıldı ({0}; yavaş turda {1}): klavye tekerleği kendisi hızlandırıyor.",
  "Turn the wheel…": "Tekerleği çevirin…",
  "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "{0}. tur: {2:0.0} sn içinde {1} adım (saniyede {3:0} adım)",
- "Wheel speed: measuring": "Tekerlek hızı: ölçülüyor"
+ "Wheel speed: measuring": "Tekerlek hızı: ölçülüyor",
+ "Key changes are stored in this profile only (checked on the keyboard): the other profiles keep their own keys. Take them back any time with Travel mode › Back to the app.": "Tuş değişiklikleri yalnızca bu profilde saklanır (klavyede doğrulandı). Diğer profiller kendi tuş atamalarını korur. Değişiklikleri istediğiniz zaman Seyahat modu › Uygulamaya geri al ile geri alabilirsiniz.",
+ "the keyboard can't change this key": "bu tuş klavyede değiştirilemez",
+ "the keyboard can't store this action": "bu işlem klavyeye kaydedilemez",
+ "the write failed": "yazma başarısız oldu",
+ "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Uygulama olmadan ve diğer bilgisayarlarda çalışır. Şunlar için mümkün: başka bir tek tuş, bir tuş kombinasyonu (klavye makrosu olarak saklanır), sol / sağ fare düğmesi, sesi aç, sessiz, kapalı. Yalnızca klavyenin etkin saklı profiline kaydedilir (klavyede doğrulandı)."
 }

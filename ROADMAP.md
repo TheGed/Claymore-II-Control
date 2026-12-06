@@ -1633,6 +1633,7 @@ review items go to v1.6 — see "v1.5 plan" above.
 ## Queued user notes
 - 2026-11-26 (user): clicking a Home card's title opens its page / tab (Battery → Device › Battery, Macros → Macros & Wheel, Focus Timer → Focus, …), and it must be easy to notice that titles are clickable (e.g. a › after the title, hover underline / accent colour, hand cursor).
 
+- **Measured 2026-12-06: the keyboard does NOT accelerate** (~18 steps a turn at any speed); v1.24.2 dropped our multiplier (see DEVELOPER-MAP "Wheel steps").
 - 2026-11-26 (user): numpad wheel acceleration. The keyboard's own default wheel speeds up (a fast turn changes the volume in bigger steps); our wheel modes only do a fixed step per notch. Add speed-dependent steps (e.g. by time between notches) to our wheel actions. Check first on the keyboard how the built-in behaviour feels (unverified how it works).
 - 2026-11-26 (user): Focus history: pick any date / date range (not only this week / last week), and show the minutes actually focused (e.g. "23 min") instead of "23 of 25".
 - 2026-11-26 (user): Windows notification light: a keyboard light (flash) when a Windows notification arrives.

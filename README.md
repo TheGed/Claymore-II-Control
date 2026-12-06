@@ -160,7 +160,7 @@ Use **Edit Home** to add, move, resize or hide cards for quick switches, battery
 Switch between the keyboard's six slots (**1–5** and **Default**) from the app, tray or keyboard. A profile chooses a lighting **preset**, a **key set**, a wheel mode and battery lights. Presets and key sets can be shared: edit one and every profile that uses it gets the change.
 
 - **Keyboard Memory** edits the built-in lighting that plays before sign-in or on a PC without the app. **Sync to keyboard** writes it to the six slots; the app can't read their stored settings back. **Match preset** suggests the nearest built-in effect if the board can't store the original.
-- **Travel mode** writes the six lighting slots and attempts to store the active key set's simple assignments. Onboard key assignments, including those written by Travel mode, are **not yet verified on a real Claymore II**.
+- **Travel mode** writes the six lighting slots and attempts to store the active key set's simple assignments. Onboard key assignments (also those written by Travel mode) are **checked on a real Claymore II**: they work with the app closed and stay in the profile they were stored in. Typed text and recorded macros stay in the app.
 - **Import or export `.rog` files** for Armoury Crate lighting, battery bars, sleep and power settings, and the Alt + Tab block. Key assignments and macros do not transfer.
 
 ### Lighting
@@ -295,7 +295,7 @@ Nothing has been tried on another keyboard yet. Verified notes for other models 
 ## Known limits
 
 - **Keyboard shortcuts and firmware:** The app can't switch **Fn + F12** (fast charging / USB passthrough). Use the keyboard shortcut. Firmware versions are compared with the ASUS versions known when the app was released, not checked online.
-- **What runs onboard:** Only built-in lighting effects and simple assignments are intended for onboard use. Onboard assignments are unverified; recorded macros, typed text, program launches and custom wheel actions need the app.
+- **What runs onboard:** Only built-in lighting effects and simple assignments are intended for onboard use. Onboard assignments work without the app (checked, per stored profile); recorded macros, typed text, program launches and custom wheel actions need the app.
 - **Battery readings:** Voltage hasn't been checked against a meter, so the resulting estimates are rough. The keyboard's exact thresholds for its own four-bar battery display are also unverified.
 - **Wireless and sleep:** The dongle hasn't been tested as thoroughly as the cable. Its answer rating measures response time and missed replies, not radio signal strength (RSSI). Logs suggest the keyboard's own sleep timer expires under app control, but a timed retest is pending. The screen-off fallback for Modern Standby is also unverified on a Modern Standby laptop. If the keyboard stays asleep after Windows wakes, check **Allow this device to wake the computer** in Device Manager.
 - **All-users uninstall:** Turn off **Start with Windows** in each account before uninstalling. The uninstaller can't clean up another user's tray startup entry or settings folder.

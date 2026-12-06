@@ -2,10 +2,14 @@
 
 What changed in each version of Claymore II Control, newest first. Downloads: [Releases](https://github.com/TheGed/Claymore-II-Control/releases).
 
-- **Next (not released yet):** Device › Overview › **Dongle pairing…** first checks whether the keyboard and the dongle
-  still hold the same pairing data and re-pairs only when they don't (when they match, the link was only stuck: unplug
-  the cable, replug the dongle, press a key). Keyboard check has a **wheel speed** measurement (does the keyboard's own
-  volume wheel speed up when turned fast?).
+- **1.24.2:** Device › Overview › **Dongle pairing…** first checks whether the keyboard and the dongle still hold the
+  same pairing data and re-pairs only when they don't (when they match, the link was only stuck: unplug the cable,
+  replug the dongle, press a key). Keyboard check has a **wheel speed** measurement; it showed the keyboard's own volume
+  wheel doesn't speed up, so the wheel's **scroll and screen-brightness modes now move like the volume** - one step per
+  wheel step (brightness 2 % a step instead of 10-30 %). Macros: Remove goes back to the default and says what it did,
+  action chips centred. Travel mode says why the keyboard didn't take a key; keys stored on the keyboard are now
+  checked: they work with the app closed and stay in their profile. Logo / light-bar outlines on every keyboard style,
+  new About text, porting guide (PORTING.md).
 - **1.24.1:** **Google Drive backup works again** (1.24 was built without the app's Google sign-in, so Drive said "Not
   set up in this copy of the app"); every write to the keyboard now has a 1-second limit, so a sleeping keyboard can
   no longer stall the background helper (the app said "Helper not responding" for up to half a minute after a

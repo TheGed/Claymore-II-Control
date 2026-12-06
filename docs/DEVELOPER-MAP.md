@@ -826,7 +826,7 @@ tried on the keyboard yet (desk tests M1–M9 in `docs/desk-tests.md`).
     it runs, so the keyboard's own volume wheel works; steps = consumer reports, a 700 ms pause ends a "turn"; GET →
     `rate= cur=steps:ms turns=steps:ms;…`, memory only, ends 60 s after the last GET). UI: Keyboard check window
     section "3. Wheel speed" (raw codes became "4.", its list shows only when ticked). Goal: replace the guessed
-    `WheelSpeed` 45 / 100 ms → 3 / 2 steps with the keyboard's measured behaviour (desk-tests N10).
+    `WheelSpeed` 45 / 100 ms → 3 / 2 steps with the keyboard's measured behaviour (desk-tests N10). Done: no speed-up measured, multiplier removed; no automatic verdict in the window (it can't know how far a turn went).
   - v1.24.2 `PAIR READ` (owner, 2026-12-06): unlock both, read both sides' 17 bytes (`FA 20 02`), leave; changes nothing.
     `PAIR GET` → `read:same|k=..|d=..` or `read:different|…`. The Device button is now "Dongle pairing…": it reads first and
     offers re-pairing only when the two differ (or "Re-pair anyway"). Reason: the third "lost pairing" had the SAME data on
@@ -883,7 +883,7 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 ### v1.9.11 additions after the limit reset (2026-11-30)
 - **Home title links:** `MainWindow.HomeCards.cs` `HomeTitleTargets` (card id → page, tab) + `HookHomeTitles()` (called first in `BuildHome`): finds each card's `SectionTitle` TextBlock, adds a gray "  ›" Run, hand cursor, tooltip, hover accent/underline, click → `Select(page, tab)`; ignored while `_homeEdit`. Status/Keyboard card has no title → no link.
 - **Focus history:** `FocusPage.xaml` `FocusDatePick` + `FocusRecentTitle`; `MainWindow.Focus.cs` `_focusDay` / `FocusPickDay()` (chart day columns are clickable, the same day again = back to recent sessions; `FocusWeekMove` clears it). Session lines show the real minutes. `FocusTimer.Skip()` → `Next(wait:false, start:true)` = starts the next phase regardless of auto-start.
-- **Wheel acceleration:** `Bridge.Numpad.cs` `WheelSpeed(up)` (time since last notch in the same direction: < 45 ms → 3, < 100 ms → 2, else 1) used by scroll, hscroll, brightness. Zoom and macros stay one per notch. Feel is unverified.
+- **Wheel steps (v1.24.2, measured):** no acceleration - the keyboard's own volume wheel gives ~18 steps a full turn at any speed, so every mode is one unit a step (scroll / hscroll / zoom one notch, brightness 2 %, volume 2 % by Windows). The old `WheelSpeed` (< 45 ms → 3, < 100 ms → 2) is gone: normal turns have 7–40 ms between steps.
 - **Heat privacy:** `Bridge.Effects.cs` `heatAny` + `ClearHeat()`; the loop clears it as soon as `cfg.Effect != "heatmap"`.
 - **Link texts:** `BatteryMath.LinkAsleep` ("keyboard off or out of range" for `link=off`), `LinkQuality` limits 15/40 %, `LinkDetail` "Answers: …" (not a signal reading). Device › Battery label "Answers".
 - **Light column:** `Bridge.Loop.cs` `SampleLight()` every 1 s / `TakeLight()` per history row → `battery-history.csv` column 6 `light` (0-100 average of the sent R,G,B; -1 when onboard drew the lights). Older rows have 5 columns.

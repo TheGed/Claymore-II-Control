@@ -2254,5 +2254,10 @@
  "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "빠르게 돌렸을 때 단계 수가 더 많았습니다({0}단계, 천천히 돌렸을 때는 {1}단계). 키보드 자체에서 휠 입력을 가속합니다.",
  "Turn the wheel…": "휠을 돌리세요…",
  "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "{0}번째 회전: {2:0.0}초 동안 {1}단계(초당 {3:0}단계)",
- "Wheel speed: measuring": "휠 속도: 측정 중"
+ "Wheel speed: measuring": "휠 속도: 측정 중",
+ "Key changes are stored in this profile only (checked on the keyboard): the other profiles keep their own keys. Take them back any time with Travel mode › Back to the app.": "키 변경 사항은 이 프로필에만 저장됩니다(키보드에서 확인됨). 다른 프로필의 키 할당은 그대로 유지됩니다. 여행 모드 › 앱으로 되돌리기에서 언제든 변경 사항을 앱으로 가져올 수 있습니다.",
+ "the keyboard can't change this key": "키보드에서 이 키를 변경할 수 없음",
+ "the keyboard can't store this action": "키보드에 이 동작을 저장할 수 없음",
+ "the write failed": "쓰기 실패",
+ "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "앱 없이도, 다른 PC에서도 작동합니다. 다른 단일 키, 키 조합(키보드 매크로로 저장), 마우스 왼쪽 / 오른쪽 버튼, 볼륨 높이기, 음소거, 끄기가 가능합니다. 키보드의 사용 중인 저장 프로필에만 저장됩니다(키보드에서 확인됨)."
 }

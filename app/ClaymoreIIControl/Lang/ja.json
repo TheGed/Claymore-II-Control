@@ -2254,5 +2254,10 @@
  "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "速く回したときの方がステップ数が多くなりました（{0}、ゆっくり回したときは {1}）。キーボード自体がホイールの入力を加速しています。",
  "Turn the wheel…": "ホイールを回してください…",
  "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "{0} 回目：{2:0.0} 秒で {1} ステップ（毎秒 {3:0} ステップ）",
- "Wheel speed: measuring": "ホイールの速度：測定中"
+ "Wheel speed: measuring": "ホイールの速度：測定中",
+ "Key changes are stored in this profile only (checked on the keyboard): the other profiles keep their own keys. Take them back any time with Travel mode › Back to the app.": "キー変更はこのプロファイルにだけ保存されます（キーボードで確認済み）。ほかのプロファイルのキー割り当ては変わりません。トラベルモード › アプリに戻す で、いつでもキー変更をアプリに戻せます。",
+ "the keyboard can't change this key": "このキーはキーボード側では変更できない",
+ "the keyboard can't store this action": "この動作はキーボードに保存できない",
+ "the write failed": "書き込みに失敗",
+ "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "アプリなしでも、ほかの PC でも動作します。対応: 別の単独のキー、キーの組み合わせ（キーボードマクロとして保存）、マウスの左 / 右ボタン、音量を上げる、ミュート、オフ。キーボードのアクティブな保存プロファイルにだけ保存されます（キーボードで確認済み）。"
 }
