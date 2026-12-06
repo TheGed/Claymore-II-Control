@@ -328,7 +328,7 @@ Nothing has been tried on another keyboard yet. Verified notes for other models 
 
 - **Something not working?** Use **Settings › General › Save logs for a bug report…** and attach the ZIP to a [GitHub issue](https://github.com/TheGed/Claymore-II-Control/issues). Include what happened and whether you were on cable or dongle. The export excludes pressed keys, macros and typed text, and masks program names from rules and notifications. You can inspect the ZIP before sharing it.
 - **Moving from Armoury Crate?** See the [comparison and test notes](docs/armoury-crate-findings.md) for what was observed and how it was checked.
-- **Looking under the hood?** See the [reference](docs/reference.md) for settings files and macro syntax, the [porting guide](PORTING.md) for adapting a fork to another keyboard, and the [changelog](CHANGELOG.md) for release history. No other keyboard model is supported.
+- **Looking under the hood?** See the [reference](docs/reference.md) for settings files and macro syntax, the [porting guide](PORTING.md) for adapting a fork to another keyboard, [what we found out about the Claymore II](CLAYMORE-II-FINDINGS.md) (every command, what it can't do, open questions), and the [changelog](CHANGELOG.md) for release history. No other keyboard model is supported.
 
 ## Contributors
 

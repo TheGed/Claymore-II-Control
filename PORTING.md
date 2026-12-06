@@ -7,6 +7,8 @@ keyboard's values safely.
 
 *Checked against the code of v1.24.1 (December 2026).*
 
+Everything learned about the Claymore II itself (commands, tests, open questions): [CLAYMORE-II-FINDINGS.md](CLAYMORE-II-FINDINGS.md).
+
 **Nothing here has been tried on another keyboard.** Treat every value below as "true for the Claymore II, unknown
 for yours" until you have checked it on your device.
 
