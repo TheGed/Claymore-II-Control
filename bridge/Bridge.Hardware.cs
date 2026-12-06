@@ -145,13 +145,16 @@ static partial class ClaymoreIIBridge
         // the two no longer match (desk test: PAIR CLEAR alone left them linked, even after a power cycle).
         // v1.24.2 (owner, 2026-12-06, third pairing loss): PAIR READ = unlock both, read both sides' pairing data
         // (FA 20 02), leave the mode - changes nothing; shows which side forgot. Result in "PAIR GET" and the log.
-        if (req != "PAIR START" && req != "PAIR CLEAR" && req != "PAIR UNPAIR" && req != "PAIR READ") return "PAIR error=unknown";
+        // v1.25 (owner 2026-12-06, "gentle repair link", desk test only until the stuck link happens again): PAIR NUDGE =
+        // unlock both, read both; only when they hold the SAME data run the pairing tool's closing RF steps (keyboard
+        // 20 04, dongle 20 06 "check RF connection", keyboard 20 05) and leave the mode. Writes no pairing data.
+        if (req != "PAIR START" && req != "PAIR CLEAR" && req != "PAIR UNPAIR" && req != "PAIR READ" && req != "PAIR NUDGE") return "PAIR error=unknown";
         if (pairState == "running") return "PAIR busy";
         if (sandbox) return "PAIR error=sandbox";
         if (ctrl == null || usbKind != "wired") return "PAIR error=needs_cable";
         bool dp = false; foreach (var x in HidPaths()) { string l = x.ToLowerInvariant(); if (l.Contains("vid_0b05") && l.Contains("pid_196b")) dp = true; }
         if (!dp) return "PAIR error=needs_dongle";
-        pairState = "running"; pairStopAt = req == "PAIR READ" ? 2 : req == "PAIR CLEAR" ? 5 : req == "PAIR UNPAIR" ? 6 : 0;
+        pairState = "running"; pairStopAt = req == "PAIR READ" ? 2 : req == "PAIR NUDGE" ? 3 : req == "PAIR CLEAR" ? 5 : req == "PAIR UNPAIR" ? 6 : 0;
         new Thread(RunPairing) { IsBackground = true, Name = "dongle pairing" }.Start();
         return "PAIR started";
     }
@@ -186,7 +189,7 @@ static partial class ClaymoreIIBridge
             pairingActive = true;
             Thread.Sleep(300);                       // let a frame that is being sent finish
             dReader.Start();
-            Log(pairStopAt == 2 ? "Dongle pairing data read started (cable + dongle, changes nothing)" : "Dongle pairing started (cable + dongle)");
+            Log(pairStopAt == 3 ? "Dongle link nudge started (cable + dongle, writes no pairing data)" : pairStopAt == 2 ? "Dongle pairing data read started (cable + dongle, changes nothing)" : "Dongle pairing started (cable + dongle)");
 
             Func<bool, byte[], byte[]> xfer = (toDongle, cmd) =>
             {
@@ -210,16 +213,26 @@ static partial class ClaymoreIIBridge
             step(false, unlock, "keyboard unlock");                                              // 1
             step(true, unlock, "dongle unlock");                                                 // 2
             var r3 = xfer(false, new byte[] { 0x00, 0xFA, 0x20, 0x02 });                         // 3 (FF AA the first time: harmless)
-            if (pairStopAt == 2)
+            if (pairStopAt == 2 || pairStopAt == 3)
             {
                 Func<byte[], string> hex = r => r == null ? "none" : r.Length >= 21 && r[1] == 0xFA ? BitConverter.ToString(r, 4, 17).Replace("-", " ") : "reply " + BitConverter.ToString(r, 1, Math.Min(4, r.Length - 1));
                 var k = r3 != null && r3[1] == 0xFA ? r3 : xfer(false, new byte[] { 0x00, 0xFA, 0x20, 0x02 });
                 var d = xfer(true, new byte[] { 0x00, 0xFA, 0x20, 0x02 });
+                bool nudged = false;
+                if (pairStopAt == 3 && hex(k) == hex(d) && k != null && k.Length >= 21 && k[1] == 0xFA)
+                {
+                    step(false, new byte[] { 0x00, 0xFA, 0x20, 0x04 }, "keyboard 20 04");
+                    var rf = xfer(true, new byte[] { 0x00, 0xFA, 0x20, 0x06 });
+                    Log("Link nudge: dongle RF check reply " + hex(rf));
+                    step(false, new byte[] { 0x00, 0xFA, 0x20, 0x05 }, "keyboard 20 05");
+                    nudged = true;
+                }
                 try { xfer(false, new byte[] { 0x00, 0xFA }); } catch (IOException) { }
                 try { xfer(true, new byte[] { 0x00, 0xFA }); } catch (IOException) { }
                 string hk = hex(k), hd = hex(d);
                 Log("Pairing data: keyboard " + hk + " | dongle " + hd + (hk == hd ? " (same)" : " (DIFFERENT)"));
-                pairState = "read:" + (hk == hd ? "same" : "different") + "|k=" + hk.Replace(' ', '.') + "|d=" + hd.Replace(' ', '.');
+                if (pairStopAt == 3) Log(nudged ? "Link nudge done: unplug the cable, replug the dongle if it doesn't link" : "Link nudge skipped: the pairing data differ (re-pair instead)");
+                pairState = (pairStopAt == 3 ? (nudged ? "nudged:" : "nudge_skipped:") : "read:") + (hk == hd ? "same" : "different") + "|k=" + hk.Replace(' ', '.') + "|d=" + hd.Replace(' ', '.');
                 return;
             }
             cleared = true;

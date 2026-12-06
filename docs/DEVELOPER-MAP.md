@@ -1264,6 +1264,26 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
+### v1.25 (in progress, 2026-12-06: everything left before v2.0; ROADMAP "Next versions" row)
+- **Releases on GitHub:** `release.yml` job `publish` (no secrets, `contents: write` + `actions: read`) downloads the
+  build artifact, checks `SHA256SUMS.txt` with `sha256sum -c`, makes a **draft** release; the `release` environment has
+  no required reviewer any more (owner). Flow in CLAUDE.md. First real run = the v1.25 release.
+- **E1.31 port only while sync is on** (`Bridge.Loop.cs` `BridgeLoop`): opened when `cfg.Base == "follow"`, closed
+  (and logged) when it isn't; switching sync on opens it at once, a taken port still retries every 30 s. STATUS
+  `sync` = frames in the last 3 s, so it reads 0 while sync is off (it did before too unless OpenRGB was sending).
+  Desk test AD3 (does OpenRGB's effect come back cleanly?).
+- **Desk commands** (behind `[debug] desk_tests`): `QUERYRAW 12 xx [yy]` (`Bridge.Keyboard.cs`, read-only `12` family
+  only, first reply that echoes it or `FF AA`; Fn + F12 hunt, AD1) and `PAIR NUDGE` (`Bridge.Hardware.cs`: unlock,
+  read both sides, only when they match: keyboard `20 04`, dongle `20 06`, keyboard `20 05`, leave; writes no pairing
+  data; AD4, goes into the Dongle pairing dialog only if it frees a stuck link).
+- **Research** (docs/protocol.md "Not found"): no Fn + F12 command and no charge limit in any source; `51 37` is most
+  likely the mice-style combined power config. OpenRGB prep (Claymore II 0x1934 / 0x196B are not in OpenRGB) is in the
+  v1.25 chat's shared notes, not sent (owner's call).
+- **Empty catches:** the app's start-up moves (`MainWindow.xaml.cs`), active-profile save, Undo snapshot / restore and
+  restore rollback now write to `ClaymoreIIControl.log`; the rest stay silent on purpose (best-effort cleanup, COM
+  release, clipboard, a log that can't be written).
+- README "Why it's built this way"; repo topics; Lock me in for websites dropped (owner).
+
 ### v1.24 (UI polish part 2: GPT-6.2 "sol" designed it - specs A/B/C in the session notes, Claude built it)
 - **Design system (spec A):** `ThemeManager.Roles` derives every new role from the palette: `LeadBrush` (the one lead card
   per page, style `LeadCard`), `Surf2Hover/Press`, `SubtleHover/Press`, `SelTint(Hover/Press)` (14/20/26 % accent),

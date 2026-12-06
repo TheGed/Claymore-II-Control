@@ -51,12 +51,12 @@ public partial class MainWindow : Window
         Ready = true;
         InitShell();
         InitTabMapHosts();
-        try { ProfileStore.EnsureStarters(); } catch { }
+        try { ProfileStore.EnsureStarters(); } catch (Exception ex) { AppLog.Write("Starter presets: " + ex.Message); }
         ProfileStore.Index.Migrate(); MacroSetStore.Index.Migrate();   // v1.10 (D2): old name-files get numbers, once
-        try { SlotStore.EnsureCreated(_ini); } catch { }
-        try { LookStore.Migrate(_ini); } catch { }
-        try { LookStore.MigrateBattery(_ini); } catch { }
-        if (!_app.PresetsRenamed) { try { LookStore.RenameOldLooks(); } catch { } _app.PresetsRenamed = true; _app.Save(); }   // v1.9.17 (U6), once
+        try { SlotStore.EnsureCreated(_ini); } catch (Exception ex) { AppLog.Write("Profile files: " + ex.Message); }
+        try { LookStore.Migrate(_ini); } catch (Exception ex) { AppLog.Write("Preset move: " + ex.Message); }
+        try { LookStore.MigrateBattery(_ini); } catch (Exception ex) { AppLog.Write("Battery lights move: " + ex.Message); }
+        if (!_app.PresetsRenamed) { try { LookStore.RenameOldLooks(); } catch (Exception ex) { AppLog.Write("Preset rename: " + ex.Message); } _app.PresetsRenamed = true; _app.Save(); }   // v1.9.17 (U6), once
         _slot = SlotStore.ActiveFromIni(_ini);
         _slotIni = new IniFile(SlotStore.FileOf(_slot));
         EditLook(LookStore.LookOf(_slot));
@@ -263,7 +263,7 @@ public partial class MainWindow : Window
         if (s.Connected && s.Profile is >= 1 and <= SlotStore.Count && s.Profile != _slot && s.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil)
         {
             UseSlot(s.Profile);
-            try { _ini.Load(); _ini.Set("profiles", "active", _slot.ToString(CultureInfo.InvariantCulture)); _ini.Save(); } catch { }
+            try { _ini.Load(); _ini.Set("profiles", "active", _slot.ToString(CultureInfo.InvariantCulture)); _ini.Save(); } catch (Exception ex) { AppLog.Write("Saving the active profile: " + ex.Message); }
             if (IsVisible) LoadValues();
         }
         // v1.9.11 (user): the Keyboard card shows the app rule in effect (the profile itself is in the header)

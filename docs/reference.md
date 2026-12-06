@@ -146,7 +146,7 @@ is 8 packets of 65-byte reports, `00 C0 81 (0x90 - 0x0F*n) 00` followed by 15 ×
 attach/detach events arrive as `03 81 04 00 side` on usage page `0xFFC0`. Onboard profiles, the battery indicator,
 the power settings and the firmware versions are in [`docs/protocol.md`](protocol.md).
 
-**Local connections:** 5568 = E1.31 colours from OpenRGB (127.0.0.1 only). The app talks to the bridge
+**Local connections:** 5568 = E1.31 colours from OpenRGB (127.0.0.1 only, open only while OpenRGB sync is on). The app talks to the bridge
 through a named pipe that only your own Windows account can open (no network port).
 
 For developers: [`docs/DEVELOPER-MAP.md`](DEVELOPER-MAP.md) explains how the code fits together, and

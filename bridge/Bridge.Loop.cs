@@ -103,13 +103,14 @@ static partial class ClaymoreIIBridge
         if (req != "STATUS" && req != "FRAME" && req != "LAYERS" && req != "KEYS" && req != "WHEEL MEASURE GET" && req != "LEARN GET" && req != "FOCUS POLL" && !req.StartsWith("NOTIFY")) lastBridgeActivity = DateTime.UtcNow;
         string reply = null;
         // v1.9.15 (review S6): desk-test commands only with [debug] desk_tests = true (or in the sandbox)
-        bool deskCmd = req == "POWERRAW" || req.StartsWith("KBSLEEP ") || req.StartsWith("FRONT ") || req == "PAIR CLEAR" || req == "PAIR UNPAIR";
+        bool deskCmd = req == "POWERRAW" || req.StartsWith("QUERYRAW ") || req.StartsWith("KBSLEEP ") || req.StartsWith("FRONT ") || req == "PAIR CLEAR" || req == "PAIR UNPAIR" || req == "PAIR NUDGE";
         if (deskCmd && !cfg.DeskTests && !sandbox) { reply = req.Split(' ')[0] + " error=off"; req = ""; }
         // v1.9.15 (review S5): a failing command must never end the bridge (lighting and macros would stop)
         try {
         if (req.Length == 0) { }
         else if (req == "STATUS") reply = StatusLine();
         else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
+        else if (req.StartsWith("QUERYRAW ")) reply = QueryRaw(req.Substring(9));   // v1.25: read-only 12 xx probe (Fn + F12 research)
         else if (req == "POWERRAW") { try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { } Thread.Sleep(150); reply = "POWERRAW " + powerRaw; }   // v1.9.5: D5
         else if (req.StartsWith("KBSLEEP "))
         {
@@ -213,8 +214,11 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
     {
         // v1.20 (review COD-2): a taken port 5568 (a second signed-in Windows user, another sACN receiver) no longer
         // ends the bridge: it runs without OpenRGB input and tries again every 30 s
-        Socket e131 = OpenE131(true);
+        // v1.25 (SEC-7 rest, owner 2026-12-06): the port is open only while OpenRGB sync is on (base = follow), so
+        // nothing listens on 5568 when sync is off. Desk test: OpenRGB's effect must still start cleanly after sync on.
+        Socket e131 = cfg.Base == "follow" ? OpenE131(true) : null;
         DateTime e131Retry = DateTime.UtcNow.AddSeconds(30);
+        bool e131Wanted = e131 != null;
         var control = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         control.ExclusiveAddressUse = true;
         control.Bind(new IPEndPoint(IPAddress.Loopback, 0));           // v1.10: only wakes the loop (app control = named pipe)
@@ -224,7 +228,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
         // v1.20 (review SEC-8): connected to our own wake socket, so Windows drops datagrams from anyone else
         control.Connect(ws.LocalEndPoint);
         wakeSocket = ws;
-        Log("Listening: E1.31 127.0.0.1:" + (sandbox ? "- (sandbox)" : E131_PORT.ToString()) + " universe " + universe + ", app control: named pipe");
+        Log("Listening: E1.31 127.0.0.1:" + (sandbox ? "- (sandbox)" : e131 == null ? E131_PORT + " only while OpenRGB sync is on" : E131_PORT.ToString()) + " universe " + universe + ", app control: named pipe");
         var buf = new byte[1500];
         var list = new List<Socket>(2);
         byte[] sentFrame = null; object sentSide = null, sentTest = null, sentIds = null;   // what the keyboard shows now
@@ -373,7 +377,14 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             if (ctrl != null && !kbIdlePaused) PollMic(now);   // v1.9.18 F4: mute flag once a second while a mic key is set
             if (ctrl != null && !kbIdlePaused) PollLang(now);  // v1.12 F3: input language in front, ~1 s (250 ms after a key-up)
 
-            if (e131 == null && now >= e131Retry) { e131 = OpenE131(false); e131Retry = now.AddSeconds(30); }
+            bool wantE131 = cfg.Base == "follow";
+            if (!wantE131 && e131 != null) { e131.Close(); e131 = null; Log("OpenRGB input: sync is off, port " + E131_PORT + " closed"); }
+            else if (wantE131 && e131 == null && (now >= e131Retry || !e131Wanted))
+            {
+                e131 = OpenE131(false); e131Retry = now.AddSeconds(30);
+                if (e131 != null && !e131Wanted) Log("OpenRGB input: sync is on, listening on port " + E131_PORT);
+            }
+            e131Wanted = wantE131;
             list.Clear(); if (e131 != null) list.Add(e131); list.Add(control);
             // Wait: one frame time while animating. Otherwise until the next once-a-second frame is due - other threads
             // call Wake() when something changes - or 250 ms while something is pending that this loop has to time itself.

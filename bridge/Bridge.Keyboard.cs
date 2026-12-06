@@ -72,9 +72,38 @@ static partial class ClaymoreIIBridge
         if (ctrl != null && gen == openGen) { Log("Keyboard read stopped (error " + Marshal.GetLastWin32Error() + "); reopening"); reopenKeyboard = true; Wake(); }
     }
 
+    // v1.25 desk test (Fn + F12 research, owner's F12 key is broken): QUERYRAW sends one READ-ONLY query (first byte 12 =
+    // the Get* family in Armoury's HAL) and returns the first reply that echoes it, or FF AA = "not supported". GearLink's
+    // dongle sub-queries name 3 "PowerChargeMode", so "12 03" / "12 00 03" are the candidates. Never sends anything else.
+    static volatile byte[] queryWant;
+    static volatile string queryReply;
+
+    static string QueryRaw(string hex)
+    {
+        var parts = hex.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2 || parts.Length > 4) return "QUERYRAW bad";
+        var q = new byte[parts.Length];
+        for (int i = 0; i < parts.Length; i++)
+            if (!byte.TryParse(parts[i], System.Globalization.NumberStyles.HexNumber, null, out q[i])) return "QUERYRAW bad";
+        if (q[0] != 0x12) return "QUERYRAW only 12 xx (read-only)";
+        queryReply = null;
+        queryWant = q;
+        var pkt = new byte[q.Length + 1];
+        Array.Copy(q, 0, pkt, 1, q.Length);
+        try { HidWrite(pkt); } catch (Exception e) { queryWant = null; return "QUERYRAW error=" + e.Message; }
+        for (int i = 0; i < 15 && queryReply == null; i++) Thread.Sleep(100);
+        queryWant = null;
+        string r = queryReply ?? "none";
+        Log("Test: query " + BitConverter.ToString(q).Replace("-", " ") + " -> " + r);
+        return "QUERYRAW " + r;
+    }
+
     /// <summary>One report from the keyboard (reader threads; in the sandbox the simulated keyboard's answers).</summary>
     static void HandleReport(byte[] buf, int n)
     {
+        var want = queryWant;
+        if (want != null && n > 2 && ((buf[1] == want[0] && buf[2] == want[1]) || (buf[1] == 0xFF && buf[2] == 0xAA)))
+            queryReply = BitConverter.ToString(buf, 0, Math.Min(n, 24)).Replace("-", " ");
         if (PairReply(buf, n, false)) return;            // v1.9.11: a reply to the dongle pairing (Bridge.Hardware.cs)
         {
             if (n > 17 && buf[1] == 0x12 && buf[2] == 0x01)

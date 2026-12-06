@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using ClaymoreIIControl.Services;
 
 namespace ClaymoreIIControl;
 
@@ -23,7 +24,7 @@ public partial class MainWindow
         foreach (var d in dirs)
             if (Directory.Exists(d))
                 foreach (var f in Directory.GetFiles(d, "*.ini"))
-                    try { snap[f] = File.ReadAllBytes(f); } catch { }
+                    try { snap[f] = File.ReadAllBytes(f); } catch (Exception ex) { AppLog.Write("Undo snapshot: " + ex.Message); }
         return () =>
         {
             foreach (var d in dirs)
@@ -31,7 +32,7 @@ public partial class MainWindow
                     foreach (var f in Directory.GetFiles(d, "*.ini"))
                         if (!snap.ContainsKey(f)) try { File.Delete(f); } catch { }
             foreach (var (f, bytes) in snap)
-                try { Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllBytes(f, bytes); } catch { }
+                try { Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllBytes(f, bytes); } catch (Exception ex) { AppLog.Write("Undo restore: " + ex.Message); }
         };
     }
 

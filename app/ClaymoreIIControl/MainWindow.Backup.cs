@@ -155,7 +155,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             // v1.20 (review COD-7): nothing half-written stays behind: the settings from before the restore are put back
-            if (undo is not null) { try { undo(); LoadValues(); } catch { } }
+            if (undo is not null) { try { undo(); LoadValues(); } catch (Exception rex) { AppLog.Write("Restore rollback: " + rex.Message); } }
             BackupInfo.Text = L.T("Couldn't restore (your settings are unchanged): ") + ex.Message;
             AppLog.Write("Restore failed: " + ex.Message);
         }

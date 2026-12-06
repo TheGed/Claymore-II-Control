@@ -68,7 +68,7 @@ Reading a profile's stored lighting (`25 0E`) is not supported (`FF AA`). Onboar
 | `51 3A 00 00 p` | low-battery lighting alert at p % (0 = never, `19` = 25 %, `32` = 50 % — Armoury's three choices). Verified 2026-11-25 (Armoury capture, cable). Read back in `12 01` [10]. v1.9.11: `[power] low_alert` |
 | `51 20 key 00 t1 t2` | **hardware key remap** (ChangeKey), stored on the keyboard after `50 55`. **Verified 2026-11-25 (Armoury captures, cable, F2 = `71`):** Default `FF` · Disable `00` · another key = that key's id (C → `30`) · left mouse button `F0 01` · right mouse button `F1 01` · Volume up `BB` · Mute `B8`. **Desk-tested 2026-12-06 (owner, dongle):** a stored remap (F2 → C) and a stored macro (F3 → Ctrl+A) work with the app and the helper closed; a remap applies **only in the stored profile it was written to** (Fn + 2 left F2 normal). Armoury's software-only actions (Windows shortcut, preset text, open website, launch app) set the key to `00` (disabled) and are done by Armoury. Key ids = the Azoth list below (Esc `6E`, F1–F12 `70`–`7B`, A `1F`, B `32`, C `30`, Fn `9F`, M1–M4 `B4 B5 B7 B8`, numpad `5A`–`6C`) |
 | `43 on` | **SwitchKeyLog** (name from Armoury's `AacKbHal_x64.dll`): `43 01` = keyboard reports key events to the app, `43 00` = off. Armoury sends `43 00` twice before its profile push (capture: `43` + zeros). Effect on our 0xFFC0 key reports unverified |
-| `51 37 00 00 v` | a fourth power setting: Armoury's `SetPower` accepts only `51 37`…`51 3A`. `38`/`39`/`3A` are known (above); **`37` was never sent in our captures, meaning unknown** |
+| `51 37 00 00 v` | a fourth power setting: Armoury's `SetPower` accepts only `51 37`…`51 3A`. `38`/`39`/`3A` are known (above); **`37` was never sent in our captures, meaning unknown**. v1.25 research: on ASUS **mice** `51 37` is the whole power config in one command (SignalRGB's Gladius III / Spatha X plugins: `51 37 00 00 sleep 00 lowPower`; GearLink's mouse code: sleep, low power, battery type, full-charge light). Most likely the same kind of thing here, **not** Fn + F12. Unverified, never sent |
 | `51 31 00 00 v` | **SetPollingRate** (Armoury base class for RF keyboards, byte [4] = value as given). Not sent in our captures, values unknown; the Claymore II page in Armoury has no polling-rate choice |
 | `41 v` | **SwitchSync** (`41 01` / `41 00`). Not sent in our captures; meaning (Aura Sync / direct mode?) unverified |
 | `51 18 mode 00 n` | **ChooseMacroIndex**. Armoury's code maps its repeat string to a mode (`"1"` → `01`, `"0"` → `03`, `"-1"` → `04`, other n → `02` + [4] = n). **On the wire (2026-11-25) the Claymore II always got `51 18 01`**, whatever repeat setting the macro had (Once / Toggle / Shift / Repeatedly 3 all tried) |
@@ -195,6 +195,15 @@ Effect types: 0 static, 1 breathing, 2 colour cycle, 3 reactive, 4 wave, 5 rippl
   2026-11-13: the Azoth's key-binding read `25 0D 00 00 <fw key lo hi>` (GearLink) answers `FF AA` (not supported) on
   the Claymore II, so the Azoth-style hardware remap (`51 20`, also allows Fn-layer bindings there) is most likely
   missing too — no way found to reach Fn+F12 without the F12 key.
+  **v1.25 research (2026-12-06, nothing sent):** still no command in Armoury's HAL (`SetPower` = `51 37`–`3A` only;
+  `37` is most likely the mice-style power config, see Settings), GearLink, SignalRGB or OpenRGB, and ASUS offers no
+  firmware outside Armoury. Since then `51 20` was **verified** on the Claymore II (2026-11-25 / 12-06), so two cheap
+  desk tests are open (queued in desk-tests "v1.25"): (1) GearLink names dongle sub-query 3 "PowerChargeMode" →
+  read-only `QUERYRAW 12 03` and `QUERYRAW 12 00 03` (bridge desk command, `[debug] desk_tests`); (2) store a remap
+  "spare key → F12" on the keyboard and press **Fn + that key**: if the firmware applies the Fn layer after the remap,
+  it toggles fast charging / passthrough (check with a phone on the passthrough port, or `12 01` [9]).
+- Battery charge limit: no command in any source (Armoury HAL, GearLink keyboard + mouse code, SignalRGB, OpenRGB).
+  GearLink's mice only have "battery type" and a full-charge light. Not available.
 - Hardware macro sequences: **exist** (`53` + `51 18`, verified on the wire 2026-11-25), see "Hardware macros" below.
   Hardware key remap `51 20` **exists** (see Settings, verified 2026-11-25 from an Armoury capture); the notes below
   were written before that.

@@ -24,7 +24,7 @@ or when something looks wrong (then say the row id). Rows marked **obsolete** / 
 | 5 | Key changes | **DT-1**, V5, V7, O1 | 10 min |
 | 6 | Screen off / sleep | **DT-14, DT-15**, then **DT-2** (10 × sleep / wake), M2, E2 | 25 min, mostly waiting |
 | 7 | Updates and the helper | DT-3 (with the next Setup), DT-5, DT-17, DT-18, DT-8 (slow line, optional) | 15 min |
-| 8 | Ini switches, then decide the defaults (review UX-14) | **P2, P3** | 15 min |
+| 8 | Ini switches, then decide the defaults (review UX-14) | **P2, P3**, **AD3** (OpenRGB port), AD1, AD2, AD5 | 25 min |
 | 9 | Over days, no sitting needed | D1–D4, J4, J8, M3, M11, **AC6, AC7** (evening reminder) | passive |
 | 10 | Other machines (when at hand) | DT-4 (second account), DT-6 + Z5 (laptop), DT-10 (second PC), Z1, Z2, W7 | — |
 
@@ -398,6 +398,20 @@ Steps in detail: `docs/review-2026-12-fable-public.md` section 6 (same DT number
 | AC6 | **Evening reminder:** Device › Battery › "Warn me the evening before it runs out", time = the next full hour; on the dongle with a lowish battery (< 35 % or less time left than a usual day) | At that hour one Windows notification "Charge the keyboard tonight" with the time left and a usual day; the logo breathes orange for a minute; nothing more that day (also after restarting the app) |
 | AC7 | Same with a full battery | No reminder |
 | AC8 | Türkçe: Focus › Settings key rows | "Başlat / duraklat" and "Odak modu açık / kapalı" are in Turkish (v1.22 fix; they were English before) |
+
+## AD. v1.25 checks (added 2026-12-06) — Fn + F12 hunt, OpenRGB port, link nudge, power switch
+
+Desk commands need `[debug] desk_tests = true` in `ClaymoreIIBridge.ini`; send them with
+`. .	oolsridge-pipe.ps1; Ask-Bridge '<command>'`. Turn `desk_tests` off again afterwards.
+
+| # | Check | Expect / write down |
+|---|---|---|
+| AD1 | **Fn + F12 hunt, read only:** cable in. `QUERYRAW 12 03`, then `QUERYRAW 12 00 03` (GearLink calls sub-query 3 "PowerChargeMode") | Write down both replies. `FF AA` = not supported. `12 00 03` may just echo the normal `12 00` status: compare with `POWERRAW` / STATUS |
+| AD2 | **Fn + F12 through a stored remap:** Macros › Keys: a spare key (e.g. Pause) → F12, "Store on the keyboard". Close the app (tray › Exit). Plug a phone into the keyboard's USB port, press **Fn + Pause** a few times | If the phone's charging stops / starts (passthrough on / off), Fn + F12 is reachable without the F12 key. Then undo the remap |
+| AD3 | **OpenRGB port only while sync is on:** sync off → log "sync is off, port 5568 closed"; OpenRGB open with an effect on the keyboard, switch sync on | Log "sync is on, listening"; the OpenRGB effect shows within a few seconds. Switch off / on 3 times; OpenRGB shows no error and the effect always comes back |
+| AD4 | **Link nudge** (only when the dongle link is stuck again: keyboard doesn't link over the dongle): cable + dongle in, `PAIR NUDGE`, `PAIR GET`, then cable out | `nudged:same…` and the keyboard links over the dongle without replugging the dongle? Save the log. If it links: the nudge goes into the Dongle pairing dialog |
+| AD5 | **Power switch / cable indicator (idea 2026-11-18):** cable in, `POWERRAW`; move the keyboard's power switch to off, `POWERRAW`; back on, `POWERRAW` | Do any bytes change with the switch? If yes, the app can show "switched off" vs "asleep" |
+| AD6 | **Wake without "Allow this device to wake the computer":** Device Manager › the keyboard / dongle › Power Management, untick it (needs your admin rights once); dongle only, sleep the PC, wake it with the power button | Does the keyboard link and light up again by itself? Write down what happens; tick it again afterwards |
 
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
