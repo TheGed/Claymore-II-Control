@@ -770,7 +770,7 @@
  "Apps & Games": "Apps & Spiele",
  "Change keyboard appearance": "Tastaturdarstellung ändern",
  "Claymore II Control": "Claymore II Control",
- "Connecting…": "Verbindung wird hergestellt…",
+ "Connecting…": "Verbindungsaufbau…",
  "Device": "Gerät",
  "Focus": "Fokus",
  "Home": "Start",
@@ -2260,5 +2260,5 @@
  "the keyboard can't store this action": "diese Aktion kann nicht auf der Tastatur gespeichert werden",
  "the write failed": "beim Schreiben ist ein Fehler aufgetreten",
  "Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard).": "Funktioniert ohne die App und an anderen PCs. Möglich für: eine andere einzelne Taste, eine Tastenkombination (als Tastaturmakro gespeichert), linke / rechte Maustaste, lauter, stumm, aus. Wird nur im aktiven gespeicherten Profil der Tastatur gesichert (auf der Tastatur geprüft).",
- "unplug the cable to read": "zum Lesen das Kabel abziehen"
+ "unplug the cable to read": "zum Lesen Kabel ziehen"
 }
