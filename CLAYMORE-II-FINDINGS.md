@@ -104,7 +104,7 @@ Clearing alone does not unpair; new data on one side only does. Verified (re-pai
   Fn + that key does nothing (tested with a receiver on the passthrough port, 2026-12-06). It needs a working F12 key.
 - **Battery charge limit:** no command in any source.
 - **Reading stored lighting back** (`25 0E`): not supported.
-- **Firmware:** only through Armoury Crate, on the cable. ASUS offers no separate download. Nobody here flashes firmware.
+- **Firmware:** through Armoury Crate, or ASUS's own stand-alone tool from an ASUS forum post ("MA02 FW update": keyboard 30.93.04, numpad 2.00.03, dongle 2.00.04, all files signed by ASUSTeK; the keyboard switches to `0B05:1935` to be flashed). The owner re-flashed all three with it on 2026-12-06 (result 255 = success each). This app never flashes.
 - **Polling rate** and the mice-style power command: not supported.
 
 ## Open questions and suspicions
@@ -113,7 +113,7 @@ Clearing alone does not unpair; new data on one side only does. Verified (re-pai
 |---|---|---|
 | What is `12 12`? | `02 04` seen twice, `00 00` since. Ruled out (2026-12-06): stored remaps, the battery level, the keyboard drawing its own battery bars, the charging animation, the power switch, a dongle → cable switch | Note the keyboard's state the next time it reads `02 04` |
 | Which LED ids are the battery light bars? | 12 candidate ids; the app uses 22, 30, 38, 46 and the bars follow the lighting, but which ids are real and their order is unverified | The app's "Find the indicator lights" test |
-| The dongle link sometimes stays down after the cable is pulled | Seen 4 times; pairing data stays identical on both sides; replugging the dongle fixes it | Next time: `PAIR NUDGE` (RF steps without new pairing data) before replugging (AD4) |
+| The dongle link sometimes stays down after the cable is pulled | Seen 4 times; pairing data stays identical on both sides; replugging the dongle fixes it. **Owner, 2026-12-06:** in every port, a fully inserted dongle links only by luck, pulled out a quarter it links every time, while Windows sees it either way: most likely the antenna next to the metal port and USB 3.0's 2.4 GHz noise, or a crack inside the dongle | A USB 2.0 port, or a USB extension cable with the dongle fully in, away from metal. If it still drops fully inserted in the extension, the dongle itself is faulty |
 | What do `FA 20 04` / `05` do? | Part of the pairing tool's closing steps | Same as above |
 | Is `03 81 02 01 pct` a battery event? | Two sightings | Watch for it while charging |
 | Does the battery voltage match a meter? | Readings are plausible for a Li-ion cell | Needs the keyboard opened; dropped (the app shows the keyboard's own %) |
