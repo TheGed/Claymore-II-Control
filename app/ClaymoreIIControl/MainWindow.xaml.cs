@@ -60,6 +60,13 @@ public partial class MainWindow : Window
         _slot = SlotStore.ActiveFromIni(_ini);
         _slotIni = new IniFile(SlotStore.FileOf(_slot));
         EditLook(LookStore.LookOf(_slot));
+        // v1.25 (owner): older versions wrote "layout = iso" as the default; it becomes "auto" once (ANSI stays ANSI)
+        if (!_app.LayoutAutoMoved)
+        {
+            try { if (string.Equals(_ini.Get("keyboard", "layout"), "iso", StringComparison.OrdinalIgnoreCase)) { _ini.Set("keyboard", "layout", "auto"); _ini.Save(); } }
+            catch (Exception ex) { AppLog.Write("Layout move: " + ex.Message); }
+            _app.LayoutAutoMoved = true; _app.Save();
+        }
         _iso = !string.Equals(_ini.Get("keyboard", "layout"), "ansi", StringComparison.OrdinalIgnoreCase);   // "auto": ISO until the keyboard says (FollowKeyboardLayout)
         KeyboardLayout.SetLabels(_ini.Get("keyboard", "labels"));
         BuildKeys(LastSide);
