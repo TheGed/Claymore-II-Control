@@ -102,7 +102,7 @@ public partial class MainWindow
         HookHomeTitles();
         var map = HomeCardMap();
         if (!_app.HomeSimple)
-        {   // v1.14 (D9): once, every Home becomes the simpler standard; a saved layout is kept for "My old cards"
+        {   // v1.14 (D9): once, every Home becomes the simpler standard; a saved layout is kept for "Restore old cards"
             _app.HomeSimple = true;
             if (_app.HomeCards is not null) { _app.HomeCardsOld = _app.HomeCards; _app.HomeCards = null; }
             _app.HomeMapCard = true;
@@ -210,7 +210,7 @@ public partial class MainWindow
         var grip = new System.Windows.Controls.Primitives.Thumb
         {
             Width = 14, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, -7, 14), Cursor = System.Windows.Input.Cursors.SizeWE,
-            ToolTip = L.T("Drag to make the card wider or narrower (1, 2 or 3 columns)"),
+            ToolTip = L.T("Drag to resize the card (1, 2 or 3 columns)"),
             Template = GripTemplate(),
         };
         System.Windows.Automation.AutomationProperties.SetName(grip, L.T("Card width"));
@@ -233,7 +233,7 @@ public partial class MainWindow
             int idx = board.Children.IndexOf(cell);
             if (idx >= 0 && span != cur && !HomeFitsWith(idx, span))
             {
-                if (label is not null) label.Text = L.T("Doesn't fit");      // spec B: a resize that would overflow is refused
+                if (label is not null) label.Text = L.T("Not enough room");      // spec B: a resize that would overflow is refused
                 span = cur;
             }
             if (idx >= 0 && span != cur)
@@ -426,7 +426,7 @@ public partial class MainWindow
         _homeCards = ParseCards(HomeStandard, HomeCardMap().Keys);
         _app.QuickSwitches = null;
         SaveHomeCards(); BuildHome();
-        OfferUndo(L.T("Home is back to the standard cards"), () => { _homeCards = oldCards; _app.QuickSwitches = oldQuick; SaveHomeCards(); });   // v1.9.17 (F19)
+        OfferUndo(L.T("Home now shows the default cards"), () => { _homeCards = oldCards; _app.QuickSwitches = oldQuick; SaveHomeCards(); });   // v1.9.17 (F19)
     }
 
     /// <summary>v1.14 (D9): back to the layout saved before Home became simpler (Undo for 10 s).</summary>
@@ -479,7 +479,7 @@ public partial class MainWindow
     internal void HomeQuickPick_Click(object sender, RoutedEventArgs e)
     {
         var cur = QuickIds();
-        var pick = Dialog.Pick(this, L.T("Quick Switches"), L.T("Which switches the card shows."), QuickAll.Select(q => q.Label).ToArray(), L.T("Show these"),
+        var pick = Dialog.Pick(this, L.T("Quick Switches"), L.T("Choose which switches appear on the card."), QuickAll.Select(q => q.Label).ToArray(), L.T("Show these switches"),
                                QuickAll.Select(q => cur.Contains(q.Id)).ToArray());
         if (pick is null) return;
         _app.QuickSwitches = string.Join(",", QuickAll.Where((_, i) => pick[i]).Select(q => q.Id));
@@ -576,11 +576,11 @@ public partial class MainWindow
             // v1.9.4 (user picked mockup 3): a switch with a line saying what it does right now
             string status = id switch
             {
-                "ripples" => !on ? L.T("Off") : (look.Get("ripple", "mode") ?? "auto") == "color" ? L.T("Ring from every key, your colour") : L.T("Ring from every key, contrast colour"),
-                "locks" => on ? L.T("Lit while Caps, Num or Scroll Lock is on") : L.T("Off"),
-                "openrgb" => on ? (_last is { Sync: true } ? L.T("On · OpenRGB is sending") : L.T("On · waiting for OpenRGB")) : L.T("Off · showing your ") + (bas == "static" ? L.T("static colour") : L.T("effect")),
+                "ripples" => !on ? L.T("Off") : (look.Get("ripple", "mode") ?? "auto") == "color" ? L.T("Ring on each keypress, your colour") : L.T("Ring on each keypress, contrasting colour"),
+                "locks" => on ? L.T("Lights up when Caps Lock, Num Lock or Scroll Lock is on") : L.T("Off"),
+                "openrgb" => on ? (_last is { Sync: true } ? L.T("On · receiving colours from OpenRGB") : L.T("On · waiting for OpenRGB")) : L.T("Off · showing your ") + (bas == "static" ? L.T("solid colour") : L.T("effect")),
                 "notify" => on ? L.T("The logo lights up for apps you picked") : L.T("Off"),
-                _ => on ? L.T("Light bars show the battery level") : L.T("Light bars follow the lighting"),
+                _ => on ? L.T("Light bars show the battery level") : L.T("Light bars match the keyboard lighting"),
             };
             var t = new CheckBox { IsChecked = on, VerticalAlignment = VerticalAlignment.Center, Style = (Style)FindResource("Switch") };
             System.Windows.Automation.AutomationProperties.SetName(t, label);
@@ -596,7 +596,7 @@ public partial class MainWindow
         }
         UpdateHomeMacros();
         UpdateHomeHistory();
-        if (list.Children.Count == 0) list.Children.Add(new TextBlock { Text = L.T("No switches picked."), Style = TryFindResource("Hint") as Style });
+        if (list.Children.Count == 0) list.Children.Add(new TextBlock { Text = L.T("Choose switches to show here."), Style = TryFindResource("Hint") as Style });
         var qc = _homeCards.FirstOrDefault(c => c.Id == "quick");
         if (qc.Id is not null) ApplyCardSize("quick", qc.Size == "L" ? 3 : qc.Size == "M" ? 2 : 1);
     }
@@ -645,7 +645,7 @@ public partial class MainWindow
             if (AppendPill(HP.GlConnSig, s)) { HP.GlConnSig.Visibility = Visibility.Visible; }
             else { HP.GlConnSig.Inlines.Clear(); HP.GlConnSig.ToolTip = null; HP.GlConnSig.Visibility = Visibility.Collapsed; }
             if (HasSignal(s)) SetSignal(sub, s, false);       // the dongle's signal pill + answer time, as on the Keyboard card
-            else { sub.Inlines.Clear(); sub.Text = !s.Connected ? L.T("Plug in the cable or switch it on") : ConnWords(s); }
+            else { sub.Inlines.Clear(); sub.Text = !s.Connected ? L.T("Plug in the cable or turn on the keyboard") : ConnWords(s); }
         }
         HP.GlConnBtn.ToolTip = s is { Reachable: true } ? ConnWords(s) + " · " + L.T("Open Device") + (HasSignal(s) ? Environment.NewLine + Environment.NewLine + BatteryMath.LinkDetail(s) : "") : L.T("Open Device");   // v1.25: the rating details on the whole readout (the pill alone was too small a target)
         int b = BatteryMath.Shown(s);

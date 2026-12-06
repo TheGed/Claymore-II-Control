@@ -30,7 +30,7 @@
                     <WrapPanel>
                         <TextBlock Text="Keys" Width="154" VerticalAlignment="Center" Margin="0,0,0,8"/>
                         <ComboBox x:Name="ProfileMacroBox" Width="330" Margin="0,0,8,8" SelectionChanged="ProfileMacro_Changed"
-                                  ToolTip="This profile's macros and key changes. Pick another profile's to share them: a change then works in both."/>
+                                  ToolTip="This profile's macros and key assignments. Pick another profile's to share them: a change then works in both."/>
                         <Button Content="Edit keys" Click="ProfileEditKeys_Click" Margin="0,0,8,8" ToolTip="Change this profile's keys on Macros &amp; Wheel"/>
                         <TextBlock x:Name="ProfileKeysShare" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     </WrapPanel>
@@ -67,7 +67,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <Button x:Name="OnbSyncBtn" Content="Sync to keyboard" Click="OnbSync_Click" Padding="16,6" Style="{DynamicResource AccentButtonStyle}" ToolTipService.ShowOnDisabled="True"/>
                         <Button x:Name="OnbTravelBtn" Content="Travel mode…" Click="OnbTravel_Click" Margin="8,0,0,0"
-                                ToolTip="Writes the lighting and the simple key changes into the keyboard, so it works the same on a PC without the app"/>
+                                ToolTip="Writes the lighting and the simple key assignments into the keyboard, so it works the same on a PC without the app"/>
                         <Button Content="Edit stored lighting…" Click="ProfileEditOnboard_Click" Margin="8,0,0,0"/>
                         <Button x:Name="OnbEditBtn" Content="Close the editor" Click="OnbEditToggle_Click" Margin="8,0,0,0" Visibility="Collapsed"/>
                     </StackPanel>

@@ -248,7 +248,7 @@ public partial class MainWindow : Window
         HomeConn.Text = !s.Connected ? L.T("Not connected") : s.Usb == "wired" ? L.T("Wired") : s.Usb == "dongle" ? L.T("Wireless") : L.T("Connected");
         HomeConn.ToolTip = ConnWords(s);
         if (HasSignal(s)) SetSignal(HP.HomeConnSub, s, false);
-        else if (!s.Connected) { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = L.T("Plug in the cable or switch it on"); HP.HomeConnSub.ToolTip = NoKeyboardHint; }   // v1.9.17 (U1)
+        else if (!s.Connected) { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = L.T("Plug in the cable or turn on the keyboard"); HP.HomeConnSub.ToolTip = NoKeyboardHint; }   // v1.9.17 (U1)
         else { HP.HomeConnSub.Inlines.Clear(); HP.HomeConnSub.Text = Cap(s.Usb == "wired" && s.DonglePresent ? L.T("dongle on standby") : s.Usb == "dongle" ? BatteryMath.LinkAsleep(s) : ""); HP.HomeConnSub.ToolTip = null; }
         HomeSide.Text = s.Side switch { "left" => L.T("Left"), "none" => L.T("Not attached"), _ => L.T("Right") };
         // v1.25 (owner): where the numpad's keys / wheel are set, say it isn't attached (the settings stay)
@@ -1110,7 +1110,7 @@ public partial class MainWindow : Window
             "zoom" => L.T("Turning the wheel zooms in and out (Ctrl + mouse wheel) in browsers and most apps; the keyboard's volume change is switched off."),
             "brightness" => "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.",
             _ => "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off."
-        } + L.T(" Needs \u201cMacros and key changes\u201d.");
+        } + L.T(" Needs \u201cMacros and key assignments\u201d.");
     }
 
     // ---- preview tooltips: what each key does -----------------------------------------------------------

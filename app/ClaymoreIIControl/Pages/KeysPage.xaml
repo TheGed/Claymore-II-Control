@@ -25,7 +25,7 @@
                                 </ContextMenu>
                             </Button.ContextMenu>
                         </Button>
-                        <CheckBox x:Name="MacrosEnabled" Style="{StaticResource SwitchRow}" Content="Macros and key changes" Click="MacrosEnabled_Click" VerticalAlignment="Center" Margin="32,0,0,0"/>
+                        <CheckBox x:Name="MacrosEnabled" Style="{StaticResource SwitchRow}" Content="Macros and key assignments" Click="MacrosEnabled_Click" VerticalAlignment="Center" Margin="32,0,0,0"/>
                     </WrapPanel>
                     <TextBlock x:Name="MacroSetFor" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
                     <!-- v1.9.11 gaming mode (Armoury's "Gaming mode preference"), per profile: our key hook swallows them -->
@@ -262,7 +262,7 @@
                     </DockPanel>
                     <CheckBox x:Name="WheelHintBox" Style="{StaticResource SwitchRow}" Margin="0,8,0,0" Content="Show wheel mode on change" Width="464" HorizontalAlignment="Left"
                               ToolTip="A small note near the mouse when the wheel mode changes" Checked="WheelHintBox_Click" Unchecked="WheelHintBox_Click"/>
-                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0" Text="Saved in this profile · Needs “Macros and key changes”"
+                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0" Text="Saved in this profile · Needs “Macros and key assignments”"
                                ToolTip="The wheel settings belong to this profile, so an app rule that picks the profile also brings its wheel."/>
                     <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="A key's own macro takes priority."/>
                 </StackPanel>

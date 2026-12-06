@@ -37,7 +37,7 @@ public partial class MainWindow
         if (moved.Length > 0)
         {
             bool? c = Dialog.Choose(this, L.T("Travel mode is on"),
-                L.F($"{moved.Length} key change(s) of the key set “{setName}” live in the keyboard. Write the setup again, or give those keys back to the app?"),
+                L.F($"{moved.Length} key assignment(s) of the key set “{setName}” live in the keyboard. Write the setup again, or give those keys back to the app?"),
                 L.T("Write again"), L.T("Back to the app"));
             if (c is null) return;
             back = c == false;
@@ -52,9 +52,9 @@ public partial class MainWindow
 
         string text = L.T("Writes your setup into the keyboard, so it looks and works the same on a PC without the app:") + "\n\n"
             + L.T("• Lighting: every profile stored on the keyboard gets the keyboard effect closest to its preset.") + "\n"
-            + L.F($"• Keys: {candidates.Count} key change(s) of the profile “{SlotStore.Name(_slot)}” (key set “{setName}”) move into the keyboard.") + "\n"
+            + L.F($"• Keys: {candidates.Count} key assignment(s) of the profile “{SlotStore.Name(_slot)}” (key set “{setName}”) move into the keyboard.") + "\n"
             + (stays.Count > 0 ? L.F($"• Stay in the app (the keyboard can't hold them): {string.Join(", ", stays.Take(8))}{(stays.Count > 8 ? " …" : "")}") + "\n" : "")
-            + "\n" + L.T("Key changes are stored in this profile only (checked on the keyboard): the other profiles keep their own keys. Take them back any time with Travel mode › Back to the app.");
+            + "\n" + L.T("Key assignments are stored in this profile only (checked on the keyboard): the other profiles keep their own keys. Take them back any time with Travel mode › Back to the app.");
         if (!Dialog.Confirm(this, L.T("Travel mode"), text, L.T("Write to keyboard"))) return;
 
         // 1. lighting: closest effect for every profile, then one Sync
@@ -103,7 +103,7 @@ public partial class MainWindow
         if (refused.Count > 0) notes.Add(L.F($"The keyboard didn't take: {string.Join(", ", refused)} (they stay in the app)."));
         RefreshMacroList();
         int inKb = set.Entries("keys").Count(kv => kv.Value.TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase));
-        OnbSyncStatus.Text = L.F($"✔ Travel mode: lighting stored, {inKb} key change(s) in the keyboard.");
+        OnbSyncStatus.Text = L.F($"✔ Travel mode: lighting stored, {inKb} key assignment(s) in the keyboard.");
         Dialog.Info(this, L.T("Travel mode"), lightDone + "\n" + OnbSyncStatus.Text + (notes.Count > 0 ? "\n\n" + string.Join("\n", notes) : ""));
     }
 
