@@ -4,7 +4,8 @@ What changed in each version of Claymore II Control, newest first. Downloads: [R
 
 - **Next (not released yet):** Device › Overview › **Dongle pairing…** first checks whether the keyboard and the dongle
   still hold the same pairing data and re-pairs only when they don't (when they match, the link was only stuck: unplug
-  the cable, replug the dongle, press a key).
+  the cable, replug the dongle, press a key). Keyboard check has a **wheel speed** measurement (does the keyboard's own
+  volume wheel speed up when turned fast?).
 - **1.24.1:** **Google Drive backup works again** (1.24 was built without the app's Google sign-in, so Drive said "Not
   set up in this copy of the app"); every write to the keyboard now has a 1-second limit, so a sleeping keyboard can
   no longer stall the background helper (the app said "Helper not responding" for up to half a minute after a

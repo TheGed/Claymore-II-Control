@@ -36,7 +36,6 @@
  "(no macro)": "(kein Makro)",
  "1. Profiles: Fn + 1 … Fn + 6": "1. Profile: Fn + 1 … Fn + 6",
  "2. Numpad keys": "2. Tasten des Ziffernblocks",
- "3. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "3. Rohcodes der Tastatur anzeigen (nur nötig, wenn oben etwas nicht reagiert) – solange das aktiv ist, sind Makros pausiert",
  "Claymore II Control keyboard check, {0:yyyy-MM-dd HH:mm}": "Tastaturtest von Claymore II Control, {0:yyyy-MM-dd HH:mm}",
  "Close": "Schließen",
  "Couldn't save: ": "Speichern nicht möglich: ",
@@ -2243,5 +2242,16 @@
  "The pairing is fine": "Kopplung in Ordnung",
  "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Oft reicht diese Prüfung schon, damit die Verbindung wieder klappt. Ziehen Sie das USB-Kabel ab, stecken Sie dann den Dongle aus und wieder ein und drücken Sie eine Taste.\n\n",
  "Dongle pairing…": "Dongle-Kopplung…",
- "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Wenn sich die Tastatur nicht mehr über den Dongle (2.4 GHz) verbindet: Die App prüft, ob die Kopplungsdaten noch übereinstimmen, und hilft, die Verbindung wiederherzustellen. USB-Kabel und Dongle müssen gleichzeitig angesteckt sein."
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Wenn sich die Tastatur nicht mehr über den Dongle (2.4 GHz) verbindet: Die App prüft, ob die Kopplungsdaten noch übereinstimmen, und hilft, die Verbindung wiederherzustellen. USB-Kabel und Dongle müssen gleichzeitig angesteckt sein.",
+ "3. Wheel speed": "3. Tempo des Rads",
+ "4. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "4. Rohcodes der Tastatur anzeigen (nur nötig, wenn oben etwas nicht reagiert) – solange das aktiv ist, sind Makros pausiert",
+ "Fast and slow turns gave about the same number of steps ({0} and {1}): the keyboard doesn't speed the wheel up, it only sends the steps faster.": "Die schnelle und die langsame Umdrehung ergaben etwa gleich viele Schritte ({0} und {1}): Die Tastatur beschleunigt das Rad nicht, sondern meldet die Schritte nur schneller.",
+ "Now one full turn at a clearly different speed.": "Drehen Sie das Rad jetzt einmal ganz herum, aber deutlich schneller oder langsamer als zuvor.",
+ "Now: {0} steps a second": "Jetzt: {0} Schritte pro Sekunde",
+ "Shows whether the keyboard's own volume wheel speeds up when you turn it fast. While measuring, Claymore II Control lets go of the wheel, so it changes the volume. Turn it one full turn slowly, then one full turn fast, starting and stopping at the same spot.": "Zeigt, ob die Tastatur bei schnellem Drehen am Lautstärkerad mehr Schritte pro Umdrehung meldet. Während der Messung gibt Claymore II Control das Rad frei, sodass es die Lautstärke ändert. Drehen Sie das Rad eine volle Umdrehung langsam und dann eine volle Umdrehung schnell. Beginnen und enden Sie beide Male an derselben Stelle.",
+ "Start measuring": "Messung starten",
+ "Stop measuring": "Messung stoppen",
+ "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "Die schnelle Umdrehung ergab mehr Schritte ({0} statt {1}): Die Tastatur beschleunigt das Rad selbst.",
+ "Turn the wheel…": "Rad drehen…",
+ "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "Umdrehung {0}: {1} Schritte in {2:0.0} s ({3:0} pro Sekunde)"
 }

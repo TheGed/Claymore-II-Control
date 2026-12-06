@@ -100,7 +100,7 @@ static partial class ClaymoreIIBridge
     static string HandleControl(string req, ref DateTime retryAt)
     {
         // an order from the app (not a question) counts as "someone is using it" for the idle pause
-        if (req != "STATUS" && req != "FRAME" && req != "LAYERS" && req != "KEYS" && req != "LEARN GET" && req != "FOCUS POLL" && !req.StartsWith("NOTIFY")) lastBridgeActivity = DateTime.UtcNow;
+        if (req != "STATUS" && req != "FRAME" && req != "LAYERS" && req != "KEYS" && req != "WHEEL MEASURE GET" && req != "LEARN GET" && req != "FOCUS POLL" && !req.StartsWith("NOTIFY")) lastBridgeActivity = DateTime.UtcNow;
         string reply = null;
         // v1.9.15 (review S6): desk-test commands only with [debug] desk_tests = true (or in the sandbox)
         bool deskCmd = req == "POWERRAW" || req.StartsWith("KBSLEEP ") || req.StartsWith("FRONT ") || req == "PAIR CLEAR" || req == "PAIR UNPAIR";
@@ -140,7 +140,8 @@ static partial class ClaymoreIIBridge
             pendingExe = rr.ContainsKey(front) ? front : ""; pendingAt = DateTime.UtcNow; Wake();
             reply = "FRONT " + (testFront ?? "-");
         }
-        else if (req == "KEYS") { QuerySide(); reply = KeysReply(); }      // also asks the keyboard for its profile again
+        else if (req == "KEYS") { QuerySide(); reply = KeysReply(); }
+        else if (req.StartsWith("WHEEL MEASURE")) reply = WheelMeasureCommand(req);   // v1.24.2 Keyboard check: wheel speed      // also asks the keyboard for its profile again
         else if (req == "PAUSE 1" || req == "PAUSE 0")
         {
             // the app records a key press for a macro: let keys through untouched for up to 30 s

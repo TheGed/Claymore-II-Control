@@ -36,7 +36,6 @@
  "(no macro)": "(brak makra)",
  "1. Profiles: Fn + 1 … Fn + 6": "1. Profile: Fn + 1 … Fn + 6",
  "2. Numpad keys": "2. Klawisze numpada",
- "3. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "3. Pokaż surowe kody wysyłane przez klawiaturę (potrzebne tylko, gdy coś powyżej nie reaguje) — makra są wstrzymane, gdy to działa",
  "Claymore II Control keyboard check, {0:yyyy-MM-dd HH:mm}": "Test klawiatury Claymore II Control, {0:yyyy-MM-dd HH:mm}",
  "Close": "Zamknij",
  "Couldn't save: ": "Nie udało się zapisać: ",
@@ -2243,5 +2242,16 @@
  "The pairing is fine": "Parowanie jest w porządku",
  "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Samo sprawdzenie często odblokowuje połączenie. Odłącz kabel USB, wyjmij i włóż ponownie odbiornik, a potem naciśnij dowolny klawisz.\n\n",
  "Dongle pairing…": "Parowanie odbiornika…",
- "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Jeśli klawiatura nie łączy się już przez odbiornik 2.4 GHz, aplikacja sprawdza, czy dane parowania nadal się zgadzają, i pomaga przywrócić połączenie. Kabel USB i odbiornik muszą być podłączone jednocześnie."
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Jeśli klawiatura nie łączy się już przez odbiornik 2.4 GHz, aplikacja sprawdza, czy dane parowania nadal się zgadzają, i pomaga przywrócić połączenie. Kabel USB i odbiornik muszą być podłączone jednocześnie.",
+ "3. Wheel speed": "3. Prędkość pokrętła",
+ "4. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "4. Pokaż surowe kody wysyłane przez klawiaturę (tylko jeśli coś powyżej nie reaguje) — makra są wstrzymane, gdy ta opcja jest włączona",
+ "Fast and slow turns gave about the same number of steps ({0} and {1}): the keyboard doesn't speed the wheel up, it only sends the steps faster.": "Szybki i wolny obrót dały mniej więcej tyle samo kroków ({0} i {1}): klawiatura nie przyspiesza działania pokrętła, tylko szybciej zgłasza kroki.",
+ "Now one full turn at a clearly different speed.": "Teraz wykonaj pełny obrót z wyraźnie inną prędkością niż poprzednio.",
+ "Now: {0} steps a second": "Teraz: {0} kroków/s",
+ "Shows whether the keyboard's own volume wheel speeds up when you turn it fast. While measuring, Claymore II Control lets go of the wheel, so it changes the volume. Turn it one full turn slowly, then one full turn fast, starting and stopping at the same spot.": "Pokazuje, czy klawiatura zgłasza więcej kroków na obrót, gdy szybko kręcisz jej pokrętłem głośności. Podczas pomiaru Claymore II Control nie steruje pokrętłem, więc zmienia ono głośność. Wykonaj jeden pełny obrót powoli, a drugi szybko. Za każdym razem zacznij i skończ w tym samym miejscu.",
+ "Start measuring": "Rozpocznij pomiar",
+ "Stop measuring": "Zatrzymaj pomiar",
+ "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "Szybki obrót dał więcej kroków ({0} zamiast {1}): to sama klawiatura przyspiesza działanie pokrętła.",
+ "Turn the wheel…": "Obróć pokrętło…",
+ "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "Obrót {0}: liczba kroków w {2:0.0} s: {1} ({3:0} kroków/s)"
 }

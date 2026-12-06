@@ -36,7 +36,6 @@
  "(no macro)": "(aucune macro)",
  "1. Profiles: Fn + 1 … Fn + 6": "1. Profils : Fn + 1 … Fn + 6",
  "2. Numpad keys": "2. Touches du pavé numérique",
- "3. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "3. Afficher les codes bruts envoyés par le clavier (utile seulement si une touche ci-dessus ne réagit pas) — les macros sont en pause tant que c'est activé",
  "Claymore II Control keyboard check, {0:yyyy-MM-dd HH:mm}": "Test du clavier Claymore II Control, {0:yyyy-MM-dd HH:mm}",
  "Close": "Fermer",
  "Couldn't save: ": "Enregistrement impossible : ",
@@ -2243,5 +2242,16 @@
  "The pairing is fine": "L’appairage est correct",
  "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Cette vérification suffit souvent à débloquer la connexion. Débranchez le câble USB, puis débranchez et rebranchez le récepteur. Appuyez ensuite sur une touche.\n\n",
  "Dongle pairing…": "Appairage du récepteur…",
- "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Si le clavier ne se connecte plus via le récepteur 2.4 GHz, l’application vérifie que leurs données d’appairage correspondent toujours et vous aide à rétablir la connexion. Le câble USB et le récepteur doivent être branchés en même temps."
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Si le clavier ne se connecte plus via le récepteur 2.4 GHz, l’application vérifie que leurs données d’appairage correspondent toujours et vous aide à rétablir la connexion. Le câble USB et le récepteur doivent être branchés en même temps.",
+ "3. Wheel speed": "3. Vitesse de la molette",
+ "4. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "4. Afficher les codes bruts envoyés par le clavier (seulement si un élément ci-dessus ne réagit pas) — les macros sont en pause tant que cette option est activée",
+ "Fast and slow turns gave about the same number of steps ({0} and {1}): the keyboard doesn't speed the wheel up, it only sends the steps faster.": "Le tour rapide et le tour lent ont donné à peu près le même nombre de crans ({0} et {1}) : le clavier n’accélère pas la molette, il signale simplement les crans plus vite.",
+ "Now one full turn at a clearly different speed.": "Faites maintenant un tour complet à une vitesse nettement différente de la précédente.",
+ "Now: {0} steps a second": "Actuellement : {0} crans par seconde",
+ "Shows whether the keyboard's own volume wheel speeds up when you turn it fast. While measuring, Claymore II Control lets go of the wheel, so it changes the volume. Turn it one full turn slowly, then one full turn fast, starting and stopping at the same spot.": "Indique si le clavier signale plus de crans par tour quand vous tournez rapidement sa molette de volume. Pendant la mesure, Claymore II Control laisse la molette régler le volume. Faites un tour complet lentement, puis un autre rapidement. Partez du même repère et revenez-y à chaque tour.",
+ "Start measuring": "Lancer la mesure",
+ "Stop measuring": "Arrêter la mesure",
+ "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "Le tour rapide a donné plus de crans ({0} au lieu de {1}) : c’est le clavier lui-même qui accélère la molette.",
+ "Turn the wheel…": "Tournez la molette…",
+ "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "Tour {0} : {1} crans en {2:0.0} s ({3:0} par seconde)"
 }

@@ -822,6 +822,11 @@ tried on the keyboard yet (desk tests M1–M9 in `docs/desk-tests.md`).
   - Wait 3 s for the reply (`BridgeClient.SlowCommandAsync`).
 - **Re-pair dongle** (`Bridge.Hardware.cs` `RunPairing`, app `MainWindow.Device.cs` `RepairDongle_Click`): verified on the keyboard 2026-11-26 (M4). Test-only control commands `PAIR CLEAR` (steps 1–5, does not unpair) and `PAIR UNPAIR` (steps 1–6, really unpairs) — no UI;
   - `PAIR START` / `PAIR GET`, cable + dongle only.
+  - v1.24.2 wheel speed measurement: bridge `WHEEL MEASURE ON|GET|OFF` (`Bridge.Numpad.cs`; `WheelTakesOver` is false while
+    it runs, so the keyboard's own volume wheel works; steps = consumer reports, a 700 ms pause ends a "turn"; GET →
+    `rate= cur=steps:ms turns=steps:ms;…`, memory only, ends 60 s after the last GET). UI: Keyboard check window
+    section "3. Wheel speed" (raw codes became "4.", its list shows only when ticked). Goal: replace the guessed
+    `WheelSpeed` 45 / 100 ms → 3 / 2 steps with the keyboard's measured behaviour (desk-tests N10).
   - v1.24.2 `PAIR READ` (owner, 2026-12-06): unlock both, read both sides' 17 bytes (`FA 20 02`), leave; changes nothing.
     `PAIR GET` → `read:same|k=..|d=..` or `read:different|…`. The Device button is now "Dongle pairing…": it reads first and
     offers re-pairing only when the two differ (or "Re-pair anyway"). Reason: the third "lost pairing" had the SAME data on

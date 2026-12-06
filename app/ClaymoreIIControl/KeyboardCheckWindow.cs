@@ -21,11 +21,18 @@ public sealed class KeyboardCheckWindow : Window
     readonly TextBlock _profile = new() { FontSize = 20, FontWeight = FontWeights.Bold };
     readonly TextBlock _profileHint = new() { TextWrapping = TextWrapping.Wrap };
     readonly Dictionary<string, (Border tile, TextBlock text, int count, DateTime lit)> _tiles = new();
-    readonly CheckBox _raw = new() { Content = L.T("3. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on"), Margin = new Thickness(0, 16, 0, 0) };
+    readonly CheckBox _raw = new() { Content = L.T("4. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on"), Margin = new Thickness(0, 16, 0, 0) };
     readonly ListBox _events = new() { Height = 150, Margin = new Thickness(0, 6, 0, 0), FontFamily = new FontFamily("Consolas") };
     readonly Button _save = new() { Content = L.T("Save the list to a file"), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
     readonly TextBlock _msg = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
     readonly List<string> _log = new();
+    // v1.24.2 wheel speed (bridge WHEEL MEASURE): the bridge lets go of the wheel while measuring
+    readonly Button _wheelBtn = new() { Content = L.T("Start measuring"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
+    readonly TextBlock _wheelNow = new() { Margin = new Thickness(0, 8, 0, 0) };
+    readonly ProgressBar _wheelBar = new() { Maximum = 40, Height = 6, Margin = new Thickness(0, 4, 0, 0) };
+    readonly TextBlock _wheelTurns = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+    readonly TextBlock _wheelResult = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 4, 0, 0) };
+    bool _measuring;
     int _lastProfile = -2, _rawN = -1;
     bool _busy;
 
@@ -72,6 +79,16 @@ public sealed class KeyboardCheckWindow : Window
         }
         root.Children.Add(tiles);
 
+        root.Children.Add(Title2(L.T("3. Wheel speed")));
+        root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("Shows whether the keyboard's own volume wheel speeds up when you turn it fast. While measuring, Claymore II Control lets go of the wheel, so it changes the volume. Turn it one full turn slowly, then one full turn fast, starting and stopping at the same spot.") });
+        root.Children.Add(_wheelBtn);
+        root.Children.Add(_wheelNow);
+        root.Children.Add(_wheelBar);
+        root.Children.Add(_wheelTurns);
+        root.Children.Add(_wheelResult);
+        Ui.Muted(_wheelTurns);
+        ShowWheelRows(false);
+
         root.Children.Add(_raw);
         root.Children.Add(_events);
         root.Children.Add(_save);
@@ -81,12 +98,22 @@ public sealed class KeyboardCheckWindow : Window
         root.Children.Add(close);
         Ui.MakeCardWindow(this, Title, root, 572, 572);   // v1.19: the same look as every other dialog
 
-        _raw.Checked += async (_, _) => { _rawN = -1; await _bridge.CommandAsync("LEARN ON"); Add(L.T("— started —")); };
+        _events.Visibility = _save.Visibility = Visibility.Collapsed;   // v1.24.2: the list only when it's wanted (window height)
+        _raw.Checked += async (_, _) => { _events.Visibility = _save.Visibility = Visibility.Visible; _rawN = -1; await _bridge.CommandAsync("LEARN ON"); Add(L.T("— started —")); };
         _raw.Unchecked += async (_, _) => await _bridge.CommandAsync("LEARN OFF");
         _save.Click += (_, _) => Save();
+        _wheelBtn.Click += async (_, _) =>
+        {
+            _measuring = !_measuring;
+            _wheelBtn.Content = _measuring ? L.T("Stop measuring") : L.T("Start measuring");
+            await _bridge.CommandAsync(_measuring ? "WHEEL MEASURE ON" : "WHEEL MEASURE OFF");
+            if (_measuring) { _wheelTurns.Text = ""; _wheelResult.Text = ""; _wheelNow.Text = L.T("Turn the wheel…"); }
+            _wheelBar.Value = 0;
+            ShowWheelRows(_measuring);
+        };
         _poll.Tick += async (_, _) => await Poll();
         Loaded += (_, _) => { ShowTiles(); _poll.Start(); };
-        Closed += async (_, _) => { _poll.Stop(); if (_raw.IsChecked == true) await _bridge.CommandAsync("LEARN OFF"); };
+        Closed += async (_, _) => { _poll.Stop(); if (_raw.IsChecked == true) await _bridge.CommandAsync("LEARN OFF"); if (_measuring) await _bridge.CommandAsync("WHEEL MEASURE OFF"); };
     }
 
     static TextBlock Title2(string t) => new() { Text = t, FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 14, 0, 4) };
@@ -107,6 +134,42 @@ public sealed class KeyboardCheckWindow : Window
             b.Background = on ? new SolidColorBrush(Color.FromRgb(30, 140, 70)) : Brushes.Transparent;
             t.Text = $"{label}\n" + (count > 0 ? L.F($"Pressed {count}× ") : L.T("Not pressed yet ")) + (a is { Length: > 0 } ? $"→ {a}" : L.T("(no macro)"));
         }
+    }
+
+    /// <summary>The live rows show only while measuring; finished turns and the result stay after Stop.</summary>
+    void ShowWheelRows(bool measuring)
+    {
+        _wheelNow.Visibility = _wheelBar.Visibility = measuring ? Visibility.Visible : Visibility.Collapsed;
+        _wheelTurns.Visibility = measuring || _wheelTurns.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _wheelResult.Visibility = measuring || _wheelResult.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    async Task PollWheel()
+    {
+        string? r = await _bridge.CommandAsync("WHEEL MEASURE GET");
+        if (r is null || !r.StartsWith("WHEEL rate=")) return;
+        var kv = r.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(p => p.Split('=', 2)).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
+        int rate = int.TryParse(kv.GetValueOrDefault("rate"), out int rt) ? rt : 0;
+        _wheelNow.Text = L.F($"Now: {rate} steps a second");
+        _wheelBar.Value = Math.Min(rate, _wheelBar.Maximum);
+        var turns = new List<(int steps, double sec)>();
+        foreach (var t in (kv.GetValueOrDefault("turns") ?? "-").Split(';'))
+        {
+            var a = t.Split(':');
+            if (a.Length == 2 && int.TryParse(a[0], out int st) && int.TryParse(a[1], out int ms)) turns.Add((st, Math.Max(ms, 1) / 1000.0));
+        }
+        var lines = new List<string>();
+        for (int i = 0; i < turns.Count; i++)
+        {
+            var (st, sec) = turns[i];
+            lines.Add(L.F($"Turn {i + 1}: {st} steps in {sec:0.0} s ({st / sec:0} a second)"));
+        }
+        _wheelTurns.Text = string.Join("\n", lines);
+        if (turns.Count < 2) { _wheelResult.Text = turns.Count == 1 ? L.T("Now one full turn at a clearly different speed.") : ""; return; }
+        var slow = turns.MinBy(t => t.steps / t.sec); var fast = turns.MaxBy(t => t.steps / t.sec);
+        if (fast.steps / fast.sec < 2 * (slow.steps / slow.sec)) _wheelResult.Text = L.T("Now one full turn at a clearly different speed.");
+        else if (fast.steps >= 1.3 * slow.steps) _wheelResult.Text = L.F($"The fast turn gave more steps ({fast.steps} instead of {slow.steps}): the keyboard speeds the wheel up itself.");
+        else _wheelResult.Text = L.F($"Fast and slow turns gave about the same number of steps ({fast.steps} and {slow.steps}): the keyboard doesn't speed the wheel up, it only sends the steps faster.");
     }
 
     void Add(string line)
@@ -155,6 +218,7 @@ public sealed class KeyboardCheckWindow : Window
                 tile.count = c;
                 _tiles[nc[0]] = tile;
             }
+            if (_measuring) await PollWheel();
             if (_raw.IsChecked == true)
             {
                 string? g = await _bridge.CommandAsync("LEARN GET");

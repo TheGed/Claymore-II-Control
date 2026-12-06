@@ -36,7 +36,6 @@
  "(no macro)": "（无宏）",
  "1. Profiles: Fn + 1 … Fn + 6": "1. 配置文件：Fn + 1 … Fn + 6",
  "2. Numpad keys": "2. 数字小键盘按键",
- "3. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "3. 显示键盘发送的原始代码（仅在上面的操作无反应时需要）：开启期间宏会暂停",
  "Claymore II Control keyboard check, {0:yyyy-MM-dd HH:mm}": "Claymore II Control 键盘检查，{0:yyyy-MM-dd HH:mm}",
  "Close": "关闭",
  "Couldn't save: ": "无法保存： ",
@@ -2243,5 +2242,16 @@
  "The pairing is fine": "配对正常",
  "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "这项检查通常就能恢复连接。请拔下 USB 线，再拔下接收器并重新插入，最后按下键盘上的任意键。\n\n",
  "Dongle pairing…": "接收器配对…",
- "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "如果键盘无法再通过 2.4 GHz 接收器连接，应用会检查两者的配对数据是否仍然一致，并帮你恢复连接。USB 线和接收器必须同时插好。"
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "如果键盘无法再通过 2.4 GHz 接收器连接，应用会检查两者的配对数据是否仍然一致，并帮你恢复连接。USB 线和接收器必须同时插好。",
+ "3. Wheel speed": "3. 滚轮速度",
+ "4. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "4. 显示键盘发送的原始代码（仅在上方有项目无响应时需要）— 开启期间会暂停宏",
+ "Fast and slow turns gave about the same number of steps ({0} and {1}): the keyboard doesn't speed the wheel up, it only sends the steps faster.": "快转和慢转一圈的步数差不多（分别为 {0} 和 {1}）：键盘不会给滚轮加速，只是更快地发出这些步进信号。",
+ "Now one full turn at a clearly different speed.": "现在换一个明显不同的速度，再转一整圈。",
+ "Now: {0} steps a second": "当前：每秒 {0} 步",
+ "Shows whether the keyboard's own volume wheel speeds up when you turn it fast. While measuring, Claymore II Control lets go of the wheel, so it changes the volume. Turn it one full turn slowly, then one full turn fast, starting and stopping at the same spot.": "检查快速转动键盘的音量滚轮时，每圈的步数是否会增加。测量期间，Claymore II Control 不接管滚轮，转动滚轮会改变音量。先慢慢转一整圈，再快速转一整圈。两次都从同一个位置开始，也在这个位置停下。",
+ "Start measuring": "开始测量",
+ "Stop measuring": "停止测量",
+ "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "快转一圈的步数更多（{0} 步，慢转时为 {1} 步）：键盘本身会给滚轮加速。",
+ "Turn the wheel…": "转动滚轮…",
+ "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "第 {0} 圈：{2:0.0} 秒内转了 {1} 步（每秒 {3:0} 步）"
 }

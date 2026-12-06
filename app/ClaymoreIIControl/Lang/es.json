@@ -36,7 +36,6 @@
  "(no macro)": "(sin macro)",
  "1. Profiles: Fn + 1 … Fn + 6": "1. Perfiles: Fn + 1 … Fn + 6",
  "2. Numpad keys": "2. Teclas del teclado numérico",
- "3. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "3. Mostrar los códigos sin procesar que envía el teclado (solo si algo de lo anterior no reacciona); las macros se pausan mientras esto esté activado",
  "Claymore II Control keyboard check, {0:yyyy-MM-dd HH:mm}": "Comprobación del teclado de Claymore II Control, {0:yyyy-MM-dd HH:mm}",
  "Close": "Cerrar",
  "Couldn't save: ": "No se pudo guardar: ",
@@ -2243,5 +2242,16 @@
  "The pairing is fine": "Emparejamiento correcto",
  "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Esta comprobación suele desbloquear la conexión. Desconecta el cable USB, luego desconecta el receptor, vuelve a enchufarlo y pulsa una tecla.\n\n",
  "Dongle pairing…": "Emparejar receptor…",
- "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Si el teclado ya no se conecta a través del receptor de 2.4 GHz, la aplicación comprueba si sus datos de emparejamiento aún coinciden y te ayuda a volver a conectarlos. El cable USB y el receptor deben estar enchufados al mismo tiempo."
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Si el teclado ya no se conecta a través del receptor de 2.4 GHz, la aplicación comprueba si sus datos de emparejamiento aún coinciden y te ayuda a volver a conectarlos. El cable USB y el receptor deben estar enchufados al mismo tiempo.",
+ "3. Wheel speed": "3. Velocidad de la rueda",
+ "4. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "4. Mostrar los códigos sin procesar que envía el teclado (solo hace falta si algo de arriba no responde) — las macros se pausan mientras esta opción esté activada",
+ "Fast and slow turns gave about the same number of steps ({0} and {1}): the keyboard doesn't speed the wheel up, it only sends the steps faster.": "La vuelta rápida y la lenta dieron casi el mismo número de pasos ({0} y {1}): el teclado no acelera la rueda, solo envía los pasos más rápido.",
+ "Now one full turn at a clearly different speed.": "Ahora da una vuelta completa a una velocidad claramente distinta de la anterior.",
+ "Now: {0} steps a second": "Ahora: {0} pasos por segundo",
+ "Shows whether the keyboard's own volume wheel speeds up when you turn it fast. While measuring, Claymore II Control lets go of the wheel, so it changes the volume. Turn it one full turn slowly, then one full turn fast, starting and stopping at the same spot.": "Muestra si el teclado envía más pasos por vuelta al girar rápido su rueda de volumen. Durante la medición, Claymore II Control libera la rueda para que vuelva a cambiar el volumen. Da una vuelta completa despacio y luego otra completa rápido. Empieza y termina en el mismo punto las dos veces.",
+ "Start measuring": "Iniciar medición",
+ "Stop measuring": "Detener medición",
+ "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "La vuelta rápida dio más pasos ({0} en vez de {1}): el propio teclado acelera la rueda.",
+ "Turn the wheel…": "Gira la rueda…",
+ "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "Vuelta {0}: {1} pasos en {2:0.0} s ({3:0} por segundo)"
 }

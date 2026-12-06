@@ -150,6 +150,7 @@ static partial class ClaymoreIIBridge
             if ((fresh & 0x06) == 0) continue;
             Interlocked.Exchange(ref lastWheelTicks, DateTime.UtcNow.Ticks);
             bool up = (fresh & 0x04) != 0;
+            if (DateTime.UtcNow < wheelMeasureUntil) WheelMeasureStep();
             CountSpecial(up ? "WheelUp" : "WheelDown");
             LevelBarStep(WheelModeNow() == "volume" || WheelTakesOver() ? WheelModeNow() : "volume");    // v1.9.18 F2 (macros off: the wheel is volume)
             WheelTurn(up);
@@ -213,7 +214,8 @@ static partial class ClaymoreIIBridge
     static bool WheelTakesOver()
     {
         var s = cfg;
-        return WheelModeNow() != "volume" && s.MacrosEnabled && DateTime.UtcNow >= macrosPausedUntil && DateTime.UtcNow >= learnUntil;
+        return WheelModeNow() != "volume" && s.MacrosEnabled && DateTime.UtcNow >= macrosPausedUntil && DateTime.UtcNow >= learnUntil
+               && DateTime.UtcNow >= wheelMeasureUntil;    // v1.24.2: the measurement lets go of the wheel (keyboard's own volume)
     }
 
     static readonly string[] WHEEL_TEXT = { "volume", "Volume", "scroll", "Scroll", "hscroll", "Sideways scroll", "zoom", "Zoom",
@@ -304,7 +306,8 @@ static partial class ClaymoreIIBridge
 
     // v1.9.11 (user: "the keyboard's own volume wheel speeds up when turned fast, ours is a fixed step"): a fast turn
     // counts more. Notches closer than 45 ms in the same direction = 3 steps, closer than 100 ms = 2, else 1.
-    // Our own guess at the feel (unverified how the keyboard's built-in volume wheel does it). Macros stay one per notch.
+    // Our own guess at the feel (unverified how the keyboard's built-in volume wheel does it; v1.24.2: measure it with
+    // Keyboard check › Wheel speed / WHEEL MEASURE, desk-tests N10). Macros stay one per notch.
     static DateTime lastNotch = DateTime.MinValue;
     static bool lastNotchUp;
     static int WheelSpeed(bool up)
@@ -481,6 +484,47 @@ static partial class ClaymoreIIBridge
     {
         int i = Array.IndexOf(SPECIAL_NAMES, name);
         if (i >= 0) Interlocked.Increment(ref specialCount[i]);
+    }
+
+    // ---- v1.24.2 wheel speed measurement (owner, 2026-12-06: "make the wheel feel native") ----------------------
+    // While the Keyboard check window measures, the bridge lets go of the wheel (WheelTakesOver = false): the volume keys
+    // go to Windows untouched, as the keyboard's own volume wheel. Every wheel step is one consumer report, the same
+    // stream Windows turns into VK_VOLUME_UP / DOWN, so steps per full turn, slow vs fast, show whether the keyboard
+    // itself speeds up. In memory only, no key data; ends 60 s after the last GET.
+    static DateTime wheelMeasureUntil = DateTime.MinValue;
+    static readonly object wheelMeasureLock = new object();
+    static readonly List<long> wheelSteps = new List<long>();        // step times (ticks) of the turn going on
+    static readonly List<string> wheelTurns = new List<string>();    // finished turns: "steps:ms"
+    const long WHEEL_TURN_GAP = 700 * TimeSpan.TicksPerMillisecond;  // a pause this long ends a turn
+
+    static void WheelMeasureStep()
+    {
+        long now = DateTime.UtcNow.Ticks;
+        lock (wheelMeasureLock) { EndWheelTurn(now); wheelSteps.Add(now); }
+    }
+
+    static void EndWheelTurn(long now)
+    {
+        if (wheelSteps.Count == 0 || now - wheelSteps[wheelSteps.Count - 1] < WHEEL_TURN_GAP) return;
+        long ms = (wheelSteps[wheelSteps.Count - 1] - wheelSteps[0]) / TimeSpan.TicksPerMillisecond;
+        if (wheelSteps.Count >= 3) { wheelTurns.Add(wheelSteps.Count + ":" + ms); if (wheelTurns.Count > 6) wheelTurns.RemoveAt(0); }
+        wheelSteps.Clear();
+    }
+
+    static string WheelMeasureCommand(string req)
+    {
+        if (req == "WHEEL MEASURE OFF") { wheelMeasureUntil = DateTime.MinValue; lock (wheelMeasureLock) { wheelSteps.Clear(); wheelTurns.Clear(); } return "WHEEL ok"; }
+        if (req == "WHEEL MEASURE ON") { lock (wheelMeasureLock) { wheelSteps.Clear(); wheelTurns.Clear(); } }
+        else if (req != "WHEEL MEASURE GET") return "WHEEL error=unknown";
+        wheelMeasureUntil = DateTime.UtcNow.AddSeconds(60);
+        long now = DateTime.UtcNow.Ticks;
+        lock (wheelMeasureLock)
+        {
+            EndWheelTurn(now);
+            int rate = 0; foreach (long t in wheelSteps) if (now - t <= TimeSpan.TicksPerSecond) rate++;
+            string cur = wheelSteps.Count == 0 ? "-" : wheelSteps.Count + ":" + (wheelSteps[wheelSteps.Count - 1] - wheelSteps[0]) / TimeSpan.TicksPerMillisecond;
+            return "WHEEL rate=" + rate + " cur=" + cur + " turns=" + (wheelTurns.Count == 0 ? "-" : string.Join(";", wheelTurns.ToArray()));
+        }
     }
 
     static string KeysReply()

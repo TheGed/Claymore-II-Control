@@ -36,7 +36,6 @@
  "(no macro)": "(makro yok)",
  "1. Profiles: Fn + 1 … Fn + 6": "1. Profiller: Fn + 1 … Fn + 6",
  "2. Numpad keys": "2. Numpad tuşları",
- "3. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "3. Klavyenin gönderdiği ham kodları göster (yalnızca yukarıdakilerden biri tepki vermezse gerekir) — bu açıkken makrolar duraklatılır",
  "Claymore II Control keyboard check, {0:yyyy-MM-dd HH:mm}": "Claymore II Control klavye denetimi, {0:yyyy-MM-dd HH:mm}",
  "Close": "Kapat",
  "Couldn't save: ": "Kaydedilemedi: ",
@@ -2243,5 +2242,16 @@
  "The pairing is fine": "Eşleşme sorunsuz",
  "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Bu denetim çoğu zaman bağlantıyı düzeltir. USB kablosunu çıkarın, ardından alıcıyı çıkarıp yeniden takın ve bir tuşa basın.\n\n",
  "Dongle pairing…": "Alıcı eşleştirme…",
- "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Klavye 2.4 GHz alıcı üzerinden artık bağlanmıyorsa uygulama, klavye ve alıcıdaki eşleşme verilerinin hâlâ aynı olup olmadığını denetler ve yeniden bağlanmalarına yardımcı olur. USB kablosunun ve alıcının aynı anda takılı olması gerekir."
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Klavye 2.4 GHz alıcı üzerinden artık bağlanmıyorsa uygulama, klavye ve alıcıdaki eşleşme verilerinin hâlâ aynı olup olmadığını denetler ve yeniden bağlanmalarına yardımcı olur. USB kablosunun ve alıcının aynı anda takılı olması gerekir.",
+ "3. Wheel speed": "3. Tekerlek hızı",
+ "4. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "4. Klavyenin gönderdiği ham kodları göster (yalnızca yukarıdakilerden biri tepki vermezse gerekir) — bu açıkken makrolar duraklatılır",
+ "Fast and slow turns gave about the same number of steps ({0} and {1}): the keyboard doesn't speed the wheel up, it only sends the steps faster.": "Hızlı ve yavaş turda adım sayıları birbirine yakındı ({0} ve {1}): klavye tekerleği hızlandırmıyor, yalnızca adımları daha hızlı gönderiyor.",
+ "Now one full turn at a clearly different speed.": "Şimdi tekerleği öncekinden belirgin şekilde farklı bir hızda tam bir tur çevirin.",
+ "Now: {0} steps a second": "Şu an: saniyede {0} adım",
+ "Shows whether the keyboard's own volume wheel speeds up when you turn it fast. While measuring, Claymore II Control lets go of the wheel, so it changes the volume. Turn it one full turn slowly, then one full turn fast, starting and stopping at the same spot.": "Klavyenin ses tekerleğini hızlı çevirdiğinizde tur başına daha fazla adım gönderip göndermediğini gösterir. Ölçüm sırasında Claymore II Control tekerleği serbest bırakır, böylece tekerlek ses düzeyini değiştirir. Tekerleği önce yavaşça, sonra hızlıca birer tam tur çevirin. Her iki turda da aynı noktadan başlayıp aynı noktada durun.",
+ "Start measuring": "Ölçümü başlat",
+ "Stop measuring": "Ölçümü durdur",
+ "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "Hızlı turda daha fazla adım sayıldı ({0}; yavaş turda {1}): klavye tekerleği kendisi hızlandırıyor.",
+ "Turn the wheel…": "Tekerleği çevirin…",
+ "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "{0}. tur: {2:0.0} sn içinde {1} adım (saniyede {3:0} adım)"
 }

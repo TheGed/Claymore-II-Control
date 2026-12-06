@@ -36,7 +36,6 @@
  "(no macro)": "(nessuna macro)",
  "1. Profiles: Fn + 1 … Fn + 6": "1. Profili: Fn + 1 … Fn + 6",
  "2. Numpad keys": "2. Tasti del tastierino",
- "3. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "3. Mostra i codici grezzi inviati dalla tastiera (serve solo se qualcosa sopra non reagisce): le macro sono in pausa finché è attivo",
  "Claymore II Control keyboard check, {0:yyyy-MM-dd HH:mm}": "Controllo tastiera di Claymore II Control, {0:yyyy-MM-dd HH:mm}",
  "Close": "Chiudi",
  "Couldn't save: ": "Impossibile salvare: ",
@@ -2243,5 +2242,16 @@
  "The pairing is fine": "Associazione corretta",
  "This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n": "Questa verifica spesso sblocca la connessione. Scollega il cavo USB, poi scollega e ricollega il ricevitore e premi un tasto.\n\n",
  "Dongle pairing…": "Associazione ricevitore…",
- "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Se la tastiera non si connette più tramite il ricevitore a 2.4 GHz, l’app verifica se i dati di associazione coincidono ancora e ti aiuta a ripristinare la connessione. Il cavo USB e il ricevitore devono essere collegati contemporaneamente."
+ "When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time.": "Se la tastiera non si connette più tramite il ricevitore a 2.4 GHz, l’app verifica se i dati di associazione coincidono ancora e ti aiuta a ripristinare la connessione. Il cavo USB e il ricevitore devono essere collegati contemporaneamente.",
+ "3. Wheel speed": "3. Velocità della rotella",
+ "4. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on": "4. Mostra i codici grezzi inviati dalla tastiera (serve solo se qualcosa qui sopra non risponde) — le macro sono in pausa finché questa opzione è attiva",
+ "Fast and slow turns gave about the same number of steps ({0} and {1}): the keyboard doesn't speed the wheel up, it only sends the steps faster.": "Il giro veloce e quello lento hanno dato circa lo stesso numero di scatti ({0} e {1}): la tastiera non accelera la rotella, si limita a segnalare gli scatti più in fretta.",
+ "Now one full turn at a clearly different speed.": "Ora fai un giro completo a una velocità ben diversa da quella di prima.",
+ "Now: {0} steps a second": "Ora: {0} scatti al secondo",
+ "Shows whether the keyboard's own volume wheel speeds up when you turn it fast. While measuring, Claymore II Control lets go of the wheel, so it changes the volume. Turn it one full turn slowly, then one full turn fast, starting and stopping at the same spot.": "Mostra se la tastiera segnala più scatti per giro quando giri velocemente la sua rotella del volume. Durante la misurazione, Claymore II Control lascia che la rotella regoli il volume. Fai un giro completo lentamente, poi un altro velocemente. Parti e fermati nello stesso punto entrambe le volte.",
+ "Start measuring": "Avvia misurazione",
+ "Stop measuring": "Ferma misurazione",
+ "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "Il giro veloce ha dato più scatti ({0} anziché {1}): è la tastiera stessa ad accelerare la rotella.",
+ "Turn the wheel…": "Gira la rotella…",
+ "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "Giro {0}: {1} scatti in {2:0.0} s ({3:0} al secondo)"
 }
