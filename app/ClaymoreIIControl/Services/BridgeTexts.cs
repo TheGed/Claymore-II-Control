@@ -28,7 +28,7 @@ public static class BridgeTexts
                 Line("wheel_" + mode, L.F($"Wheel: {name}"));
                 Line("wheel_" + mode + "_held", L.F($"Wheel: {name} (held)"));
             }
-            Line("panic_1", L.T("Macros and key assignments are off now (you held both Ctrl keys + Esc)."));
+            Line("panic_1", L.T("Macros and key assignments are off. You held both Ctrl keys + Esc."));
             Line("panic_2", L.T("Turn them on again in Claymore II Control › Macros & Wheel."));
             string path = Path.Combine(dir, FileName), text = sb.ToString();
             if (File.Exists(path) && File.ReadAllText(path, Encoding.UTF8) == text) return;

@@ -199,7 +199,7 @@ public partial class MainWindow
             (L.T("App closed"), pc && u.AppClosed > TimeSpan.Zero ? Span(u.AppClosed) : "—"),
         });
         if (dp.StPc.Children.Count > 6 && dp.StPc.Children[6] is TextBlock kbl)
-            kbl.ToolTip = L.T("Estimated from gaps in battery readings while the PC was on and the background helper was running.");
+            kbl.ToolTip = L.T("Estimated from gaps in battery readings while the PC was on and the background service was running.");
         dp.StPcHint.Text = u.PcFrom is DateTime pf && pf > DateTime.Now.AddDays(-7).AddMinutes(1) ? L.F($"Since {pf:d MMM HH:mm}")
             : u.PcFrom is null ? L.T("No PC events recorded") : L.T("Last 7 days");
         ShowStatsDetail();

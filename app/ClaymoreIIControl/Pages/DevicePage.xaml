@@ -32,9 +32,9 @@
                         <TextBlock Grid.Row="2" x:Name="BatSignalLabel" FontSize="13" Foreground="{DynamicResource MutedBrush}" Text="Answers" VerticalAlignment="Center"/>
                         <TextBlock Grid.Row="2" Grid.Column="1" x:Name="BatSignal"/>
                         <TextBlock Grid.Row="3" x:Name="BatVoltLabel" FontSize="13" Foreground="{DynamicResource MutedBrush}" Text="Voltage" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Row="3" Grid.Column="1" x:Name="BatVolt" ToolTip="Read from the keyboard's battery report; not yet checked with a meter."/>
+                        <TextBlock Grid.Row="3" Grid.Column="1" x:Name="BatVolt" ToolTip="Voltage reported by the keyboard. Not yet verified with a meter."/>
                         <TextBlock Grid.Row="4" x:Name="BatEstLabel" FontSize="13" Foreground="{DynamicResource MutedBrush}" Text="App estimate" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Row="4" Grid.Column="1" x:Name="BatVoltHint" ToolTip="The app's own estimate from the voltage and how long your battery lasted before (Device › Battery)."/>
+                        <TextBlock Grid.Row="4" Grid.Column="1" x:Name="BatVoltHint" ToolTip="The app estimates the battery level using voltage and your past time on battery (Device › Battery)."/>
                     </Grid>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,8" Text="Battery Lights"/>
                     <Grid>
@@ -56,17 +56,17 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Keyboard Check"/>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="See live what the keyboard reports: Fn + 1…6, M1–M4 and the wheel."/>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="See the active profile (Fn + 1…6) and test M1–M4 and the wheel."/>
                     <WrapPanel Margin="0,8,0,0">   <!-- v1.25: wraps if a long translation doesn't fit three buttons in a row -->
                         <Button Content="Keyboard check…" Click="KeyboardCheck_Click" Margin="0,0,0,8"
-                                ToolTip="See live which profile the keyboard reports (Fn + 1…6) and whether M1–M4 and the wheel are recognised"/>
+                                ToolTip="See which profile is active (Fn + 1…6) and test M1–M4 and the wheel"/>
                         <!-- v1.9.11 (user OK 2026-11-25): re-pair the keyboard with its dongle, our own code from the captured protocol -->
                         <!-- v1.24.2: checks both sides' pairing data first (PAIR READ), re-pairs only when they differ or on request -->
                         <Button Content="Dongle pairing…" Click="RepairDongle_Click" Margin="8,0,0,8"
-                                ToolTip="When the keyboard no longer links over the 2.4 GHz dongle: checks whether the keyboard and the dongle still match, then helps you link them again. Needs the USB cable and the dongle plugged in at the same time."/>
+                                ToolTip="If the keyboard won't connect through the 2.4 GHz dongle, check whether they're still paired and pair them again if needed. Plug in both the keyboard's USB cable and the dongle first."/>
                         <!-- v1.25 (owner): the pairing tool's closing RF steps without new pairing data (bridge PAIR NUDGE) -->
-                        <Button Content="Nudge the link" Click="NudgeDongle_Click" Margin="8,0,0,8"
-                                ToolTip="When the keyboard won't link over the dongle: runs the last steps of ASUS's pairing again and changes no pairing data. Works with the dongle alone, or with the USB cable plugged in too."/>
+                        <Button Content="Retry connection" Click="NudgeDongle_Click" Margin="8,0,0,8"
+                                ToolTip="Retries the dongle connection without changing the pairing. The dongle must be plugged in, but the USB cable is optional."/>
                     </WrapPanel>
                 </StackPanel>
             </Border>
@@ -79,13 +79,13 @@
                     <CheckBox x:Name="BlackShutdown" Style="{StaticResource SwitchRow}" Content="When the PC shuts down or you sign out" Click="Check_Click" Tag="power:black_on_shutdown"/>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,12,0,4" Text="Idle"/>
                     <CheckBox x:Name="PauseLocked" Style="{StaticResource SwitchRow}" Content="Pause effects when the PC is locked or the screen is off" Click="Check_Click" Tag="power:pause_locked"
-                              ToolTip="Uses less CPU. Ripples and the low-battery warning still play."/>
+                              ToolTip="Uses less processing power. Ripples and the low-battery warning still work."/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Sleep and Power"/>
-                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Lights turn off after inactivity. On wireless, the keyboard sleeps 1 minute later."/>
+                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="The lights turn off after the keyboard sits idle. When connected wirelessly, the keyboard sleeps 1 minute after the lights turn off."/>
                     <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Press a key to wake it. The settings below are separate from PC sleep."/>
                     <DockPanel Margin="0,8,0,0">
                         <TextBlock Text="Lights off after (wireless)" Width="216" VerticalAlignment="Center"/>
@@ -100,9 +100,9 @@
                         </ComboBox>
                     </DockPanel>
                     <DockPanel Margin="0,8,0,0">
-                        <TextBlock Text="Lights off after (plugged in)" Width="216" VerticalAlignment="Center"/>
+                        <TextBlock Text="Lights off after (USB cable)" Width="216" VerticalAlignment="Center"/>
                         <ComboBox x:Name="CableSleep" SelectionChanged="CableSleep_Changed" Tag="power:cable_sleep"
-                                  ToolTip="On the USB cable the keyboard never sleeps by itself; this only turns the lights off.">
+                                  ToolTip="When connected by USB cable, the keyboard stays awake. This setting only turns off the lights.">
                             <ComboBoxItem Tag="never">Never</ComboBoxItem>
                             <ComboBoxItem Tag="1">1 minute</ComboBoxItem>
                             <ComboBoxItem Tag="2">2 minutes</ComboBoxItem>
@@ -118,7 +118,7 @@
                     <DockPanel Margin="0,8,0,0">
                         <TextBlock Text="Battery saving" Width="216" VerticalAlignment="Center"/>
                         <ComboBox x:Name="KbSaving" SelectionChanged="Combo_Changed" Tag="power:power_saving"
-                                  ToolTip="The keyboard's own power saving (Armoury Crate's setting). When exactly it starts is unverified.">
+                                  ToolTip="The same built-in power saving you can set in Armoury Crate. The exact timing hasn't been verified.">
                             <ComboBoxItem Tag="default">Keep the keyboard's setting</ComboBoxItem>
                             <ComboBoxItem Tag="off">Off</ComboBoxItem>
                             <ComboBoxItem Tag="dim">Dim lights</ComboBoxItem>
@@ -151,17 +151,17 @@
                             <TextBlock TextWrapping="Wrap" Tag="wrap" Text="1. Plug in the USB cable (wired mode) and leave the dongle plugged in too."/>
                             <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="2. Attach the numpad, so its firmware is updated as well."/>
                             <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="3. Close other RGB programs (OpenRGB, SignalRGB, Armoury Crate)."/>
-                            <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="4. Press “Release the keyboard” below, so this app lets go of it."/>
-                            <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="5. Download ASUS's standalone update (MA02 FW update.zip) from their forum post, unzip it, run it and wait until it is done. Don't unplug anything meanwhile."/>
-                            <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="6. Press “Done” to give the keyboard back to this app."/>
+                            <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="4. Select “Release the keyboard” below."/>
+                            <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="5. Download the standalone update (MA02 FW update.zip) from ASUS's forum post. Unzip the file, run the updater and wait for it to finish. Don't unplug anything during the update."/>
+                            <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,4,0,0" Text="6. Select “Done — take the keyboard back”."/>
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                 <Button Content="Open ASUS's firmware post" Click="FwAsus_Click" ToolTip="ASUS's forum post with the standalone firmware update (no Armoury Crate needed)"/>
                                 <Button x:Name="FwRelease" Content="Release the keyboard" Margin="8,0,0,0" Click="FwRelease_Click"
-                                        ToolTip="This app stops using the keyboard (no lighting from the app) until you press Done, or for 30 minutes at most"/>
+                                        ToolTip="The app stops using the keyboard, including controlling its lighting, until you select “Done — take the keyboard back” or 30 minutes pass"/>
                             </StackPanel>
                             <TextBlock x:Name="FwReleaseNote" Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,6,0,0"/>
                             <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,10,0,0"
-                                       Text="If the keyboard acts up: hold Fn + Esc for 10–15 seconds to reset it to factory settings (from ASUS support; this clears the profiles stored in the keyboard, the app's settings stay)."/>
+                                       Text="If the keyboard isn't working as expected, ASUS support recommends holding Fn + Esc for 10–15 seconds to restore factory settings. This clears profiles saved on the keyboard but keeps your app settings."/>
                         </StackPanel>
                     </Expander>
                 </StackPanel>
@@ -245,7 +245,7 @@
                         <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Height="16" Text="Estimates are rough."
                                    ToolTip="Estimates use voltage readings taken on battery power. The drain rate needs at least 30 minutes on battery."/>
                         <CheckBox x:Name="BatHistory" Style="{StaticResource SwitchRow}" Content="Record battery readings" Click="BatHistory_Click"
-                                  ToolTip="The background helper saves one reading per minute in battery-history.csv and keeps it for 90 days: battery level, charging, voltage, and cable or dongle. It doesn&apos;t record key presses."/>
+                                  ToolTip="The background service saves one reading per minute in battery-history.csv and keeps it for 90 days: battery level, charging, voltage, and cable or dongle. It doesn't record key presses."/>
                     </StackPanel>
                 </Border>
                 <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0">
@@ -416,7 +416,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="Key labels" Width="140" VerticalAlignment="Center"/>
                         <ComboBox x:Name="LabelsBox" Width="320" SelectionChanged="Labels_Changed"
-                                  ToolTip="Which keyboard language the preview and the macro editor use for the key labels. Pick the one printed on your keycaps if Windows types in another language."/>
+                                  ToolTip="Sets the keyboard language for key labels in the preview and macro editor. If your Windows keyboard language differs from your keycaps, choose the language that matches your keycaps."/>
                     </StackPanel>
                     <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                                Text="ISO: tall Enter and a short left Shift. Key labels follow your Windows keyboard language, or the one on your keycaps."/>

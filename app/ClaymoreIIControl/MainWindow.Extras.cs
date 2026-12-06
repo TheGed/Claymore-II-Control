@@ -12,9 +12,9 @@ public partial class MainWindow
 {
     static readonly (string Id, string Title, string What)[] ExtraList =
     {
-        ("focus", L.T("Focus Timer"), L.T("A Pomodoro timer on the F-row, with focus keys, sounds and a history.")),
-        ("lock", L.T("Lock Me In"), L.T("During a focus session only your work programs may be in front. Needs the Focus Timer.")),
-        ("drive", L.T("Google Drive Backup"), L.T("A daily copy of your settings in your own Google Drive.")),
+        ("focus", L.T("Focus Timer"), L.T("A Pomodoro timer on the F-row, with focus keys, sounds and a session history.")),
+        ("lock", L.T("Lock Me In"), L.T("Only work apps can come to the front during a focus session. Requires the Focus Timer.")),
+        ("drive", L.T("Google Drive Backup"), L.T("Backs up your settings to Google Drive daily when they change.")),
         ("notify", L.T("Notification Light"), L.T("The keyboard logo lights up when a Windows notification arrives.")),
     };
 
@@ -47,8 +47,8 @@ public partial class MainWindow
         panel.Children.Add(new TextBlock { Text = what, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Tag = "wrap" });
         panel.Children.Add(new TextBlock
         {
-            Text = id == "lock" && !ExtraOn("focus") ? L.T("Turning it on also turns on the Focus Timer. Settings › Features has every feature.")
-                 : L.T("Nothing of it runs while it is off. Settings › Features has every feature."),
+            Text = id == "lock" && !ExtraOn("focus") ? L.T("Turning this on also turns on the Focus Timer. Manage optional features in Settings › Features.")
+                 : L.T("This feature doesn't run while it's off. Manage optional features in Settings › Features."),
             Style = (Style)FindResource("Hint"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Tag = "wrap", Margin = new Thickness(0, 4, 0, 0)
         });
         var btn = new Button { Content = L.T("Turn on"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0),
@@ -103,8 +103,8 @@ public partial class MainWindow
         SP.DriveBox.Visibility = V(ExtraOn("drive")); SP.DriveOff.Visibility = V(!ExtraOn("drive"));
         LightingPage.NotifyBox.Visibility = V(ExtraOn("notify")); LightingPage.NotifyOff.Visibility = V(!ExtraOn("notify"));
         if (FP.LockOff.Content is StackPanel { Children.Count: > 2 } lp && lp.Children[2] is TextBlock hint)
-            hint.Text = !ExtraOn("focus") ? L.T("Turning it on also turns on the Focus Timer. Settings › Features has every feature.")
-                                          : L.T("Nothing of it runs while it is off. Settings › Features has every feature.");
+            hint.Text = !ExtraOn("focus") ? L.T("Turning this on also turns on the Focus Timer. Manage optional features in Settings › Features.")
+                                          : L.T("This feature doesn't run while it's off. Manage optional features in Settings › Features.");
         ShowFocus();
     }
 

@@ -118,8 +118,8 @@ public partial class MainWindow
         FlushPending();
         string? own = key == "none" ? null : KeysIni().Get("keys", key);
         StatusText.Text = own is { Length: > 0 }
-            ? L.F($"{key} has its own macro ({own}); remove it in Macros & wheel to use it here")
-            : key == "none" ? L.T("No key for this job") : $"{key}: " + BuiltInAction(key);
+            ? L.F($"{key} already has a macro ({own}); remove the macro in Macros & Wheel to use this key here")
+            : key == "none" ? L.T("No key assigned") : $"{key}: " + BuiltInAction(key);
         UpdateKeyTips();
     }
 

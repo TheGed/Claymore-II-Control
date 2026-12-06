@@ -16,7 +16,7 @@ public sealed class FirstRunWindow : Window
     readonly RadioButton _ansi = new() { Content = L.T("ANSI — wide Enter, long left Shift"), GroupName = "layout", Margin = new Thickness(0, 6, 0, 0) };
     readonly ComboBox _numpad = new() { Width = 220, HorizontalAlignment = HorizontalAlignment.Left };
     readonly CheckBox _start = new() { Content = L.T("Start keyboard lighting when I sign in"), IsChecked = true };
-    readonly CheckBox _tray = new() { Content = L.T("Also put the Claymore II Control icon in the tray (quick switching)"), Margin = new Thickness(0, 6, 0, 0) };
+    readonly CheckBox _tray = new() { Content = L.T("Show the Claymore II Control tray icon for quick switching"), Margin = new Thickness(0, 6, 0, 0) };
     // v1.21 (review UX-7): every preset at once, two columns of radio buttons (the old list showed four rows, scrolled
     // and kept the grey list look in light themes)
     readonly System.Windows.Controls.Primitives.UniformGrid _looks = new() { Columns = 2, HorizontalAlignment = HorizontalAlignment.Left };
@@ -63,17 +63,17 @@ public sealed class FirstRunWindow : Window
 
         var root = new StackPanel();
         root.Children.Add(new TextBlock { Text = L.T("Let's set up your Claymore II"), FontSize = 20, FontWeight = FontWeights.Bold });
-        root.Children.Add(Hint(L.T("Everything here can be changed later in the app. Nothing needs admin rights.")));
+        root.Children.Add(Hint(L.T("You can change these settings later. No administrator permissions are needed.")));
         root.Children.Add(Section(L.T("1.  Keyboard layout")));
         root.Children.Add(_iso); root.Children.Add(_ansi);
         root.Children.Add(Section(L.T("2.  Numpad side")));
         root.Children.Add(_numpad);
-        root.Children.Add(Hint(L.T("The Claymore II's numpad can be attached on either side; automatic detection works for most people.")));
+        root.Children.Add(Hint(L.T("You can attach the numpad on either side. The app can usually detect which side it's on.")));
         root.Children.Add(Section(L.T("3.  Start with Windows")));
         root.Children.Add(_start); root.Children.Add(_tray);
         root.Children.Add(Section(L.T("4.  Starting preset")));
         root.Children.Add(_looks);
-        root.Children.Add(Hint(L.T("“Sync with OpenRGB” lets OpenRGB colour the keyboard together with the rest of your PC — you'll be taken to the Lighting page to add the keyboard to OpenRGB.")));
+        root.Children.Add(Hint(L.T("“Sync with OpenRGB” matches your keyboard lighting to the rest of your PC — the app opens the Lighting page so you can add the keyboard to OpenRGB.")));
 
         var done = new Button { Content = L.T("Done"), Width = 110, IsDefault = true, Style = (Style)FindResource("AccentButtonStyle") };
         done.Click += (_, _) => Finish();
@@ -111,7 +111,7 @@ public sealed class FirstRunWindow : Window
                 WantsOpenRgb = new IniFile(LookStore.FileOf(look)).Get("keyboard", "base") == "follow";
             }
             _app.Save();
-            if (err is not null) Dialog.Info(this, L.T("Couldn't set up starting with Windows"), err);
+            if (err is not null) Dialog.Info(this, L.T("Couldn't enable Start with Windows"), err);
             DialogResult = true;
         }
         catch (Exception ex) { Dialog.Info(this, L.T("Couldn't save"), ex.Message); }

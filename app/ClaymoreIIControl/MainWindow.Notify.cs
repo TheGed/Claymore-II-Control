@@ -230,9 +230,9 @@ public partial class MainWindow
     {
         bool denied = _notes.Access is "denied" or "error";
         LPn.NotifyAccessBtn.Visibility = denied ? Visibility.Visible : Visibility.Collapsed;
-        LPn.NotifyAccess.Text = !_app.NotifyOn ? L.T("Off. When on, the app only sees which app sent a notification, never what it says.")
+        LPn.NotifyAccess.Text = !_app.NotifyOn ? L.T("Off. When enabled, this feature reads the sender app's name, not the notification contents.")
             : denied ? L.T("Windows doesn't let the app see notifications. Allow it in Settings › Privacy › Notifications.")
-            : _notes.Running ? L.T("On: watching for new notifications.") + _notifyLast + (Get("keyboard", "control", "app") == "onboard" ? L.T(" The keyboard shows its stored lighting now, so the logo light only works when this app controls the lights.") : "")
+            : _notes.Running ? L.T("On: ready for new notifications.") + _notifyLast + (Get("keyboard", "control", "app") == "onboard" ? L.T(" The keyboard is using stored lighting. Let this app control the lights to use the notification light.") : "")
             : L.T("Starting…");
     }
 
@@ -358,7 +358,7 @@ public partial class MainWindow
             var row = new DockPanel { MinHeight = 36 };
             var mode = new ComboBox { Width = 168, VerticalAlignment = VerticalAlignment.Center, Tag = id };
             AutomationPropertiesName(mode, name + L.T(" notification light"));
-            foreach (var (t, l) in new[] { ("off", L.T("No light")), ("normal", L.T("Normal colours")), ("own", L.T("Own colours")) })
+            foreach (var (t, l) in new[] { ("off", L.T("No light")), ("normal", L.T("Normal colours")), ("own", L.T("Custom logo colours")) })
                 mode.Items.Add(new ComboBoxItem { Content = l, Tag = t });
             SelectByTag(mode, rule?.Mode is "normal" or "own" ? rule.Mode : "off");   // v1.9.14: off unless turned on
             var style = new ComboBox { Width = 180, Margin = new Thickness(0, 0, 8, 0) };   // v1.22: 135 cut "Önce sol, sonra sağ"; v1.23: 165 cut fr / pl / ru
@@ -368,7 +368,7 @@ public partial class MainWindow
             var c2 = new Button { Width = 40, Height = 26, Margin = new Thickness(0, 0, 6, 0), ToolTip = L.T("Second colour (right)") };
             SetSwatch(c1, rule?.Color ?? _app.NotifyColor); SetSwatch(c2, rule?.Color2 ?? _app.NotifyColor2);
             // v1.9.14 (user): an app with its own look gets its own Try it
-            var tryIt = new Button { Content = L.T("Test colours"), Margin = new Thickness(0, 0, 8, 0), ToolTip = L.T("Shows this app's colours on the logo") };
+            var tryIt = new Button { Content = L.T("Test colours"), Margin = new Thickness(0, 0, 8, 0), ToolTip = L.T("Preview this app's notification colours on the logo") };
             AutomationPropertiesName(tryIt, L.F($"Test {name} colours"));
             // own colours: a second 36 px row under the name, so the name keeps its width
             var own = new StackPanel { Orientation = Orientation.Horizontal, MinHeight = 36, Margin = new Thickness(16, 0, 0, 0), Visibility = rule?.Mode == "own" ? Visibility.Visible : Visibility.Collapsed };

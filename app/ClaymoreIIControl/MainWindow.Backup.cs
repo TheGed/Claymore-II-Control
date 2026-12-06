@@ -24,8 +24,8 @@ public partial class MainWindow
         new("macros", L.T("key sets"), n => n.StartsWith("Macros/"), c => L.F($"Key sets ({c})")),
         new("apps", L.T("app rules"), n => n == "Apps.ini" || n.StartsWith("Games/"), _ => L.T("App and game rules, with their own profiles")),
         new("groups", L.T("key groups"), n => n == "Groups.ini", _ => L.T("Key groups")),
-        new("onboard", L.T("stored keyboard profiles"), n => n == "Onboard.ini", _ => L.T("Profiles stored on the keyboard (sent with Sync)")),
-        new("app", L.T("app options"), n => n == "app.json", _ => L.T("App options (theme, page list, key style)")),
+        new("onboard", L.T("profiles stored on the keyboard"), n => n == "Onboard.ini", _ => L.T("Profiles stored on the keyboard (sent with Sync)")),
+        new("app", L.T("app options"), n => n == "app.json", _ => L.T("App options (theme, page list, keyboard style)")),
     };
 
     /// <summary>v1.9.14 (security, Kaan's PR #3): no settings file comes near this; a larger entry isn't ours (and could fill the disk).</summary>
@@ -97,7 +97,7 @@ public partial class MainWindow
             var parts = BackupParts.Where(pt => entries.Any(en => pt.Has(en.FullName))).ToArray();
             static bool IsIndex(string n) => n.EndsWith("/index.ini", StringComparison.OrdinalIgnoreCase);   // v1.10: names, not a preset
             string[] labels = parts.Select(pt => pt.Label(entries.Count(en => pt.Has(en.FullName) && !IsIndex(en.FullName)))).ToArray();
-            var pick = Dialog.Pick(this, L.T("Restore Settings"), L.T("Take these from the backup. They replace what you have now; your current settings are saved to the Backups folder first."),
+            var pick = Dialog.Pick(this, L.T("Restore Settings"), L.T("Choose what to restore. The selected items replace your current ones; the app saves your current settings to the Backups folder first."),
                                    labels, L.T("Restore"));
             if (pick is null) return;
             var chosen = parts.Where((_, i) => pick[i]).ToArray();
@@ -113,8 +113,8 @@ public partial class MainWindow
             var keepRisky = new HashSet<(string, int)>();
             if (risky.Count > 0)
             {
-                var rp = Dialog.Pick(this, L.T("Macros That Open Programs, Type or Press Keys"),
-                    L.T("The backup has keys that open a program or link, type text or press other keys for you. Tick only the ones you made yourself; the others are left out."),
+                var rp = Dialog.Pick(this, L.T("Macros That Open Apps or Links, Type Text or Press Keys"),
+                    L.T("The backup includes key assignments that open an app or link, type text or press other keys. Tick only the assignments you made yourself; the rest won't be restored."),
                     risky.Select(r => r.Text).ToArray(), L.T("Restore"), risky.Select(_ => false).ToArray(), allowNone: true);
                 if (rp is null) return;
                 for (int i = 0; i < risky.Count; i++) if (rp[i]) keepRisky.Add((risky[i].Entry, risky[i].Line));
@@ -149,7 +149,7 @@ public partial class MainWindow
             EditLook(LookStore.LookOf(_slot));
             LoadValues();
             BackupInfo.Text = L.T("Restored: ") + string.Join(", ", chosen.Select(pt => pt.Short)) +
-                              (chosen.Any(pt => pt.Id == "app") ? L.T(". Some app options (theme, window) apply after a restart.") : ".");
+                              (chosen.Any(pt => pt.Id == "app") ? L.T(". Some app options (theme, window) take effect after you restart the app.") : ".");
             OfferUndo(L.T("Settings restored"), undo);
         }
         catch (Exception ex)
@@ -212,7 +212,7 @@ public partial class MainWindow
                 "text" => L.F($"{key} → types {what}   ({where})"),
                 "seq" => L.F($"{key} → plays {SeqSteps(what)} key steps, starting with {SeqStart(what)}   ({where})"),
                 "key" or "media" => L.F($"{key} → presses {what.Replace("+", " + ")}   ({where})"),
-                _ => L.F($"{key} → unknown job \"{v}\"   ({where})"),
+                _ => L.F($"{key} → unknown action \"{v}\"   ({where})"),
             });
         }
     }

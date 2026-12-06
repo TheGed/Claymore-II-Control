@@ -21,7 +21,7 @@ public sealed class MacroRecorderWindow : Window
     readonly ScrollViewer _scroll;
     readonly TextBlock _empty, _status;
     readonly CheckBox _delays = new() { Content = L.T("Record delays"), IsChecked = true, VerticalAlignment = VerticalAlignment.Center,
-        ToolTip = L.T("On: the pauses between your key presses are kept. Off: the keys follow each other at once (you can add waits afterwards).") };
+        ToolTip = L.T("On: keeps the pauses between keypresses. Off: plays the steps without pauses. You can add waits afterwards.") };
     readonly Button _record = new() { Content = L.T("Record"), MinWidth = 110 };
     readonly ComboBox _repeat = new() { Width = 300 };
     readonly Func<string, Task> _command;
@@ -42,7 +42,7 @@ public sealed class MacroRecorderWindow : Window
         int repeat = Parse(value, _steps);
 
         var root = new StackPanel();
-        root.Children.Add(Ui.Sub(L.F($"For {key}. Click Record and press the keys; only key presses in this window are recorded. Click Stop when you are done."), 0, 10));
+        root.Children.Add(Ui.Sub(L.F($"Macro for {key}. Click Record, then press the keys in this window. Click Stop when you're done."), 0, 10));
 
         var top = new StackPanel { Orientation = Orientation.Horizontal };
         _record.Click += (_, _) => { if (_recording) StopRecording(); else StartRecording(); };
@@ -60,7 +60,7 @@ public sealed class MacroRecorderWindow : Window
         root.Children.Add(_scroll);
 
         var edit = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        var addWait = new Button { Content = L.T("Add a wait"), ToolTip = L.T("Adds a 100 ms wait at the end; change it in the list") };
+        var addWait = new Button { Content = L.T("Add a wait"), ToolTip = L.T("Adds a 100 ms wait at the end. Edit it in the step list.") };
         addWait.Click += (_, _) => { _steps.Add(new Step { Kind = 'w', Ms = 100 }); Rebuild(); _scroll.ScrollToEnd(); };
         var clear = new Button { Content = L.T("Delete all steps"), Margin = new Thickness(8, 0, 0, 0) };
         clear.Click += (_, _) => { _steps.Clear(); Rebuild(); };
@@ -70,14 +70,14 @@ public sealed class MacroRecorderWindow : Window
 
         var rep = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
         rep.Children.Add(new TextBlock { Text = L.T("Plays"), Width = 60, VerticalAlignment = VerticalAlignment.Center });
-        foreach (var (n, text) in new[] { (1, L.T("Once")), (2, L.T("2 times")), (3, L.T("3 times")), (5, L.T("5 times")), (10, L.T("10 times")), (0, L.T("Again and again until the key is pressed again")) })
+        foreach (var (n, text) in new[] { (1, L.T("Once")), (2, L.T("2 times")), (3, L.T("3 times")), (5, L.T("5 times")), (10, L.T("10 times")), (0, L.T("Repeat until pressed again")) })
             _repeat.Items.Add(new ComboBoxItem { Content = text, Tag = n });
         if (repeat is not (0 or 1 or 2 or 3 or 5 or 10)) _repeat.Items.Insert(_repeat.Items.Count - 1, new ComboBoxItem { Content = L.F($"{repeat} times"), Tag = repeat });
         _repeat.SelectedItem = _repeat.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (int)i.Tag == repeat) ?? _repeat.Items[0];
         AutomationName(_repeat, L.T("Plays"));
         rep.Children.Add(_repeat);
         root.Children.Add(rep);
-        root.Children.Add(Ui.Foot(L.T("Pressing the key again while the macro plays stops it. Keys still held at the end are let go.")));
+        root.Children.Add(Ui.Foot(L.T("Press the assigned key again to stop playback. The app releases any keys the macro is still holding.")));
 
         var ok = new Button { Content = "OK", Width = 90, Style = (Style)FindResource("AccentButtonStyle") };
         ok.Click += (_, _) =>
@@ -154,7 +154,7 @@ public sealed class MacroRecorderWindow : Window
 
     void Add(char kind, string name)
     {
-        if (_steps.Count >= 480) { StopRecording(); _status.Text = L.T("That is the most steps one macro can have."); return; }
+        if (_steps.Count >= 480) { StopRecording(); _status.Text = L.T("This macro has reached the step limit."); return; }
         long now = _clock.ElapsedMilliseconds;
         if (_delays.IsChecked == true && _lastMs >= 0 && now - _lastMs > 0)
             _steps.Add(new Step { Kind = 'w', Ms = (int)Math.Min(60000, now - _lastMs) });
@@ -186,7 +186,7 @@ public sealed class MacroRecorderWindow : Window
             {
                 left.Children.Add(new TextBlock { Text = L.T("Wait"), Width = 70, VerticalAlignment = VerticalAlignment.Center });
                 var box = new TextBox { Text = s.Ms.ToString(), Width = 80, IsEnabled = !_recording };
-                AutomationName(box, L.F($"Wait of step {i + 1} in milliseconds"));
+                AutomationName(box, L.F($"Wait time for step {i + 1} in milliseconds"));
                 box.TextChanged += (_, _) => { if (int.TryParse(box.Text.Trim(), out int ms)) s.Ms = Math.Clamp(ms, 0, 60000); };
                 box.LostFocus += (_, _) => box.Text = s.Ms.ToString();
                 left.Children.Add(box);

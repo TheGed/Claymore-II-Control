@@ -27,7 +27,7 @@ public partial class MainWindow
         double fs = Math.Max(11, tb.FontSize - 1);
         tb.Inlines.Add(new InlineUIContainer(Pill(s, fs)) { BaselineAlignment = BaselineAlignment.Center });
         tb.Inlines.Add(new Run(" ⓘ ") { FontSize = fs, Foreground = Brushes.Gray });
-        tb.Inlines.Add(new Run((longForm ? L.T("Answers in ") : "") + s.LinkMs + " ms" + (longForm && s.LinkLost > 0 ? L.F($" · {s.LinkLost}% lost") : "")));
+        tb.Inlines.Add(new Run((longForm ? L.T("Responds in ") : "") + s.LinkMs + " ms" + (longForm && s.LinkLost > 0 ? L.F($" · {s.LinkLost}% of checks got no response") : "")));
         tb.ToolTip = BatteryMath.LinkDetail(s);
     }
 

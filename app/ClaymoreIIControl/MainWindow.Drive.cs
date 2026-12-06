@@ -35,7 +35,7 @@ public partial class MainWindow
         SP.DriveStatus.Text = message ?? (!_drive.SetUp ? L.T("Not set up in this copy of the app.")
             : !_drive.Connected ? L.T("Not connected.")
             : L.T("Connected") + (st.LastUpload > DateTime.MinValue ? L.F($" · last backup {st.LastUpload.ToLocalTime():d MMM HH:mm}") : L.T(" · no backup yet"))
-              + (st.LastError is { Length: > 0 } err ? L.T(" · last try failed: ") + err : ""));
+              + (st.LastError is { Length: > 0 } err ? L.T(" · last backup attempt failed: ") + err : ""));
         SP.DriveStatus.ToolTip = SP.DriveStatus.Text;
         bool on = _drive.Connected && !_driveBusy;
         SP.DriveConnectBtn.Visibility = _drive.Connected ? Visibility.Collapsed : Visibility.Visible;
@@ -69,7 +69,7 @@ public partial class MainWindow
     internal async void DriveDisconnect()
     {
         if (_drive is null || _driveBusy) return;
-        if (!Dialog.Confirm(this, L.T("Disconnect Google Drive?"), L.T("The app forgets its access on this PC and asks Google to remove it. The backups already in your Drive stay there."), L.T("Disconnect"))) return;
+        if (!Dialog.Confirm(this, L.T("Disconnect Google Drive?"), L.T("The app removes its sign-in from this PC and asks Google to revoke its access. Your existing backups stay in Google Drive."), L.T("Disconnect"))) return;
         await _drive.DisconnectAsync();
         AppLog.Write("Google Drive disconnected");
         ShowDrive();
@@ -87,7 +87,7 @@ public partial class MainWindow
         string id = SP.DriveClientId.Text.Trim(), secret = SP.DriveClientSecret.Text.Trim();
         if (id != (_app.DriveClientId ?? "") && _drive?.Connected == true) _ = _drive.DisconnectAsync();     // another client: sign in again
         _app.DriveClientId = id.Length > 0 ? id : null; _app.DriveClientSecret = secret.Length > 0 ? secret : null; _app.Save();
-        ShowDrive(id.Length > 0 ? L.T("Using your own Google client. Connect to sign in with it.") : null);
+        ShowDrive(id.Length > 0 ? L.T("Your Google credentials are set. Select Connect Google Drive to sign in.") : null);
     }
 
     internal async void DriveNow() => await DriveUpload(manual: true);
@@ -138,7 +138,7 @@ public partial class MainWindow
             var list = await _drive.ListAsync();
             _driveBusy = false; ShowDrive();
             if (list.Count == 0) { ShowDrive(L.T("There are no backups in your Google Drive yet.")); return; }
-            int pick = Dialog.PickOne(this, L.T("Restore from Google Drive"), L.T("Pick a backup. Next you choose which parts to take."),
+            int pick = Dialog.PickOne(this, L.T("Restore from Google Drive"), L.T("Choose a backup. On the next screen, choose what to restore."),
                 list.Select(f => L.F($"{f.Created:ddd d MMM yyyy, HH:mm}  ·  {Math.Max(1, f.Size / 1024)} KB")).ToArray(), L.T("Next"));
             if (pick < 0) return;
             _driveBusy = true; ShowDrive(L.T("Downloading the backup…"));

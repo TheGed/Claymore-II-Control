@@ -55,7 +55,7 @@ public partial class MainWindow
             pic.Children.Add(part);
         }
         bool anyFixed = lights.Any(_fixed.ContainsKey);
-        string state = !anyFixed ? L.T("Follows lighting")
+        string state = !anyFixed ? L.T("Follows the effect")
                      : lights.All(l => _fixed.TryGetValue(l, out var v) && v == _fixed.GetValueOrDefault(lights[0])) ? "#" + _fixed[lights[0]] : L.T("Mixed");
         var body = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
         body.Children.Add(pic);
@@ -67,8 +67,8 @@ public partial class MainWindow
         col.Children.Add(pick);
         var reset = new Button
         {
-            Content = L.T("Follow lighting"), FontSize = 12, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch,
-            IsEnabled = anyFixed, ToolTip = L.T("Give this light back to the lighting effect")
+            Content = L.T("Follow the effect"), FontSize = 12, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch,
+            IsEnabled = anyFixed, ToolTip = L.T("Remove the custom colour so this light follows the effect")
         };
         reset.Click += (_, _) => { _logoPopup!.IsOpen = false; foreach (var l in lights) SetFixed(l, null); FlushPending(); };
         col.Children.Add(reset);

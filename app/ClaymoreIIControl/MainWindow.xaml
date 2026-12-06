@@ -101,7 +101,7 @@
                     </Border.Resources>
                     <StackPanel>
                         <Button x:Name="StatusMain" Style="{StaticResource StatusPart}" Click="StatusCard_Click"
-                                ToolTip="Keyboard and battery — click for Device" AutomationProperties.Name="Keyboard status">
+                                ToolTip="Keyboard and battery — click to open Device" AutomationProperties.Name="Keyboard status">
                             <DockPanel>
                                 <TextBlock x:Name="StatusIcon" DockPanel.Dock="Left" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Text="&#xE701;" VerticalAlignment="Center"
                                            Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0"/>
@@ -111,7 +111,7 @@
                         <!-- v1.25 (owner): each part opens the page its numbers come from: battery bar + % + state / time left
                              -> Device › Battery (Time left lives there), today's use -> Device › Statistics -->
                         <Button x:Name="StatusBatteryRow" Style="{StaticResource StatusPart}" Click="StatusBattery_Click" Margin="0,2,0,0"
-                                ToolTip="Battery level and time left — click for Device › Battery" AutomationProperties.Name="Battery - open Device › Battery">
+                                ToolTip="Battery level and time left — click to open Device › Battery" AutomationProperties.Name="Battery - open Device › Battery">
                             <StackPanel>
                                 <DockPanel x:Name="StatusBarLine">
                                     <TextBlock x:Name="StatusBattery" DockPanel.Dock="Right" Text="" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
@@ -124,14 +124,14 @@
                             </StackPanel>
                         </Button>
                         <Button x:Name="StatusTodayBtn" Style="{StaticResource StatusPart}" Click="StatusStats_Click" Margin="0,2,0,0" Visibility="Collapsed"
-                                ToolTip="How long the keyboard was on today — click for Device › Statistics" AutomationProperties.Name="Keyboard use today - open Device › Statistics">
+                                ToolTip="Keyboard use today — click to open Device › Statistics" AutomationProperties.Name="Keyboard use today - open Device › Statistics">
                             <TextBlock x:Name="StatusToday" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
                         </Button>
                     </StackPanel>
                 </Border>
                 <Button x:Name="StatusRestart" Style="{StaticResource SubtleButton}" Content="Start again" Visibility="Collapsed" Margin="0,6,0,0" MinHeight="24" Height="24" Padding="8,0" FontSize="12"
-                        HorizontalAlignment="Left" Click="StatusRestart_Click" AutomationProperties.Name="Start the helper again"
-                        ToolTip="Starts the background helper (ClaymoreIIBridge.exe) again. The app also tries this by itself."/>
+                        HorizontalAlignment="Left" Click="StatusRestart_Click" AutomationProperties.Name="Restart the service"
+                        ToolTip="Restarts the background service. The app also tries to restart it automatically."/>
                 <!-- messages from the pages ("Preset added…") under the footer row; hidden while empty -->
                 <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="4,6,4,0" MaxWidth="180" HorizontalAlignment="Left" Tag="wrap">
                     <TextBlock.Style>
@@ -178,7 +178,7 @@
                         <!-- v1.9: shown while the keyboard reports no numpad (the map then shows the main keys only) -->
                         <Border x:Name="NoNumpadChip" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
                                 Background="{DynamicResource MapCapBrush}" BorderBrush="{DynamicResource MapEdgeBrush}" BorderThickness="1" CornerRadius="6" Padding="10,3"
-                                ToolTip="The numpad is not attached. Attach it on either side and the map follows.">
+                                ToolTip="The numpad isn't attached. Attach it to either side and the preview will update.">
                             <TextBlock Text="No numpad" FontSize="12" Foreground="{DynamicResource MapInkBrush}"/>
                         </Border>
                     </Grid>

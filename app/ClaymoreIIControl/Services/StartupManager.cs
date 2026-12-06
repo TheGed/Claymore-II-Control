@@ -46,7 +46,7 @@ public static class StartupManager
         if (BridgeRunning()) return null;
         try { Folder().GetTask(TaskName).Run(null); return null; } catch { }
         string? exe = BridgePath();
-        if (exe is null) return L.T("ClaymoreIIBridge.exe wasn't found next to the app.");
+        if (exe is null) return L.T("The app couldn't find ClaymoreIIBridge.exe in its folder.");
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, UseShellExecute = true })?.Dispose();
@@ -155,7 +155,7 @@ public static class StartupManager
                 return null;
             }
             string? exe = BridgePath();
-            if (exe is null) return L.T("ClaymoreIIBridge.exe wasn't found next to the app.");
+            if (exe is null) return L.T("The app couldn't find ClaymoreIIBridge.exe in its folder.");
             dynamic svc = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")!)!;
             svc.Connect();
             dynamic def = svc.NewTask(0);

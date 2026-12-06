@@ -91,8 +91,8 @@ public partial class MainWindow
     internal void FocusSpentColor_Click()
     {
         string rec = Services.ColourLibrary.RecommendSpent(new[] { PhaseColor("focus"), PhaseColor("break"), PhaseColor("long") });
-        var dlg = new ColorPickerWindow(FromHex(Hex6(_app.FocusSpent, rec)), _app.RecentColors, L.T("Used-up keys"),
-            recommended: rec, recommendedWhy: L.T("Dim, and a different hue from your focus and break colours")) { Owner = this };
+        var dlg = new ColorPickerWindow(FromHex(Hex6(_app.FocusSpent, rec)), _app.RecentColors, L.T("Elapsed time"),
+            recommended: rec, recommendedWhy: L.T("Choose a dim colour that looks different from your focus and break colours")) { Owner = this };
         if (dlg.ShowDialog() == true) { _app.FocusSpent = ColorPickerWindow.Hex(dlg.SelectedColor); _app.Save(); }
         LoadFocusExtras();
         _ = FocusNow();

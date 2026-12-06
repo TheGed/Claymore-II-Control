@@ -115,7 +115,7 @@ public partial class MainWindow
         if (!ForegroundWatch.Alive(back)) back = _lastAllowed = ForegroundWatch.FindWindowOf(_app.LockApps);   // v1.9.9
         bool reopen = !ForegroundWatch.Alive(back);
         _lockBlocked = desktop || _app.LockApps.Contains(exe, StringComparer.OrdinalIgnoreCase) ? "" : exe;
-        ShowLockBanner(_lockBlocked, reopen ? L.T("Your program was closed: opening it again.") : desktop ? L.T("Your program was minimised.") : null);
+        ShowLockBanner(_lockBlocked, reopen ? L.T("Your app closed. Reopening it now.") : desktop ? L.T("Your app was minimised.") : null);
         // our banner is in front now, so this app may hand the front to the allowed program
         if (!reopen) Dispatcher.BeginInvoke(() => ForegroundWatch.Bring(back), DispatcherPriority.Background);
         else if (DateTime.Now >= _lockReopenAt) LockReopen();
@@ -166,7 +166,7 @@ public partial class MainWindow
             _lockBanner.SourceInitialized += (_, _) => PlaceLockBanner();
             _lockBanner.SizeChanged += (_, _) => PlaceLockBanner();
         }
-        _lockBannerText!.Text = why is not null ? L.T("Back to work: ") + why : L.F($"Back to work: {(exe.Length > 0 ? exe : L.T("that program"))} isn't on your Lock me in list.");
+        _lockBannerText!.Text = why is not null ? L.T("Back to work: ") + why : L.F($"Back to work: {(exe.Length > 0 ? exe : L.T("that app"))} isn't on your Lock me in list.");
         _lockBannerAdd!.Content = L.F($"Add {(exe.Length > 0 ? exe : "it")}");
         _lockBannerAdd.Visibility = exe.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _lockBanner.Show();
@@ -201,11 +201,11 @@ public partial class MainWindow
     /// <summary>v1.9.9 (user: "Lock me in does nothing"): say plainly whether it is working right now and why not.</summary>
     void ShowLockState()
     {
-        string t = !_app.LockOn ? (_app.LockApps.Count == 0 ? L.T("No programs yet: add the ones you work in.") : "Off.")
-                 : _app.LockApps.Count == 0 ? L.T("On, but the list is empty, so nothing is locked: add the programs you work in.")
+        string t = !_app.LockOn ? (_app.LockApps.Count == 0 ? L.T("No apps added yet. Add the ones you work in.") : "Off.")
+                 : _app.LockApps.Count == 0 ? L.T("Lock me in is on, but the list is empty. Add the apps you work in.")
                  : DateTime.Now < _lockAllowUntil ? L.F($"Allowed for {Math.Max(1, (int)Math.Ceiling((_lockAllowUntil - DateTime.Now).TotalMinutes))} more min.")
-                 : LockActive ? L.T("Working now: other programs bring the “back to work” banner.")
-                 : L.T("Waiting: it locks only while a focus session runs (not before Start, in breaks or in a pause).");
+                 : LockActive ? L.T("Lock me in is active. Switching to an app outside your list shows the “Back to Work” banner.")
+                 : L.T("Waiting: Lock me in only works during an active focus session, not during breaks or pauses.");
         if (FP.LockEmpty.Text != t) FP.LockEmpty.Text = t;
     }
 
@@ -227,10 +227,10 @@ public partial class MainWindow
             item.Click += (_, _) => { _app.LockApps.Add(exe); _app.Save(); ShowLockSettings(); };
             menu.Items.Add(item);
         }
-        var browse = new MenuItem { Header = L.T("Choose a program file…") };
+        var browse = new MenuItem { Header = L.T("Choose an app file…") };
         browse.Click += (_, _) =>
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Programs") + " (*.exe)|*.exe", Title = L.T("Allowed Program") };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Apps") + " (*.exe)|*.exe", Title = L.T("Allowed App") };
             if (UiTestMode.ShowDialog(dlg, this))
             {
                 string exe = System.IO.Path.GetFileName(dlg.FileName);

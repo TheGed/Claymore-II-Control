@@ -9,16 +9,16 @@
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Height="32">
                         <Button x:Name="AppAddBtn" DockPanel.Dock="Right" Content="Add game or app" MinWidth="150" Click="AppAdd_Click" Style="{StaticResource AccentButtonStyle}"
-                                ToolTip="Start a new rule: pick a running program, type its name or browse"/>
-                        <TextBlock x:Name="AppRulesTitle" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="App rules"/>
+                                ToolTip="To add a rule, choose an open app, type its file name or browse for it"/>
+                        <TextBlock x:Name="AppRulesTitle" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="App Rules"/>
                     </DockPanel>
                     <TextBlock DockPanel.Dock="Top" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8" Text="While the app is running"
-                               ToolTip="While a listed program is in front, the keyboard uses its profile, and goes back when you leave it."/>
-                    <TextBlock DockPanel.Dock="Bottom" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0" Text="Only program names are used. Nothing is logged."/>
+                               ToolTip="While a listed app is in the foreground, the keyboard uses that app's lighting preset and key set. When you switch away, the previous settings return."/>
+                    <TextBlock DockPanel.Dock="Bottom" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0" Text="Rules match apps by file name only. Nothing is logged."/>
                     <TextBlock x:Name="AppNow" DockPanel.Dock="Bottom" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0"/>
                     <Grid DockPanel.Dock="Top" Height="24">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="55*"/><ColumnDefinition Width="45*"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="Program" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        <TextBlock Text="App" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
                         <TextBlock Grid.Column="1" Text="Profile" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                         <Border Grid.ColumnSpan="2" Height="1" VerticalAlignment="Bottom" Background="{DynamicResource LineBrush}"/>
                     </Grid>
@@ -29,7 +29,7 @@
                                 <TextBlock Text="&#xE7FC;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                 <TextBlock Text="No rules yet" FontWeight="Bold" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="24,2,0,0" Text="Add a game or app to switch profiles."/>
+                            <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="24,2,0,0" Text="Add a game or app to switch lighting and key assignments automatically."/>
                         </StackPanel>
                         <ListBox x:Name="AppList" SelectionChanged="AppList_Changed" BorderThickness="0" Background="Transparent"
                                  HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
@@ -44,17 +44,17 @@
                         <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Pick a rule on the left, or add a game or app."/>
                     </StackPanel>
                     <StackPanel x:Name="AppEditor" Visibility="Collapsed">
-                        <TextBlock x:Name="AppEditTitle" Style="{StaticResource SectionTitle}" Margin="0,6,0,12" Text="New rule"/>
+                        <TextBlock x:Name="AppEditTitle" Style="{StaticResource SectionTitle}" Margin="0,6,0,12" Text="New Rule"/>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="116"/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="8"/><RowDefinition Height="32"/></Grid.RowDefinitions>
-                            <TextBlock Text="Program" VerticalAlignment="Center"/>
+                            <TextBlock Text="App" VerticalAlignment="Center"/>
                             <ComboBox x:Name="AppExe" Grid.Column="2" IsEditable="True" DropDownOpened="AppExe_DropDownOpened" SelectionChanged="AppExe_Selected"
-                                      AutomationProperties.Name="Program" ToolTip="Type or choose a program (for example game.exe); the list shows programs with a window open now"/>
+                                      AutomationProperties.Name="App" ToolTip="Type an app's file name (for example, game.exe) or choose an app with an open window"/>
                             <Button Grid.Column="4" Content="Browse…" Click="AppBrowse_Click"/>
                             <TextBlock Grid.Row="2" Text="Profile" VerticalAlignment="Center"/>
                             <ComboBox x:Name="AppProfile" Grid.Row="2" Grid.Column="2" SelectionChanged="AppProfile_Changed" AutomationProperties.Name="Profile"
-                                      ToolTip="While the program is in front, this profile's lighting and key set are used. The keyboard's own active profile doesn't change."/>
+                                      ToolTip="This profile's lighting and key set apply while the app is in the foreground. The keyboard's active profile doesn't change."/>
                         </Grid>
                         <!-- the first thing missing, in plain words; "Open rule" when the program already has one -->
                         <StackPanel Orientation="Horizontal" Margin="148,8,0,0" MinHeight="16">
@@ -93,8 +93,8 @@
                     </StackPanel>
                     <StackPanel VerticalAlignment="Bottom">
                         <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,0,0,8"/>
-                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Set the preset on Profiles and the key set on Macros &amp; Wheel."/>
-                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Painted keys follow the preset."/>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Choose the lighting preset in Profiles and the key set in Macros &amp; Wheel."/>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Per-key colours are part of the lighting preset."/>
                     </StackPanel>
                     <!-- kept for older code paths (v1.9.2 Running Now list): never shown -->
                     <ListBox x:Name="AppRunning" Visibility="Collapsed" SelectionChanged="AppRunning_Changed"/>

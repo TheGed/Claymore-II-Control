@@ -65,10 +65,10 @@ public partial class MainWindow
     static string SubtitleOf(string page) => page switch
     {
         "Home" => L.T("What the keyboard is doing right now"),
-        "Profiles" => L.T("Each profile has its lighting, its keys and a wheel mode"),
+        "Profiles" => L.T("Each profile has its own lighting, key assignments and wheel mode"),
         "Lighting" => L.T("Lighting presets, per-key colours and battery lights"),
         "Macros" => L.T("What the keys do"),
-        "Apps" => L.T("Profiles that switch with the program in front"),
+        "Apps" => L.T("Switch profiles based on which app is in the foreground"),
         "Focus" => L.T("A Pomodoro timer on the F-row: focus, short breaks, long breaks"),
         "Device" => L.T("Claymore II: status, power, battery and layout"),
         "Settings" => L.T("The app itself: startup, backup and appearance"),
@@ -129,7 +129,7 @@ public partial class MainWindow
             bool wait = _bridgeStarting || StillConnecting;
             // spec A §1.6: a helper process that is there but doesn't answer is "not responding" (no Start again: it runs)
             bool alive = !wait && BridgeProcessAlive;
-            label = StillConnecting ? L.T("Connecting…") : _bridgeStarting ? L.T("Starting the helper…") : alive ? L.T("Helper not responding") : L.T("Helper not running");
+            label = StillConnecting ? L.T("Connecting…") : _bridgeStarting ? L.T("Starting the service…") : alive ? L.T("Service not responding") : L.T("Service not running");
             icon = wait ? "" : "";        // sync / warning
             restart = !wait && !alive;
         }
@@ -174,7 +174,7 @@ public partial class MainWindow
         double today = s.Reachable && Get("battery", "history", "true") != "false" ? GetUsage().OnToday : 0;
         StatusToday.Text = today > 0 ? L.F($"Used today: {Mins(today)}") : "";
         StatusTodayBtn.Visibility = today > 0 ? Visibility.Visible : Visibility.Collapsed;
-        StatusMain.ToolTip = (bar ? L.F($"{label} · Battery {shown}%") : label) + " — " + L.T("click for Device") + (rated ? Environment.NewLine + Environment.NewLine + BatteryMath.LinkDetail(s) : "");
+        StatusMain.ToolTip = (bar ? L.F($"{label} · Battery {shown}%") : label) + " — " + L.T("click to open Device") + (rated ? Environment.NewLine + Environment.NewLine + BatteryMath.LinkDetail(s) : "");
         System.Windows.Automation.AutomationProperties.SetName(StatusMain, (bar ? L.F($"{label} · Battery {shown}%") : label) + (sub.Length > 0 ? " · " + sub : ""));
     }
 
@@ -188,7 +188,7 @@ public partial class MainWindow
     {
         var v = typeof(MainWindow).Assembly.GetName().Version;
         VersionLabel.Content = v is null ? "" : $"v{v.Major}.{v.Minor}" + (v.Build > 0 ? $".{v.Build}" : "");
-        VersionLabel.ToolTip = L.F($"Claymore II Control {v?.ToString(3)} — click for updates (Settings › About)");
+        VersionLabel.ToolTip = L.F($"Claymore II Control {v?.ToString(3)} — click to check for updates (Settings › About)");
     }
 
     static bool IsInside(DependencyObject d, DependencyObject parent)
@@ -226,7 +226,7 @@ public partial class MainWindow
     {
         if (_bridgeStarting) return;
         _bridgeStarting = true; _bridgeTry = DateTime.Now; _bridgeTries++;
-        StatusConn.Text = L.T("Starting the helper…"); StatusRestart.Visibility = Visibility.Collapsed;
+        StatusConn.Text = L.T("Starting the service…"); StatusRestart.Visibility = Visibility.Collapsed;
         string? err = await Task.Run(StartupManager.StartBridge);
         AppLog.Write(err is null ? $"Bridge started again ({(byUser ? "button" : "by itself")})" : "Couldn't start the bridge: " + err);
         for (int i = 0; i < 20 && err is null; i++)
@@ -236,7 +236,7 @@ public partial class MainWindow
         }
         _bridgeStarting = false;
         await RefreshStatus();
-        if (err is not null && byUser) Dialog.Info(this, L.T("Claymore II Control"), L.T("The background helper couldn't be started: ") + err);   // v1.19: the app's own dialog, not the Windows box
+        if (err is not null && byUser) Dialog.Info(this, L.T("Claymore II Control"), L.T("The background service couldn't be started: ") + err);   // v1.19: the app's own dialog, not the Windows box
     }
 
     // ---- developer check: "--fitcheck <file> [width]" lists every wrapping text on every page / tab and exits ----

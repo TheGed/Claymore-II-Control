@@ -190,7 +190,7 @@ public partial class MainWindow
             double.TryParse(p.Get(sec, key), NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : def;
         bool GetB(string sec, string key, bool def) => p.Get(sec, key) is { } v ? v is "true" or "1" : def;
         string bas = Get("keyboard", "base", "effect"), eff = Get("effect", "name", "wave");
-        if (bas == "follow") return L.T("This profile uses OpenRGB sync, which can't be stored in the keyboard — pick an effect here instead.");
+        if (bas == "follow") return L.T("This profile uses OpenRGB sync, which can't run on the keyboard by itself — choose a stored lighting effect here instead.");
         if (bas == "onboard") return null;      // v1.25: the preset already uses the stored lighting: keep it as it is
         var s = _slots[index];
         string c1 = Get("effect", "color1", "009BFF").TrimStart('#').ToUpperInvariant(), c2 = Get("effect", "color2", "FF008C").TrimStart('#').ToUpperInvariant();
@@ -207,7 +207,7 @@ public partial class MainWindow
             case "static": s.Effect = "static"; s.Color1 = c1; break;
             case "breathing":                                                                        // v1.9.6: Breathing takes a colour list
                 s.Effect = "breathing"; s.Color1 = c1;
-                if (Get("effect", "colors", "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is { Length: > 1 } bl) { s.Color2 = bl[1].TrimStart('#').ToUpperInvariant(); if (bl.Length > 2) missing = L.T("Breathing with more than two colours (the keyboard takes two)"); }
+                if (Get("effect", "colors", "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is { Length: > 1 } bl) { s.Color2 = bl[1].TrimStart('#').ToUpperInvariant(); if (bl.Length > 2) missing = L.T("Breathing with more than two colours (the keyboard supports only two)"); }
                 break;
             case "breathe2": s.Effect = "breathing"; s.Color1 = c1; s.Color2 = c2; break;          // v1.9.5 (keyboard's breathing takes two colours)
             case "starry": s.Effect = "starry"; s.Color1 = c1; s.Color2 = c2; missing = L.T("Starry night (the keyboard's own Starry looks different)"); break;
@@ -227,7 +227,7 @@ public partial class MainWindow
         }
         var notes = new List<string>();
         string label = OnboardStore.Effects.FirstOrDefault(x => x.Tag == s.Effect).Label ?? s.Effect;
-        if (missing is not null) notes.Add(L.F($"Stored as {label}: {missing} isn't possible on the keyboard."));
+        if (missing is not null) notes.Add(L.F($"Stored as {label}: the keyboard doesn't support {missing}."));
         if (Get("ripple", "mode", "off") != "off") notes.Add(L.T("Key ripples stay in the app."));
         s.Note = notes.Count > 0 ? string.Join(" ", notes) : null;
         return null;
@@ -238,7 +238,7 @@ public partial class MainWindow
     {
         Select("Profiles");
         ShowOnbEditor(true);
-        OnbSyncStatus.Text = L.T("After Fn + Esc: press Sync to keyboard to put your 6 profiles back.");
+        OnbSyncStatus.Text = L.T("After resetting with Fn + Esc: select Sync to keyboard to restore your 6 profiles.");
     }
 
     internal async void OnbSync_Click(object sender, RoutedEventArgs e) => await SyncOnboardAsync();
@@ -254,7 +254,7 @@ public partial class MainWindow
         try
         {
             string? r = await _bridge.OnboardAsync("SYNC");
-            if (r is null) { OnbSyncStatus.Text = L.T("No answer from the background helper — is it running?"); return false; }
+            if (r is null) { OnbSyncStatus.Text = L.T("The background service didn't respond — check that it's running."); return false; }
             if (!r.Contains("started")) { OnbSyncStatus.Text = L.T("Couldn't start: ") + r.Replace("ONBOARD", "").Replace('_', ' ').Trim(); return false; }
             for (int i = 0; i < 60; i++)
             {
@@ -263,12 +263,12 @@ public partial class MainWindow
                 if (!s.Reachable || s.Onboard == "syncing") continue;
                 _last = s;
                 OnbSyncStatus.Text = s.Onboard.StartsWith("done")
-                    ? L.F($"✔ Saved on the keyboard ({s.Onboard[5..]} profile(s)) — {DateTime.Now:HH:mm}.")
+                    ? L.F($"✔ Profiles saved on the keyboard: {s.Onboard[5..]} — {DateTime.Now:HH:mm}.")
                     : L.T("Sync failed: ") + s.Onboard.Replace("error:", "").Replace('_', ' ');
                 UpdateKeyboardReadback(s);
                 return s.Onboard.StartsWith("done");
             }
-            OnbSyncStatus.Text = L.T("The keyboard did not answer in time — check the log.");
+            OnbSyncStatus.Text = L.T("The keyboard didn't respond in time — check the log.");
             return false;
         }
         finally { _syncing = false; OnbSyncBtn.IsEnabled = true; }
@@ -285,7 +285,7 @@ public partial class MainWindow
     void UpdateKeyboardReadback(BridgeStatus s)
     {
         bool ok = s.Reachable && s.Connected;
-        IndicatorNow.Text = ok && s.Indicator >= 0 ? L.T("Keyboard now: ") + (s.Indicator == 1 ? L.T("shows battery level") : L.T("follows the lighting")) : "";
+        IndicatorNow.Text = ok && s.Indicator >= 0 ? L.T("On the keyboard now: ") + (s.Indicator == 1 ? L.T("shows battery level") : L.T("follows the lighting")) : "";
         if (ok && s.Idle >= 0)
         {
             string idle = s.Idle switch { 0 => L.T("1 minute"), 1 => L.T("2 minutes"), 2 => L.T("3 minutes"), 3 => L.T("5 minutes"), 4 => L.T("10 minutes"), 255 => L.T("never"), _ => L.T("code ") + s.Idle };
@@ -299,7 +299,7 @@ public partial class MainWindow
         // v1.24 (spec B §5, R11): Sync's state and its reason are worked out here for Profiles too (not only while Home shows),
         // and a greyed-out Sync says why in one line under its buttons (and in its tooltip)
         bool canSync = ok && s.Profiles > 0;
-        string why = !s.Reachable ? L.T("The background helper isn't running.") : !s.Connected ? L.T("Keyboard not connected.") : L.T("Waiting for keyboard profiles…");
+        string why = !s.Reachable ? L.T("The background service isn't running.") : !s.Connected ? L.T("Keyboard not connected.") : L.T("Waiting for keyboard profiles…");
         if (!_syncing)
         {
             OnbSyncBtn.IsEnabled = canSync;

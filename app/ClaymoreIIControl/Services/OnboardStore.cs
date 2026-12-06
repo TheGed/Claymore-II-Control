@@ -27,9 +27,9 @@ public static class OnboardStore
     /// <summary>Effects the keyboard can store, with labels and which options they use.</summary>
     public static readonly (string Tag, string Label)[] Effects =
     {
-        ("", L.T("Leave unchanged")), ("static", L.T("Static")), ("breathing", L.T("Breathing")), ("cycle", L.T("Colour cycle")),
-        ("reactive", L.T("Reactive (lights on key press)")), ("wave", L.T("Wave")), ("ripple", L.T("Ripple")), ("starry", L.T("Starry night")),
-        ("current", L.T("Current")), ("raindrop", L.T("Rain drop")),
+        ("", L.T("Leave unchanged")), ("static", L.T("Solid colour")), ("breathing", L.T("Breathing")), ("cycle", L.T("Colour cycle")),
+        ("reactive", L.T("Reactive (lights up on keypress)")), ("wave", L.T("Wave")), ("ripple", L.T("Ripple")), ("starry", L.T("Starry night")),
+        ("current", L.T("Current")), ("raindrop", L.T("Raindrop")),
     };
 
     public static bool HasSpeed(string fx) => fx is not ("" or "static");
@@ -90,7 +90,7 @@ public static class OnboardStore
     /// <summary>Name of a keyboard effect number as reported by the keyboard (12 00, byte 10).</summary>
     public static string FxName(int fx) => fx switch
     {
-        0 => L.T("Static"), 1 => L.T("Breathing"), 2 => L.T("Colour cycle"), 3 => L.T("Reactive"), 4 => L.T("Wave"), 5 => L.T("Ripple"),
-        6 => L.T("Starry night"), 7 => L.T("Quicksand"), 8 => L.T("Current"), 9 => L.T("Rain drop"), _ => "—"
+        0 => L.T("Solid colour"), 1 => L.T("Breathing"), 2 => L.T("Colour cycle"), 3 => L.T("Reactive"), 4 => L.T("Wave"), 5 => L.T("Ripple"),
+        6 => L.T("Starry night"), 7 => L.T("Quicksand"), 8 => L.T("Current"), 9 => L.T("Raindrop"), _ => "—"
     };
 }

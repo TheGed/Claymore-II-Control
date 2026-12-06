@@ -7,20 +7,20 @@
             <!-- v1.9.5 (user): the macro set sits on the Keys tab (no own tab); rare actions in the ⋯ menu like lighting presets -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock x:Name="NoPadKeys" Style="{StaticResource Hint}" Margin="0,0,0,8" Visibility="Collapsed" Text="The numpad isn't attached right now; its keys and wheel keep their settings."/>
+                    <TextBlock x:Name="NoPadKeys" Style="{StaticResource Hint}" Margin="0,0,0,8" Visibility="Collapsed" Text="The numpad is detached. Its key and wheel settings are kept."/>
                     <WrapPanel>
                         <TextBlock Text="Key set" Width="120" VerticalAlignment="Center"/>
                         <ComboBox x:Name="MacroSetBox" Width="200" SelectionChanged="MacroSet_Changed" AutomationProperties.Name="Key set"
-                                  ToolTip="The keys of the active profile. Pick another profile's set to share it; Manage… makes a new one."/>
+                                  ToolTip="This profile uses the selected key set. Choose another profile's set to share its assignments, or use Manage… to create a set."/>
                         <Button x:Name="MacroSetMore" Content="Manage…" Margin="8,0,0,0" Click="MacroSetMore_Click" AutomationProperties.Name="Key set actions"
-                                ToolTip="New, duplicate, rename, reset or delete a key set">
+                                ToolTip="Create, duplicate, rename or delete a key set, or restore its default assignments">
                             <Button.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem Header="New…" Click="MacroSetNew_Click"/>
-                                    <MenuItem Header="Duplicate…" Click="MacroSetDuplicate_Click" ToolTip="A copy of this set under a new name; the active profile then uses the copy"/>
-                                    <MenuItem x:Name="MacroSetRename" Header="Rename…" Click="MacroSetRename_Click" ToolTip="Profiles, game profiles and app rules that use it keep using it"/>
+                                    <MenuItem Header="Duplicate…" Click="MacroSetDuplicate_Click" ToolTip="Copy this set under a new name. The active profile will use the copy."/>
+                                    <MenuItem x:Name="MacroSetRename" Header="Rename…" Click="MacroSetRename_Click" ToolTip="Renaming this set doesn't affect the profiles, game profiles or app rules that use it."/>
                                     <Separator/>
-                                    <MenuItem x:Name="MacroSetReset" Header="Reset all keys…" Click="MacroSetReset_Click" ToolTip="Every key in this set goes back to what it normally does"/>
+                                    <MenuItem x:Name="MacroSetReset" Header="Restore default keys…" Click="MacroSetReset_Click" ToolTip="Restore the default action for every key in this set"/>
                                     <MenuItem x:Name="MacroSetDelete" Header="Delete…" Click="MacroSetDelete_Click"/>
                                 </ContextMenu>
                             </Button.ContextMenu>
@@ -31,9 +31,9 @@
                     <!-- v1.9.11 gaming mode (Armoury's "Gaming mode preference"), per profile: our key hook swallows them -->
                     <WrapPanel Orientation="Horizontal" Margin="0,6,0,0">
                         <CheckBox x:Name="BlockAltTab" Style="{StaticResource SwitchRow}" Content="Block Alt + Tab in this profile" Click="Check_Click" Tag="gaming:block_alt_tab"
-                                  ToolTip="Gaming mode: Alt + Tab does nothing while this profile (or a game profile with it) is in use."/>
+                                  ToolTip="Gaming mode: blocks Alt + Tab while this profile or a game profile that uses it is active."/>
                         <CheckBox x:Name="BlockAltF4" Style="{StaticResource SwitchRow}" Content="Block Alt + F4 in this profile" Click="Check_Click" Tag="gaming:block_alt_f4" Margin="32,0,0,0"
-                                  ToolTip="Gaming mode: Alt + F4 can't close the game by accident."/>
+                                  ToolTip="Gaming mode: blocks Alt + F4 so you don't accidentally close the game."/>
                     </WrapPanel>
                 </StackPanel>
             </Border>
@@ -50,10 +50,10 @@
                         <ComboBox x:Name="MacroKey" Width="200" SelectionChanged="MacroKey_Changed"/>
                         <!-- v1.23 (owner): back to "no key picked", as when the page opens -->
                         <Button x:Name="MacroKeyClear" Content="✕" Margin="8,0,0,0" Padding="10,4" Visibility="Collapsed" Click="MacroKeyClear_Click"
-                                ToolTip="Pick no key (as when the page opens)" AutomationProperties.Name="Pick no key"/>
+                                ToolTip="Clear the key selection to return to the page's starting view" AutomationProperties.Name="Clear selection"/>
                     </StackPanel>
                     <TextBlock x:Name="MacroEmpty" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,14,0,4" FontSize="13" Foreground="{DynamicResource MutedBrush}"
-                               Text="Click a key on the map to change what it does." ToolTip="Works in every app except ones running as administrator."/>
+                               Text="Click a key on the map to change what it does." ToolTip="Key assignments don't work in apps running as administrator."/>
                     <Grid x:Name="MacroEditRows" Grid.Row="1" Grid.ColumnSpan="2" Visibility="Collapsed">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -82,11 +82,11 @@
                             <ComboBoxItem x:Name="MacroTypeOwn" Tag="own">Keyboard's own</ComboBoxItem>
                             <ComboBoxItem Tag="key">Remap to another key or shortcut</ComboBoxItem>
                             <ComboBoxItem Tag="text">Type text</ComboBoxItem>
-                            <ComboBoxItem Tag="seq">Recorded macro (keys with waits)</ComboBoxItem>
-                            <ComboBoxItem Tag="run">Open a program, file or website</ComboBoxItem>
+                            <ComboBoxItem Tag="seq">Recorded macro (keypresses and pauses)</ComboBoxItem>
+                            <ComboBoxItem Tag="run">Open an app, file or website</ComboBoxItem>
                             <ComboBoxItem Tag="media">Media key</ComboBoxItem>
                             <ComboBoxItem Tag="mouse">Mouse button</ComboBoxItem>
-                            <ComboBoxItem Tag="other">Key for other programs (F13–F24)</ComboBoxItem>
+                            <ComboBoxItem Tag="other">Key for other apps (F13–F24)</ComboBoxItem>
                             <ComboBoxItem Tag="wheel">Wheel control</ComboBoxItem>
                             <ComboBoxItem Tag="focus">Focus timer</ComboBoxItem>
                             <ComboBoxItem Tag="disabled">Disable key</ComboBoxItem>
@@ -97,19 +97,19 @@
                             <Button x:Name="MacroRecord" Content="Record" Margin="8,0,0,0" Click="MacroRecord_Click"
                                     ToolTip="Click, then press the key or combination (for example Ctrl+Shift+F5). Esc cancels."/>
                             <ComboBox x:Name="MacroPick" Width="170" Margin="8,0,0,0" SelectionChanged="MacroPick_Changed"
-                                      ToolTip="Pick a key from the list — also keys that are hard to press, such as F13–F24 or media keys. After Ctrl / Shift / Alt / Win the next key is added to the combination."/>
+                                      ToolTip="Choose a key from the list — including F13–F24 and media keys. Choose Ctrl / Shift / Alt / Win first to add the next key to a shortcut."/>
                             <!-- v1.9.19 F8: fields filled in when the text is typed -->
                             <ComboBox x:Name="MacroField" Width="130" Margin="8,0,0,0" Visibility="Collapsed" SelectedIndex="0" SelectionChanged="MacroField_Changed" AutomationProperties.Name="Insert a field"
-                                      ToolTip="Puts a field into the text; it is filled in each time the key types it">
+                                      ToolTip="The field updates each time the key types the text">
                                 <ComboBoxItem Content="Insert field…" IsEnabled="False"/>
                                 <ComboBoxItem Tag="{}{date}" Content="Today's date"/>
-                                <ComboBoxItem Tag="{}{time}" Content="Time now"/>
+                                <ComboBoxItem Tag="{}{time}" Content="Current time"/>
                                 <ComboBoxItem Tag="{}{clipboard}" Content="Clipboard text"/>
-                                <ComboBoxItem Tag="{}{space}" Content="Space (start or end)"/>
+                                <ComboBoxItem Tag="{}{space}" Content="Space (at start or end)"/>
                             </ComboBox>
                             <!-- v1.9.19 F7: recorder + step editor (MacroRecorderWindow) -->
                             <Button x:Name="MacroSteps" Content="Record or edit steps…" Visibility="Collapsed" Click="MacroSteps_Click"
-                                    ToolTip="Records key presses in a small window (only there), with or without the pauses between them; every step can be changed afterwards"/>
+                                    ToolTip="Records keypresses only in the recorder window. You can keep or skip pauses and edit every step afterwards."/>
                             <ComboBox x:Name="MacroMedia" Width="200" Visibility="Collapsed">
                                 <ComboBoxItem Tag="playpause">Play / pause</ComboBoxItem>
                                 <ComboBoxItem Tag="next">Next track</ComboBoxItem>
@@ -128,7 +128,7 @@
                                 <ComboBoxItem Tag="back">Back (side button)</ComboBoxItem>
                                 <ComboBoxItem Tag="forward">Forward (side button)</ComboBoxItem>
                             </ComboBox>
-                            <ComboBox x:Name="MacroOther" Width="120" Visibility="Collapsed" AutomationProperties.Name="Key for other programs">
+                            <ComboBox x:Name="MacroOther" Width="120" Visibility="Collapsed" AutomationProperties.Name="Key for other apps">
                                 <ComboBoxItem Tag="F13">F13</ComboBoxItem>
                                 <ComboBoxItem Tag="F14">F14</ComboBoxItem>
                                 <ComboBoxItem Tag="F15">F15</ComboBoxItem>
@@ -143,7 +143,7 @@
                                 <ComboBoxItem Tag="F24">F24</ComboBoxItem>
                             </ComboBox>
                             <ComboBox x:Name="MacroWheelAct" Width="280" Visibility="Collapsed"/>
-                            <ComboBox x:Name="MacroFocus" Width="200" Visibility="Collapsed" AutomationProperties.Name="Focus timer job">
+                            <ComboBox x:Name="MacroFocus" Width="200" Visibility="Collapsed" AutomationProperties.Name="Focus timer action">
                                 <ComboBoxItem Tag="toggle">Start / pause</ComboBoxItem>
                                 <ComboBoxItem Tag="skip">Skip to the next</ComboBoxItem>
                                 <ComboBoxItem Tag="break">Short break now</ComboBoxItem>
@@ -171,7 +171,7 @@
                             </ComboBox>
                             <!-- v1.18: the hold time ([macros] hold_ms) in the UI, shown while a hold job is picked -->
                             <ComboBox x:Name="MacroHoldMs" Width="96" Margin="8,0,0,0" Visibility="Collapsed" SelectionChanged="MacroHoldMs_Changed" AutomationProperties.Name="Hold time"
-                                      ToolTip="How long a press must last to count as held (for every key)"/>
+                                      ToolTip="How long to press a key before its hold action runs. Applies to all keys."/>
                             <TextBlock x:Name="MacroHoldHint" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                         </StackPanel>
                         <TextBlock x:Name="MacroColourLabel" Grid.Row="5" Text="Key colour" VerticalAlignment="Center" Margin="0,8,0,0"/>
@@ -185,7 +185,7 @@
                             <Button x:Name="MacroRemoveBtn" Content="Remove" Width="90" Margin="8,0,0,0" Click="MacroRemove_Click"/>
                             <!-- v1.9.11 (user decision: per-key toggle): store the job in the keyboard itself (51 20 / 53 + 50 55) -->
                             <CheckBox x:Name="MacroOnKeyboard" Content="Store on the keyboard" Margin="16,0,0,0" VerticalAlignment="Center"
-                                      ToolTip="Works without the app and on other PCs. Possible for: another single key, a key combination (stored as a keyboard macro), left / right mouse button, volume up, mute, off. Saved in the keyboard's active stored profile only (checked on the keyboard)."/>
+                                      ToolTip="Works without the app, including on other PCs. The keyboard can store a single key, a shortcut (as a keyboard macro), left / right mouse button, volume up, mute or a disabled key. The assignment is saved only to the profile currently active on the keyboard."/>
                             <TextBlock x:Name="MacroSaved" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}"/>
                         </StackPanel>
                     </Grid>
@@ -193,19 +193,19 @@
             </Border>
             <Border Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,12" VerticalAlignment="Stretch">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Changed Keys"/>
-                    <TextBlock x:Name="MacroListEmpty" Style="{StaticResource Hint}" Text="No keys changed in this set." Visibility="Collapsed"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Key Assignments"/>
+                    <TextBlock x:Name="MacroListEmpty" Style="{StaticResource Hint}" Text="No key assignments in this set." Visibility="Collapsed"/>
                     <ListBox x:Name="MacroList" MaxHeight="300" SelectionChanged="MacroList_Changed" BorderThickness="0" Background="Transparent"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"/>
                     <!-- v1.9.8 (user, 2026-11-24): PageUp / PageDown pressed twice - the keyboard had its own macros stored too -->
-                    <Expander Header="A key presses twice?" Margin="0,10,0,0" AutomationProperties.Name="A key presses twice?">
+                    <Expander Header="Does a Key Run Two Actions?" Margin="0,10,0,0" AutomationProperties.Name="Does a Key Run Two Actions?">
                         <StackPanel Margin="0,6,0,0">
                             <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"
-                                       Text="The keyboard can keep its own macros in its memory (made with Armoury Crate or on the keyboard). A key with one of those and a macro here runs both. This app can't read or clear the keyboard's macros."/>
+                                       Text="The keyboard can store macros created in Armoury Crate or on the keyboard itself. If the same key has a macro on the keyboard and in this app, both run. This app can't read or clear the keyboard's macros."/>
                             <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,6,0,0"
-                                       Text="Fix: press Fn + Esc on the keyboard. That resets the keyboard to its factory settings and clears its own macros (it may also reset the 6 profiles stored on it). Then put your profiles back:"/>
-                            <Button Content="Put my profiles back on the keyboard…" Margin="0,8,0,0" HorizontalAlignment="Left" Click="MacroResetHelp_Click"
-                                    ToolTip="Opens Profiles, where Sync to keyboard writes your 6 profiles back"/>
+                                       Text="To clear the keyboard's macros, press Fn + Esc. This restores factory settings and may also reset the 6 profiles stored on the keyboard. Then restore your profiles:"/>
+                            <Button Content="Restore profiles to keyboard…" Margin="0,8,0,0" HorizontalAlignment="Left" Click="MacroResetHelp_Click"
+                                    ToolTip="Opens Profiles. Use Sync to keyboard to restore your 6 profiles."/>
                         </StackPanel>
                     </Expander>
                 </StackPanel>
@@ -220,7 +220,7 @@
             <Border Style="{StaticResource LeadCard}">
                 <StackPanel x:Name="WheelPanel">
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Default wheel action"/>
-                    <TextBlock x:Name="NoPadWheel" Style="{StaticResource Hint}" Margin="0,0,0,8" Visibility="Collapsed" Text="The numpad isn't attached right now; its keys and wheel keep their settings."/>
+                    <TextBlock x:Name="NoPadWheel" Style="{StaticResource Hint}" Margin="0,0,0,8" Visibility="Collapsed" Text="The numpad is detached. Its key and wheel settings are kept."/>
                     <DockPanel>
                         <TextBlock Text="Action" Width="184" VerticalAlignment="Center"/>
                         <ComboBox x:Name="WheelModeBox" Width="280" HorizontalAlignment="Left" SelectionChanged="WheelMode_Changed">
@@ -228,7 +228,7 @@
                             <ComboBoxItem Tag="scroll" ToolTip="Like a mouse wheel">Vertical scroll</ComboBoxItem>
                             <ComboBoxItem Tag="hscroll" ToolTip="Timelines, wide pages">Horizontal scroll</ComboBoxItem>
                             <ComboBoxItem Tag="zoom" ToolTip="Ctrl + mouse wheel">Zoom</ComboBoxItem>
-                            <ComboBoxItem Tag="brightness" ToolTip="The monitor under the mouse">Screen brightness</ComboBoxItem>
+                            <ComboBoxItem Tag="brightness" ToolTip="The monitor with the pointer">Screen brightness</ComboBoxItem>
                             <ComboBoxItem Tag="macros" ToolTip="A shortcut or macro for each direction">Shortcuts / macros</ComboBoxItem>
                         </ComboBox>
                     </DockPanel>
@@ -236,7 +236,7 @@
                         <ComboBox x:Name="WheelPreset" Width="280" SelectionChanged="WheelPreset_Changed"
                                   ToolTip="Sets both directions at once; you can change each one afterwards."/>
                         <Button Content="Turn up / Turn down…" Margin="8,0,0,0" Click="WheelEditKeys_Click"
-                                ToolTip="Opens Macros &amp; Wheel with the wheel selected: give turning up and turning down any shortcut or macro"/>
+                                ToolTip="Opens Macros &amp; Wheel with the wheel selected. Assign a shortcut or macro to each direction."/>
                     </StackPanel>
                     <TextBlock x:Name="WheelHint" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="184,6,0,0" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left"/>
                 </StackPanel>
@@ -249,7 +249,7 @@
                         <ComboBox x:Name="WheelCycleKeyBox" Width="280" HorizontalAlignment="Left" SelectionChanged="WheelKeyBox_Changed" Tag="cycle_key"/>
                     </DockPanel>
                     <DockPanel Margin="0,8,0,0">
-                        <TextBlock Text="Modes in order" Width="184" VerticalAlignment="Top" Margin="0,6,0,0"/>
+                        <TextBlock Text="Wheel mode order" Width="184" VerticalAlignment="Top" Margin="0,6,0,0"/>
                         <UniformGrid x:Name="WheelCyclePanel" Columns="3" Width="560" HorizontalAlignment="Left"/>
                     </DockPanel>
                     <DockPanel Margin="0,12,0,0">
@@ -260,10 +260,10 @@
                         <TextBlock Text="Action while held" Width="184" VerticalAlignment="Center"/>
                         <ComboBox x:Name="WheelHoldBox" Width="280" HorizontalAlignment="Left" SelectionChanged="WheelHold_Changed"/>
                     </DockPanel>
-                    <CheckBox x:Name="WheelHintBox" Style="{StaticResource SwitchRow}" Margin="0,8,0,0" Content="Show wheel mode on change" Width="464" HorizontalAlignment="Left"
-                              ToolTip="A small note near the mouse when the wheel mode changes" Checked="WheelHintBox_Click" Unchecked="WheelHintBox_Click"/>
-                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0" Text="Saved in this profile · Needs “Macros and key assignments”"
-                               ToolTip="The wheel settings belong to this profile, so an app rule that picks the profile also brings its wheel."/>
+                    <CheckBox x:Name="WheelHintBox" Style="{StaticResource SwitchRow}" Margin="0,8,0,0" Content="Show mode when it changes" Width="464" HorizontalAlignment="Left"
+                              ToolTip="Shows the new wheel mode near the pointer" Checked="WheelHintBox_Click" Unchecked="WheelHintBox_Click"/>
+                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0" Text="Saved in this profile · Requires “Macros and key assignments”"
+                               ToolTip="When an app rule activates this profile, it also applies these wheel settings."/>
                     <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="A key's own macro takes priority."/>
                 </StackPanel>
             </Border>

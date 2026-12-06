@@ -235,7 +235,7 @@
                         <StackPanel x:Name="HomeFocusBtns" Grid.Row="1" Orientation="Horizontal" Margin="0,4,0,0">
                             <Button x:Name="HomeFocusStart" Content="Start" MinWidth="80" Style="{StaticResource AccentButtonStyle}" Click="HomeFocusStart_Click"/>
                             <Button x:Name="HomeFocusSkip" Content="Skip" Margin="8,0,0,0" Click="HomeFocusSkip_Click"/>
-                            <Button x:Name="HomeFocusEnd" Content="End timer" Margin="8,0,0,0" Click="HomeFocusEnd_Click"/>
+                            <Button x:Name="HomeFocusEnd" Content="Stop timer" Margin="8,0,0,0" Click="HomeFocusEnd_Click"/>
                         </StackPanel>
                     </Grid>
                 </StackPanel>

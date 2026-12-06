@@ -45,7 +45,7 @@ public sealed class GamePresetWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         var root = new StackPanel();
-        root.Children.Add(Ui.Sub(L.F($"Pick the keys your game uses. They stay bright; the rest of the keyboard dims. Starts from a copy of “{from}”."), 0, 10));
+        root.Children.Add(Ui.Sub(L.F($"Pick the keys your game uses. They stay bright while the rest of the keyboard dims. Your new preset starts as a copy of “{from}”."), 0, 10));
 
         var chips = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
         foreach (var (n, keys, on) in Sets)
@@ -73,15 +73,15 @@ public sealed class GamePresetWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(_dim, L.T("Rest of the keyboard"));
         root.Children.Add(Row(L.T("Rest of the keyboard"), dimRow));
 
-        _name.Text = UniqueName(L.T("Game preset"));
+        _name.Text = UniqueName(L.T("Game Preset"));
         root.Children.Add(Row(L.T("Preset name"), _name));
         root.Children.Add(_error);
-        root.Children.Add(Ui.Foot(L.T("To switch to it on its own while a game is in front, add the game in Apps & Games.")));
+        root.Children.Add(Ui.Foot(L.T("To use this preset automatically when the game is in the foreground, add the game in Apps & Games.")));
 
         var ok = new Button { Content = L.T("Create"), Width = 90, IsDefault = true, Style = (Style)FindResource("AccentButtonStyle") };
         ok.Click += (_, _) =>
         {
-            string? err = Keys.Length == 0 ? L.T("Pick at least one set of keys.")
+            string? err = Keys.Length == 0 ? L.T("Choose at least one group of keys.")
                 : ProfileStore.Validate(PresetName) ?? (ProfileStore.Exists(PresetName) ? L.T("A preset with that name already exists") : null);
             if (err is null) DialogResult = true; else _error.Text = err;
         };
@@ -89,7 +89,7 @@ public sealed class GamePresetWindow : Window
         buttons.Children.Add(ok);
         buttons.Children.Add(new Button { Content = L.T("Cancel"), Width = 90, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) });
         root.Children.Add(buttons);
-        Ui.MakeCardWindow(this, L.T("New game preset"), root, 420, 520);
+        Ui.MakeCardWindow(this, L.T("New Game Preset"), root, 420, 520);
     }
 
     static UIElement Row(string label, UIElement control)

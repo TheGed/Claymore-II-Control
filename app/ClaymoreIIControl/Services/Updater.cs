@@ -37,7 +37,7 @@ public static class Updater
             using var cts = new CancellationTokenSource(ReadLimit);
             using var resp = await Http.GetAsync($"https://api.github.com/repos/{Repo}/releases/latest", cts.Token);
             if (resp.IsSuccessStatusCode) return (Parse(await resp.Content.ReadAsStringAsync(cts.Token)), null);
-            return (null, L.F($"GitHub answered {(int)resp.StatusCode}"));
+            return (null, L.F($"GitHub returned {(int)resp.StatusCode}"));
         }
         catch (Exception ex)
         {
@@ -80,7 +80,7 @@ public static class Updater
         if (Directory.Exists(dir)) Directory.Delete(dir, true);
         Directory.CreateDirectory(dir);
         string setup = Path.Combine(dir, rel.SetupAsset), sums = Path.Combine(dir, "SHA256SUMS.txt");
-        if (rel.SetupUrl is null || rel.SumsUrl is null) throw new InvalidOperationException(L.T("The release has no checksum file."));
+        if (rel.SetupUrl is null || rel.SumsUrl is null) throw new InvalidOperationException(L.T("The update couldn't be verified because its verification file is missing."));
         if (!IsGitHubUrl(rel.SetupUrl) || !IsGitHubUrl(rel.SumsUrl)) throw new InvalidOperationException(L.T("The release points to a download outside GitHub, so it isn't installed."));
         await FetchAsync(rel.SumsUrl, sums, 1024 * 1024, null);
         await FetchAsync(rel.SetupUrl, setup, 500L * 1024 * 1024, progress);
@@ -92,7 +92,7 @@ public static class Updater
         if (want.Length != 64 || !got.Equals(want, StringComparison.OrdinalIgnoreCase))
         {
             try { File.Delete(setup); } catch { }
-            throw new InvalidOperationException(L.T("The download doesn't match its checksum, so it isn't installed."));
+            throw new InvalidOperationException(L.T("The downloaded file didn't pass the integrity check, so the update wasn't installed."));
         }
         return setup;
     }
@@ -115,7 +115,7 @@ public static class Updater
             using var cts = new CancellationTokenSource(ReadLimit);
             int n;
             try { n = await src.ReadAsync(buf, cts.Token); }
-            catch (OperationCanceledException) { throw new InvalidOperationException(L.T("The download stopped (no data for 30 seconds).")); }
+            catch (OperationCanceledException) { throw new InvalidOperationException(L.T("The download stopped (nothing downloaded for 30 seconds).")); }
             if (n == 0) break;
             got += n;
             if (got > max) throw new InvalidOperationException(L.T("The download is larger than expected, so it isn't installed."));

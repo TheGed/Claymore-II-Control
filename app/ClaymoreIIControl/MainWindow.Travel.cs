@@ -37,8 +37,8 @@ public partial class MainWindow
         if (moved.Length > 0)
         {
             bool? c = Dialog.Choose(this, L.T("Travel mode is on"),
-                L.F($"{moved.Length} key assignment(s) of the key set “{setName}” live in the keyboard. Write the setup again, or give those keys back to the app?"),
-                L.T("Write again"), L.T("Back to the app"));
+                L.F($"Key assignments from “{setName}” stored on the keyboard: {moved.Length}. Store the setup again or move the assignments back to the app?"),
+                L.T("Store again"), L.T("Back to the app"));
             if (c is null) return;
             back = c == false;
         }
@@ -50,12 +50,12 @@ public partial class MainWindow
         var candidates = keys.Where(kv => !kv.Value.TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase) && !hold.Contains(kv.Key) && !Special(kv.Key) && CanTravel(kv.Value)).ToList();
         var stays = keys.Where(kv => !kv.Value.TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase) && !candidates.Contains(kv)).Select(kv => KeyWord(kv.Key)).ToList();
 
-        string text = L.T("Writes your setup into the keyboard, so it looks and works the same on a PC without the app:") + "\n\n"
-            + L.T("• Lighting: every profile stored on the keyboard gets the keyboard effect closest to its preset.") + "\n"
-            + L.F($"• Keys: {candidates.Count} key assignment(s) of the profile “{SlotStore.Name(_slot)}” (key set “{setName}”) move into the keyboard.") + "\n"
-            + (stays.Count > 0 ? L.F($"• Stay in the app (the keyboard can't hold them): {string.Join(", ", stays.Take(8))}{(stays.Count > 8 ? " …" : "")}") + "\n" : "")
-            + "\n" + L.T("Key assignments are stored in this profile only (checked on the keyboard): the other profiles keep their own keys. Take them back any time with Travel mode › Back to the app.");
-        if (!Dialog.Confirm(this, L.T("Travel mode"), text, L.T("Write to keyboard"))) return;
+        string text = L.T("Stores supported key assignments and lighting on the keyboard for use without the app:") + "\n\n"
+            + L.T("• Lighting: each stored profile uses the effect on the keyboard that best matches its preset.") + "\n"
+            + L.F($"• Key assignments to store on the keyboard: {candidates.Count} from profile “{SlotStore.Name(_slot)}” (key set “{setName}”).") + "\n"
+            + (stays.Count > 0 ? L.F($"• Key assignments that stay in the app (not supported by the keyboard): {string.Join(", ", stays.Take(8))}{(stays.Count > 8 ? " …" : "")}") + "\n" : "")
+            + "\n" + L.T("Key assignments are stored only in the profile active on the keyboard. Other profiles keep their own assignments. Move these assignments back any time with Travel mode › Back to the app.");
+        if (!Dialog.Confirm(this, L.T("Travel mode"), text, L.T("Store on keyboard"))) return;
 
         // 1. lighting: closest effect for every profile, then one Sync
         var notes = new List<string>();
@@ -74,7 +74,7 @@ public partial class MainWindow
         {
             foreach (var (k, v) in candidates)
             {
-                OnbSyncStatus.Text = L.F($"Writing {KeyWord(k)} to the keyboard…");
+                OnbSyncStatus.Text = L.F($"Storing {KeyWord(k)} on the keyboard…");
                 string? r = await _bridge.SlowCommandAsync("HW " + k + " " + v.Trim());
                 if (r == "HW ok")
                 {
@@ -84,13 +84,13 @@ public partial class MainWindow
                 }
                 if (r is null || r.Contains("not_linked") || r.Contains("not_connected") || r.Contains("busy"))
                 {
-                    notes.Add(L.T("The keyboard stopped answering (asleep or unplugged) — press a key and run Travel mode again."));
+                    notes.Add(L.T("The keyboard stopped responding (it may be asleep or unplugged) — wake it or reconnect it, then run Travel mode again."));
                     break;
                 }
                 // v1.24.2 (owner's desk test): say why, not only which key
-                string why = r.Contains("key_not_supported") ? L.T("the keyboard can't change this key")
+                string why = r.Contains("key_not_supported") ? L.T("the keyboard can't store an assignment for this key")
                            : r.Contains("action_not_supported") ? L.T("the keyboard can't store this action")
-                           : L.T("the write failed");
+                           : L.T("couldn't save to the keyboard");
                 refused.Add($"{KeyWord(k)} ({why})");
             }
         }
@@ -100,10 +100,10 @@ public partial class MainWindow
             set.Save();
             _syncing = false; OnbSyncBtn.IsEnabled = true;
         }
-        if (refused.Count > 0) notes.Add(L.F($"The keyboard didn't take: {string.Join(", ", refused)} (they stay in the app)."));
+        if (refused.Count > 0) notes.Add(L.F($"Couldn't store these key assignments on the keyboard: {string.Join(", ", refused)}. They stay in the app."));
         RefreshMacroList();
         int inKb = set.Entries("keys").Count(kv => kv.Value.TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase));
-        OnbSyncStatus.Text = L.F($"✔ Travel mode: lighting stored, {inKb} key assignment(s) in the keyboard.");
+        OnbSyncStatus.Text = L.F($"✔ Travel mode: lighting stored on the keyboard. Key assignments stored: {inKb}.");
         Dialog.Info(this, L.T("Travel mode"), lightDone + "\n" + OnbSyncStatus.Text + (notes.Count > 0 ? "\n\n" + string.Join("\n", notes) : ""));
     }
 
@@ -118,7 +118,7 @@ public partial class MainWindow
             {
                 string v = (set.Get("keys", k) ?? "").Trim();
                 if (!v.StartsWith("hw:", StringComparison.OrdinalIgnoreCase)) continue;      // changed on Macros since
-                OnbSyncStatus.Text = L.F($"Giving {KeyWord(k)} back to the app…");
+                OnbSyncStatus.Text = L.F($"Moving {KeyWord(k)} back to the app…");
                 if (await _bridge.SlowCommandAsync("HW " + k + " default") != "HW ok") { left.Add(k); continue; }
                 set.Set("keys", k, v[3..]);
             }
@@ -128,7 +128,7 @@ public partial class MainWindow
         finally { _syncing = false; OnbSyncBtn.IsEnabled = true; }
         RefreshMacroList();
         OnbSyncStatus.Text = left.Count == 0
-            ? L.T("✔ Travel mode off: the keys are back in the app. The stored lighting stays.")
-            : L.F($"{left.Count} key(s) are still in the keyboard (asleep or unplugged?) — press a key and try again.");
+            ? L.T("✔ Travel mode off: key assignments are back in the app. Lighting stays on the keyboard.")
+            : L.F($"Key assignments still on the keyboard: {left.Count}. The keyboard may be asleep or unplugged — wake it or reconnect it, then try again.");
     }
 }

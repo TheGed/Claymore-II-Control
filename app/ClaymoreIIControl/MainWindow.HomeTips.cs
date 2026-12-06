@@ -12,7 +12,7 @@ public partial class MainWindow
     static readonly (string Id, string Title, string Text, string Page, string? Tab)[] HomeTipList =
     {
         ("colour", L.T("Pick a colour"), L.T("Lighting › Effects: choose an effect, set a solid colour or sync with OpenRGB."), "Lighting", "Looks"),
-        ("keys", L.T("Give a key a job"), L.T("Click a key in the preview or open Macros & Wheel to assign a macro, shortcut or program."), "Macros", "Keys"),
+        ("keys", L.T("Give a key a job"), L.T("Click a key in the preview or open Macros & Wheel to assign a macro or shortcut, or set a key to open an app."), "Macros", "Keys"),
         ("battery", L.T("Battery lights"), L.T("Lighting › Battery: choose how the light bars and keys show the battery level."), "Lighting", "BatteryLights"),
     };
 

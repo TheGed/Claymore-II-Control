@@ -201,7 +201,7 @@ public partial class MainWindow
 
     internal async void SaveLogs_Click(object sender, RoutedEventArgs e)
     {
-        var d = new Microsoft.Win32.SaveFileDialog { Filter = L.T("Zip file") + " (*.zip)|*.zip", FileName = $"ClaymoreIIControl-logs-{DateTime.Now:yyyy-MM-dd}.zip" };
+        var d = new Microsoft.Win32.SaveFileDialog { Filter = L.T("ZIP file") + " (*.zip)|*.zip", FileName = $"ClaymoreIIControl-logs-{DateTime.Now:yyyy-MM-dd}.zip" };
         if (!UiTestMode.ShowDialog(d, this)) return;
         try { await WriteLogExport(d.FileName); LogsInfo.Text = L.T("Saved ") + Path.GetFileName(d.FileName) + L.T(". Attach it to your GitHub issue."); }
         catch (Exception ex) { LogsInfo.Text = L.T("Couldn't save the logs: ") + ex.Message; AppLog.Write("Log export failed: " + ex); }

@@ -62,10 +62,10 @@ public partial class MainWindow
     internal async void RepairDongle_Click(object sender, RoutedEventArgs e)
     {
         var s = _last;
-        if (s is null || !s.Connected) { Dialog.Info(this, L.T("Re-Pair Dongle"), L.T("The keyboard isn't connected. Plug in the USB cable and the dongle, then try again.")); return; }
+        if (s is null || !s.Connected) { Dialog.Info(this, L.T("Pair dongle again"), L.T("The keyboard isn't connected. Plug in the USB cable and the dongle, then try again.")); return; }
         if (s.Usb != "wired" || !s.DonglePresent)
         {
-            Dialog.Info(this, L.T("Re-Pair Dongle"), L.T("Plug in the USB cable AND the dongle at the same time (the app must show “Wired · dongle on standby”), then try again."));
+            Dialog.Info(this, L.T("Pair dongle again"), L.T("Plug in both the USB cable and the dongle. When the app shows “Wired · dongle on standby”, try again."));
             return;
         }
         // v1.24.2 (owner, 2026-12-06): check first. The third "lost pairing" was not lost at all: both sides still held the
@@ -78,30 +78,30 @@ public partial class MainWindow
         {
             if (same)
             {
-                if (!Dialog.Confirm(this, L.T("The pairing is fine"),
-                        L.T("The keyboard and the dongle still hold the same pairing data, so nothing was lost: the link was only stuck.\n\n") +
-                        L.T("This check often frees it. Unplug the USB cable, then unplug the dongle and plug it in again, and press a key.\n\n") +
-                        L.T("Re-pair only if the keyboard still doesn't link after that."),
-                        L.T("Re-pair anyway"), danger: true)) return;
+                if (!Dialog.Confirm(this, L.T("Still paired"),
+                        L.T("The keyboard and dongle are still paired. They just couldn't connect.\n\n") +
+                        L.T("This check often restores the connection. Unplug the USB cable, then unplug the dongle and plug it back in. Press a key.\n\n") +
+                        L.T("Pair again only if the keyboard still won't connect."),
+                        L.T("Pair anyway"), danger: true)) return;
             }
-            else if (!Dialog.Confirm(this, L.T("Re-pair the keyboard with its dongle?"),
-                    L.T("The keyboard and the dongle hold different pairing data, so they can't link.\n\n") +
-                    L.T("The old pairing is cleared and a new one is written into the keyboard and the dongle (about 3 seconds). ") +
-                    L.T("Don't unplug anything meanwhile.\n\nIf it fails, the keyboard still works on the cable, and ASUS's Pairing Tool can pair them again."),
-                    L.T("Re-pair"), danger: true)) return;
+            else if (!Dialog.Confirm(this, L.T("Pair the keyboard with its dongle again?"),
+                    L.T("The keyboard and dongle can't connect because their pairing no longer matches.\n\n") +
+                    L.T("This replaces the old pairing on both the keyboard and the dongle (about 3 seconds). ") +
+                    L.T("Don't unplug anything during pairing.\n\nIf pairing fails, the keyboard still works over USB, and you can pair it with the dongle using ASUS's Pairing Tool."),
+                    L.T("Pair again"), danger: true)) return;
         }
-        else if (!Dialog.Confirm(this, L.T("Re-pair the keyboard with its dongle?"),
-                L.T("The pairing data couldn't be read: ") + read.Replace("error:", "").Replace('_', ' ') + "\n\n" +
-                L.T("The old pairing is cleared and a new one is written into the keyboard and the dongle (about 3 seconds). ") +
-                L.T("Don't unplug anything meanwhile.\n\nIf it fails, the keyboard still works on the cable, and ASUS's Pairing Tool can pair them again."),
-                L.T("Re-pair"), danger: true)) return;
+        else if (!Dialog.Confirm(this, L.T("Pair the keyboard with its dongle again?"),
+                L.T("Couldn't read the pairing information: ") + read.Replace("error:", "").Replace('_', ' ') + "\n\n" +
+                L.T("This replaces the old pairing on both the keyboard and the dongle (about 3 seconds). ") +
+                L.T("Don't unplug anything during pairing.\n\nIf pairing fails, the keyboard still works over USB, and you can pair it with the dongle using ASUS's Pairing Tool."),
+                L.T("Pair again"), danger: true)) return;
         string? state = await RunPairAsync("PAIR START", L.T("Pairing the dongle…"));
         if (state is null) return;
         if (state == "done")
-            Dialog.Info(this, L.T("Re-Pair Dongle"), L.T("Pairing completed. Unplug the USB cable: the keyboard should now link over the dongle (press a key if it sleeps)."));
+            Dialog.Info(this, L.T("Pair dongle again"), L.T("Pairing complete. Unplug the USB cable. The keyboard should now connect through the dongle. If it's asleep, press a key to wake it."));
         else
-            Dialog.Info(this, L.T("Re-Pair Dongle"), L.T("Pairing didn't finish: ") + state.Replace("error:", "").Replace("cleared_", "").Replace('_', ' ') +
-                (state.Contains("cleared_") ? L.T("\n\nThe old pairing was already cleared. Try again, or use ASUS's Pairing Tool.") : L.T("\n\nNothing was changed.")));
+            Dialog.Info(this, L.T("Pair dongle again"), L.T("Pairing didn't finish: ") + state.Replace("error:", "").Replace("cleared_", "").Replace('_', ' ') +
+                (state.Contains("cleared_") ? L.T("\n\nThe previous pairing has been removed. Try pairing again or use ASUS's Pairing Tool.") : L.T("\n\nNothing was changed.")));
     }
 
     // ---- v1.25 (owner): nudge a stuck dongle link: the pairing tool's last RF steps, no new pairing data (PAIR NUDGE) ----
@@ -111,16 +111,16 @@ public partial class MainWindow
         // v1.25 (owner): works with the dongle alone (the usual case: the link is stuck), or with the cable + dongle
         if (s is null || !s.Connected || !(s.Usb == "dongle" || (s.Usb == "wired" && s.DonglePresent)))
         {
-            Dialog.Info(this, L.T("Nudge the link"), L.T("Plug in the dongle first."));
+            Dialog.Info(this, L.T("Retry connection"), L.T("Plug in the dongle first."));
             return;
         }
-        string? state = await RunPairAsync("PAIR NUDGE", L.T("Nudging the link…"));
+        string? state = await RunPairAsync("PAIR NUDGE", L.T("Retrying the connection…"));
         if (state is null) return;
-        Dialog.Info(this, L.T("Nudge the link"),
-            state == "dnudged:ok" ? L.T("Done: press a key. The keyboard should link over the dongle now.")
+        Dialog.Info(this, L.T("Retry connection"),
+            state == "dnudged:ok" ? L.T("Done. Press a key. The keyboard should now connect through the dongle.")
             : state.StartsWith("dnudged:") ? L.T("The dongle didn't respond. Unplug it and plug it in again.")
-            : state.StartsWith("nudged:") ? L.T("Done: unplug the USB cable now. The keyboard should link over the dongle.")
-            : state.StartsWith("nudge_skipped:") ? L.T("Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.")
+            : state.StartsWith("nudged:") ? L.T("Done. Unplug the USB cable. The keyboard should now connect through the dongle.")
+            : state.StartsWith("nudge_skipped:") ? L.T("Connection retry skipped: the keyboard and dongle are no longer paired. Use “Dongle pairing…” on the Device page.")
             : L.T("Couldn't start: ") + state.Replace("error:", "").Replace('_', ' '));
     }
 
@@ -128,7 +128,7 @@ public partial class MainWindow
     async System.Threading.Tasks.Task<string?> RunPairAsync(string cmd, string busy)
     {
         string? r = await _bridge.CommandAsync(cmd);
-        if (r != "PAIR started") { Dialog.Info(this, L.T("Re-Pair Dongle"), L.T("Couldn't start: ") + (r ?? L.T("no answer from the background helper")).Replace("PAIR error=", "").Replace('_', ' ')); return null; }
+        if (r != "PAIR started") { Dialog.Info(this, L.T("Pair dongle again"), L.T("Couldn't start: ") + (r ?? L.T("the background service didn't respond")).Replace("PAIR error=", "").Replace('_', ' ')); return null; }
         StatusText.Text = busy;
         string state = "running";
         for (int i = 0; i < 40 && state == "running"; i++)

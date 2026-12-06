@@ -25,15 +25,15 @@
                             </ComboBox>
                         </StackPanel>
                         <TextBlock x:Name="StartupHint" Style="{StaticResource Hint}" Margin="0,8,0,0"
-                                   Text="Uses a per-user sign-in task (no admin). Windows' normal startup list can wait up to a minute after sign-in." Tag="wrap" TextWrapping="Wrap"/>
-                        <CheckBox x:Name="TrayAtSignIn" Content="Also put the Claymore II Control icon in the tray at sign-in" ToolTip="Switch profiles and effects from the tray icon without opening this window." Click="TrayAtSignIn_Click" Margin="0,8,0,0"/>
+                                   Text="Starts when you sign in (no admin rights needed). Windows' usual startup method can take up to a minute after sign-in." Tag="wrap" TextWrapping="Wrap"/>
+                        <CheckBox x:Name="TrayAtSignIn" Content="Also show the Claymore II Control tray icon at sign-in" ToolTip="Switch profiles and effects from the tray icon without opening this window." Click="TrayAtSignIn_Click" Margin="0,8,0,0"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Closing the Window"/>
                         <RadioButton x:Name="CloseExit" GroupName="close" Content="Exit the app (the lighting keeps running)" Checked="Close_Changed"/>
-                        <RadioButton x:Name="CloseTray" GroupName="close" Content="Minimise to the tray" Checked="Close_Changed" Margin="0,6,0,0"/>
+                        <RadioButton x:Name="CloseTray" GroupName="close" Content="Minimise to the system tray" Checked="Close_Changed" Margin="0,6,0,0"/>
                     </StackPanel>
                 </Border>
                 <!-- v1.9.2 battery care (MainWindow.Battery.cs) -->
@@ -50,7 +50,7 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="OpenRGB"/>
                         <DockPanel>
-                            <TextBlock Text="Program" Width="130" VerticalAlignment="Center"/>
+                            <TextBlock Text="App" Width="130" VerticalAlignment="Center"/>
                             <Button DockPanel.Dock="Right" Content="Detect" Click="OrgbDetect_Click" Margin="8,0,0,0"/>
                             <Button DockPanel.Dock="Right" Content="Browse…" Click="OrgbBrowse_Click" Margin="8,0,0,0"/>
                             <TextBox x:Name="OrgbPathBox" IsReadOnly="True"/>
@@ -70,12 +70,12 @@
                         <DockPanel>
                             <CheckBox x:Name="UpdateAuto" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="UpdateAuto_Click" AutomationProperties.Name="Check for updates"/>
                             <StackPanel><TextBlock Text="Check for updates"/>
-                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="At start and once a day. Nothing installs without your click."/></StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Checks at start and once a day. Updates install only when you choose."/></StackPanel>
                         </DockPanel>
                         <WrapPanel Margin="0,10,0,0">
                             <Button x:Name="UpdateCheckBtn" Content="Check now" Click="UpdateCheck_Click" Margin="0,0,8,8"/>
                             <Button x:Name="UpdateInstallBtn" Content="Install" Click="UpdateInstall_Click" Margin="0,0,8,8" Visibility="Collapsed" Style="{DynamicResource AccentButtonStyle}"
-                                    ToolTip="Downloads the setup, checks its SHA-256 and opens the installer (per-user, no admin)"/>
+                                    ToolTip="Downloads and verifies the installer, then opens it (just for your account, no admin rights needed)."/>
                         </WrapPanel>
                         <TextBlock x:Name="UpdateStatus" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
@@ -87,11 +87,11 @@
                             <Button Content="Open settings file" Click="OpenIni_Click" Margin="0,0,8,8"/>
                             <Button Content="Open log folder" Click="OpenLogs_Click" Margin="0,0,8,8"/>
                             <Button Content="Save logs for a bug report…" Click="SaveLogs_Click" Margin="0,0,8,8"
-                                    ToolTip="One zip to attach to a GitHub issue: the app and background-helper logs and a short summary. No pressed keys, macros or typed text."/>
+                                    ToolTip="One ZIP file for your GitHub issue: logs from the app and its background service, plus a short summary. No keypresses, macros or typed text."/>
                             <Button Content="Run first-time setup" Click="FirstRun_Click" Margin="0,0,8,8"/>
-                            <Button Content="Show the app tour" Click="Tour_Click" Margin="0,0,8,8" ToolTip="A short walk through every page"/>
+                            <Button Content="Show the app tour" Click="Tour_Click" Margin="0,0,8,8" ToolTip="A quick tour of every page"/>
                         </WrapPanel>
-                        <TextBlock x:Name="LogsInfo" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Something wrong? Save the logs and attach the zip to a GitHub issue. Pressed keys, macros and typed text are never included." Tag="wrap"/>
+                        <TextBlock x:Name="LogsInfo" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Something wrong? Save the logs and attach the ZIP file to a GitHub issue. Keypresses, macros and typed text are never included." Tag="wrap"/>
                     </StackPanel>
                 </Border>
             </local:FillStack>
@@ -105,21 +105,21 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Optional Features"/>
                         <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,10"
-                                   Text="Tools beyond the keyboard. An extra that is off runs nothing in the background; its page stays, with a Turn on button."/>
+                                   Text="Optional tools for your keyboard and PC. When a feature is off, it doesn't run in the background. Its page stays available with a Turn on button."/>
                         <DockPanel Margin="0,0,0,10">
                             <CheckBox x:Name="ExtraFocus" Tag="focus" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Extra_Click" AutomationProperties.Name="Focus Timer"/>
                             <StackPanel><TextBlock Text="Focus Timer"/>
-                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Pomodoro timer on the F-row, focus keys, sounds"/></StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Pomodoro timer on the F-row, with focus keys and sounds"/></StackPanel>
                         </DockPanel>
                         <DockPanel Margin="0,0,0,10">
                             <CheckBox x:Name="ExtraLock" Tag="lock" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Extra_Click" AutomationProperties.Name="Lock Me In"/>
                             <StackPanel><TextBlock Text="Lock Me In"/>
-                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Only your work programs in a focus session"/></StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Only work apps can come to the front during a focus session"/></StackPanel>
                         </DockPanel>
                         <DockPanel Margin="0,0,0,10">
                             <CheckBox x:Name="ExtraDrive" Tag="drive" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Extra_Click" AutomationProperties.Name="Google Drive Backup"/>
                             <StackPanel><TextBlock Text="Google Drive Backup"/>
-                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="A daily copy of your settings in your Drive"/></StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Backs up your settings to Google Drive daily when they change"/></StackPanel>
                         </DockPanel>
                         <DockPanel>
                             <CheckBox x:Name="ExtraNotify" Tag="notify" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Extra_Click" AutomationProperties.Name="Notification Light"/>
@@ -132,16 +132,16 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Profile Pop-up"/>
                         <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,10"
-                                   Text="A see-through card at the top of the screen for 2.5 s: the profile, its lighting and key set. It never takes the focus or your clicks."/>
+                                   Text="Shows the profile, its lighting and key set at the top of the screen for 2.5 s. You can keep typing and clicking in the app you're using."/>
                         <DockPanel Margin="0,0,0,10">
                             <CheckBox x:Name="PopupOn" Tag="on" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Popup_Click" AutomationProperties.Name="Show when the profile changes"/>
                             <StackPanel><TextBlock Text="Show when the profile changes"/>
-                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Fn + number or the tray"/></StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="When you switch with Fn + number or the tray icon"/></StackPanel>
                         </DockPanel>
                         <DockPanel Margin="0,0,0,10">
-                            <CheckBox x:Name="PopupRules" Tag="rules" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Popup_Click" AutomationProperties.Name="Also for app rules"/>
-                            <StackPanel><TextBlock Text="Also for app rules"/>
-                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="When a program in front switches the profile"/></StackPanel>
+                            <CheckBox x:Name="PopupRules" Tag="rules" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Popup_Click" AutomationProperties.Name="Also show for app rules"/>
+                            <StackPanel><TextBlock Text="Also show for app rules"/>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="When an app rule switches the profile"/></StackPanel>
                         </DockPanel>
                         <Button Content="Show it now" Click="PopupTry_Click" HorizontalAlignment="Left"/>
                     </StackPanel>
@@ -159,7 +159,7 @@
                             <Button Content="Restore…" Click="Restore_Click" Margin="0,0,8,8"/>
                             <TextBlock x:Name="BackupInfo" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="4,0,0,8"/>
                         </WrapPanel>
-                        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="One zip with everything: presets, profiles, key sets, app rules and settings. Restoring first saves the current settings to the Backups folder." Tag="wrap"/>
+                        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="One ZIP file with your presets, profiles, key sets, app rules and settings. Before restoring, the app saves your current settings to the Backups folder." Tag="wrap"/>
                     </StackPanel>
                 </Border>
                 <!-- v1.9.4 Google Drive backup (MainWindow.Drive.cs, Services/DriveBackup.cs); v1.17: its own card in the right column -->
@@ -172,24 +172,24 @@
                         <TextBlock x:Name="DriveStatus" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
                         <WrapPanel>
                             <Button x:Name="DriveConnectBtn" Content="Connect Google Drive…" Click="DriveConnect_Click" Margin="0,0,8,8"
-                                    ToolTip="Opens Google's sign-in in your browser. The app gets access only to the files it makes itself."/>
+                                    ToolTip="Opens Google's sign-in page in your browser. The app can access only the files it creates."/>
                             <Button x:Name="DriveNowBtn" Content="Back up now" Click="DriveNow_Click" Margin="0,0,8,8"/>
-                            <Button x:Name="DriveRestoreBtn" Content="Restore from Drive…" Click="DriveRestore_Click" Margin="0,0,8,8"/>
+                            <Button x:Name="DriveRestoreBtn" Content="Restore from Google Drive…" Click="DriveRestore_Click" Margin="0,0,8,8"/>
                             <Button x:Name="DriveDisconnectBtn" Content="Disconnect" Click="DriveDisconnect_Click" Margin="0,0,8,8"/>
                         </WrapPanel>
                         <DockPanel Margin="0,2,0,0">
                             <CheckBox x:Name="DriveAuto" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="DriveAuto_Click" AutomationProperties.Name="Back up to Google Drive once a day"/>
                             <StackPanel><TextBlock Text="Back up to Google Drive once a day"/>
-                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Only when something changed; keeps the last 10"/></StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Backs up only when settings change; keeps the last 10 backups"/></StackPanel>
                         </DockPanel>
                         <TextBlock Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="Off until you connect. The app sees only its own folder “Claymore II Control backups” in your Drive; nothing else goes online. Text macros are backed up as you typed them: don't keep passwords in them." Tag="wrap"/>
+                                   Text="Off until you connect. The app can access only its own folder, “Claymore II Control backups”, in Google Drive. Only backups are uploaded. Text macros are backed up as written, so don't store passwords in them." Tag="wrap"/>
                         <Expander Header="Use your own Google client (advanced)" Margin="0,8,0,0">
                             <StackPanel Margin="0,6,0,0">
                                 <DockPanel><TextBlock Text="Client ID" Width="100" VerticalAlignment="Center"/><TextBox x:Name="DriveClientId"/></DockPanel>
                                 <DockPanel Margin="0,6,0,0"><TextBlock Text="Client secret" Width="100" VerticalAlignment="Center"/><TextBox x:Name="DriveClientSecret"/></DockPanel>
-                                <Button Content="Use this client" Click="DriveClientSave_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
-                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" Text="A Google Cloud “Desktop app” client with the Drive API on; empty = the app's own"/>
+                                <Button Content="Use these credentials" Click="DriveClientSave_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0" Text="Use a Google Cloud “Desktop app” client with the Drive API enabled. Leave both fields blank to use the app's default credentials."/>
                             </StackPanel>
                         </Expander>
                         </StackPanel>
@@ -211,14 +211,14 @@
                         <TextBlock Style="{StaticResource SkinHead}" Text="Keyboard style"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                             <StackPanel x:Name="KeySkinList" Orientation="Horizontal" Margin="0,0,12,0"/>
-                            <TextBlock Text="Used by the map on every page" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Applies to the keyboard preview on every page" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <!-- the app's real keyboard map is moved in here while Settings is open (MainWindow.KeyLook.cs) -->
                         <Grid MaxWidth="560" HorizontalAlignment="Left">
                             <Border x:Name="KeySkinHost"/>
                             <Border x:Name="KeySkinLive" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,12,0" CornerRadius="10"
                                     Padding="8,2,9,3" Background="{DynamicResource SurfBrush}" IsHitTestVisible="False"
-                                    ToolTip="The real keyboard map with its live lighting">
+                                    ToolTip="Shows your keyboard layout and current lighting">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,1,6,0"/>
                                     <TextBlock Text="Live" FontSize="11" Foreground="{DynamicResource TextBrush}"/>
@@ -259,7 +259,7 @@
                         <!-- v1.17 (user): the map draws the app's own logo; a logo.svg in the settings folder replaces it (MapLogo.cs) -->
                         <DockPanel Margin="0,10,0,0">
                             <Button DockPanel.Dock="Right" Content="Open settings folder" Click="OpenLogs_Click" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                            <StackPanel><TextBlock x:Name="LogoInfo" Text="Logo on the map: the app's own design"/>
+                            <StackPanel><TextBlock x:Name="LogoInfo" Text="Logo in the keyboard preview: the app's own design"/>
                                 <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="For a custom logo, add logo.svg or logo.png to the settings folder and restart." ToolTip="logo.svg: only its paths are drawn. logo.png: transparent background, about 2:1 (for example 400 x 200 px), up to 1 MB. Colours in the file are ignored: the logo shows the colours of its two lights."/></StackPanel>
                         </DockPanel>
                     </StackPanel>
@@ -296,7 +296,7 @@
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="What it stands for"/>
                         <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• Only the keyboard: your other RGB devices are never touched."/>
                         <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• No admin rights, anywhere."/>
-                        <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• Light: one small background helper."/>
+                        <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• Light: one small background service."/>
                         <TextBlock TextWrapping="Wrap" Tag="wrap" Margin="0,0,0,4" Text="• Private: nothing leaves this PC unless you turn it on."/>
                         <TextBlock TextWrapping="Wrap" Tag="wrap" Text="• Friends with OpenRGB for whole-PC lighting."/>
                     </StackPanel>

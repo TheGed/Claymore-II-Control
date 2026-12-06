@@ -53,7 +53,7 @@ public partial class MainWindow
         var keys = _sel.ToArray();
         string? match = keys.Length > 0 ? GroupOf(keys) : null;
 
-        host.Children.Add(Ui.Sub(L.T("Pick a group: its keys light up on the map. Click keys on the map to add or take them away."), 0, 8));
+        host.Children.Add(Ui.Sub(L.T("Select a group to highlight its keys in the preview. Click a key to add it to or remove it from the group."), 0, 8));
         var chips = new WrapPanel();
         foreach (var (n, gk, _) in groups) chips.Children.Add(Chip(n, n == match, () => PickGroup(n, gk)));
         chips.Children.Add(Chip(L.T("+ New group"), false, NewGroup));
@@ -61,9 +61,9 @@ public partial class MainWindow
 
         // what is picked, and what can be done with it
         bool custom = match is not null && groups.Any(g => g.Name == match && g.Custom);
-        string what = keys.Length == 0 ? L.T("Nothing picked yet.")
+        string what = keys.Length == 0 ? L.T("No keys selected yet.")
             : match is not null ? L.F($"{match} · {KeysWord(keys.Length)} · {(custom ? L.T("your group") : L.T("built in"))}")
-            : L.F($"{KeysWord(keys.Length)} picked") + (_groupName is not null ? L.F($" (changed from “{_groupName}”)") : "");
+            : L.F($"{KeysWord(keys.Length)} selected") + (_groupName is not null ? L.F($" (changed from “{_groupName}”)") : "");
         host.Children.Add(Ui.Themed(new TextBlock { Text = what, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 10, 0, 6) }, TextBlock.ForegroundProperty, "TextBrush"));
 
         var row = new WrapPanel();
@@ -77,8 +77,8 @@ public partial class MainWindow
         }
         bool any = keys.Length > 0;
         Btn(L.T("Colour these keys…"), () => { EditActiveLook(); PickFixedColour(match ?? L.F($"{keys.Length} keys"), keys); RenderGroups(); }, true, any);
-        Btn(L.T("Follow lighting"), () => { EditActiveLook(); foreach (var k in keys) SetFixed(k, null); FlushPending(); RenderGroups(); },
-            on: any && keys.Any(_fixed.ContainsKey)).ToolTip = L.T("Give these keys back to the lighting effect");
+        Btn(L.T("Follow the effect"), () => { EditActiveLook(); foreach (var k in keys) SetFixed(k, null); FlushPending(); RenderGroups(); },
+            on: any && keys.Any(_fixed.ContainsKey)).ToolTip = L.T("Remove these keys' custom colours so they follow the effect");
         if (any && match is null) Btn(L.T("Save as group…"), () => SaveGroupFromTab(keys));
         if (_groupName is not null && match is null && groups.Any(g => g.Name == _groupName && g.Custom))
             Btn(L.F($"Save to “{_groupName}”"), () => { KeyGroups.Save(_groupName, keys); RenderGroups(); });
@@ -87,7 +87,7 @@ public partial class MainWindow
             Btn(L.T("Rename…"), () => RenameGroup(match!, keys));
             Btn(L.T("Delete"), () =>
             {
-                if (!Dialog.Confirm(this, L.F($"Delete the group “{match}”?"), L.T("Only the group goes. The keys keep their colours."), L.T("Delete"), danger: true)) return;
+                if (!Dialog.Confirm(this, L.F($"Delete the group “{match}”?"), L.T("Deleting the group doesn't change any key colours."), L.T("Delete"), danger: true)) return;
                 var undo = UndoFiles();
                 KeyGroups.Delete(match!); _groupName = null; _sel.Clear(); ResetKeyBorders(); RenderGroups();
                 OfferUndo(L.F($"Group “{match}” deleted"), undo);
@@ -95,7 +95,7 @@ public partial class MainWindow
         }
         host.Children.Add(row);
         RenderFixedList();
-        host.Children.Add(Ui.Foot(L.F($"Colours go into “{LookStore.LookOf(_slot) ?? _look}”, the preset of the active profile {SlotStore.Label(_slot)}. Your groups are kept for every profile.")));
+        host.Children.Add(Ui.Foot(L.F($"Colours are saved to “{LookStore.LookOf(_slot) ?? _look}”, the preset used by the active profile {SlotStore.Label(_slot)}. Groups are available in every profile.")));
     }
 
     /// <summary>v1.9.5 (user: "show active groups or fixed keys"): what has a fixed colour now. Whole groups first
@@ -126,7 +126,7 @@ public partial class MainWindow
                 ToolTip = colours.Length == 1 ? "#" + colours[0] : L.T("Several colours") };
             sw.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
             DockPanel.SetDock(sw, Dock.Left); row.Children.Add(sw);
-            var off = new Button { Content = L.T("Follow lighting"), Margin = new Thickness(6, 0, 0, 0), ToolTip = L.T("Give these keys back to the lighting effect") };
+            var off = new Button { Content = L.T("Follow the effect"), Margin = new Thickness(6, 0, 0, 0), ToolTip = L.T("Remove these keys' custom colours so they follow the effect") };
             off.Click += (_, _) => { EditActiveLook(); foreach (var k in keys) SetFixed(k, null); FlushPending(); RenderGroups(); };
             DockPanel.SetDock(off, Dock.Right); row.Children.Add(off);
             // v1.9.6 (user: "remove Pick, make it Edit, and it opens the colour picker"): outlines the keys and opens the picker
@@ -141,7 +141,7 @@ public partial class MainWindow
 
     void NewGroup()
     {
-        if (_sel.Count == 0) { _groupName = null; RenderGroups(); Dialog.Info(this, L.T("New Group"), L.T("Click the keys you want on the map first, then press “Save as group…”.")); return; }
+        if (_sel.Count == 0) { _groupName = null; RenderGroups(); Dialog.Info(this, L.T("New Group"), L.T("Select keys in the preview, then choose “Save as group…”.")); return; }
         SaveGroupFromTab(_sel.ToArray());
     }
 

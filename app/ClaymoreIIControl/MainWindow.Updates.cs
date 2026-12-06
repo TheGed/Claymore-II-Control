@@ -54,10 +54,10 @@ public partial class MainWindow
                                          : L.F($"You have the latest version ({Updater.Current.ToString(3)}). Checked {DateTime.Now:HH:mm}.");
             SP.UpdateInstallBtn.Content = newer ? L.F($"Install {rel.Version.ToString(3)}") : L.T("Install");
             SP.UpdateInstallBtn.Visibility = newer ? Visibility.Visible : Visibility.Collapsed;
-            if (newer && !manual) Notify(L.T("Update available"), L.F($"Claymore II Control {rel.Version.ToString(3)} is ready. Settings › Updates (or the tray) installs it."), WinForms.ToolTipIcon.Info);
+            if (newer && !manual) Notify(L.T("Update available"), L.F($"Claymore II Control {rel.Version.ToString(3)} is ready. Install it from Settings › Updates (or from the tray icon)."), WinForms.ToolTipIcon.Info);
             if (newer) AppLog.Write($"Update {rel.Version.ToString(3)} available");
         }
-        catch (Exception ex) { SP.UpdateStatus.Text = L.T("Couldn't check: ") + ex.Message; }
+        catch (Exception ex) { SP.UpdateStatus.Text = L.T("Couldn't check for updates: ") + ex.Message; }
         finally { _updateBusy = false; SP.UpdateCheckBtn.IsEnabled = true; }
     }
 
@@ -65,7 +65,7 @@ public partial class MainWindow
     {
         if (_update is not { } rel || _updateBusy) return;
         if (!Dialog.Confirm(this, L.F($"Install version {rel.Version.ToString(3)}?"),
-                L.T("The setup is downloaded, its checksum is checked, then the installer opens. The app and its background helper close while it installs; your settings stay."),
+                L.T("The app downloads and verifies the installer, then opens it. The app and its background service close during installation; your settings are kept."),
                 L.T("Download and install"))) return;
         _updateBusy = true;
         SP.UpdateInstallBtn.IsEnabled = false;
@@ -75,7 +75,7 @@ public partial class MainWindow
             // v1.20 (review COD-3): the download shows how far it is
             var progress = new Progress<int>(p => SP.UpdateStatus.Text = p >= 0 ? L.F($"Downloading… {p} %") : L.T("Downloading…"));
             string setup = await Updater.DownloadAsync(rel, progress);
-            SP.UpdateStatus.Text = L.T("Checksum OK. Starting the installer…");
+            SP.UpdateStatus.Text = L.T("Download verified. Opening the installer…");
             AppLog.Write($"Installing update {rel.Version.ToString(3)}");
             await _bridge.CommandAsync("APP EXIT");          // v1.9.11: don't let the bridge restart the app during the update
             Process.Start(new ProcessStartInfo(setup) { UseShellExecute = true });

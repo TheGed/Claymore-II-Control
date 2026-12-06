@@ -45,7 +45,7 @@ public partial class MainWindow
         // v1.12 (D3): say "shared" only when more than the active profile uses it
         LookInfo.Text = u.Count == 0 ? L.T("No profile uses this preset yet.")
             : u.Count == 1 ? L.F($"The lighting of {u[0]}.")
-            : L.F($"Shared by {string.Join(", ", u)}: changes show in each.");
+            : L.F($"Shared by {string.Join(", ", u)}: changes apply to every profile that uses this preset.");
         _loading = was;
         UpdatePreview();
     }
@@ -66,7 +66,7 @@ public partial class MainWindow
         {
             string own = LookStore.LookOf(_slot)!;
             var used = LookStore.UsedBy(_look!);
-            lp.PreviewText.Text = L.F($"Preview of “{_look}” on the keyboard, not saved: profile {SlotStore.Label(_slot)} still uses “{own}”. ")
+            lp.PreviewText.Text = L.F($"Previewing “{_look}” on the keyboard. Profile {SlotStore.Label(_slot)} still uses “{own}”. ")
                 + L.F($"Changes here are saved to “{_look}”") + (used.Count > 0 ? L.F($" and show in profile {string.Join(", ", used)}.") : ".");
             _ = _bridge.CommandAsync("PREVIEW " + _look);
             _previewSent = true;
@@ -133,7 +133,7 @@ public partial class MainWindow
         try { d.Create(from); }
         catch (Exception ex) { StatusText.Text = L.T("Couldn't create the preset: ") + ex.Message; return; }
         EditLook(d.PresetName); LoadValues();
-        StatusText.Text = L.F($"Game preset “{d.PresetName}” made. It shows as a preview; press “Use for this profile” to keep it.");
+        StatusText.Text = L.F($"Game preset “{d.PresetName}” created. You're previewing it now. Select “Use for this profile” to assign it.");
     }
 
     // ---- v1.13 (F13): a preset as a short code (colours and effect only) -------------------------------------------
@@ -164,7 +164,7 @@ public partial class MainWindow
         try { PresetCode.CreateFrom(n, values); }
         catch (Exception ex) { StatusText.Text = L.T("Couldn't create the preset: ") + ex.Message; return; }
         EditLook(n); LoadValues();
-        StatusText.Text = L.F($"Preset “{n}” added from the code. It shows as a preview; press “Use for this profile” to keep it.");
+        StatusText.Text = L.F($"Preset “{n}” added from the code. You're previewing it now. Select “Use for this profile” to assign it.");
     }
 
     internal void LookRename_Click(object sender, RoutedEventArgs e)
@@ -220,7 +220,7 @@ public partial class MainWindow
     {
         if (sender is not Button { Tag: string t } b || !int.TryParse(t, out int i)) return;
         var cur = (b.Background as SolidColorBrush)?.Color ?? Colors.White;
-        var dlg = new ColorPickerWindow(cur, _app.RecentColors, L.F($"Colour with {4 - i} bar(s) lit")) { Owner = this };
+        var dlg = new ColorPickerWindow(cur, _app.RecentColors, L.F($"Colour for this many lit bars: {4 - i}")) { Owner = this };
         if (dlg.ShowDialog() != true) return;
         var bars = BarColors(); bars[i] = ColorPickerWindow.Hex(dlg.SelectedColor);
         SetSwatch(b, bars[i]);
@@ -256,7 +256,7 @@ public partial class MainWindow
         var st = new int[3]; bool ok = true;
         var boxes = new[] { lp.BarStep1, lp.BarStep2, lp.BarStep3 };
         for (int i = 0; i < 3; i++) ok &= int.TryParse(boxes[i].Text.Trim().TrimEnd('%'), out st[i]) && st[i] >= 1 && st[i] <= 99 && (i == 0 || st[i] < st[i - 1]);
-        if (!ok) { StatusText.Text = L.T("Steps must go down, between 99 and 1% (for example 75, 50, 25)."); ShowBarSteps(); return; }
+        if (!ok) { StatusText.Text = L.T("Enter battery levels from highest to lowest, each between 1% and 99% (for example 75, 50, 25)."); ShowBarSteps(); return; }
         if (st.SequenceEqual(BarSteps())) { ShowBarSteps(); return; }
         Set("battery", "bar_steps", string.Join(",", st));
         FlushPending();

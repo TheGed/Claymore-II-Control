@@ -601,7 +601,7 @@ public partial class MainWindow
     {
         bool release = _last is not { Released: true };
         string? r = await _bridge.CommandAsync(release ? "RELEASE 1" : "RELEASE 0");
-        if (r is null) { DevicePage.FwReleaseNote.Text = L.T("The app's background helper didn't respond."); return; }
+        if (r is null) { DevicePage.FwReleaseNote.Text = L.T("The app's background service didn't respond."); return; }
         await RefreshStatus();
     }
 

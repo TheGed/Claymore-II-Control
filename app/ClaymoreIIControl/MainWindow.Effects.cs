@@ -26,16 +26,16 @@ public partial class MainWindow
         ["wave"] = new(L.T("The colours flow across the keyboard in order."), null, false, L.T("How fast the waves flow."), null, null, L.T("The waves flow the other way.")),
         ["visor"] = new(L.T("The beam takes the next colour on each sweep."), L.T("Background"), false, L.T("How fast the beam sweeps."), L.T("Beam width"), L.T("How wide the moving beam is."), null),
         ["spot"] = new(L.T("The spot slowly changes through your colours."), L.T("Background"), false, L.T("How fast the spot wanders."), L.T("Spot size"), L.T("How big the spot is."), null),
-        ["gradient"] = new(L.T("A still blend: the first colour on the left, the last on the right."), null, false, null, null, null, L.T("Swaps left and right."),
-            L.T("A still picture; it uses no CPU.")),
+        ["gradient"] = new(L.T("A colour blend that doesn't move: the first colour is on the left, the last on the right."), null, false, null, null, null, L.T("Swaps left and right."),
+            L.T("The effect stays still and doesn't need ongoing updates.")),
         ["aurora"] = new(L.T("Soft bands of your colours drift across the keyboard."), null, false, L.T("How fast the bands drift."), null, null, null),
         ["fire"] = new(L.T("The first colour is the hot core, the last the flame's edge."), null, false, L.T("How fast the flames flicker."), null, null, null),
         ["starry"] = new(L.T("Each star twinkles in one of your colours."), L.T("Sky"), false, L.T("How fast the stars twinkle."), L.T("Stars"), L.T("How many keys twinkle."), null),
         ["rain"] = new(L.T("Each column's drops take one of your colours."), L.T("Background"), false, L.T("How fast the drops fall."), L.T("Trail length"), L.T("How long the fading trail behind each drop is."), L.T("Drops rise instead of falling.")),
-        ["heatmap"] = new(L.T("Most-used keys glow in the first colour, less-used ones in the later colours."), L.T("Idle keys"), false, L.T("How fast typed keys cool down again."), null, null, null,
+        ["heatmap"] = new(L.T("Most-used keys glow in the first colour, less-used ones in the later colours."), L.T("Idle keys"), false, L.T("How quickly pressed keys return to their idle colour."), null, null, null,
             L.T("Keys you use often glow warmer and cool down again. The counts stay in memory only while this effect is on; nothing is saved.")),
-        ["audio"] = new(L.T("The first colour in the middle, the last at the loud edges."), null, false, L.T("How fast the lights fall back after a loud sound."), null, null, null,
-            L.T("Follows how loud your speakers play, left and right. Reads only the volume meter Windows shows: nothing is recorded, the microphone is never used.")),
+        ["audio"] = new(L.T("The first colour is in the middle, the last at the peaks."), null, false, L.T("How quickly the lights fade after a loud sound."), null, null, null,
+            L.T("Reacts to the sound level on the left and right. It reads only the Windows volume meter: it doesn't record audio or use the microphone.")),
         ["eq"] = new(L.T("The first colour at the bottom, the last at the top and on the peaks."), null, false, L.T("How fast the bars fall back."), null, null, L.T("Treble on the left, bass on the right."),
             L.T("One bar per column: bass on the left, treble on the right. Listens to what your speakers play (never the microphone); nothing is recorded or saved.")),
         ["bass"] = new(L.T("The first colour in the middle, the last at the edges."), null, false, L.T("How fast the pulse fades after a beat."), null, null, null,
@@ -148,7 +148,7 @@ public partial class MainWindow
             }
             lp.AddColorBtn.IsEnabled = list.Count < MaxColours;
             lp.RemoveColorBtn.IsEnabled = list.Count > MinColours(eff);
-            lp.RemoveColorBtn.ToolTip = list.Count > MinColours(eff) ? L.T("Remove the last colour") : L.F($"This effect needs at least {MinColours(eff)} colour(s)");
+            lp.RemoveColorBtn.ToolTip = list.Count > MinColours(eff) ? L.T("Remove the last colour") : L.F($"Minimum colours for this effect: {MinColours(eff)}");
             string rec = ColourLibrary.Recommend(list);
             lp.AddColorBtn.ToolTip = list.Count < MaxColours ? L.F($"Add a colour that goes with these (#{rec}); up to {MaxColours}") : L.F($"Up to {MaxColours} colours");
             SetSwatch(BgColorBtn, EffBackground(eff));

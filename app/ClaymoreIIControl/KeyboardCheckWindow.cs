@@ -21,7 +21,7 @@ public sealed class KeyboardCheckWindow : Window
     readonly TextBlock _profile = new() { FontSize = 20, FontWeight = FontWeights.Bold };
     readonly TextBlock _profileHint = new() { TextWrapping = TextWrapping.Wrap };
     readonly Dictionary<string, (Border tile, TextBlock text, int count, DateTime lit)> _tiles = new();
-    readonly CheckBox _raw = new() { Content = L.T("4. Show the raw codes the keyboard sends (only needed if something above doesn't react) — macros are paused while this is on"), Margin = new Thickness(0, 16, 0, 0) };
+    readonly CheckBox _raw = new() { Content = L.T("4. Show keyboard codes (use this if a test above doesn't respond) — macros pause while this is on"), Margin = new Thickness(0, 16, 0, 0) };
     readonly ListBox _events = new() { Height = 150, Margin = new Thickness(0, 6, 0, 0), FontFamily = new FontFamily("Consolas") };
     readonly Button _save = new() { Content = L.T("Save the list to a file"), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
     readonly TextBlock _msg = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
@@ -50,7 +50,7 @@ public sealed class KeyboardCheckWindow : Window
 
         var root = new StackPanel();
         root.Children.Add(Title2(L.T("1. Profiles: Fn + 1 … Fn + 6")));
-        root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("Press Fn + 1, then Fn + 2 … Fn + 6. A tile lights up when Claymore II Control sees the keys; the line below shows the profile the keyboard is on now (it should follow within a second).") });
+        root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("Press each shortcut in order: Fn + 1, Fn + 2 … Fn + 6. A tile lights up when the app detects the shortcut. The profile shown below should update within a second.") });
         var fnTiles = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         for (int i = 1; i <= 6; i++)
         {
@@ -66,7 +66,7 @@ public sealed class KeyboardCheckWindow : Window
         root.Children.Add(_profileHint);
 
         root.Children.Add(Title2(L.T("2. Numpad keys")));
-        root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("Press M1–M4 and turn the wheel. A tile lights up when the key is recognised and shows the macro it runs (from the key set of the profile in use).") });
+        root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("Press M1–M4 one at a time, then turn the wheel. A tile lights up when the app detects the input and shows any macro assigned in the active profile's key set.") });
         var tiles = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         foreach (var (name, label) in KeyboardLayout.SpecialKeys)
         {
@@ -80,7 +80,7 @@ public sealed class KeyboardCheckWindow : Window
         root.Children.Add(tiles);
 
         root.Children.Add(Title2(L.T("3. Wheel speed")));
-        root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("Shows whether the keyboard's own volume wheel speeds up when you turn it fast. While measuring, Claymore II Control lets go of the wheel, so it changes the volume. Turn it one full turn slowly, then one full turn fast, starting and stopping at the same spot.") });
+        root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("Checks whether a fast turn of the wheel produces more steps than a slow turn. The wheel changes your volume during the test. Make one full turn slowly, then one full turn quickly. Start and stop at the same point each time.") });
         root.Children.Add(_wheelBtn);
         root.Children.Add(_wheelNow);
         root.Children.Add(_wheelBar);
@@ -123,7 +123,7 @@ public sealed class KeyboardCheckWindow : Window
         {
             var (b, t, count, lit) = _tiles["Fn" + i];
             b.Background = (DateTime.UtcNow - lit).TotalMilliseconds < 900 ? new SolidColorBrush(Color.FromRgb(30, 140, 70)) : Brushes.Transparent;
-            t.Text = L.F($"Fn + {i}\n") + (count > 0 ? L.F($"Seen {count}×") : L.T("Not yet"));
+            t.Text = L.F($"Fn + {i}\n") + (count > 0 ? L.F($"Detected {count}×") : L.T("Not yet"));
         }
         foreach (var (name, label) in KeyboardLayout.SpecialKeys)
         {
@@ -189,26 +189,26 @@ public sealed class KeyboardCheckWindow : Window
         try
         {
             string? r = await _bridge.CommandAsync("KEYS");
-            if (r is null || !r.StartsWith("KEYS")) { _profile.Text = L.T("The background helper isn't running"); return; }
+            if (r is null || !r.StartsWith("KEYS")) { _profile.Text = L.T("The background service isn't running"); return; }
             var kv = r.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(p => p.Split('=', 2)).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
             int prof = int.TryParse(kv.GetValueOrDefault("profile"), out int p) ? p : -1;
             int slot = int.TryParse(kv.GetValueOrDefault("slot"), out int sl) ? sl : 0;
             _profile.Text = prof is >= 1 and <= SlotStore.Count ? L.F($"Keyboard reports: profile {prof}  ({SlotStore.Name(prof)})") : L.T("Keyboard reports: —");
             bool onboard = kv.GetValueOrDefault("control") == "onboard";
-            _profileHint.Text = (onboard ? L.T("Stored lighting: the keyboard switches its own profiles.") : L.T("This app controls the lights: it switches the profile when it sees Fn + number."))
-                              + (slot > 0 && slot != prof && !onboard ? L.F($" In use right now: profile {slot} (an app rule).") : "");
+            _profileHint.Text = (onboard ? L.T("Stored lighting: the keyboard switches its own profiles.") : L.T("The app controls the lighting and switches profiles when you press Fn + a number key."))
+                              + (slot > 0 && slot != prof && !onboard ? L.F($" Active profile: {slot} (set by an app rule).") : "");
             var fn = (kv.GetValueOrDefault("fn") ?? "").Split(',');
             for (int i = 0; i < 6 && i < fn.Length; i++)
             {
                 if (!int.TryParse(fn[i], out int c)) continue;
                 var tile = _tiles["Fn" + (i + 1)];
-                if (tile.count >= 0 && c > tile.count) { tile.lit = DateTime.UtcNow; Add(L.F($"Fn + {i + 1} seen")); }
+                if (tile.count >= 0 && c > tile.count) { tile.lit = DateTime.UtcNow; Add(L.F($"Fn + {i + 1} detected")); }
                 tile.count = c;
                 _tiles["Fn" + (i + 1)] = tile;
             }
             if (prof != _lastProfile)
             {
-                if (_lastProfile != -2) Add(L.F($"Keyboard reports profile {prof}"));
+                if (_lastProfile != -2) Add(L.F($"Keyboard reports: profile {prof}"));
                 _lastProfile = prof;
             }
             foreach (var part in (kv.GetValueOrDefault("counts") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))

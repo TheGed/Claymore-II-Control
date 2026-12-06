@@ -132,7 +132,7 @@ public partial class MainWindow
         var cols = keys.Select(k => _fixed.TryGetValue(k, out var v) ? v : null).ToList();
         string? same = cols.All(c => c is not null && c == cols[0]) ? cols[0] : null;
         bool anyFixed = cols.Any(c => c is not null);
-        string state = !anyFixed ? (keys.Length == 1 ? L.T("Follows the lighting now. Choose a colour:") : L.T("They follow the lighting now. Choose a colour for all:"))
+        string state = !anyFixed ? (keys.Length == 1 ? L.T("Uses the current lighting effect. Choose a colour to override it:") : L.T("These keys use the current lighting effect. Choose one colour for all:"))
                      : same is not null ? L.F($"Per-key colour #{same}. Choose another:") : L.T("Mixed colours. Choose one for all:");
         p.Children.Add(Ui.Sub(state));
 
@@ -179,7 +179,7 @@ public partial class MainWindow
             {
                 var anchor = _popupAnchor; var picked = keys;
                 CloseKeyPopup();
-                if (Dialog.Confirm(this, L.F($"Delete the group “{cur}”?"), L.T("Only the group goes. The keys keep their colours."), L.T("Delete"), danger: true))
+                if (Dialog.Confirm(this, L.F($"Delete the group “{cur}”?"), L.T("Deleting the group doesn't change any key colours."), L.T("Delete"), danger: true))
                 {
                     var undo = UndoFiles();
                     KeyGroups.Delete(cur);
@@ -191,12 +191,12 @@ public partial class MainWindow
             p.Children.Add(Ui.Foot(L.T("Ctrl-click or drag over keys to pick several.")));
 
         var row = new DockPanel { Margin = new Thickness(0, 10, 0, 0), LastChildFill = false };
-        var follow = new Button { Content = L.T("Follow lighting"), FontSize = 12, IsEnabled = anyFixed, ToolTip = L.T("Give these keys back to the lighting effect") };
+        var follow = new Button { Content = L.T("Follow the effect"), FontSize = 12, IsEnabled = anyFixed, ToolTip = L.T("Remove these keys' custom colours so they follow the effect") };
         follow.Click += (_, _) => { foreach (var k in keys) SetFixed(k, null); FlushPending(); RenderKeyPopup(); };
         row.Children.Add(follow);
         if (keys.Length == 1 && !KeyboardLayout.LightOnly.Contains(keys[0]))
         {
-            var link = Ui.Link(L.T("Macro for this key →"), (_, _) => GoToMacro(keys[0]));
+            var link = Ui.Link(L.T("Assign this key →"), (_, _) => GoToMacro(keys[0]));
             DockPanel.SetDock(link, Dock.Right);
             row.Children.Add(link);
         }
@@ -231,9 +231,9 @@ public partial class MainWindow
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(Tile("", L.T("Colour"), fixedHex is null ? L.T("Follows the lighting") : "#" + fixedHex, () => { EditActiveLook(); _choice = false; RenderKeyPopup(); }));
         if (!KeyboardLayout.LightOnly.Contains(key))
-            row.Children.Add(Tile("", L.T("Macro or remap"), does, () => GoToMacro(key)));
+            row.Children.Add(Tile("", L.T("Key assignment"), does, () => GoToMacro(key)));
         p.Children.Add(row);
-        p.Children.Add(Ui.Foot(L.T("Colour changes the preset of the active profile. Macro opens Macros & Wheel with this key picked.")));
+        p.Children.Add(Ui.Foot(L.T("Colour updates the active profile's preset. Key assignment opens Macros & Wheel with this key selected.")));
     }
 
     Button Tile(string glyph, string label, string state, Action click)
@@ -263,9 +263,9 @@ public partial class MainWindow
     // ---- M1–M4 and the wheel: no light -------------------------------------------------------------------
     void NoLightContent(StackPanel p, string key)
     {
-        p.Children.Add(Ui.Sub(key == "Wheel" ? L.T("The wheel has no light. What it does is set in Macros & Wheel › Wheel.")
-                                             : L.F($"{key} has no light, so it can't get a colour.")));
-        p.Children.Add(Ui.Link(key == "Wheel" ? L.T("Wheel settings →") : L.T("Macro for this key →"), (_, _) => GoToMacro(key)));
+        p.Children.Add(Ui.Sub(key == "Wheel" ? L.T("The wheel has no light. Change its action in Macros & Wheel › Wheel.")
+                                             : L.F($"{key} has no light to set a colour for.")));
+        p.Children.Add(Ui.Link(key == "Wheel" ? L.T("Wheel settings →") : L.T("Assign this key →"), (_, _) => GoToMacro(key)));
     }
 
     void GoToMacro(string key)

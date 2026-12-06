@@ -99,7 +99,7 @@ sealed partial class DriveBackup
                 var parts = first.Split(' ');
                 if (parts.Length < 2 || !parts[1].StartsWith("/?")) { await Reply(stream, 404, L.T("Not found")); continue; }   // e.g. /favicon.ico
                 var q = Query(parts[1][2..]);
-                if (q.GetValueOrDefault("state") != state) { await Reply(stream, 400, L.T("This answer wasn't for Claymore II Control. You can close this tab.")); continue; }
+                if (q.GetValueOrDefault("state") != state) { await Reply(stream, 400, L.T("This sign-in request doesn't match the one from Claymore II Control. You can close this tab.")); continue; }
                 q.TryGetValue("code", out code);
                 if (code is null) error = q.GetValueOrDefault("error") is "access_denied" ? L.T("You didn't allow access.") : L.T("Google didn't sign you in (") + q.GetValueOrDefault("error", L.T("no code")) + ").";
                 // v1.19: a finished page that closes itself (browsers may refuse; then it says so)
@@ -113,12 +113,12 @@ sealed partial class DriveBackup
                 ["code"] = code!, ["client_id"] = ClientId, ["client_secret"] = ClientSecret, ["redirect_uri"] = redirect,
                 ["grant_type"] = "authorization_code", ["code_verifier"] = verifier,
             });
-            if (!tok.TryGetProperty("refresh_token", out var rt)) return L.T("Google gave no lasting access; please try again.");
+            if (!tok.TryGetProperty("refresh_token", out var rt)) return L.T("The app couldn't keep access to Google Drive. Please try connecting again.");
             SaveToken(rt.GetString()!);
             _access = tok.GetProperty("access_token").GetString(); _accessUntil = DateTime.UtcNow.AddSeconds(tok.GetProperty("expires_in").GetInt32() - 60);
             return null;
         }
-        catch (OperationCanceledException) { return L.T("No answer from Google within 5 minutes."); }
+        catch (OperationCanceledException) { return L.T("Google didn't respond within 5 minutes."); }
         catch (Exception ex) { AppLog.Write("Drive connect: " + ex.Message); return L.T("Couldn't connect: ") + ex.Message; }
         finally { listener.Stop(); }
     }
@@ -208,7 +208,7 @@ sealed partial class DriveBackup
         using var res = await Http.SendAsync(req);
         if (res.StatusCode == HttpStatusCode.NotFound && St.FolderId is not null) { St.FolderId = null; SaveState(); }   // folder deleted in Drive: found / made again next time
         string text = await res.Content.ReadAsStringAsync();
-        if (!res.IsSuccessStatusCode) throw new IOException(L.F($"Google Drive said {(int)res.StatusCode}: {Short(text)}"));
+        if (!res.IsSuccessStatusCode) throw new IOException(L.F($"Google Drive error {(int)res.StatusCode}: {Short(text)}"));
         return text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone();
     }
 
@@ -235,7 +235,7 @@ sealed partial class DriveBackup
     {
         using var res = await Http.PostAsync(url, new FormUrlEncodedContent(form));
         string text = await res.Content.ReadAsStringAsync();
-        if (!res.IsSuccessStatusCode) throw new IOException(L.F($"Google said {(int)res.StatusCode}: {Short(text)}"));
+        if (!res.IsSuccessStatusCode) throw new IOException(L.F($"Google error {(int)res.StatusCode}: {Short(text)}"));
         return JsonDocument.Parse(text).RootElement.Clone();
     }
 
@@ -307,7 +307,7 @@ sealed partial class DriveBackup
             var input = new Blob { Size = data.Length, Data = h.AddrOfPinnedObject() };
             bool ok = protect ? CryptProtectData(ref input, "Claymore II Control", IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1 /* UI_FORBIDDEN */, out var output)
                               : CryptUnprotectData(ref input, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1, out output);
-            if (!ok) throw new IOException((protect ? L.T("Windows couldn't encrypt the Google Drive access.") : L.T("Windows couldn't decrypt the Google Drive access.")));
+            if (!ok) throw new IOException((protect ? L.T("Windows couldn't securely save the Google Drive sign-in details.") : L.T("Windows couldn't read the saved Google Drive sign-in details.")));
             var result = new byte[output.Size];
             Marshal.Copy(output.Data, result, 0, output.Size);
             LocalFree(output.Data);

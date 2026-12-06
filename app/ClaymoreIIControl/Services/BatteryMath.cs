@@ -41,7 +41,7 @@ public static class BatteryMath
         {
             _learned = m.Curve.OrderByDescending(p => p.Mv).ToArray();
             FullMinutes = m.FullMinutes;
-            CurveSource = L.F($"learned from {(m.Runs == 1 ? L.T("1 run") : L.F($"{m.Runs} runs"))} on battery ({m.LearnedBands} of {BatteryLearn.Bands} voltage bands measured)");
+            CurveSource = L.F($"based on {(m.Runs == 1 ? L.T("1 run") : L.F($"{m.Runs} runs"))} of use on battery power ({m.LearnedBands} of {BatteryLearn.Bands} voltage ranges measured)");
         }
         else { _learned = null; FullMinutes = 0; CurveSource = "built-in"; }
         _runLow = int.MaxValue;
@@ -130,7 +130,7 @@ public static class BatteryMath
     /// <summary>"USB cable" / "2.4 GHz dongle" / "". v1.9.11 (user, option A): the rating and the answer time are
     /// separate (the app draws the rating as a pill); withQuality = false leaves both out.</summary>
     public static string Link(BridgeStatus s, bool withQuality = true) => s.Usb == "wired" ? (s.DonglePresent ? L.T("wired (USB cable), dongle on standby") : L.T("wired (USB cable)"))
-        : s.Usb == "dongle" ? L.T("wireless (2.4 GHz dongle)") + (LinkAsleep(s) is { Length: > 0 } z ? ", " + z : withQuality && LinkQuality(s) is { Length: > 0 } q ? L.F($", connection {q.ToLowerInvariant()}, answer time {s.LinkMs} ms") : "") : "";
+        : s.Usb == "dongle" ? L.T("wireless (2.4 GHz dongle)") + (LinkAsleep(s) is { Length: > 0 } z ? ", " + z : withQuality && LinkQuality(s) is { Length: > 0 } q ? L.F($", connection {q.ToLowerInvariant()}, response time {s.LinkMs} ms") : "") : "";
 
     /// <summary>v1.9.11: the dongle's own link report: "keyboard asleep" (link down) / "linking…" (settling) / "".</summary>
     /// v1.9.11 (user): "off" = the link dropped while our lights were on (app control resends them every second, so the
@@ -142,7 +142,7 @@ public static class BatteryMath
     };
 
     /// <summary>Short form for Home and the sidebar: "Wired" / "Wired · dongle on standby" / "Wireless" / "".</summary>
-    public static string LinkShort(BridgeStatus s, bool withQuality = true) => s.Usb == "wired" ? (s.DonglePresent ? L.T("Wired · dongle on standby") : L.T("Cable"))
+    public static string LinkShort(BridgeStatus s, bool withQuality = true) => s.Usb == "wired" ? (s.DonglePresent ? L.T("USB cable · dongle on standby") : L.T("Cable"))
         : s.Usb == "dongle" ? L.T("Wireless") + (LinkAsleep(s) is { Length: > 0 } z ? " · " + z : withQuality && LinkQuality(s) is { Length: > 0 } q ? L.F($" · {q} · {s.LinkMs} ms") : "") : "";
 
     /// <summary>v1.9.6 (user): connection quality from the bridge's own measurement (the keyboard reports no signal
@@ -153,18 +153,18 @@ public static class BatteryMath
 
     public static string LinkDetail(BridgeStatus s) =>
         LinkQuality(s) is { Length: > 0 } q
-            ? L.F($"Answers: {q}. {s.LinkLost}% of the last {s.LinkN} status checks got no answer; the keyboard answers in {s.LinkMs} ms.")
-              + L.T("\n\nThis is not a signal-strength reading (the keyboard reports none). Busy effects such as Type heat make the keyboard skip some answers while the lights keep working, so a few lost answers are normal.")
-              + L.T("\n\nHow it's rated (our own limits):\nGood: under 15% lost and under 40 ms\nFair: 15% or more lost, or 40 ms or more\nWeak: 40% or more lost")
-              + (s.Usb == "dongle" ? L.T("\n\nWeak with a calm effect: move the dongle closer to the keyboard.") : "")
-            : L.T("Answers: measuring…");
+            ? L.F($"Connection: {q}. The keyboard didn't respond to {s.LinkLost}% of the last {s.LinkN} status checks. Response time: {s.LinkMs} ms.")
+              + L.T("\n\nThe keyboard doesn't report signal strength. Effects such as Typing heatmap can cause the keyboard to miss a few status checks even while the lights work normally.")
+              + L.T("\n\nHow the app rates the connection:\nGood: under 15% of checks get no response and response time is under 40 ms\nFair: 15% to under 40% of checks get no response, or response time is 40 ms or more\nWeak: 40% or more of checks get no response, regardless of response time")
+              + (s.Usb == "dongle" ? L.T("\n\nIf the connection still shows Weak with a simple effect, move the dongle closer to the keyboard.") : "")
+            : L.T("Checking connection…");
 
     /// <summary>v1.9.5 (user: one wording everywhere): "Charging" / "Charged · on the cable" / "On battery" /
     /// "No battery · USB power" / "" (unknown). The keyboard's charging flag stays on at 100 % (it means "on USB power",
     /// seen 2026-11-19), so on the cable 100 % counts as charged.</summary>
     public static string State(BridgeStatus s) =>
         !s.Reachable || !s.Connected ? "" : s.NoBattery ? L.T("No battery · USB power") : s.Battery < 0 ? ""
-        : s.Usb == "wired" ? (s.Battery >= 100 ? L.T("Charged · on the cable") : s.BatteryState == 1 ? L.T("Charging") : L.T("On the cable"))
+        : s.Usb == "wired" ? (s.Battery >= 100 ? L.T("Charged · USB cable connected") : s.BatteryState == 1 ? L.T("Charging") : L.T("On the cable"))
         : L.T("On battery");
 
     /// <summary>True while the battery is really taking charge (on the cable, below 100 %).</summary>

@@ -53,7 +53,7 @@ public sealed class ColorPickerWindow : Window
     public ColorPickerWindow(Color initial, IEnumerable<string> recent, string? title = null, bool palettes = false,
                              string? recommended = null, string? recommendedWhy = null, IList<string>? currentList = null)
     {
-        title ??= L.T("Pick a Colour"); recommendedWhy ??= L.T("Goes with your colours");
+        title ??= L.T("Pick a Colour"); recommendedWhy ??= L.T("Suggested colours");
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         _original = SelectedColor = initial;
@@ -79,7 +79,7 @@ public sealed class ColorPickerWindow : Window
         Hook(_hueCanvas, p => { _h = Clamp(p.Y / SqH) * 359.999; Update(true); });
 
         // right column: before/after, hex, R G B
-        var oldSwatch = new Border { Height = 44, CornerRadius = new CornerRadius(6, 0, 0, 6), Background = new SolidColorBrush(initial), Cursor = Cursors.Hand, ToolTip = L.T("Before: click to go back to it") };
+        var oldSwatch = new Border { Height = 44, CornerRadius = new CornerRadius(6, 0, 0, 6), Background = new SolidColorBrush(initial), Cursor = Cursors.Hand, ToolTip = L.T("Click Before to restore the previous colour") };
         oldSwatch.MouseLeftButtonUp += (_, _) => SetColor(_original);
         var swatches = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
         swatches.Children.Add(oldSwatch); swatches.Children.Add(_newSwatch);
@@ -120,7 +120,7 @@ public sealed class ColorPickerWindow : Window
             txt.Children.Add(Ui.Sub(recommendedWhy + "  ·  #" + _rec, 0, 0));
             line.Children.Add(txt);
             line.Children.Add(_recState);
-            _use = new Button { Content = L.T("Use it"), Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            _use = new Button { Content = L.T("Apply"), Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             _use.Click += (_, _) => SetColor(rc);
             line.Children.Add(_use);
             line.Margin = new Thickness(0, 14, 0, 0);
@@ -142,14 +142,14 @@ public sealed class ColorPickerWindow : Window
 
         if (palettes)
         {
-            root.Children.Add(Section(L.T("Palettes: one click sets all the effect's colours"), 12));
+            root.Children.Add(Section(L.T("Click a palette to set all colours for this effect"), 12));
             root.Children.Add(_palTabs);
             root.Children.Add(_palPanel);
             if (_currentList is not null && ColourLibrary.Find(_currentList) is { } cur) _lastPal = Group(cur);
             ShowPalettes(_lastPal);
         }
 
-        root.Children.Add(Ui.Sub(L.T("Tip: double-click a colour to pick it at once. LEDs make pale colours look whiter and dark colours dimmer than on screen."), 12, 0));
+        root.Children.Add(Ui.Sub(L.T("Tip: double-click a colour to apply it. On the keyboard, pale colours look whiter and dark colours look dimmer than on screen."), 12, 0));
         var ok = new Button { Content = "OK", Width = 90, IsDefault = true, Style = (Style)FindResource("AccentButtonStyle") };
         var cancel = new Button { Content = L.T("Cancel"), Width = 90, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) };
         ok.Click += (_, _) => { DialogResult = true; };

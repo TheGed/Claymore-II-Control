@@ -28,7 +28,7 @@ public partial class MainWindow
 
     void ShowPaintInfo()
     {
-        PaintInfo.Text = _fixed.Count == 0 ? L.T("No per-key colours yet.") : L.F($"{_fixed.Count} per-key colour(s) — marked with a brush badge on the map.");
+        PaintInfo.Text = _fixed.Count == 0 ? L.T("No per-key colours yet.") : L.F($"Keys with custom colours: {_fixed.Count} — marked with a brush icon on the map.");
         RenderFixedList();
     }
 
@@ -103,7 +103,7 @@ public partial class MainWindow
     internal void PaintClear_Click(object sender, RoutedEventArgs e)
     {
         if (_fixed.Count == 0) return;
-        if (!Dialog.Confirm(this, L.T("Clear all per-key colours?"), L.F($"All {_fixed.Count} per-key colour(s) in this preset go back to the lighting effect."),
+        if (!Dialog.Confirm(this, L.T("Clear all per-key colours?"), L.F($"This clears the preset's per-key colours ({_fixed.Count}). The affected keys will use the lighting effect again."),
                 L.T("Clear all"), danger: true)) return;
         FlushPending();
         var undo = UndoFiles();
@@ -170,8 +170,8 @@ public partial class MainWindow
         MacroSetDelete.IsEnabled = MacroSetRename.IsEnabled = _setIni is not null;
         // v1.12 (D3): the keys belong to the profile; sharing is named only when it happens
         var others = SharedWith(_slot, name, false);
-        MacroSetFor.Text = others.Count == 0 ? L.F($"Keys you change here belong to {SlotStore.Label(_slot)}.")
-            : L.F($"These keys are shared with {string.Join(", ", others)}: a change works there too.");
+        MacroSetFor.Text = others.Count == 0 ? L.F($"Key assignments you make here are saved in {SlotStore.Label(_slot)}.")
+            : L.F($"These key assignments are shared with {string.Join(", ", others)}. Changes here also apply there.");
         if (_page == "Macros") RefreshMacroList();
         else UpdateKeyTips();          // v1.17 (user): the map's M badges follow the set on every page, not only after visiting Macros
     }
@@ -186,7 +186,7 @@ public partial class MainWindow
 
     internal void MacroSetNew_Click(object sender, RoutedEventArgs e)
     {
-        var d = new InputDialog(L.T("New key set"), L.T("Name (for example the game it is for)"), L.T("Gaming"), n =>
+        var d = new InputDialog(L.T("New key set"), L.T("Name (for example, the game's title)"), L.T("Gaming"), n =>
             ProfileStore.Validate(n) ?? (MacroSetStore.Exists(n.Trim()) ? L.T("A key set with that name already exists.") : null)) { Owner = this };
         if (d.ShowDialog() != true) return;
         try { MacroSetStore.Create(d.Value); } catch (Exception ex) { StatusText.Text = L.T("Couldn't create the key set: ") + ex.Message; return; }
@@ -228,20 +228,20 @@ public partial class MainWindow
         if (MacroSetBox.SelectedItem is not string name) return;
         var ini = KeysIni();
         int n = ini.Entries("keys").Select(e => e.Key).Union(ini.Entries("hold").Select(e => e.Key), StringComparer.OrdinalIgnoreCase).Count();
-        if (n == 0) { MacroSetFor.Text = L.F($"“{name}” has no changed keys — nothing to reset."); return; }
-        if (!Dialog.Confirm(this, L.F($"Reset all keys in “{name}”?"), (n == 1 ? L.T("1 changed key (a macro, remap or focus job) goes back to what it normally does.") : L.F($"{n} changed keys (macros, remaps, focus jobs) go back to what they normally do.")),
-                L.T("Reset all keys"), danger: true)) return;
+        if (n == 0) { MacroSetFor.Text = L.F($"“{name}” already uses the default key assignments — nothing to restore."); return; }
+        if (!Dialog.Confirm(this, L.F($"Restore all keys in “{name}”?"), (n == 1 ? L.T("1 key returns to its default action. Its macro, reassigned key or focus action is removed.") : L.F($"{n} keys return to their default actions. Their macros, reassigned keys or focus actions are removed.")),
+                L.T("Restore all keys"), danger: true)) return;
         var undo = UndoFiles();
         ini.RemoveSection("keys"); ini.RemoveSection("hold"); ini.Save();
         RefreshMacroList();
-        MacroSetFor.Text = L.F($"✓ All {n} keys in “{name}” are back to normal.");
-        OfferUndo(L.F($"Keys in “{name}” reset"), undo);
+        MacroSetFor.Text = L.F($"✓ All {n} keys in “{name}” are back to their default actions.");
+        OfferUndo(L.F($"Keys in “{name}” restored"), undo);
     }
 
     internal void MacroSetDelete_Click(object sender, RoutedEventArgs e)
     {
         if (MacroSetBox.SelectedItem is not string name || MacroSetStore.IsDefault(name)) return;
-        if (!Dialog.Confirm(this, L.F($"Delete the key set “{name}”?"), L.T("Its key assignments are deleted too. Profiles that use it go back to the Default set."),
+        if (!Dialog.Confirm(this, L.F($"Delete the key set “{name}”?"), L.T("This also deletes its key assignments. Profiles that use it switch to the Default key set."),
                 L.T("Delete"), danger: true)) return;
         FlushPending();
         var undo = UndoFiles();
@@ -269,7 +269,7 @@ public partial class MainWindow
         AppProfile.Items.Clear();
         AppProfile.Items.Add(new ComboBoxItem { Tag = "", Content = L.T("Choose a profile"), Foreground = (Brush)FindResource("MutedBrush") });
         for (int n = 1; n <= SlotStore.Count; n++) AppProfile.Items.Add(new ComboBoxItem { Tag = n.ToString(), Content = SlotStore.Label(n) });
-        AppProfile.Items.Add(new ComboBoxItem { Tag = "own", Content = L.T("Own profile for this program") });
+        AppProfile.Items.Add(new ComboBoxItem { Tag = "own", Content = L.T("Separate profile for this app") });
         SelectTag(AppProfile, profTag ?? "");
         _loading = was;
 
@@ -279,7 +279,7 @@ public partial class MainWindow
         string active = _last is { Reachable: true } ls ? ls.App : "";
         foreach (var r in rules)
         {
-            string what = r.Own ? L.T("Own profile") : r.Slot > 0 ? SlotStore.Label(r.Slot) : L.T("Old rule: pick a profile");
+            string what = r.Own ? L.T("Separate profile") : r.Slot > 0 ? SlotStore.Label(r.Slot) : L.T("This older rule needs a profile");
             var row = new Grid { Height = 40 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(55, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(45, GridUnitType.Star) });
@@ -404,7 +404,7 @@ public partial class MainWindow
         var ap = AppsPage;
         ap.AppEditor.Visibility = _appEditing ? Visibility.Visible : Visibility.Collapsed;
         ap.AppEditorIdle.Visibility = _appEditing ? Visibility.Collapsed : Visibility.Visible;
-        ap.AppEditTitle.Text = _appEditExe is { } x ? L.F($"Rule for {x}") : L.T("New rule");
+        ap.AppEditTitle.Text = _appEditExe is { } x ? L.F($"Rule for {x}") : L.T("New Rule");
         ap.AppRemoveBtn.Visibility = _appEditExe is not null ? Visibility.Visible : Visibility.Collapsed;
         ValidateApp();
     }
@@ -420,7 +420,7 @@ public partial class MainWindow
         bool dup = exe is not null && _appEditExe is null && rules.Any(r => string.Equals(r.Exe, exe, StringComparison.OrdinalIgnoreCase));
         var cur = _appEditExe is null ? null : rules.FirstOrDefault(r => r.Exe == _appEditExe);
         bool same = cur is not null && exe == cur.Exe && tag == (cur.Own ? "own" : cur.Slot.ToString());
-        string msg = exe is null ? L.T("Choose a program to continue.") : dup ? L.T("Rule already exists.") : tag.Length == 0 ? L.T("Choose a profile to continue.")
+        string msg = exe is null ? L.T("Choose an app to continue.") : dup ? L.T("Rule already exists.") : tag.Length == 0 ? L.T("Choose a profile to continue.")
                    : same ? L.T("No changes to save.") : "";
         if (!_appMsgSticky) { ap.AppMsg.Text = msg; ap.AppMsg.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush"); }
         ap.AppOpenRule.Visibility = dup ? Visibility.Visible : Visibility.Collapsed;
@@ -431,7 +431,7 @@ public partial class MainWindow
 
     internal void AppBrowse_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new Microsoft.Win32.OpenFileDialog { Title = L.T("Pick the Game or Program"), Filter = L.T("Programs") + " (*.exe)|*.exe" };
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = L.T("Choose an App or Game"), Filter = L.T("Apps") + " (*.exe)|*.exe" };
         if (UiTestMode.ShowDialog(dlg, this)) { AppExe.Text = System.IO.Path.GetFileName(dlg.FileName).ToLowerInvariant(); ValidateApp(); }
     }
 
@@ -456,14 +456,14 @@ public partial class MainWindow
                 // v1.9 game profile: made on the first save, as a copy of the active profile (and of its look)
                 string? made = !GameStore.Exists(exe) ? GameStore.Create(exe, _slot) : null;
                 AppRuleStore.Save(new AppRule(exe, 0, Own: true));
-                msg = made is not null ? L.F($"✓ Saved. Own profile made from {SlotStore.Label(_slot)}, with the preset “{made}”.") : L.F($"✓ Saved. {exe} uses its own profile.");
+                msg = made is not null ? L.F($"✓ Saved. Created a separate profile from {SlotStore.Label(_slot)} with the preset “{made}”.") : L.F($"✓ Saved. {exe} uses a separate profile.");
                 FillLooks();
             }
             else
             {
                 int slot = int.Parse(tag);
                 AppRuleStore.Save(new AppRule(exe, slot));
-                msg = L.F($"✓ Saved. {SlotStore.Label(slot)} is used while {exe} is in front.");
+                msg = L.F($"✓ Saved. {SlotStore.Label(slot)} applies while {exe} is in the foreground.");
             }
         }
         catch (Exception ex) { AppsPage.AppMsg.Text = L.T("Couldn't save: ") + ex.Message; return; }
@@ -482,7 +482,7 @@ public partial class MainWindow
         try { AppRuleStore.Remove(exe); GameStore.Delete(exe); } catch (Exception ex) { AppsPage.AppMsg.Text = L.T("Couldn't remove: ") + ex.Message; return; }
         _appEditing = false; _appEditExe = null;
         LoadApps();
-        OfferUndo(L.F($"Rule for {exe} removed") + (own ? L.T(" Its preset stays in your presets.") : ""), undo);
+        OfferUndo(L.F($"Rule for {exe} removed") + (own ? L.T(" The lighting preset isn't deleted.") : ""), undo);
     }
 
     // ---- v1.9 game profiles: the rule's own look / macro set / wheel, saved straight to Games\<exe>.ini -------
@@ -495,8 +495,8 @@ public partial class MainWindow
         string? exe = AppRuleStore.Normalise(AppExe.Text);
         bool exists = exe is not null && GameStore.Exists(exe) && AppRuleStore.List().Any(r => r.Exe == exe && r.Own);
         ap.AppOwnEdit.Visibility = exists ? Visibility.Visible : Visibility.Collapsed;
-        ap.AppOwnHint.Text = exists ? L.T("Only in the app, not stored in the keyboard. Changes are saved at once.")
-                                    : L.F($"Save rule makes it a copy of {SlotStore.Label(_slot)} and its preset; then edit it here.");
+        ap.AppOwnHint.Text = exists ? L.T("Stored in the app, not on the keyboard. Changes are saved immediately.")
+                                    : L.F($"Saving the rule copies {SlotStore.Label(_slot)} and its preset. You can then edit the copy here.");
         if (!exists) return;
         var g = new IniFile(GameStore.FileOf(exe!));
         bool was = _loading; _loading = true;
