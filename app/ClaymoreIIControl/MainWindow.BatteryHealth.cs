@@ -564,13 +564,14 @@ public partial class MainWindow
         if (s.Released) dp.FwHowTo.IsExpanded = true;
         if (!s.Reachable || !s.Connected) { FwText.Text = s.Released ? L.T("Released for a firmware update") : "—"; FwHint.Text = ""; return; }
         static string V(string v) => v.Length > 0 ? v : L.T("not known yet");
-        FwText.Text = L.F($"Keyboard {V(s.Firmware)} · Dongle {(s.DongleFirmware.Length > 0 ? s.DongleFirmware : (s.DonglePresent ? L.T("not known yet") : L.T("plug it in to read")))} · Numpad {(s.Side == "none" ? L.T("not attached") : V(s.NumpadFirmware))}");
+        // v1.25 (owner): an unplugged dongle no longer shows the version remembered from earlier
+        FwText.Text = L.F($"Keyboard {V(s.Firmware)} · Dongle {(!s.DonglePresent ? L.T("plug it in to read") : s.DongleFirmware.Length > 0 ? s.DongleFirmware : L.T("not known yet"))} · Numpad {(s.Side == "none" ? L.T("not attached") : V(s.NumpadFirmware))}");
         // v1.20: short on the line (fits at 1300 in every language), the reason in the tooltip
         FwText.ToolTip = s.DongleFirmware.Length == 0 && s.DonglePresent ? L.T("The dongle's version is read once the keyboard has been used wirelessly.") : null;
         // v1.9.4 firmware check: compare with the built-in list of ASUS's latest versions (no live checks)
         var older = new List<string>();
         bool unknown = false;
-        foreach (var (name, have, latest) in new[] { ("keyboard", s.Firmware, FirmwareInfo.Keyboard), ("dongle", s.DongleFirmware, FirmwareInfo.Dongle),
+        foreach (var (name, have, latest) in new[] { ("keyboard", s.Firmware, FirmwareInfo.Keyboard), ("dongle", s.DonglePresent ? s.DongleFirmware : "", FirmwareInfo.Dongle),
                                                      ("numpad", s.Side == "none" ? "" : s.NumpadFirmware, FirmwareInfo.Numpad) })
         {
             int? c = FirmwareInfo.Compare(have, latest);
