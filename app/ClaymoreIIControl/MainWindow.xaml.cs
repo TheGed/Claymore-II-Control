@@ -1398,7 +1398,13 @@ public partial class MainWindow : Window
         ini.Save();
         _holdShown = ini.Get("hold", key) ?? "";
         RefreshMacroList();
-        ShowSaved(onKb ? L.T("Saved on the keyboard ✓") : L.T("Saved ✓"));
+        // owner 2026-12-06: say where the job now lives - unticking a stored key and saving moves it to the app
+        if (wasOnKb && !onKb)
+        {
+            ShowSaved(L.T("Moved to the app ✓"));
+            StatusText.Text = L.F($"{KeyWord(key)} is no longer stored on the keyboard: it now works only while the app runs.");
+        }
+        else ShowSaved(onKb ? L.T("Saved on the keyboard ✓") : L.T("Saved ✓"));
     }
 
     /// <summary>A short "Saved" next to the Save button, gone after 2 seconds.</summary>
@@ -1425,7 +1431,8 @@ public partial class MainWindow : Window
         ini.Remove("keys", key); ini.Remove("hold", key); ini.Save();
         _holdShown = "";
         RefreshMacroList();
-        ShowSaved(L.T("Back to default ✓"));
+        ShowMacro();                                   // owner 2026-12-06: the editor goes back to Default too
+        ShowSaved(hw ? L.T("Removed from the keyboard ✓") : L.T("Back to default ✓"));
         if (!hw) OfferUndo(L.F($"{KeyWord(key)} is back to normal"), undo);   // v1.9.17 (F19); a key stored on the keyboard isn't written back
     }
 

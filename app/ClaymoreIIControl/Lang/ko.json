@@ -2230,5 +2230,8 @@
  "To control it, I had to keep Armoury Crate running, with its services, admin rights and background updates, all for one keyboard. So I started a side project: one app just for the keyboard. It needs no admin rights, keeps everything on this PC and works alongside OpenRGB for the rest of my setup.": "키보드를 제어하려면 Armoury Crate를 계속 실행해 둬야 했어요. 키보드 한 대 때문에 서비스에 관리자 권한에 백그라운드 업데이트까지 따라왔죠. 그래서 키보드 전용 앱을 만드는 개인 프로젝트를 시작했어요. 관리자 권한이 필요 없고, 모든 데이터가 이 PC에만 남으며, 나머지 장비에 쓰는 OpenRGB와 함께 사용할 수 있어요.",
  "I tried everything on my keyboard, one test at a time: lighting, macros, the numpad, the battery and onboard profiles. A lighting tool grew into a full control app in 12 languages.": "제 키보드에서 조명, 매크로, 숫자 키패드, 배터리, 온보드 프로필까지 하나씩 모두 테스트해 봤어요. 조명 도구로 시작한 앱은 12개 언어를 지원하는 종합 제어 앱이 됐어요.",
  "I built it with Claude, Anthropic’s AI assistant. I tested every step and made the decisions; Claude wrote most of the code.": "Anthropic의 AI 어시스턴트 Claude와 함께 만들었어요. 단계마다 테스트하고 결정하는 일은 제가 맡았고, 코드는 대부분 Claude가 작성했어요.",
- "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "틈틈이 시간을 내서 만들고 무료로 공유했어요. 이 앱 덕분에 키보드가 다시 내 것처럼 느껴진다면, 제 역할을 다한 거예요."
+ "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "틈틈이 시간을 내서 만들고 무료로 공유했어요. 이 앱 덕분에 키보드가 다시 내 것처럼 느껴진다면, 제 역할을 다한 거예요.",
+ "Moved to the app ✓": "앱으로 이동함 ✓",
+ "Removed from the keyboard ✓": "키보드 메모리에서 삭제함 ✓",
+ "{0} is no longer stored on the keyboard: it now works only while the app runs.": "{0} 키의 할당은 더 이상 키보드에 저장되지 않으며 앱이 실행 중일 때만 작동합니다."
 }

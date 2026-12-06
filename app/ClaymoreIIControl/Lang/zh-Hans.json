@@ -2230,5 +2230,8 @@
  "To control it, I had to keep Armoury Crate running, with its services, admin rights and background updates, all for one keyboard. So I started a side project: one app just for the keyboard. It needs no admin rights, keeps everything on this PC and works alongside OpenRGB for the rest of my setup.": "为了控制键盘，我不得不让 Armoury Crate 一直运行，还得连带用上它的服务、管理员权限和后台更新。这一切都只是为了这一把键盘。于是我另外做了个项目：一个只为这把键盘打造的应用。它不需要管理员权限，所有数据都留在这台电脑上，也能和我用来管理其他设备的 OpenRGB 同时运行。",
  "I tried everything on my keyboard, one test at a time: lighting, macros, the numpad, the battery and onboard profiles. A lighting tool grew into a full control app in 12 languages.": "我在自己的键盘上把各项功能挨个试了一遍：灯效、宏、数字键盘、电池，还有板载配置文件。最初的灯效工具后来发展成了一个支持 12 种语言的完整控制应用。",
  "I built it with Claude, Anthropic’s AI assistant. I tested every step and made the decisions; Claude wrote most of the code.": "我是和 Anthropic 的 AI 助手 Claude 一起开发这款应用的。每一步都由我测试，决定也由我来做；大部分代码是 Claude 写的。",
- "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "我利用空闲时间做了这款应用，并免费分享出来。如果它能让你重新觉得这把键盘是自己的，那它就起到作用了。"
+ "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "我利用空闲时间做了这款应用，并免费分享出来。如果它能让你重新觉得这把键盘是自己的，那它就起到作用了。",
+ "Moved to the app ✓": "已移至应用 ✓",
+ "Removed from the keyboard ✓": "已从键盘内存中移除 ✓",
+ "{0} is no longer stored on the keyboard: it now works only while the app runs.": "{0} 的按键设置不再保存在键盘内存中，仅在应用运行时生效。"
 }

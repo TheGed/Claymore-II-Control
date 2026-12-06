@@ -2230,5 +2230,8 @@
  "To control it, I had to keep Armoury Crate running, with its services, admin rights and background updates, all for one keyboard. So I started a side project: one app just for the keyboard. It needs no admin rights, keeps everything on this PC and works alongside OpenRGB for the rest of my setup.": "キーボードを操作するには、たった1台のために、サービスや管理者権限、バックグラウンドでの更新を伴うArmoury Crateを起動したままにしておく必要がありました。そこで、キーボード専用のアプリを作ることにしました。管理者権限は不要で、すべてのデータはこのPC内に留まり、ほかの機器に使っているOpenRGBとも併用できます。",
  "I tried everything on my keyboard, one test at a time: lighting, macros, the numpad, the battery and onboard profiles. A lighting tool grew into a full control app in 12 languages.": "自分のキーボードで、ライティング、マクロ、テンキー、バッテリー、オンボードプロファイルを一つずつ、すべて試しました。ライティング用のツールは、12言語に対応した総合コントロールアプリになりました。",
  "I built it with Claude, Anthropic’s AI assistant. I tested every step and made the decisions; Claude wrote most of the code.": "AnthropicのAIアシスタント、Claudeと一緒に開発しました。各段階でテストを行い、判断を下したのは私で、コードの大半を書いたのはClaudeです。",
- "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "空いた時間に作って、無料で公開しました。このアプリでキーボードがまた自分のものだと感じられるなら、役目は果たせたと思います。"
+ "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "空いた時間に作って、無料で公開しました。このアプリでキーボードがまた自分のものだと感じられるなら、役目は果たせたと思います。",
+ "Moved to the app ✓": "アプリに移動しました ✓",
+ "Removed from the keyboard ✓": "キーボードのメモリから削除しました ✓",
+ "{0} is no longer stored on the keyboard: it now works only while the app runs.": "{0} の割り当てはキーボードに保存されていません。アプリの実行中のみ有効です。"
 }
