@@ -108,6 +108,27 @@ public static class OpenRgbLocator
 
     public static RunState State() => Find(out _);
 
+    /// <summary>v1.25 (owner): the profile the running OpenRGB (this session) was started with, from its command line:
+    /// a name, "" = started without --profile (OpenRGB's default settings), null = not running / unknown.</summary>
+    public static string? RunningProfile()
+    {
+        try
+        {
+            int session = Process.GetCurrentProcess().SessionId;
+            dynamic loc = Activator.CreateInstance(Type.GetTypeFromProgID("WbemScripting.SWbemLocator")!)!;
+            dynamic svc = loc.ConnectServer(".", "root\\cimv2");
+            foreach (dynamic p in svc.ExecQuery("SELECT CommandLine, SessionId FROM Win32_Process WHERE Name = 'OpenRGB.exe'"))
+            {
+                if ((int)(uint)p.SessionId != session) continue;
+                string cmd = (string?)p.CommandLine ?? "";
+                var m = Regex.Match(cmd, "--profile\\s+(\"([^\"]+)\"|(\\S+))");
+                return m.Success ? (m.Groups[2].Success && m.Groups[2].Length > 0 ? m.Groups[2].Value : m.Groups[3].Value) : "";
+            }
+        }
+        catch { }
+        return null;
+    }
+
     static RunState Find(out IntPtr window)
     {
         window = IntPtr.Zero;

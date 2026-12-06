@@ -324,7 +324,7 @@ public partial class MainWindow : Window
                  ("Lighting", LightingPage), ("Apps", AppsPage), ("Focus", FocusPage), ("Device", DevicePage), ("Settings", SettingsPage) })
             el.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         if (page == "Macros") RefreshMacroList();
-        if (page == "Settings") SettingsPage.OrgbOpenBtn.Content = OrgbButtonText();   // v1.25: says start / show / switch
+        WatchOrgb(page == "Settings");   // v1.25: live OpenRGB state on Settings
         if (page == "Apps") LoadApps();
         if (page == "Home") _ = RefreshStatus();
         if (page == "Focus") { ShowFocusLog(); ShowFocus(); ShowLockState(); }
@@ -1493,8 +1493,8 @@ public partial class MainWindow : Window
                        : exe is null ? "" : L.T("found automatically");
             OrgbHint.Text = exe is null
                 ? L.T("OpenRGB wasn't found. Click Browse… and choose OpenRGB.exe.")
-                : L.F($"App: {src}. The button starts OpenRGB with the profile above, or shows it if it's already running.");
-            SettingsPage.OrgbOpenBtn.Content = OrgbButtonText();
+                : L.F($"App: {src}. The button starts OpenRGB with the profile above.");
+            RefreshOrgbRun();
         }
         finally { _loading = was; }
     }
@@ -1526,13 +1526,37 @@ public partial class MainWindow : Window
         _app.OpenRgbProfile = it.Tag as string; _app.Save();
     }
 
-    /// <summary>v1.25 (owner): the button says what it will do - start OpenRGB, show it from the tray, or switch to it.</summary>
-    static string OrgbButtonText() => OpenRgbLocator.State() switch
+    /// <summary>v1.25 (owner): the button only starts OpenRGB; while it runs, the button is off and says so.</summary>
+    static string OrgbButtonText() => OpenRgbLocator.State() == OpenRgbLocator.RunState.NotRunning ? L.T("Start OpenRGB") : L.T("OpenRGB is running");
+
+    System.Windows.Threading.DispatcherTimer? _orgbTimer;
+    string? _orgbProfile; bool _orgbProfileRead;
+
+    /// <summary>v1.25 (owner): Settings › OpenRGB shows live whether OpenRGB runs and with which profile it started
+    /// (checked every 2 s while the page is open, so the button never shows an old state).</summary>
+    void RefreshOrgbRun()
     {
-        OpenRgbLocator.RunState.Open => L.T("Switch to OpenRGB"),
-        OpenRgbLocator.RunState.InTray => L.T("Show OpenRGB…"),
-        _ => L.T("Start OpenRGB"),
-    };
+        bool running = OpenRgbLocator.State() != OpenRgbLocator.RunState.NotRunning;
+        SettingsPage.OrgbOpenBtn.Content = running ? L.T("OpenRGB is running") : L.T("Start OpenRGB");
+        SettingsPage.OrgbOpenBtn.IsEnabled = !running;
+        if (!running) { SettingsPage.OrgbRunInfo.Visibility = Visibility.Collapsed; _orgbProfileRead = false; return; }
+        if (!_orgbProfileRead) { _orgbProfile = OpenRgbLocator.RunningProfile(); _orgbProfileRead = true; }   // WMI once per start, not every 2 s
+        string? now = _orgbProfile, want = OpenRgbLocator.FindProfile(_app) ?? "";
+        string text = now is null ? L.T("Open it from its icon in the system tray.")
+            : (now.Length == 0 ? L.T("Started with OpenRGB's default settings.") : L.F($"Started with the profile “{now}”."))
+              + (now != want ? " " + L.T("The profile chosen above applies the next time OpenRGB starts.") : "");
+        SettingsPage.OrgbRunInfo.Text = text;
+        SettingsPage.OrgbRunInfo.Visibility = Visibility.Visible;
+    }
+
+    void WatchOrgb(bool on)
+    {
+        if (!on) { _orgbTimer?.Stop(); return; }
+        RefreshOrgbRun();
+        _orgbTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _orgbTimer.Tick -= OrgbTick; _orgbTimer.Tick += OrgbTick; _orgbTimer.Start();
+    }
+    void OrgbTick(object? s, EventArgs e) { if (_page == "Settings") RefreshOrgbRun(); else _orgbTimer?.Stop(); }
 
     internal async void OpenOpenRGB_Click(object sender, RoutedEventArgs e)
     {
@@ -1548,7 +1572,7 @@ public partial class MainWindow : Window
         if (OpenRgbLocator.Open(exe, OpenRgbLocator.FindProfile(_app)) is { } err)
             Dialog.Info(this, L.T("Couldn't start OpenRGB"), err);
         await Task.Delay(1500);                                    // OpenRGB needs a moment to show its window
-        SettingsPage.OrgbOpenBtn.Content = OrgbButtonText();
+        RefreshOrgbRun();
     }
 
     internal void OpenIni_Click(object sender, RoutedEventArgs e) =>

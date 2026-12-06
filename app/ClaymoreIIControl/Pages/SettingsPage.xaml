@@ -61,6 +61,7 @@
                         </DockPanel>
                         <TextBlock x:Name="OrgbHint" Style="{StaticResource Hint}" Margin="0,8,0,0" Tag="wrap" TextWrapping="Wrap"/>
                         <Button x:Name="OrgbOpenBtn" Content="Start OpenRGB" Click="OpenOpenRGB_Click" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+                        <TextBlock x:Name="OrgbRunInfo" Style="{StaticResource Hint}" Margin="0,6,0,0" Tag="wrap" TextWrapping="Wrap" Visibility="Collapsed"/>
                     </StackPanel>
                 </Border>
                 <!-- v1.9.5 (user): app updates (MainWindow.Updates.cs) -->
