@@ -33,7 +33,7 @@ or when something looks wrong (then say the row id). Rows marked **obsolete** / 
 | # | Check | Steps | Expect | Claude checks |
 |---|---|---|---|---|
 | A1 | Numpad firmware on the cable | Nothing to do | Device › Overview › Firmware shows a numpad version on the cable too | STATUS `numpad_fw=` |
-| A2 | Onboard memory with both plugged in | Profiles › Onboard memory: give profiles 1 and 2 different effects › Sync to keyboard; switch to Onboard memory control; press Fn + 1, Fn + 2 | Keyboard shows each stored effect; app header follows | log, STATUS `profile=` |
+| A2 | Onboard memory with both plugged in | Profiles › Onboard memory: give profiles 1 and 2 different effects › Sync to keyboard; switch to Onboard memory control; press Fn + 1, Fn + 2 | Keyboard shows each stored effect; app header follows | log, STATUS `profile=` · ✅ 2026-12-06 (owner: works) |
 | A3 | "Match preset" note | Give profile 3 a Gradient preset, Onboard memory › Match preset › Sync; Fn + 3 | Keyboard shows Static in the preset's colour | — |
 | A4 | Back to app control | Lighting control › App control | App lighting comes back at once | STATUS |
 | A5 | M1 / M2 "Nothing" | Keys: M1 and M2 = Nothing; press them while music plays | No track change | — |
@@ -382,7 +382,7 @@ Steps in detail: `docs/review-2026-12-fable-public.md` section 6 (same DT number
 | DT-13 | Macros › Keys: a Text job "Merhaba, " (space at the end), save, open Notepad, press the key twice | "Merhaba, Merhaba, " (the space is kept); the value shows `Merhaba,{space}` |
 | DT-14 | Desktop, Device › Lights Off › "When the PC sleeps" on; let the monitor turn off by its Windows timer (or Win + L and wait) | About a minute after the screen goes off the keys go dark; a key press / mouse move brings screen and lights back; log "Screen off for a minute …" |
 | DT-15 | Same with "When the PC sleeps" off | The keys stay lit while the screen is off (the effect only pauses with "pause while locked") |
-| DT-16 | Unplug and replug the cable 10 times quickly, then the dongle the same | Lights always come back; if the log ever says "Keyboard found after the open's time limit", the next line reconnects |
+| DT-16 | Unplug and replug the cable 10 times quickly, then the dongle the same | Lights always come back; if the log ever says "Keyboard found after the open's time limit", the next line reconnects. **2026-12-06 ✅** (after the contact-cleaner fix): cable 5× with the dongle in = wired in ~1 s, back on the dongle in ~3 s every time; dongle 5× with the cable out = linked again in 3–5 s every time; no time-limit lines. Side note: STATUS `dongle=1` stays 1 while the dongle is out (usb stays `dongle`) |
 | DT-17 | `[debug] read_only = true` in the ini, restart the helper (tray › Exit, start the app) | Lighting works; the log lists "Read-only … not sent 51 38" once; Device › Power changes don't reach the keyboard. Set it back to false |
 | DT-18 | First start with a fresh settings folder (portable zip in a new folder) | The welcome window lists every starting preset in two columns, no scrolling |
 
