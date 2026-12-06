@@ -601,12 +601,12 @@ public partial class MainWindow
             // v1.25 (owner): the signal pill + answer time next to "Wireless", in their own TextBlock (inline pills in the
             // trimmed value text measured wrong after a replug: "Wirele…" under the pill)
             HP.GlConnSig.Inlines.Clear();
-            if (AppendPill(HP.GlConnSig, s)) { HP.GlConnSig.ToolTip = BatteryMath.LinkDetail(s); HP.GlConnSig.Visibility = Visibility.Visible; }
+            if (AppendPill(HP.GlConnSig, s)) { HP.GlConnSig.Visibility = Visibility.Visible; }
             else { HP.GlConnSig.Inlines.Clear(); HP.GlConnSig.ToolTip = null; HP.GlConnSig.Visibility = Visibility.Collapsed; }
             if (HasSignal(s)) SetSignal(sub, s, false);       // the dongle's signal pill + answer time, as on the Keyboard card
             else { sub.Inlines.Clear(); sub.Text = !s.Connected ? L.T("Plug in the cable or switch it on") : ConnWords(s); }
         }
-        HP.GlConnBtn.ToolTip = s is { Reachable: true } ? ConnWords(s) + " · " + L.T("Open Device") : L.T("Open Device");
+        HP.GlConnBtn.ToolTip = s is { Reachable: true } ? ConnWords(s) + " · " + L.T("Open Device") + (HasSignal(s) ? Environment.NewLine + Environment.NewLine + BatteryMath.LinkDetail(s) : "") : L.T("Open Device");   // v1.25: the rating details on the whole readout (the pill alone was too small a target)
         int b = BatteryMath.Shown(s);
         HP.GlBat.Text = b >= 0 ? $"{b}%" : "—";
         HP.GlBatBar.Value = Math.Max(0, b);
