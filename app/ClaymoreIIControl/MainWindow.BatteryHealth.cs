@@ -90,8 +90,8 @@ public partial class MainWindow
         bool known = s is { Reachable: true, Connected: true } && s.Battery >= 0;
         // v1.24 (spec B §4, R10): one big number - the keyboard's own %; the app's estimates are small and rounded
         BhBig.Text = known ? BatteryMath.ShownText(s) : "—";
-        BhBig.ToolTip = known ? L.T("The keyboard's own battery level.") : null;
-        System.Windows.Automation.AutomationProperties.SetName(BhBig, known ? L.F($"Keyboard reports {BatteryMath.Shown(s)}%") : L.T("Battery not reported"));
+        BhBig.ToolTip = known ? L.T("Battery level reported by the keyboard.") : null;
+        System.Windows.Automation.AutomationProperties.SetName(BhBig, known ? L.F($"Keyboard reports {BatteryMath.Shown(s)}%") : L.T("Battery level unavailable"));
         string link = s is { Reachable: true, Connected: true } ? BatteryMath.LinkShort(s, true) : "";   // v1.25 (GPT plan): with the rating, also when no % is known
         bool charging = known && s!.BatteryState == 1;
         var run = CurrentRun();
@@ -103,15 +103,15 @@ public partial class MainWindow
         BhVolt.Text = known && s!.Mv > 0 ? $"{s.Mv / 1000.0:0.00} V" : "—";
         int est = known && !charging && s!.Mv > 0 ? BatteryMath.EstimateShown(s) : -1;
         BhEst.Text = est >= 0 ? RoundEstimate(est) : "—";
-        BhEst.ToolTip = L.F($"Voltage estimate, rounded to 5% (curve: {BatteryMath.CurveSource}). Only on battery.");
+        BhEst.ToolTip = L.F($"Battery level estimated from voltage ({BatteryMath.CurveSource}), rounded to the nearest 5%. Only on battery.");
         double rate = run is null || charging ? 0 : DropRate(run);
         BhRate.Text = rate > 0 ? $"≈{rate:0.#}% / h" : "—";
         // time left from the learned model (awake time), else from the recent drop rate - rounded, never to the minute
         BhLeft.Text = est >= 0 && BatteryMath.TimeLeft(est) is TimeSpan tl ? RoundLeft(tl)
                     : rate > 0 && est > 0 ? RoundLeft(TimeSpan.FromHours(est / rate)) : "—";
         BhLeft.ToolTip = est >= 0 && BatteryMath.TimeLeft(est) is not null
-            ? (BatteryMath.FullMinutes > 0 ? L.F($"Time the keyboard can still be awake. Learned: full to empty ≈ {Span(TimeSpan.FromMinutes(BatteryMath.FullMinutes))} awake.") : null)
-            : L.T("Based on recent use");
+            ? (BatteryMath.FullMinutes > 0 ? L.F($"Estimated use left on this charge, not counting sleep. From full to empty: ≈ {Span(TimeSpan.FromMinutes(BatteryMath.FullMinutes))} of use, based on battery history.") : null)
+            : L.T("Estimated use left on this charge, not counting sleep. Based on recent use.");
     }
 
     /// <summary>v1.24 (R10): the voltage estimate to the nearest 5 % ("About 45%"), "Below 5%" / "Above 95%" at the ends.</summary>
@@ -312,7 +312,7 @@ public partial class MainWindow
         // the app's reference for full (4.35 V), a muted dashed guide where it is in range
         if (4350 >= vmin && 4350 <= vmax)
             cv.Children.Add(new Line { X1 = BhPadL, X2 = w - BhPadR, Y1 = YV(4350), Y2 = YV(4350), Stroke = muted, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 4 },
-                                       ToolTip = L.T("4.35 V = the app's reference for full (not a verified limit)") });
+                                       ToolTip = L.T("4.35 V is the app's full-charge reference, not a verified limit.") });
         // time labels: 5-7 on round steps, on the voltage chart only
         double spanH = (to - from).TotalHours;
         double stepH = new[] { 0.25, 0.5, 1, 2, 3, 4, 6, 8, 12, 24, 48, 120, 168, 240 }.FirstOrDefault(sh => spanH / sh <= 7, 240);
@@ -465,7 +465,7 @@ public partial class MainWindow
                 dp.BhDetailTime.Text = BhWhen(s.Item2.T);
                 What(s.Item5, LineWord(s.Item5));
                 dp.BhDetailValues.Text = (s.Item2.Pct >= 0 ? s.Item2.Pct + "%" : "—") + " · " + (s.Item2.Mv > 0 ? $"{s.Item2.Mv / 1000.0:0.00} V" : "—");
-                dp.BhDetailValues.ToolTip = L.T("Level as the keyboard logged it · chart voltage (smoothed)");
+                dp.BhDetailValues.ToolTip = L.T("Battery level reported by the keyboard · smoothed voltage");
                 break;
             case ValueTuple<double, double, DateTime, DateTime, GapKind> g:
                 dp.BhDetailTime.Text = g.Item3.Date == g.Item4.Date ? $"{g.Item3:d MMM} · {g.Item3:HH:mm}–{g.Item4:HH:mm}" : $"{g.Item3:d MMM HH:mm} – {g.Item4:d MMM HH:mm}";
@@ -492,12 +492,12 @@ public partial class MainWindow
         }
         if (cur is not null) runs.Add(cur);
         runs = runs.Where(r => r[^1].T - r[0].T >= TimeSpan.FromMinutes(5)).ToList();
-        if (runs.Count == 0) { BhChargesHint.Text = L.T("No battery runs recorded"); DevicePage.BhRunning.Text = ""; return; }
+        if (runs.Count == 0) { BhChargesHint.Text = L.T("No time on battery recorded"); DevicePage.BhRunning.Text = ""; return; }
         bool running = CurrentRun() is not null;
         // v1.24 (spec B §11, C §6): "In progress" by the title, one short caption, fixed column fractions, 24 px rows
         DevicePage.BhRunning.Text = running ? L.T("In progress") : "";
-        BhChargesHint.Text = L.T("One row per period on battery · Avg. drop is an estimate");
-        string[] heads = { L.T("Unplugged"), L.T("Duration"), L.T("Voltage"), L.T("Keyboard %"), L.T("Avg. drop") };
+        BhChargesHint.Text = L.T("One row per period on battery · Avg. drain is estimated");
+        string[] heads = { L.T("Unplugged"), L.T("Duration"), L.T("Voltage"), L.T("Reported %"), L.T("Avg. drain") };
         foreach (var f in new[] { 24, 18, 22, 18, 18 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(f, GridUnitType.Star) });
         var muted = (Brush)(TryFindResource("MutedBrush") ?? Brushes.Gray);
         void Cell(string s, int row, int col, bool head = false)
@@ -566,14 +566,14 @@ public partial class MainWindow
         // v1.9.4: the release button follows the bridge (also when the 30-minute limit took the keyboard back)
         var dp = DevicePage;
         dp.FwRelease.Content = s.Released ? L.T("Done — take the keyboard back") : L.T("Release the keyboard");
-        dp.FwReleaseNote.Text = s.Released ? L.T("Released: the app isn't using the keyboard now. Run ASUS's tool, then press Done (it comes back by itself after 30 minutes).") : "";
+        dp.FwReleaseNote.Text = s.Released ? L.T("The app has stopped using the keyboard so ASUS's update tool can. Run the tool, then press Done. Otherwise the app takes it back after 30 minutes.") : "";
         if (s.Released) dp.FwHowTo.IsExpanded = true;
-        if (!s.Reachable || !s.Connected) { FwText.Text = s.Released ? L.T("Released for a firmware update") : "—"; FwHint.Text = ""; return; }
+        if (!s.Reachable || !s.Connected) { FwText.Text = s.Released ? L.T("Ready for ASUS firmware update") : "—"; FwHint.Text = ""; return; }
         static string V(string v) => v.Length > 0 ? v : L.T("not known yet");
         // v1.25 (owner): an unplugged dongle no longer shows the version remembered from earlier
         FwText.Text = L.F($"Keyboard: {V(s.Firmware)} · Dongle: {(!s.DonglePresent ? L.T("plug it in to read") : s.DongleFirmware.Length > 0 ? s.DongleFirmware : s.Usb == "wired" ? L.T("unplug the cable to read") : L.T("not known yet"))} · Numpad: {(s.Side == "none" ? L.T("not attached") : V(s.NumpadFirmware))}");
         // v1.20: short on the line (fits at 1300 in every language), the reason in the tooltip
-        FwText.ToolTip = s.DongleFirmware.Length == 0 && s.DonglePresent ? L.T("The dongle's version is read once the keyboard has been used wirelessly.") : null;
+        FwText.ToolTip = s.DongleFirmware.Length == 0 && s.DonglePresent ? L.T("Use the keyboard wirelessly to check the dongle's firmware version.") : null;
         // v1.9.4 firmware check: compare with the built-in list of ASUS's latest versions (no live checks)
         var older = new List<string>();
         bool unknown = false;
@@ -586,9 +586,9 @@ public partial class MainWindow
         // short enough not to wrap at the minimum width; the details are in the tooltip
         FwHint.Text = older.Count > 0
             ? L.T("Newer ASUS firmware for: ") + string.Join(", ", older.Select(o => o.Split(' ')[0])) + L.T(" (see below)")
-            : (unknown ? L.T("Up to date, as far as reported") : L.T("Up to date")) + L.F($" (our list of {FirmwareInfo.CheckedOn})");
+            : (unknown ? L.T("Up to date for the versions reported") : L.T("Up to date")) + L.F($" (our list of {FirmwareInfo.CheckedOn})");
         FwHint.ToolTip = (older.Count > 0 ? string.Join("\n", older) + "\n" : "") +
-            L.F($"Latest known from ASUS: keyboard {FirmwareInfo.Keyboard}, dongle {FirmwareInfo.Dongle}, numpad {FirmwareInfo.Numpad} (built into this app version, no online check).");
+            L.F($"Latest ASUS firmware versions this app knows about: keyboard {FirmwareInfo.Keyboard}, dongle {FirmwareInfo.Dongle}, numpad {FirmwareInfo.Numpad}. This list comes with the app and isn't checked online.");
     }
 
     internal void FwAsus_Click(object sender, RoutedEventArgs e)
@@ -601,7 +601,7 @@ public partial class MainWindow
     {
         bool release = _last is not { Released: true };
         string? r = await _bridge.CommandAsync(release ? "RELEASE 1" : "RELEASE 0");
-        if (r is null) { DevicePage.FwReleaseNote.Text = L.T("The background helper didn't answer."); return; }
+        if (r is null) { DevicePage.FwReleaseNote.Text = L.T("The app's background helper didn't respond."); return; }
         await RefreshStatus();
     }
 

@@ -118,7 +118,7 @@ public partial class MainWindow
         if (state is null) return;
         Dialog.Info(this, L.T("Nudge the link"),
             state == "dnudged:ok" ? L.T("Done: press a key. The keyboard should link over the dongle now.")
-            : state.StartsWith("dnudged:") ? L.T("The dongle didn't answer. Unplug it and plug it in again.")
+            : state.StartsWith("dnudged:") ? L.T("The dongle didn't respond. Unplug it and plug it in again.")
             : state.StartsWith("nudged:") ? L.T("Done: unplug the USB cable now. The keyboard should link over the dongle.")
             : state.StartsWith("nudge_skipped:") ? L.T("Skipped: the keyboard and the dongle hold different pairing data. Use Dongle pairing on the Device page.")
             : L.T("Couldn't start: ") + state.Replace("error:", "").Replace('_', ' '));

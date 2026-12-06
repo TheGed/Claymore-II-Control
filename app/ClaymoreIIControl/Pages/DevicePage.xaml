@@ -195,11 +195,11 @@
                         </DockPanel>
                         <TextBlock Text="Level" FontSize="12" Foreground="{DynamicResource MutedBrush}" Height="18" Margin="0,8,0,4"/>
                         <Border CornerRadius="8" Background="{DynamicResource PlotBrush}" Height="96">
-                            <Canvas x:Name="BhLevel" ClipToBounds="True" Background="Transparent" SizeChanged="BhChart_SizeChanged" MouseMove="BhChart_MouseMove" MouseLeave="BhChart_MouseLeave" MouseWheel="BhChart_MouseWheel" MouseLeftButtonDown="BhChart_Down" MouseLeftButtonUp="BhChart_Up" ToolTip="Wheel: zoom · drag: move" ToolTipService.InitialShowDelay="1500"/>
+                            <Canvas x:Name="BhLevel" ClipToBounds="True" Background="Transparent" SizeChanged="BhChart_SizeChanged" MouseMove="BhChart_MouseMove" MouseLeave="BhChart_MouseLeave" MouseWheel="BhChart_MouseWheel" MouseLeftButtonDown="BhChart_Down" MouseLeftButtonUp="BhChart_Up" ToolTip="Wheel to zoom · Drag to move" ToolTipService.InitialShowDelay="1500"/>
                         </Border>
                         <TextBlock Text="Voltage" FontSize="12" Foreground="{DynamicResource MutedBrush}" Height="18" Margin="0,6,0,4"/>
                         <Border CornerRadius="8" Background="{DynamicResource PlotBrush}" Height="96">
-                            <Canvas x:Name="BhChart" ClipToBounds="True" Background="Transparent" SizeChanged="BhChart_SizeChanged" MouseMove="BhChart_MouseMove" MouseLeave="BhChart_MouseLeave" MouseWheel="BhChart_MouseWheel" MouseLeftButtonDown="BhChart_Down" MouseLeftButtonUp="BhChart_Up" ToolTip="Wheel: zoom · drag: move" ToolTipService.InitialShowDelay="1500"/>
+                            <Canvas x:Name="BhChart" ClipToBounds="True" Background="Transparent" SizeChanged="BhChart_SizeChanged" MouseMove="BhChart_MouseMove" MouseLeave="BhChart_MouseLeave" MouseWheel="BhChart_MouseWheel" MouseLeftButtonDown="BhChart_Down" MouseLeftButtonUp="BhChart_Up" ToolTip="Wheel to zoom · Drag to move" ToolTipService.InitialShowDelay="1500"/>
                         </Border>
                         <StackPanel x:Name="BhLegend" Margin="0,6,0,0" Height="54"/>
                         <Border CornerRadius="6" Background="{DynamicResource Surf2Brush}" Height="22" Margin="0,6,0,0" Padding="8,0">
@@ -239,13 +239,13 @@
                         <UniformGrid Columns="4" Height="38">
                             <StackPanel><TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Voltage"/><TextBlock x:Name="BhVolt" Text="—"/></StackPanel>
                             <StackPanel><TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Est. level"/><TextBlock x:Name="BhEst" Text="—"/></StackPanel>
-                            <StackPanel><TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Drain"/><TextBlock x:Name="BhRate" Text="—"/></StackPanel>
-                            <StackPanel><TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Est. awake"/><TextBlock x:Name="BhLeft" Text="—"/></StackPanel>
+                            <StackPanel><TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Drain rate"/><TextBlock x:Name="BhRate" Text="—"/></StackPanel>
+                            <StackPanel><TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="Time left"/><TextBlock x:Name="BhLeft" Text="—"/></StackPanel>
                         </UniformGrid>
                         <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Height="16" Text="Estimates are rough."
-                                   ToolTip="Estimated from the voltage and how long each voltage lasted in use (only on battery). The drain needs 30 minutes on battery."/>
+                                   ToolTip="Estimates use voltage readings taken on battery power. The drain rate needs at least 30 minutes on battery."/>
                         <CheckBox x:Name="BatHistory" Style="{StaticResource SwitchRow}" Content="Record battery readings" Click="BatHistory_Click"
-                                  ToolTip="The background helper saves one reading a minute (level, charging, voltage, cable or dongle) in battery-history.csv, kept 90 days. No key presses."/>
+                                  ToolTip="The background helper saves one reading per minute in battery-history.csv and keeps it for 90 days: battery level, charging, voltage, and cable or dongle. It doesn&apos;t record key presses."/>
                     </StackPanel>
                 </Border>
                 <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0">
@@ -258,7 +258,7 @@
                             <RadioButton x:Name="Unplug90" GroupName="unplug" Tag="90" Content="90%" Style="{StaticResource ChipRadio}" MinWidth="64" Checked="Unplug_Changed"
                                          ToolTip="When the keyboard reports 90% while charging"/>
                             <RadioButton x:Name="Unplug100" GroupName="unplug" Tag="100" Content="Full" Style="{StaticResource ChipRadio}" MinWidth="64" Checked="Unplug_Changed"
-                                         ToolTip="When the keyboard reports 100% (kept 30 minutes) or stops charging"/>
+                                         ToolTip="At 100% for 30 minutes while charging, or after 1 minute without charging at 95% or more."/>
                             <RadioButton x:Name="Unplug0" GroupName="unplug" Tag="0" Content="Off" Style="{StaticResource ChipRadio}" MinWidth="64" Checked="Unplug_Changed"/>
                         </StackPanel>
                         <CheckBox x:Name="BatLowNotify" Style="{StaticResource SwitchRow}" Content="Remind me to plug in at 20%" Click="BatteryCare_Click"/>
@@ -266,18 +266,18 @@
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="84"/><ColumnDefinition Width="8"/><ColumnDefinition Width="36"/></Grid.ColumnDefinitions>
                             <TextBlock Text="Evening reminder" VerticalAlignment="Center"
-                                       ToolTip="Compares the time left with how long the keyboard is usually awake in a day (battery history). The logo glows orange for a minute too."/>
+                                       ToolTip="Reminds you if the battery may not last through a typical day of use. The logo also glows orange for a minute."/>
                             <ComboBox x:Name="EveningBatteryHour" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="EveningBatteryHour_Changed"
                                       AutomationProperties.Name="Evening battery reminder time"/>
                             <CheckBox x:Name="EveningBatteryNotify" Grid.Column="3" Style="{StaticResource Switch}" MinWidth="36" Click="BatteryCare_Click" HorizontalAlignment="Right"
-                                      AutomationProperties.Name="Evening reminder" ToolTip="Warn me the evening before it runs out"/>
+                                      AutomationProperties.Name="Evening reminder" ToolTip="Remind me in the evening if the battery may not last through tomorrow"/>
                         </Grid>
                         <CheckBox x:Name="VoltageWarn" Style="{StaticResource SwitchRow}" Content="High-voltage warning" Click="BatteryCare_Click"
-                                  ToolTip="Above 4.41 V for 5 minutes while charging (the app's reference for full is 4.35 V)."/>
+                                  ToolTip="Warns at 4.41 V or higher for 5 minutes while charging (the app uses 4.35 V as its full-charge reference)."/>
                         <CheckBox x:Name="TrayBatteryIcon" Style="{StaticResource SwitchRow}" Content="Tray battery indicator" Click="BatteryCare_Click"
-                                  ToolTip="Show the battery on the tray icon (a bar under the logo)."/>
-                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,0" Text="Reminders only · App must stay in tray"
-                                   ToolTip="No command to limit charging was found. Reminders need the app in the tray."/>
+                                  ToolTip="Show the battery level as a bar below the logo in the system tray."/>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,0" Text="Reminders only · Keep the app in the system tray"
+                                   ToolTip="The app can remind you to unplug, but it can&apos;t stop charging. Keep it running in the tray to get reminders."/>
                     </StackPanel>
                 </Border>
                 <Border Grid.Row="4" Style="{StaticResource Card}" Margin="0">
@@ -377,7 +377,7 @@
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Charging Sessions"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,8" Text="Battery Use and Charging"/>
                         <Grid x:Name="StCharges"/>
                     </StackPanel>
                 </Border>
@@ -385,7 +385,7 @@
                     <StackPanel>
                         <DockPanel Margin="0,0,0,8">
                             <TextBlock x:Name="StPcHint" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Text="Last 7 days"/>
-                            <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="PC and Sleep"/>
+                            <TextBlock Style="{StaticResource SectionTitle}" Margin="0" Text="PC Activity"/>
                         </DockPanel>
                         <Grid x:Name="StPc"/>
                     </StackPanel>

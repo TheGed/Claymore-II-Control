@@ -184,8 +184,8 @@ public partial class MainWindow
         {
             (L.T("Sessions in 30 days"), u.Charges30.ToString()),
             (L.T("Average charging time"), u.Charges30 > 0 ? L.F($"about {Span(u.AvgCharge)}") : "—"),
-            (L.T("One charge lasts"), u.Runs > 0 ? L.F($"about {Span(u.AvgRun)}") : "—"),
-            (L.T("Longest on one charge"), u.Runs > 0 ? Span(u.LongestRun) : "—"),
+            (L.T("Avg. time on battery"), u.Runs > 0 ? L.F($"about {Span(u.AvgRun)}") : "—"),
+            (L.T("Longest on battery"), u.Runs > 0 ? Span(u.LongestRun) : "—"),
             (L.T("Average drain"), u.AvgDrain > 0 ? $"≈{u.AvgDrain:0.#}% / h" : "—"),
         });
         // PC and sleep (rows kept with "—" while nothing was recorded)
@@ -199,7 +199,7 @@ public partial class MainWindow
             (L.T("App closed"), pc && u.AppClosed > TimeSpan.Zero ? Span(u.AppClosed) : "—"),
         });
         if (dp.StPc.Children.Count > 6 && dp.StPc.Children[6] is TextBlock kbl)
-            kbl.ToolTip = L.T("Keyboard asleep while the PC was on - estimated from records: no readings while the helper was running.");
+            kbl.ToolTip = L.T("Estimated from gaps in battery readings while the PC was on and the background helper was running.");
         dp.StPcHint.Text = u.PcFrom is DateTime pf && pf > DateTime.Now.AddDays(-7).AddMinutes(1) ? L.F($"Since {pf:d MMM HH:mm}")
             : u.PcFrom is null ? L.T("No PC events recorded") : L.T("Last 7 days");
         ShowStatsDetail();
@@ -297,7 +297,7 @@ public partial class MainWindow
             }
         else
         {
-            var none = new TextBlock { Text = L.T("No readings in these 14 days"), FontSize = 12, Foreground = muted };
+            var none = new TextBlock { Text = L.T("No readings in the last 14 days"), FontSize = 12, Foreground = muted };
             none.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             Canvas.SetLeft(none, (w - none.DesiredSize.Width) / 2); Canvas.SetTop(none, PadT + ph / 2 - 10); c.Children.Add(none);
             c.Children.Add(new Line { X1 = PadL, X2 = w - PadR, Y1 = PadT + ph + 0.5, Y2 = PadT + ph + 0.5, Stroke = (Brush)FindResource("PlotBaseBrush"), StrokeThickness = 1 });
@@ -454,9 +454,9 @@ public partial class MainWindow
         Rows(DevicePage.BhSummary, new (string, string)[]
         {
             (L.T("Today & 7 days"), u.On7 > 0 ? L.F($"{MinsOrDash(u.OnToday)} · {Mins(u.On7)} · {Mins(u.On7 / 7)}/day") : "—"),
-            (L.T("7-day connection"), t7 > 0 ? L.F($"Dongle {u.Dongle7 / t7:P0} · Cable {u.Wired7 / t7:P0}") : "—"),
-            (L.T("Charge lasts"), u.Runs > 0 ? L.F($"About {Span(u.AvgRun)} · Max {Span(u.LongestRun)}") : "—"),
-            (L.T("Charge takes"), u.Charges30 > 0 ? L.F($"About {Span(u.AvgCharge)} · {u.Charges30} in 30 days") : "—"),
+            (L.T("Cable vs. dongle (7 days)"), t7 > 0 ? L.F($"Dongle {u.Dongle7 / t7:P0} · Cable {u.Wired7 / t7:P0}") : "—"),
+            (L.T("Time on battery"), u.Runs > 0 ? L.F($"About {Span(u.AvgRun)} · Max {Span(u.LongestRun)}") : "—"),
+            (L.T("Average charging time"), u.Charges30 > 0 ? L.F($"About {Span(u.AvgCharge)} · {u.Charges30} in 30 days") : "—"),
         });
         foreach (var r in DevicePage.BhSummary.RowDefinitions) r.Height = new GridLength(28);
     }

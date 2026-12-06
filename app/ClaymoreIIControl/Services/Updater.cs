@@ -42,7 +42,7 @@ public static class Updater
         catch (Exception ex)
         {
             AppLog.Write("Update check: " + ex.Message);
-            return (null, L.T("Can't check right now: no internet, or GitHub didn't answer."));
+            return (null, L.T("Can't check right now: no internet, or GitHub didn't respond."));
         }
     }
 

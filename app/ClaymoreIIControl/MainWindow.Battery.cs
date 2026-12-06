@@ -113,13 +113,13 @@ public partial class MainWindow
             if (_app.VoltageWarn && high && !_highTold)
             {
                 _highTold = true;
-                Notify(L.T("Charging voltage is high"), L.F($"The battery reads {s.Mv / 1000.0:0.00} V while charging (normal: up to 4.35 V). Unplug the USB cable. If the keyboard's back looks swollen, stop using it."), WinForms.ToolTipIcon.Warning);
+                Notify(L.T("Charging voltage is high"), L.F($"The battery is at {s.Mv / 1000.0:0.00} V while charging (the app uses 4.35 V as its full-charge reference). Unplug the USB cable. If the back of the keyboard is bulging, stop using it."), WinForms.ToolTipIcon.Warning);
             }
             else if (_app.UnplugAt > 0 && full && !_fullTold)
             {
                 _fullTold = true;
-                Notify(_app.UnplugAt == 100 || !charging ? L.T("Keyboard charged") : L.F($"Keyboard at about {_app.UnplugAt}%"), L.T("Unplug the USB cable: staying on the charger all the time wears out the battery.") +
-                       (s.DonglePresent ? L.T(" The keyboard keeps working on the dongle.") : ""), WinForms.ToolTipIcon.Info);
+                Notify(_app.UnplugAt == 100 || !charging ? L.T("Keyboard charged") : L.F($"Keyboard at about {_app.UnplugAt}%"), L.T("Unplug the USB cable. Leaving the keyboard plugged in all the time can wear out the battery faster.") +
+                       (s.DonglePresent ? L.T(" The keyboard still works wirelessly through the dongle.") : ""), WinForms.ToolTipIcon.Info);
             }
             else if (_app.LowNotify == true && low && LowSteps.Where(t => lowLevel <= t).DefaultIfEmpty(int.MaxValue).Min() is int step
                      && step < _lowToldAt)
@@ -199,9 +199,9 @@ public partial class MainWindow
         if (!shortDay) return;
         _app.EveningBatteryTold = today; _app.Save();
         string why = left is TimeSpan lt && _usualAwakeMin > 0
-            ? L.F($"About {Span(lt)} of use left ({level}%); a usual day uses about {Span(TimeSpan.FromMinutes(_usualAwakeMin))}.")
+            ? L.F($"About {Span(lt)} of use left ({level}%). You usually use the keyboard for about {Span(TimeSpan.FromMinutes(_usualAwakeMin))} a day.")
             : L.F($"About {level}% left.");
-        Notify(L.T("Charge the keyboard tonight"), why + " " + L.T("Connect the USB cable tonight so it lasts tomorrow."), WinForms.ToolTipIcon.Info);
+        Notify(L.T("Charge the keyboard tonight"), why + " " + L.T("Charge the keyboard tonight so it lasts through tomorrow."), WinForms.ToolTipIcon.Info);
         _ = _bridge.CommandAsync("NOTIFY SHOW breathe FF8C00 FF3000 1.0 60 100");
     }
 

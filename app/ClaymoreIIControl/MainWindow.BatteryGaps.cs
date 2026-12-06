@@ -143,7 +143,7 @@ public partial class MainWindow
         GapKind.Sleep => L.T("PC asleep"),
         GapKind.Off => L.T("PC off"),
         GapKind.App => L.T("App closed"),
-        _ => L.T("No record"),
+        _ => L.T("No data"),
     };
 
     /// <summary>v1.24 (spec C §3): the 6 px glyph of a reading kind (filled circle / triangle / square) or a gap kind (open

@@ -359,7 +359,7 @@ public partial class MainWindow
         if (s is not { Reachable: true })
             return new(L.T("The background helper isn't running, so nothing draws the lighting."), L.T("Start it"), () => _ = StartBridgeNow(true), false);
         if (!s.Connected) return new(L.T("The keyboard isn't connected. ") + NoKeyboardHint, null, null, false);
-        if (s.Released) return new(L.T("The keyboard is released for an ASUS firmware update."), L.T("Take it back"), () => _ = _bridge.CommandAsync("RELEASE 0"), true);
+        if (s.Released) return new(L.T("The app has stopped using the keyboard for an ASUS firmware update."), L.T("Take it back"), () => _ = _bridge.CommandAsync("RELEASE 0"), true);
         if (s.Blackout) return new(L.T("The PC is going to sleep or shutting down, so the keyboard is black."), null, null, true);
         if (s.IdlePause)
             return new(L.T("The lights went off because nobody used the PC for a while (sleep timer). Press any key."), L.T("Change the timer"), () => { ShowFromTrayIfHidden(); Select("Device", "Overview"); }, true);
