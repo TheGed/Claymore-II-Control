@@ -38,7 +38,7 @@ jobs:
           $tag = $env:TAG.TrimStart('v')
           if ($tag -notmatch '^\d+\.\d+(\.\d+)?$') { throw "tag $env:TAG is not a version tag" }
           if (($tag.Split('.').Count) -eq 2) { $tag += '.0' }
-          if ($tag -ne $csproj -or $tag -ne $bridge) { throw "tag $env:TAG, csproj $csproj, bridge $bridge: they must agree" }
+          if ($tag -ne $csproj -or $tag -ne $bridge) { throw "tag $($env:TAG), csproj ${csproj}, bridge ${bridge}: they must agree" }
           Write-Host "Building $env:TAG = $csproj"
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73   # v6.1.0
         with:
@@ -59,7 +59,7 @@ jobs:
             $sig = Get-AuthenticodeSignature (Join-Path $dir $f)
             if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch '(^|, )O=Pyrsys B\.V\.(,|$)') { throw "$f in $dir is not signed by Pyrsys B.V. ($($sig.Status): $($sig.SignerCertificate.Subject))" }
           }
-          Write-Host "Inno Setup in $dir: signatures OK"
+          Write-Host "Inno Setup in ${dir}: signatures OK"
       - name: Google client (from secrets, never committed)
         shell: pwsh
         env:
