@@ -33,6 +33,7 @@ public sealed class KeyboardCheckWindow : Window
     readonly TextBlock _wheelTurns = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
     readonly TextBlock _wheelResult = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 4, 0, 0) };
     bool _measuring;
+    int _wheelLogged;                                   // finished turns already written to the list
     int _lastProfile = -2, _rawN = -1;
     bool _busy;
 
@@ -107,7 +108,8 @@ public sealed class KeyboardCheckWindow : Window
             _measuring = !_measuring;
             _wheelBtn.Content = _measuring ? L.T("Stop measuring") : L.T("Start measuring");
             await _bridge.CommandAsync(_measuring ? "WHEEL MEASURE ON" : "WHEEL MEASURE OFF");
-            if (_measuring) { _wheelTurns.Text = ""; _wheelResult.Text = ""; _wheelNow.Text = L.T("Turn the wheel…"); }
+            if (_measuring) { _wheelTurns.Text = ""; _wheelResult.Text = ""; _wheelNow.Text = L.T("Turn the wheel…"); _wheelLogged = 0; Add(L.T("Wheel speed: measuring")); }
+            else if (_wheelResult.Text.Length > 0) Add(_wheelResult.Text);
             _wheelBar.Value = 0;
             ShowWheelRows(_measuring);
         };
@@ -165,6 +167,10 @@ public sealed class KeyboardCheckWindow : Window
             lines.Add(L.F($"Turn {i + 1}: {st} steps in {sec:0.0} s ({st / sec:0} a second)"));
         }
         _wheelTurns.Text = string.Join("\n", lines);
+        // v1.24.2: finished turns also go to the list, so "Save the list to a file" keeps them
+        int n = int.TryParse(kv.GetValueOrDefault("n"), out int tn) ? tn : 0;
+        for (int i = Math.Max(0, lines.Count - (n - _wheelLogged)); i < lines.Count && n > _wheelLogged; i++) Add(lines[i]);
+        _wheelLogged = n;
         if (turns.Count < 2) { _wheelResult.Text = turns.Count == 1 ? L.T("Now one full turn at a clearly different speed.") : ""; return; }
         var slow = turns.MinBy(t => t.steps / t.sec); var fast = turns.MaxBy(t => t.steps / t.sec);
         if (fast.steps / fast.sec < 2 * (slow.steps / slow.sec)) _wheelResult.Text = L.T("Now one full turn at a clearly different speed.");
@@ -179,6 +185,7 @@ public sealed class KeyboardCheckWindow : Window
         _events.Items.Add(l);
         _events.ScrollIntoView(l);
         _save.IsEnabled = true;
+        _events.Visibility = _save.Visibility = Visibility.Visible;
     }
 
     async Task Poll()

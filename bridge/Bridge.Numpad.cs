@@ -495,6 +495,7 @@ static partial class ClaymoreIIBridge
     static readonly object wheelMeasureLock = new object();
     static readonly List<long> wheelSteps = new List<long>();        // step times (ticks) of the turn going on
     static readonly List<string> wheelTurns = new List<string>();    // finished turns: "steps:ms"
+    static int wheelTurnsTotal;                                       // finished turns since ON (the list keeps 6)
     const long WHEEL_TURN_GAP = 700 * TimeSpan.TicksPerMillisecond;  // a pause this long ends a turn
 
     static void WheelMeasureStep()
@@ -507,14 +508,14 @@ static partial class ClaymoreIIBridge
     {
         if (wheelSteps.Count == 0 || now - wheelSteps[wheelSteps.Count - 1] < WHEEL_TURN_GAP) return;
         long ms = (wheelSteps[wheelSteps.Count - 1] - wheelSteps[0]) / TimeSpan.TicksPerMillisecond;
-        if (wheelSteps.Count >= 3) { wheelTurns.Add(wheelSteps.Count + ":" + ms); if (wheelTurns.Count > 6) wheelTurns.RemoveAt(0); }
+        if (wheelSteps.Count >= 3) { wheelTurns.Add(wheelSteps.Count + ":" + ms); wheelTurnsTotal++; if (wheelTurns.Count > 6) wheelTurns.RemoveAt(0); }
         wheelSteps.Clear();
     }
 
     static string WheelMeasureCommand(string req)
     {
         if (req == "WHEEL MEASURE OFF") { wheelMeasureUntil = DateTime.MinValue; lock (wheelMeasureLock) { wheelSteps.Clear(); wheelTurns.Clear(); } return "WHEEL ok"; }
-        if (req == "WHEEL MEASURE ON") { lock (wheelMeasureLock) { wheelSteps.Clear(); wheelTurns.Clear(); } }
+        if (req == "WHEEL MEASURE ON") { lock (wheelMeasureLock) { wheelSteps.Clear(); wheelTurns.Clear(); wheelTurnsTotal = 0; } }
         else if (req != "WHEEL MEASURE GET") return "WHEEL error=unknown";
         else if (DateTime.UtcNow >= wheelMeasureUntil) return "WHEEL off";   // GET renews a running measurement, never starts one
         wheelMeasureUntil = DateTime.UtcNow.AddSeconds(60);
@@ -524,7 +525,7 @@ static partial class ClaymoreIIBridge
             EndWheelTurn(now);
             int rate = 0; foreach (long t in wheelSteps) if (now - t <= TimeSpan.TicksPerSecond) rate++;
             string cur = wheelSteps.Count == 0 ? "-" : wheelSteps.Count + ":" + (wheelSteps[wheelSteps.Count - 1] - wheelSteps[0]) / TimeSpan.TicksPerMillisecond;
-            return "WHEEL rate=" + rate + " cur=" + cur + " turns=" + (wheelTurns.Count == 0 ? "-" : string.Join(";", wheelTurns.ToArray()));
+            return "WHEEL rate=" + rate + " cur=" + cur + " n=" + wheelTurnsTotal + " turns=" + (wheelTurns.Count == 0 ? "-" : string.Join(";", wheelTurns.ToArray()));
         }
     }
 

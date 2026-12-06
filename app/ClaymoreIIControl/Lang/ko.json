@@ -2253,5 +2253,6 @@
  "Stop measuring": "측정 중지",
  "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "빠르게 돌렸을 때 단계 수가 더 많았습니다({0}단계, 천천히 돌렸을 때는 {1}단계). 키보드 자체에서 휠 입력을 가속합니다.",
  "Turn the wheel…": "휠을 돌리세요…",
- "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "{0}번째 회전: {2:0.0}초 동안 {1}단계(초당 {3:0}단계)"
+ "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "{0}번째 회전: {2:0.0}초 동안 {1}단계(초당 {3:0}단계)",
+ "Wheel speed: measuring": "휠 속도: 측정 중"
 }

@@ -2253,5 +2253,6 @@
  "Stop measuring": "停止测量",
  "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "快转一圈的步数更多（{0} 步，慢转时为 {1} 步）：键盘本身会给滚轮加速。",
  "Turn the wheel…": "转动滚轮…",
- "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "第 {0} 圈：{2:0.0} 秒内转了 {1} 步（每秒 {3:0} 步）"
+ "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "第 {0} 圈：{2:0.0} 秒内转了 {1} 步（每秒 {3:0} 步）",
+ "Wheel speed: measuring": "滚轮速度：正在测量"
 }

@@ -2253,5 +2253,6 @@
  "Stop measuring": "Zatrzymaj pomiar",
  "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "Szybki obrót dał więcej kroków ({0} zamiast {1}): to sama klawiatura przyspiesza działanie pokrętła.",
  "Turn the wheel…": "Obróć pokrętło…",
- "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "Obrót {0}: liczba kroków w {2:0.0} s: {1} ({3:0} kroków/s)"
+ "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "Obrót {0}: liczba kroków w {2:0.0} s: {1} ({3:0} kroków/s)",
+ "Wheel speed: measuring": "Prędkość pokrętła: pomiar w toku"
 }

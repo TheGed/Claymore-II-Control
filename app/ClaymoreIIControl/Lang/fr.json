@@ -2253,5 +2253,6 @@
  "Stop measuring": "Arrêter la mesure",
  "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "Le tour rapide a donné plus de crans ({0} au lieu de {1}) : c’est le clavier lui-même qui accélère la molette.",
  "Turn the wheel…": "Tournez la molette…",
- "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "Tour {0} : {1} crans en {2:0.0} s ({3:0} par seconde)"
+ "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "Tour {0} : {1} crans en {2:0.0} s ({3:0} par seconde)",
+ "Wheel speed: measuring": "Vitesse de la molette : mesure en cours"
 }

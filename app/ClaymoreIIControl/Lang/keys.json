@@ -83,6 +83,7 @@
  "This app controls the lights: it switches the profile when it sees Fn + number.": "KeyboardCheckWindow.cs",
  "Turn the wheel…": "KeyboardCheckWindow.cs",
  "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "KeyboardCheckWindow.cs",
+ "Wheel speed: measuring": "KeyboardCheckWindow.cs",
  "{0} pressed": "KeyboardCheckWindow.cs",
  "— started —": "KeyboardCheckWindow.cs",
  " until pressed again": "MacroRecorderWindow.cs",

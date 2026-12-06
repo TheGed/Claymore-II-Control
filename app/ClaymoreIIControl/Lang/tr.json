@@ -2253,5 +2253,6 @@
  "Stop measuring": "Ölçümü durdur",
  "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "Hızlı turda daha fazla adım sayıldı ({0}; yavaş turda {1}): klavye tekerleği kendisi hızlandırıyor.",
  "Turn the wheel…": "Tekerleği çevirin…",
- "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "{0}. tur: {2:0.0} sn içinde {1} adım (saniyede {3:0} adım)"
+ "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "{0}. tur: {2:0.0} sn içinde {1} adım (saniyede {3:0} adım)",
+ "Wheel speed: measuring": "Tekerlek hızı: ölçülüyor"
 }

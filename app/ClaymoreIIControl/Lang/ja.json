@@ -2253,5 +2253,6 @@
  "Stop measuring": "測定停止",
  "The fast turn gave more steps ({0} instead of {1}): the keyboard speeds the wheel up itself.": "速く回したときの方がステップ数が多くなりました（{0}、ゆっくり回したときは {1}）。キーボード自体がホイールの入力を加速しています。",
  "Turn the wheel…": "ホイールを回してください…",
- "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "{0} 回目：{2:0.0} 秒で {1} ステップ（毎秒 {3:0} ステップ）"
+ "Turn {0}: {1} steps in {2:0.0} s ({3:0} a second)": "{0} 回目：{2:0.0} 秒で {1} ステップ（毎秒 {3:0} ステップ）",
+ "Wheel speed: measuring": "ホイールの速度：測定中"
 }
