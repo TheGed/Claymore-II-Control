@@ -134,11 +134,9 @@
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <StackPanel>
                             <TextBlock x:Name="HomeLookName" Text="—" TextTrimming="CharacterEllipsis"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <Border x:Name="HomeLookC1" Width="12" Height="12" CornerRadius="6" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <Border x:Name="HomeLookC2" Width="12" Height="12" CornerRadius="6" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="HomeLookFx" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
+                            <!-- v1.25 (owner): every colour the preset uses (effect, background, key colours, ripples, lock keys) -->
+                            <TextBlock x:Name="HomeLookFx" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                            <WrapPanel x:Name="HomeLookDots" Margin="0,6,0,0"/>
                         </StackPanel>
                         <Button x:Name="HomeLookBtn" Grid.Row="1" Content="Edit preset" Click="HomeEditLook_Click" Visibility="Collapsed"/>
                     </Grid>

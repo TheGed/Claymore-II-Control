@@ -498,11 +498,42 @@ public partial class MainWindow
             _ => TrayEffects.FirstOrDefault(t => t.Item1 == eff).Item2 ?? eff
         };
         HP.HomeLookFx.Text = fxName;
-        HP.HomeLookC1.Background = Sw(bas == "static" ? Hex(look.Get("keyboard", "base_color"), "0040FF") : Hex(look.Get("effect", "color1"), "009BFF"));
-        HP.HomeLookC2.Background = Sw(Hex(look.Get("effect", "color2"), "FF008C"));
-        HP.HomeLookC1.Visibility = HP.HomeLookC2.Visibility = bas == "follow" || eff is "rainbow" or "cycle" ? Visibility.Collapsed : Visibility.Visible;
-        if (bas == "static") HP.HomeLookC2.Visibility = Visibility.Collapsed;
-        if (bas == "off") HP.HomeLookC1.Visibility = HP.HomeLookC2.Visibility = Visibility.Collapsed;
+        // v1.25 (owner): every colour the preset uses, one dot each (same colour once); the tooltip says where it's used
+        var dots = new List<(string Hex, List<string> Roles)>();
+        void Add(string? h, string role)
+        {
+            string x = (h ?? "").Trim().TrimStart('#').ToUpperInvariant();
+            if (!ColorPickerWindow.TryHex(x, out _)) return;
+            var d = dots.FirstOrDefault(t => t.Hex == x);
+            if (d.Hex is null) dots.Add((x, new List<string> { role })); else if (!d.Roles.Contains(role)) d.Roles.Add(role);
+        }
+        if (bas == "static") Add(Hex(look.Get("keyboard", "base_color"), "0040FF"), L.T("Solid colour"));
+        else if (bas == "effect")
+        {
+            bool allHues = Fx.TryGetValue(eff, out var fxi) && fxi.All && (look.Get("effect", "all_colours") ?? "true") != "false";
+            if (!allHues)
+            {
+                var cols = (look.Get("effect", "colors") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(MaxColours).ToList();
+                if (cols.Count == 0) { cols.Add(Hex(look.Get("effect", "color1"), "009BFF")); if (!SingleColour(eff)) cols.Add(Hex(look.Get("effect", "color2"), "FF008C")); }
+                foreach (var c in cols) Add(c, L.T("Colours"));
+            }
+            if (fxi?.Bg is not null) Add(look.Get("effect", "background") is { Length: 6 } bg ? bg : eff == "rain" ? "000000" : Hex(look.Get("effect", "color2"), "FF008C"), L.T("Background"));
+        }
+        if (bas != "off")
+        {
+            foreach (var kv in look.Entries("fixed")) Add(kv.Value, L.T("Key Colours"));
+            if ((look.Get("ripple", "mode") ?? "off") == "color") Add(look.Get("ripple", "color"), L.T("Key ripples"));
+            if ((look.Get("locks", "on") ?? "true") == "true") Add(look.Get("locks", "color"), L.T("Lock-key lights"));
+        }
+        HP.HomeLookDots.Children.Clear();
+        foreach (var (hex, roles) in dots)
+            HP.HomeLookDots.Children.Add(new Border
+            {
+                Width = 12, Height = 12, CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 6, 4), Background = Sw(hex),
+                BorderThickness = new Thickness(1), BorderBrush = (Brush)FindResource("LineBrush"),   // a black or near-black dot stays visible
+                ToolTip = string.Join(" · ", roles) + " · #" + hex,
+            });
+        HP.HomeLookDots.Visibility = dots.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         var s = _last;
         HP.HomeBatBig.Text = BatteryMath.Shown(s) is >= 0 and var hp ? $"{hp}%" : "—";     // v1.9.8: the one battery number
