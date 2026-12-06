@@ -542,6 +542,9 @@ public partial class MainWindow
             logoCanvas.Children.Add(half);
             if (live) _keys[j] = (half, brush);
         }
+        // owner: on the small maps (Settings, Home) the II's narrow bars lost the half of the rim that lies under the
+        // fill - a thin edge on top of both parts keeps C and II outlined at every size
+        if (MapLogo.Outline(edge, 0.9, null, LogoW, LogoH) is { } top) logoCanvas.Children.Add(top);
         var logo = new Border { Child = logoCanvas, Background = Brushes.Transparent, Tag = "Logo", CornerRadius = new CornerRadius(6) };
         if (live)
         {
