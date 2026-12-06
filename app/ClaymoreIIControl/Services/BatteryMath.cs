@@ -138,7 +138,7 @@ public static class BatteryMath
     public static string LinkAsleep(BridgeStatus s) => s.Usb != "dongle" ? "" : s.LinkState switch
     {
         "down" => L.T("keyboard asleep"), "off" => L.T("keyboard off or out of range"), "lost" => L.T("keyboard asleep or off"),
-        "wait" or "unknown" => L.T("linking…"), _ => ""
+        "unknown" => L.T("linking…"), _ => ""   // v1.25 (owner): "wait" = linked, only our 6 s settle; it types already, so no "linking…"
     };
 
     /// <summary>Short form for Home and the sidebar: "Wired" / "Wired · dongle on standby" / "Wireless" / "".</summary>

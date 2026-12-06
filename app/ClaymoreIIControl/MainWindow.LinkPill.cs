@@ -12,7 +12,7 @@ namespace ClaymoreIIControl;
 public partial class MainWindow
 {
     /// <summary>True when there is a rating to show (dongle, measured, keyboard linked).</summary>
-    static bool HasSignal(BridgeStatus s) => s.Connected && s.Usb == "dongle" && BatteryMath.LinkQuality(s).Length > 0 && BatteryMath.LinkAsleep(s).Length == 0;
+    static bool HasSignal(BridgeStatus s) => s.Connected && s.Usb == "dongle" && BatteryMath.LinkQuality(s).Length > 0 && BatteryMath.LinkAsleep(s).Length == 0 && s.LinkState != "wait";   // v1.25: no old rating during the settle wait
 
     /// <summary>"2.4 GHz dongle" / "2.4 GHz dongle · keyboard asleep" / "USB cable · dongle on standby" / "USB cable" / "".</summary>
     static string ConnWords(BridgeStatus s) => !s.Connected ? L.T("Not connected")
