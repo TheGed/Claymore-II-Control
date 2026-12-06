@@ -18,6 +18,7 @@ public partial class MainWindow
 {
     // v1.9.3: the "unplug" level the user picked (Device › Battery); v1.9.5: judged by the keyboard's own % (see BatteryWatch).
     DateTime _fullSince = DateTime.MaxValue;
+    DateTime _doneSince = DateTime.MaxValue;   // v1.25: on the cable, not charging, 95 % or more - since when
     const int HighMv = 4410;      // while charging: above the 4.35 V end voltage +-1 % (C11P1707, v1.9.5)
     const int LowPct = 20;
     static readonly int[] LowSteps = { 20, 15, 10, 5 };    // v1.9.8 (user): one warning at each, never twice in a discharge
@@ -82,7 +83,12 @@ public partial class MainWindow
         bool reached = charging && s.Battery >= Math.Min(100, _app.UnplugAt is > 0 ? _app.UnplugAt : 100);
         if (reached) { if (_fullSince == DateTime.MaxValue) _fullSince = DateTime.UtcNow; } else _fullSince = DateTime.MaxValue;
         if (_app.UnplugAt == 100) reached = reached && DateTime.UtcNow - _fullSince > TimeSpan.FromMinutes(30);
-        bool full = onCable && (!charging || reached);
+        // v1.25 (owner 2026-12-06: "Keyboard charged" popped up at 38 % right after the cable went in): the first STATUS
+        // on the cable still carries the dongle's last "not charging" reading, so "on the cable and not charging" alone
+        // isn't "done". It now needs a high level and one minute without charging.
+        bool doneNow = onCable && !charging && s.Battery >= 95;
+        if (doneNow) { if (_doneSince == DateTime.MaxValue) _doneSince = DateTime.UtcNow; } else _doneSince = DateTime.MaxValue;
+        bool full = onCable && (reached || (doneNow && DateTime.UtcNow - _doneSince > TimeSpan.FromMinutes(1)));
         int level = known ? Level(s) : -1;
         bool low = false;                   // v1.9.8: set below from the steady level only
         bool highNow = charging && s.Mv >= HighMv;
