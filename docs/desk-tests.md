@@ -47,8 +47,8 @@ or when something looks wrong (then say the row id). Rows marked **obsolete** / 
 
 | # | Check | Steps | Expect | Claude checks |
 |---|---|---|---|---|
-| B1 | Cable out | Unplug the USB cable (dongle stays in) | Within ~3 s: status says Wireless, lighting continues | STATUS `usb=dongle`, log |
-| B2 | Cable back | Plug the cable back in | Within ~3 s: Wired, lighting continues | STATUS `usb=wired` |
+| B1 | Cable out | Unplug the USB cable (dongle stays in) | Within ~3 s: status says Wireless, lighting continues | STATUS `usb=dongle`, log · ✅ 2026-12-06 (DT-16: 5 rounds, ~3 s / ~1 s) |
+| B2 | Cable back | Plug the cable back in | Within ~3 s: Wired, lighting continues | STATUS `usb=wired` · ✅ 2026-12-06 (DT-16: 5 rounds, ~3 s / ~1 s) |
 
 ## C. Dongle only (cable out)
 
