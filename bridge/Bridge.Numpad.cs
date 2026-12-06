@@ -516,6 +516,7 @@ static partial class ClaymoreIIBridge
         if (req == "WHEEL MEASURE OFF") { wheelMeasureUntil = DateTime.MinValue; lock (wheelMeasureLock) { wheelSteps.Clear(); wheelTurns.Clear(); } return "WHEEL ok"; }
         if (req == "WHEEL MEASURE ON") { lock (wheelMeasureLock) { wheelSteps.Clear(); wheelTurns.Clear(); } }
         else if (req != "WHEEL MEASURE GET") return "WHEEL error=unknown";
+        else if (DateTime.UtcNow >= wheelMeasureUntil) return "WHEEL off";   // GET renews a running measurement, never starts one
         wheelMeasureUntil = DateTime.UtcNow.AddSeconds(60);
         long now = DateTime.UtcNow.Ticks;
         lock (wheelMeasureLock)
