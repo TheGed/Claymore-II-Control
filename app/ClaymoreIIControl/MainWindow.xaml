@@ -108,19 +108,24 @@
                                 <TextBlock x:Name="StatusConn" Text="Connecting…" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                             </DockPanel>
                         </Button>
+                        <!-- v1.25 (owner): each part opens the page its numbers come from: battery bar + % + state / time left
+                             -> Device › Battery (Time left lives there), today's use -> Device › Statistics -->
                         <Button x:Name="StatusBatteryRow" Style="{StaticResource StatusPart}" Click="StatusBattery_Click" Margin="0,2,0,0"
-                                ToolTip="Battery level — click for Device › Battery" AutomationProperties.Name="Battery - open Device › Battery">
-                            <DockPanel>
-                                <TextBlock x:Name="StatusBattery" DockPanel.Dock="Right" Text="" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                <Grid Height="6" VerticalAlignment="Center">
-                                    <Border Background="{DynamicResource ControlEdgeBrush}" CornerRadius="3"/>
-                                    <Border x:Name="StatusBatteryFill" Background="{DynamicResource AccentMarkBrush}" CornerRadius="3" RenderTransformOrigin="0,0.5"/>
-                                </Grid>
-                            </DockPanel>
+                                ToolTip="Battery level and time left — click for Device › Battery" AutomationProperties.Name="Battery - open Device › Battery">
+                            <StackPanel>
+                                <DockPanel x:Name="StatusBarLine">
+                                    <TextBlock x:Name="StatusBattery" DockPanel.Dock="Right" Text="" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    <Grid Height="6" VerticalAlignment="Center">
+                                        <Border Background="{DynamicResource ControlEdgeBrush}" CornerRadius="3"/>
+                                        <Border x:Name="StatusBatteryFill" Background="{DynamicResource AccentMarkBrush}" CornerRadius="3" RenderTransformOrigin="0,0.5"/>
+                                    </Grid>
+                                </DockPanel>
+                                <TextBlock x:Name="StatusSub" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            </StackPanel>
                         </Button>
-                        <Button x:Name="StatusSubBtn" Style="{StaticResource StatusPart}" Click="StatusStats_Click" Margin="0,2,0,0"
-                                ToolTip="Battery state and how long the keyboard can still stay awake on this charge — click for Device › Statistics" AutomationProperties.Name="Battery state - open Device › Statistics">
-                            <TextBlock x:Name="StatusSub" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                        <Button x:Name="StatusTodayBtn" Style="{StaticResource StatusPart}" Click="StatusStats_Click" Margin="0,2,0,0" Visibility="Collapsed"
+                                ToolTip="How long the keyboard was on today — click for Device › Statistics" AutomationProperties.Name="Keyboard use today - open Device › Statistics">
+                            <TextBlock x:Name="StatusToday" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
                         </Button>
                     </StackPanel>
                 </Border>

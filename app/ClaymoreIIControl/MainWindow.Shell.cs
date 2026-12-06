@@ -153,7 +153,7 @@ public partial class MainWindow
         int shown = s.Reachable && s.Connected && !s.NoBattery && !gone ? BatteryMath.Shown(s) : -1;
         bool bar = shown >= 0;
         StatusBattery.Text = bar ? shown + "%" : "";
-        StatusBatteryRow.Visibility = bar ? Visibility.Visible : Visibility.Collapsed;
+        StatusBarLine.Visibility = bar ? Visibility.Visible : Visibility.Collapsed;
         StatusBatteryFill.RenderTransform = new ScaleTransform(Math.Clamp(shown, 0, 100) / 100.0, 1);   // follows the card's width
         StatusBatteryFill.SetResourceReference(Border.BackgroundProperty, bar && shown <= 20 && !BatteryMath.Charging(s) ? "DangerBrush" : "AccentMarkBrush");
         string sub = "";
@@ -167,7 +167,13 @@ public partial class MainWindow
         }
         else if (s.Reachable) sub = L.T("Plug in the cable or the dongle");
         StatusSub.Text = sub;
-        StatusSub.Visibility = StatusSubBtn.Visibility = sub.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        StatusSub.Visibility = sub.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        StatusSub.Margin = new Thickness(0, bar ? 4 : 0, 0, 0);
+        StatusBatteryRow.Visibility = bar || sub.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        // v1.25 (owner): today's keyboard-on time from the battery history (the Statistics page's "Today"); hidden without readings
+        double today = s.Reachable && Get("battery", "history", "true") != "false" ? GetUsage().OnToday : 0;
+        StatusToday.Text = today > 0 ? L.F($"Used today: {Mins(today)}") : "";
+        StatusTodayBtn.Visibility = today > 0 ? Visibility.Visible : Visibility.Collapsed;
         StatusMain.ToolTip = (bar ? L.F($"{label} · Battery {shown}%") : label) + " — " + L.T("click for Device") + (rated ? Environment.NewLine + Environment.NewLine + BatteryMath.LinkDetail(s) : "");
         System.Windows.Automation.AutomationProperties.SetName(StatusMain, (bar ? L.F($"{label} · Battery {shown}%") : label) + (sub.Length > 0 ? " · " + sub : ""));
     }
