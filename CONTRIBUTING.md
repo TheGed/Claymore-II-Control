@@ -20,8 +20,15 @@ These are not up for change in a pull request:
 - **Bugs:** open an issue with the "Bug report" form and attach the zip from **Settings › General › More › Save logs
   for a bug report…** (it holds no key presses, macros or typed text; see [README](README.md#reporting-a-problem)).
 - **Security problems:** never in a public issue. See [SECURITY.md](SECURITY.md).
-- **Translations:** the twelve languages were made by AI. Wording fixes are very welcome: open an issue with the page,
-  the text you saw and the better text, or change `app/ClaymoreIIControl/Lang/<code>.json` in a pull request.
+- **Translations:** the twelve languages were made by AI. Wording fixes and new languages are very welcome: see
+  [Translations](#translations) below.
+
+## Translations
+
+- Each language is one file: `app/ClaymoreIIControl/Lang/<code>.json`, English text on the left, the translation on the right. Keep `{0}`, `{1}` … and symbols such as `·`, `›` and `…`.
+- Use the words in [Lang/glossary.md](app/ClaymoreIIControl/Lang/glossary.md). If you change a term, change it in every text of that file and in the glossary.
+- Small fixes: a pull request, or a **Translation fix** issue.
+- New language: copy `Lang/_new-language.json` to `Lang/<code>.json` (for example `nl.json`), fill in the right-hand side, add the language to `Languages` in `app/ClaymoreIIControl/Services/Loc.cs`, and run `python tools\i18n.py check` (it should show 0 missing and 0 placeholder errors). The installer's own texts are in `install/Languages.iss` (optional). Not a programmer? Open a **New language** issue and we'll help.
 
 ## Building
 

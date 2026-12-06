@@ -304,6 +304,13 @@ def cmd_keys(out=None):
     with io.open(out, 'w', encoding='utf-8') as fh:
         json.dump({key: src for key, src in sorted(k.items(), key=lambda kv: (kv[1], kv[0]))}, fh, ensure_ascii=False, indent=1)
     print(len(k), 'keys ->', out)
+    # v1.25 (owner): a blank file for a new language - copy it to <code>.json and fill in the right-hand side
+    # (see Lang/glossary.md for the terms); kept in step with the app's texts every time the keys are listed
+    if out == os.path.join(LANG, 'keys.json'):
+        tpl = os.path.join(LANG, '_new-language.json')
+        with io.open(tpl, 'w', encoding='utf-8') as fh:
+            json.dump({key: '' for key in sorted(k)}, fh, ensure_ascii=False, indent=1)
+        print(len(k), 'blank entries ->', tpl)
 
 
 def holes(s):
@@ -314,7 +321,7 @@ def cmd_check():
     keys = all_keys()
     bad = 0
     for f in sorted(os.listdir(LANG)):
-        if not f.endswith('.json') or f == 'keys.json':
+        if not f.endswith('.json') or f == 'keys.json' or f.startswith('_'):
             continue
         tr = json.load(io.open(os.path.join(LANG, f), encoding='utf-8-sig'))
         missing = [k for k in keys if k not in tr]

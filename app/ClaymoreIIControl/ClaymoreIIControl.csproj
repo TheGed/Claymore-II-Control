@@ -48,7 +48,7 @@
 
   <ItemGroup>
     <!-- v1.11 (D8): translations, English text -> translation (Services/L.cs); keys.json is only for tools/i18n.py -->
-    <EmbeddedResource Include="Lang\*.json" Exclude="Lang\keys.json" LogicalName="ClaymoreIIControl.Lang.%(Filename).json" />
+    <EmbeddedResource Include="Lang\*.json" Exclude="Lang\keys.json;Lang\_new-language.json" LogicalName="ClaymoreIIControl.Lang.%(Filename).json" />
   </ItemGroup>
 
   <ItemGroup Condition="Exists('app.ico')">

@@ -1,0 +1,30 @@
+name: New language
+description: Ask for Claymore II Control in another language, or offer to translate it.
+labels: [translation]
+body:
+  - type: input
+    id: lang
+    attributes:
+      label: Language
+      description: For example Dutch.
+    validations:
+      required: true
+  - type: input
+    id: code
+    attributes:
+      label: Language code (optional)
+      description: For example nl.
+  - type: dropdown
+    id: who
+    attributes:
+      label: Can you translate it?
+      options:
+        - Yes, I'll send a pull request
+        - Yes, but I'd send the file in the issue
+        - No, I'm only asking for it
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes

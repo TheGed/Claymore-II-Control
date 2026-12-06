@@ -24,3 +24,10 @@ body:
       label: The better text
     validations:
       required: true
+  - type: checkboxes
+    id: glossary
+    attributes:
+      label: Glossary
+      options:
+        - label: I checked the [glossary](https://github.com/TheGed/Claymore-II-Control/blob/main/app/ClaymoreIIControl/Lang/glossary.md) for the term
+          required: false
