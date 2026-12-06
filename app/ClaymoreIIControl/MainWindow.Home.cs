@@ -131,6 +131,14 @@ public partial class MainWindow
             card.Margin = new Thickness(0);
             card.VerticalAlignment = VerticalAlignment.Top;
             card.Height = HomeCardHeight(id);
+            // v1.25 (owner): in edit mode the grip (left) and the ⋯ button (right) sit over the header row - move the
+            // card's title in between them so they don't cover it; back to its own margin outside edit mode
+            if (card.Child is Panel cp && cp.Children.Count > 0 && cp.Children[0] is FrameworkElement hdr)
+            {
+                if (!_hdrMargin.ContainsKey(hdr)) _hdrMargin[hdr] = hdr.Margin;
+                var m0 = _hdrMargin[hdr];
+                hdr.Margin = _homeEdit ? new Thickness(m0.Left + 30, m0.Top, m0.Right + 30, m0.Bottom) : m0;
+            }
             cell.Children.Add(card);
             if (_homeEdit) AddEditLayer(cell, i, size);
             MasonryPanel.SetSpan(cell, span);
@@ -171,6 +179,8 @@ public partial class MainWindow
     {
         if (b.Parent is Panel p) p.Children.Remove(b);
     }
+
+    readonly Dictionary<FrameworkElement, Thickness> _hdrMargin = new();   // card header margins outside edit mode
 
     // ---- edit mode: drag to move, right edge = width, tools -------------------------------------------------
     Grid? _dragCell;
