@@ -1328,6 +1328,10 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   DASHED (v1.24 look), not the v1.23 flat lines. Owner (2026-12-06): the numpad dock mark beside the wheel is removed
   (`DrawDockMark` gone; it told nothing the map doesn't show); `_dockConfirmed` still splits Porcelain's plate and Key
   Atlas's gasket.
+- **Repo settings (2026-12-06, owner: yes):** secret scanning + push protection, Dependabot alerts + security updates,
+  CodeQL default setup on; environment `release` (required reviewer TheGed) used by `release.yml`; the Google secrets
+  move into that environment (owner adds them, then deletes the repo-level ones). Owner's GitHub account has 2FA
+  (authenticator + passkey). `main` stays unprotected (releases push to it).
 - Was open: the bridge answers nothing for up to ~40 s after its own start while the dongle link is down (seen after
   reinstalls; desk check). With the link up a fresh bridge answers STATUS in < 40 ms from 0.1 s on (measured), so it
   is link-down only. The bridge now logs "Slow loop pass: N ms (in: <part>, link …)" when one pass holds the loop for
