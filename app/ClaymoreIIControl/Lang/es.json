@@ -2105,7 +2105,6 @@
  "Restore the default cards": "Restablecer las tarjetas predeterminadas",
  "See live which profile the keyboard reports while you press Fn + 1…6. When the app isn't running (sign-in screen, BIOS, another PC), the keyboard shows its stored profile.": "Mira en directo qué perfil indica el teclado al pulsar Fn + 1…6. Cuando la aplicación no está en ejecución (pantalla de inicio de sesión, BIOS, otro PC), el teclado muestra su perfil guardado.",
  "The keyboard uses its own lighting settings. To change them, go to Profiles › Edit stored lighting… . Fn + 1…6 switch the keyboard's stored profiles. Macros keep working.": "El teclado usa sus propios ajustes de iluminación. Para cambiarlos, ve a Perfiles › Editar iluminación guardada… . Fn + 1…6 cambian los perfiles guardados en el teclado. Las macros siguen funcionando.",
- "Turn macros and key assignments on or off": "Activar o desactivar las macros y asignaciones de teclas",
  "Choose a key from the list — including F13–F24 and media keys. Choose Ctrl / Shift / Alt / Win first to add the next key to a shortcut.": "Elige una tecla de la lista — también incluye F13–F24 y las teclas multimedia. Elige primero Ctrl / Shift / Alt / Win para añadir la siguiente tecla a un atajo.",
  "Clear selection": "Borrar selección",
  "Clear the key selection to return to the page's starting view": "Borra la selección de teclas para volver a la vista inicial de la página",
@@ -2242,7 +2241,6 @@
  "Checking connection…": "Comprobando la conexión…",
  "Connection: {0}. The keyboard didn't respond to {1}% of the last {2} status checks. Response time: {3} ms.": "Conexión: {0}. El teclado no respondió al {1}% de las últimas {2} comprobaciones de estado. Tiempo de respuesta: {3} ms.",
  "based on {0} of use on battery power ({1} of {2} voltage ranges measured)": "según {0} de uso con batería ({1} de {2} rangos de voltaje medidos)",
- "Macros and key assignments are off. You held both Ctrl keys + Esc.": "Las macros y asignaciones de teclas están desactivadas. Mantuviste pulsadas ambas teclas Ctrl + Esc.",
  "Google Drive error {0}: {1}": "Error de Google Drive {0}: {1}",
  "Google didn't respond within 5 minutes.": "Google no respondió en 5 minutos.",
  "Google error {0}: {1}": "Error de Google {0}: {1}",
@@ -2279,5 +2277,14 @@
  "OpenRGB is running": "OpenRGB está en ejecución",
  "Started with OpenRGB's default settings.": "Se inició con la configuración predeterminada de OpenRGB.",
  "Started with the profile “{0}”.": "Se inició con el perfil “{0}”.",
- "The profile chosen above applies the next time OpenRGB starts.": "El perfil seleccionado arriba se aplicará la próxima vez que se inicie OpenRGB."
+ "The profile chosen above applies the next time OpenRGB starts.": "El perfil seleccionado arriba se aplicará la próxima vez que se inicie OpenRGB.",
+ "Turn macros and key assignments on or off. Hold Pause for 3 seconds to turn them off from the keyboard.": "Activar o desactivar las macros y asignaciones de teclas. Mantén pulsada Pausa 3 segundos para desactivarlas desde el teclado.",
+ "Stuck key?": "¿Tecla atascada?",
+ "Macros and key assignments on": "Macros y asignaciones de teclas activadas",
+ "Macros and key assignments off": "Macros y asignaciones de teclas desactivadas",
+ "Hold Pause for 3 seconds to turn them off again.": "Mantén pulsada Pausa 3 segundos para desactivarlas de nuevo.",
+ "Hold Pause for 3 seconds to turn them on again.": "Mantén pulsada Pausa 3 segundos para activarlas de nuevo.",
+ "Pause key": "Tecla Pausa",
+ "Hold Pause for 3 seconds to turn macros and key assignments off. Hold it again to turn them back on.": "Mantén pulsada Pausa 3 segundos para desactivar las macros y asignaciones de teclas. Vuelve a mantenerla para activarlas.",
+ "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "En todos los perfiles. Mantén Pausa 3 segundos para cambiar desde el teclado."
 }

@@ -2105,7 +2105,6 @@
  "Restore the default cards": "기본 카드로 되돌리기",
  "See live which profile the keyboard reports while you press Fn + 1…6. When the app isn't running (sign-in screen, BIOS, another PC), the keyboard shows its stored profile.": "Fn + 1…6을 누르는 동안 키보드가 보고하는 프로필을 실시간으로 확인합니다. 앱이 실행 중이 아니면(로그인 화면, BIOS, 다른 PC) 키보드는 저장된 프로필을 표시합니다.",
  "The keyboard uses its own lighting settings. To change them, go to Profiles › Edit stored lighting… . Fn + 1…6 switch the keyboard's stored profiles. Macros keep working.": "키보드 자체 조명 설정을 사용합니다. 변경하려면 프로필 › 저장된 조명 편집…으로 이동하세요. Fn + 1…6으로 키보드에 저장된 프로필을 전환합니다. 매크로는 계속 작동합니다.",
- "Turn macros and key assignments on or off": "매크로 및 키 지정 켜기 또는 끄기",
  "Choose a key from the list — including F13–F24 and media keys. Choose Ctrl / Shift / Alt / Win first to add the next key to a shortcut.": "목록에서 키를 선택하세요 — F13–F24와 미디어 키도 있습니다. Ctrl / Shift / Alt / Win을 먼저 선택하면 다음 키가 바로 가기 조합에 추가됩니다.",
  "Clear selection": "선택 해제",
  "Clear the key selection to return to the page's starting view": "키 선택을 해제하여 페이지의 처음 화면으로 돌아가기",
@@ -2242,7 +2241,6 @@
  "Checking connection…": "연결 확인 중…",
  "Connection: {0}. The keyboard didn't respond to {1}% of the last {2} status checks. Response time: {3} ms.": "연결: {0}. 키보드가 최근 상태 확인 {2}회 중 {1}%에 응답하지 않았습니다. 응답 시간: {3} ms.",
  "based on {0} of use on battery power ({1} of {2} voltage ranges measured)": "배터리 사용 시간 {0} 기준(전압 구간 {2}개 중 {1}개 측정)",
- "Macros and key assignments are off. You held both Ctrl keys + Esc.": "매크로 및 키 지정이 꺼졌습니다. 양쪽 Ctrl 키 + Esc를 길게 눌렀습니다.",
  "Google Drive error {0}: {1}": "Google Drive 오류 {0}: {1}",
  "Google didn't respond within 5 minutes.": "5분 안에 Google의 응답이 없었습니다.",
  "Google error {0}: {1}": "Google 오류 {0}: {1}",
@@ -2279,5 +2277,14 @@
  "OpenRGB is running": "OpenRGB 실행 중",
  "Started with OpenRGB's default settings.": "OpenRGB 기본 설정으로 시작했습니다.",
  "Started with the profile “{0}”.": "“{0}” 프로필로 시작했습니다.",
- "The profile chosen above applies the next time OpenRGB starts.": "위에서 선택한 프로필은 다음에 OpenRGB가 시작될 때 적용됩니다."
+ "The profile chosen above applies the next time OpenRGB starts.": "위에서 선택한 프로필은 다음에 OpenRGB가 시작될 때 적용됩니다.",
+ "Turn macros and key assignments on or off. Hold Pause for 3 seconds to turn them off from the keyboard.": "매크로 및 키 지정을 켜거나 끕니다. Pause 키를 3초간 누르면 키보드에서 끌 수 있습니다.",
+ "Stuck key?": "키가 눌린 채인가요?",
+ "Macros and key assignments on": "매크로 및 키 지정 켜짐",
+ "Macros and key assignments off": "매크로 및 키 지정 꺼짐",
+ "Hold Pause for 3 seconds to turn them off again.": "Pause 키를 3초간 누르면 다시 꺼집니다.",
+ "Hold Pause for 3 seconds to turn them on again.": "Pause 키를 3초간 누르면 다시 켜집니다.",
+ "Pause key": "Pause 키",
+ "Hold Pause for 3 seconds to turn macros and key assignments off. Hold it again to turn them back on.": "Pause 키를 3초간 누르면 매크로 및 키 지정이 꺼집니다. 다시 누르고 있으면 켜집니다.",
+ "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "모든 프로필에 적용. Pause 키를 3초간 누르면 키보드에서 전환됩니다."
 }

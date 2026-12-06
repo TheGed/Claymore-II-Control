@@ -203,32 +203,34 @@ static partial class ClaymoreIIBridge
 
     static void SendUp(SentDown s) { if (s.Mouse != null) SendMouse(s.Mouse, true); else if (s.Vk >= 0) SendVk(s.Vk, true); }
 
-    // ---- v1.9.15 (review F9) panic keys: holding BOTH Ctrl keys + Esc for 2 s turns macros and key changes off (saved
-    // in the settings, so they stay off until the user turns them on again in the app) and shows a note. A remap of
-    // Enter or Ctrl can then never lock anyone out. Only physical keys count (injected ones are skipped above), and the
-    // check runs before the macros, so it works even when these keys themselves are remapped. Stored hardware remaps
+    // ---- v1.9.15 (review F9) panic keys, v2.0.0 (owner): hold PAUSE for 3 s (was both Ctrl + Esc, which nobody found
+    // and is hard to press). Turns macros and key changes off (saved in the settings, so they stay off until the user
+    // turns them on again in the app) and shows a note. A remap of Enter or Ctrl can then never lock anyone out. Only
+    // physical keys count (injected ones are skipped above), and the check runs before the macros, so it works even when
+    // Pause itself is remapped. A timer, not key repeat, measures the hold (Pause may not repeat). Stored hardware remaps
     // (hw:) live in the keyboard and are not touched.
-    static long panicSince;
-    static void PanicCheck()
+    static System.Threading.Timer panicTimer;
+    static void PanicDown()
     {
-        bool all; lock (held) all = held.Contains(0x01) && held.Contains(0x1D) && held.Contains(0x11D);
-        if (!all) { panicSince = 0; return; }
-        long now = DateTime.UtcNow.Ticks;
-        if (panicSince == 0) { panicSince = now; return; }
-        if (panicSince < 0 || now - panicSince < TimeSpan.TicksPerSecond * 2) return;
-        panicSince = -1;                                  // once per hold
-        StopSequences();                                  // v1.9.19: a recorded macro playing again and again stops too
+        if (panicTimer != null) return;
+        panicTimer = new System.Threading.Timer(_ => PanicFire(), null, 3000, Timeout.Infinite);
+    }
+    static void PanicUp() { var t = panicTimer; panicTimer = null; if (t != null) t.Dispose(); }
+    static void PanicFire()
+    {
+        bool still; lock (held) still = held.Contains(0x45);
+        PanicUp();
+        if (!still) return;
+        // v2.0.0 (owner): the same hold turns them on again; the app shows its own pop-up (EVENT PANIC on|off) instead
+        // of the old message box. Without the app running nothing is shown, the switch still happens and is logged.
+        bool on = !cfg.MacrosEnabled;
+        if (!on) StopSequences();                         // v1.9.19: a recorded macro playing again and again stops too
         ThreadPool.QueueUserWorkItem(_ =>
         {
-            try { SetIniValue(iniPath, "macros", "enabled", "false"); } catch (Exception e) { Log("Panic keys: could not save (" + e.Message + ")"); }
+            try { SetIniValue(iniPath, "macros", "enabled", on ? "true" : "false"); } catch (Exception e) { Log("Panic key: could not save (" + e.Message + ")"); }
             settingsTouched = true; Wake();
-            Log("Panic keys (both Ctrl + Esc): macros and key changes turned off");
-            // v1.21 (review UX-2): in the app's language when it wrote BridgeTexts.ini
-            string note = Text("panic_1", "Macros and key changes are off now (you held both Ctrl keys + Esc).") + "\n\n" +
-                          Text("panic_2", "Turn them on again in Claymore II Control › Macros & Wheel.");
-            var t = new Thread(() => MessageBox.Show(note, "Claymore II Control", MessageBoxButtons.OK,
-                MessageBoxIcon.Information, MessageBoxDefaultButton.Button1, MessageBoxOptions.DefaultDesktopOnly));
-            t.IsBackground = true; t.SetApartmentState(ApartmentState.STA); t.Start();
+            Log("Panic key (Pause held 3 s): macros and key changes turned " + (on ? "on" : "off"));
+            PushAll("EVENT PANIC " + (on ? "on" : "off"), false);
         });
     }
 
@@ -373,8 +375,7 @@ static partial class ClaymoreIIBridge
                 if (ripple || heat) { dirty = true; if (!loopAnimating) Wake(); }
             }
             else if (up) lock (held) held.Remove(scan);
-            if (down && (scan == 0x01 || scan == 0x1D || scan == 0x11D)) PanicCheck();   // v1.9.15 panic keys (key repeat keeps calling it)
-            else if (up && panicSince != 0 && (scan == 0x01 || scan == 0x1D || scan == 0x11D)) panicSince = 0;
+            if (scan == 0x45) { if (first) PanicDown(); else if (up) PanicUp(); }   // v2.0.0 panic key: Pause held 3 s
 
             // v1.20 (COD-1): the up of a key a remap pressed for lets go of what was sent, whatever cfg says now
             if (up && ReleaseRemap("s:" + scan)) return (IntPtr)1;

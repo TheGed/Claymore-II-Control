@@ -81,6 +81,8 @@ public sealed class BridgeClient : IDisposable
     public event Action? FocusKeyPushed;
     /// <summary>The profile in use changed (keyboard key, app rule). Background thread.</summary>
     public event Action? ProfilePushed;
+    /// <summary>v2.0.0: Pause held 3 s switched macros and key assignments (true = on). Background thread.</summary>
+    public event Action<bool>? PanicPushed;
     /// <summary>true = connected to the bridge, false = the connection ended (bridge stopped / crashed). Background thread.</summary>
     public event Action<bool>? ConnectionChanged;
 
@@ -131,6 +133,7 @@ public sealed class BridgeClient : IDisposable
                 else if (ev.StartsWith("FRAME ", StringComparison.Ordinal)) { if (ParseFrame(ev) is { } f) FramePushed?.Invoke(f.side, f.rgb); }
                 else if (ev == "FOCUSKEY") FocusKeyPushed?.Invoke();
                 else if (ev == "PROFILE") ProfilePushed?.Invoke();
+                else if (ev.StartsWith("PANIC ", StringComparison.Ordinal)) PanicPushed?.Invoke(ev.EndsWith(" on", StringComparison.Ordinal));
             }
             catch (Exception x) { AppLog.Write("Bridge event failed: " + x.Message); }
             return;

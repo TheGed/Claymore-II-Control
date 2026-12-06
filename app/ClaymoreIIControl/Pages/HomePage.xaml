@@ -200,7 +200,7 @@
                 <StackPanel>
                     <DockPanel Height="32">
                         <CheckBox x:Name="HomeMacrosOn" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="HomeMacrosOn_Click"
-                                  AutomationProperties.Name="Macros and key assignments" ToolTip="Turn macros and key assignments on or off"/>
+                                  AutomationProperties.Name="Macros and key assignments" ToolTip="Turn macros and key assignments on or off. Hold Pause for 3 seconds to turn them off from the keyboard."/>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Macros"/>
                     </DockPanel>
                     <Grid>

@@ -2,6 +2,12 @@
 
 What changed in each version of Claymore II Control, newest first. Downloads: [Releases](https://github.com/TheGed/Claymore-II-Control/releases).
 
+- **2.0.0:** **going public.** The **panic key** is now **Pause held for 3 seconds** (it was both Ctrl + Esc): it
+  turns macros and key assignments off, the same hold turns them on again, and a small pop-up says which; Home has a
+  "Stuck key?" tip and the **Macros and key assignments** switch has its own row at the top of Macros & Wheel › Keys.
+  An app rule that picks the profile already in use no longer shows the profile pop-up. The sidebar shows the full
+  version (v2.0.0); new README pictures. For contributors: the UI test, the fit check and the README pictures run on a
+  second Windows desktop, so they never take your screen, mouse or keyboard.
 - **1.25:** **clearer words everywhere** - every page's text was reviewed (plain words, one term for one thing:
   "Macros and key assignments", "Time left", "background service", "Retry connection"…) and all 12 languages follow;
   a [translation glossary](app/ClaymoreIIControl/Lang/glossary.md) and a blank file for new languages make fixes and

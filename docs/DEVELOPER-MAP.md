@@ -912,8 +912,11 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `controlPrefix` built once.
 - **S11 (not as asked, see ROADMAP):** the bridge can't clean up after an uninstall because the uninstaller deletes it
   too; README "Known limits" says what stays after an "all users" uninstall.
-- **F9 panic keys:** `PanicCheck` in the key hook (physical keys only, before macros): both Ctrl (scan 0x1D + 0x11D)
-  + Esc (0x01) held 2 s → `SetIniValue([macros] enabled = false)`, reload, log, a MessageBox. `--safe` (bridge):
+- **F9 panic key:** v2.0.0 (owner): **Pause held 3 s** (was both Ctrl + Esc 2 s, never found by the owner): `PanicDown` /
+  `PanicUp` in the key hook (physical keys only, before macros; scan 0x45) start / stop a 3 s timer (Pause repeats and
+  sends a real key-up on the Claymore II, measured 2026-12-06; the timer doesn't rely on repeat) → `PanicFire` →
+  `SetIniValue([macros] enabled = false)`, reload, log, a MessageBox. Taught in the app: Home tip "Stuck key?" and the
+  tooltips of the Macros switch (Home card, Macros & Wheel › Keys). `--safe` (bridge):
   macros, key changes and Alt+Tab / Alt+F4 blocking off for that run (not saved).
 - **D7:** `tools/fuzz-bridge.ps1` (called by `build.ps1`): a sandbox bridge (own temp data folder, port 5581) gets
   every control command with empty / huge / NaN / path / long arguments (~870 requests); the build fails if it stops.
@@ -1273,6 +1276,11 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `--shots` (rendered with RenderTargetBitmap; `PrintWindow` gives an empty white window there), then copies the six README
   files into `docs/screenshots` (no title bar). `tools/screenshots.ps1` got `-Dir` (e.g. `build`) and a temp folder per run.
 - Sidebar version always three parts (`v2.0.0`), like the tags. README: Dongle pairing… / Retry connection, Key Assignments.
+
+- Profile pop-up (v2.0.0, owner): `ProfileSignal` gets "" as the rule for a plain profile rule (Slot > 0, not a game
+  profile), so a rule that picks the profile already in use changes nothing visible and shows no pop-up.
+- Panic key pop-up: bridge `EVENT PANIC on|off` → `BridgeClient.PanicPushed` → `MainWindow.PanicSwitched` (switches
+  updated, `ProfileToast` with kicker "Pause key", 4 s). `tools/fitcheck.ps1` runs on its own desktop too (`-Here`).
 
 ### v1.25 (in progress, 2026-12-06: everything left before v2.0; ROADMAP "Next versions" row)
 - **Releases on GitHub:** `release.yml` job `publish` (no secrets, `contents: write` + `actions: read`) downloads the

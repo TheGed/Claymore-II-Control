@@ -122,8 +122,8 @@ Some choices look odd until you know what the keyboard can and can't do. In shor
 - **Macros live in the app, not in the keyboard.** The app's macros run on the PC, so they can type text, open programs
   and follow the program in front. The keyboard can also keep macros in its own memory (made elsewhere); a key with
   both runs both. Fn + Esc resets the keyboard and clears its own macros (see Macros › "A key presses twice?").
-- **Panic keys.** If a key change ever gets in your way (say Enter was remapped), hold **both Ctrl keys + Esc** for
-  2 seconds: macros and key changes turn off at once and stay off until you turn them on again under Macros & Wheel.
+- **Panic key.** If a key change ever gets in your way (say Enter was remapped), hold **Pause** for 3 seconds: macros
+  and key assignments turn off at once; hold it again (or use the switch on Macros & Wheel) to turn them back on.
   Keys stored in the keyboard itself are not touched.
 - **Private.** Nothing leaves your PC: settings, logs, the battery history and the focus log are local files. The
   only optional exceptions are a backup you start yourself to your own Google Drive and the update check (off until

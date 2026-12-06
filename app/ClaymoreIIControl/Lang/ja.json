@@ -2105,7 +2105,6 @@
  "Restore the default cards": "既定のカードに戻す",
  "See live which profile the keyboard reports while you press Fn + 1…6. When the app isn't running (sign-in screen, BIOS, another PC), the keyboard shows its stored profile.": "Fn + 1…6 を押したときにキーボードが報告するプロファイルをリアルタイムで確認します。アプリが動いていない場合 (サインイン画面、BIOS、別の PC) は、キーボードに保存されたプロファイルが表示されます。",
  "The keyboard uses its own lighting settings. To change them, go to Profiles › Edit stored lighting… . Fn + 1…6 switch the keyboard's stored profiles. Macros keep working.": "キーボード自身のライティング設定を使用します。変更するには [プロファイル] › [保存済みのライティングを編集…] を開きます。Fn + 1…6 でキーボードに保存されたプロファイルを切り替えます。マクロは引き続き動作します。",
- "Turn macros and key assignments on or off": "マクロとキー割り当てをオンまたはオフにする",
  "Choose a key from the list — including F13–F24 and media keys. Choose Ctrl / Shift / Alt / Win first to add the next key to a shortcut.": "一覧からキーを選びます — F13–F24 やメディアキーも選べます。先に Ctrl / Shift / Alt / Win を選ぶと、次に選んだキーがショートカットに追加されます。",
  "Clear selection": "選択を解除",
  "Clear the key selection to return to the page's starting view": "キーの選択を解除して、ページの初期表示に戻す",
@@ -2242,7 +2241,6 @@
  "Checking connection…": "接続を確認中…",
  "Connection: {0}. The keyboard didn't respond to {1}% of the last {2} status checks. Response time: {3} ms.": "接続: {0}。直近 {2} 回の状態確認のうち {1}% にキーボードから応答がありませんでした。応答時間: {3} ms。",
  "based on {0} of use on battery power ({1} of {2} voltage ranges measured)": "バッテリー駆動時間 {0} に基づく推定 (電圧帯 {2} 件中 {1} 件を測定)",
- "Macros and key assignments are off. You held both Ctrl keys + Esc.": "マクロとキー割り当てはオフです。両方の Ctrl キー + Esc が長押しされました。",
  "Google Drive error {0}: {1}": "Google Drive エラー {0}: {1}",
  "Google didn't respond within 5 minutes.": "5 分以内に Google から応答がありませんでした。",
  "Google error {0}: {1}": "Google エラー {0}: {1}",
@@ -2279,5 +2277,14 @@
  "OpenRGB is running": "OpenRGBは実行中です",
  "Started with OpenRGB's default settings.": "OpenRGBの既定の設定で起動しました。",
  "Started with the profile “{0}”.": "プロファイル “{0}” で起動しました。",
- "The profile chosen above applies the next time OpenRGB starts.": "上で選択したプロファイルは、次回OpenRGBを起動したときに適用されます。"
+ "The profile chosen above applies the next time OpenRGB starts.": "上で選択したプロファイルは、次回OpenRGBを起動したときに適用されます。",
+ "Turn macros and key assignments on or off. Hold Pause for 3 seconds to turn them off from the keyboard.": "マクロとキー割り当てをオンまたはオフにします。Pause キーを 3 秒間長押しすると、キーボードからオフにできます。",
+ "Stuck key?": "キーが戻らない？",
+ "Macros and key assignments on": "マクロとキー割り当て: オン",
+ "Macros and key assignments off": "マクロとキー割り当て: オフ",
+ "Hold Pause for 3 seconds to turn them off again.": "Pause キーを 3 秒間長押しすると、再びオフになります。",
+ "Hold Pause for 3 seconds to turn them on again.": "Pause キーを 3 秒間長押しすると、再びオンになります。",
+ "Pause key": "Pause キー",
+ "Hold Pause for 3 seconds to turn macros and key assignments off. Hold it again to turn them back on.": "Pause キーを 3 秒間長押しすると、マクロとキー割り当てがオフになります。もう一度長押しするとオンに戻ります。",
+ "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "全プロファイル共通。Pause キーを 3 秒長押しでキーボードから切り替え。"
 }

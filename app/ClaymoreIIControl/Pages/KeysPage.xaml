@@ -1,4 +1,4 @@
-<UserControl x:Class="ClaymoreIIControl.Pages.KeysPage"
+﻿<UserControl x:Class="ClaymoreIIControl.Pages.KeysPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
       <TabControl x:Name="KeysTabs" SelectionChanged="Tabs_Changed" Background="Transparent" BorderThickness="0">
@@ -8,6 +8,14 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock x:Name="NoPadKeys" Style="{StaticResource Hint}" Margin="0,0,0,8" Visibility="Collapsed" Text="The numpad is detached. Its key and wheel settings are kept."/>
+                    <!-- v2.0.0 (owner): the master switch on its own row, so it reads as "everything off", not as part of the key set;
+                         one line (title, short note, switch) so the page doesn't grow (no scrolling at 1360 x 1000) -->
+                    <DockPanel Margin="0,0,0,4">
+                        <CheckBox x:Name="MacrosEnabled" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="MacrosEnabled_Click" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Macros and key assignments" ToolTip="Turn macros and key assignments on or off. Hold Pause for 3 seconds to turn them off from the keyboard."/>
+                        <TextBlock Text="Macros and key assignments" FontWeight="Bold" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                        <TextBlock Style="{StaticResource Hint}" Margin="14,0,12,0" VerticalAlignment="Center" Text="In every profile. Hold Pause for 3 seconds to switch from the keyboard."/>
+                    </DockPanel>
                     <WrapPanel>
                         <TextBlock Text="Key set" Width="120" VerticalAlignment="Center"/>
                         <ComboBox x:Name="MacroSetBox" Width="200" SelectionChanged="MacroSet_Changed" AutomationProperties.Name="Key set"
@@ -25,16 +33,13 @@
                                 </ContextMenu>
                             </Button.ContextMenu>
                         </Button>
-                        <CheckBox x:Name="MacrosEnabled" Style="{StaticResource SwitchRow}" Content="Macros and key assignments" Click="MacrosEnabled_Click" VerticalAlignment="Center" Margin="32,0,0,0"/>
-                    </WrapPanel>
-                    <TextBlock x:Name="MacroSetFor" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
-                    <!-- v1.9.11 gaming mode (Armoury's "Gaming mode preference"), per profile: our key hook swallows them -->
-                    <WrapPanel Orientation="Horizontal" Margin="0,6,0,0">
-                        <CheckBox x:Name="BlockAltTab" Style="{StaticResource SwitchRow}" Content="Block Alt + Tab in this profile" Click="Check_Click" Tag="gaming:block_alt_tab"
+                        <!-- v1.9.11 gaming mode (Armoury's "Gaming mode preference"), per profile; v2.0.0: on the key set row -->
+                        <CheckBox x:Name="BlockAltTab" Style="{StaticResource SwitchRow}" Content="Block Alt + Tab in this profile" Click="Check_Click" Tag="gaming:block_alt_tab" Margin="32,0,0,0" VerticalAlignment="Center"
                                   ToolTip="Gaming mode: blocks Alt + Tab while this profile or a game profile that uses it is active."/>
-                        <CheckBox x:Name="BlockAltF4" Style="{StaticResource SwitchRow}" Content="Block Alt + F4 in this profile" Click="Check_Click" Tag="gaming:block_alt_f4" Margin="32,0,0,0"
+                        <CheckBox x:Name="BlockAltF4" Style="{StaticResource SwitchRow}" Content="Block Alt + F4 in this profile" Click="Check_Click" Tag="gaming:block_alt_f4" Margin="24,0,0,0" VerticalAlignment="Center"
                                   ToolTip="Gaming mode: blocks Alt + F4 so you don't accidentally close the game."/>
                     </WrapPanel>
+                    <TextBlock x:Name="MacroSetFor" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
             <!-- v1.9.2 (user picked mockup 2): click a key first, then choose what it does; changed keys on the right -->

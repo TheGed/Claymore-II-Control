@@ -142,6 +142,21 @@ public partial class MainWindow
         _profileWatch = true;
         // v1.10 (D1): the bridge pushes EVENT PROFILE over the control pipe (was a named event + a thread)
         _bridge.ProfilePushed += () => Dispatcher.BeginInvoke(async () => await ProfileChanged());
+        _bridge.PanicPushed += on => Dispatcher.BeginInvoke(() => PanicSwitched(on));
+    }
+
+    /// <summary>v2.0.0 (owner): Pause held 3 s switched macros and key assignments; the bridge saved it, the app shows it
+    /// (always, the profile pop-up setting doesn't apply: it's the only sign the keys changed) and updates its switches.</summary>
+    void PanicSwitched(bool on)
+    {
+        _ini.Set("macros", "enabled", on ? "true" : "false");          // the bridge already wrote the same to the file
+        MacrosEnabled.IsChecked = on;
+        UpdateHomeCards();
+        if (UiTestMode.On) return;
+        _profileToast ??= new ProfileToast();
+        _profileToast.Show("⏸", on ? L.T("Macros and key assignments on") : L.T("Macros and key assignments off"),
+            new[] { ("", on ? L.T("Hold Pause for 3 seconds to turn them off again.") : L.T("Hold Pause for 3 seconds to turn them on again.")) },
+            L.T("Pause key"), 4);
     }
 
     async Task ProfileChanged()

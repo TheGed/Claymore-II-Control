@@ -2105,7 +2105,6 @@
  "Restore the default cards": "Varsayılan kartlara dön",
  "See live which profile the keyboard reports while you press Fn + 1…6. When the app isn't running (sign-in screen, BIOS, another PC), the keyboard shows its stored profile.": "Fn + 1…6'ya basarken klavyenin hangi profili bildirdiğini canlı görün. Uygulama çalışmıyorsa (oturum açma ekranı, BIOS, başka bir bilgisayar) klavye saklı profilini gösterir.",
  "The keyboard uses its own lighting settings. To change them, go to Profiles › Edit stored lighting… . Fn + 1…6 switch the keyboard's stored profiles. Macros keep working.": "Klavye kendi aydınlatma ayarlarını kullanır. Değiştirmek için Profiller › Saklı aydınlatmayı düzenle… bölümüne gidin. Fn + 1…6 klavyede saklı profiller arasında geçiş yapar. Makrolar çalışmaya devam eder.",
- "Turn macros and key assignments on or off": "Makroları ve tuş atamalarını aç veya kapat",
  "Choose a key from the list — including F13–F24 and media keys. Choose Ctrl / Shift / Alt / Win first to add the next key to a shortcut.": "Listeden bir tuş seçin — F13–F24 ve medya tuşları da dahil. Sonraki tuşu bir kısayola eklemek için önce Ctrl / Shift / Alt / Win tuşlarından birini seçin.",
  "Clear selection": "Seçimi kaldır",
  "Clear the key selection to return to the page's starting view": "Sayfanın ilk görünümüne dönmek için tuş seçimini kaldır",
@@ -2242,7 +2241,6 @@
  "Checking connection…": "Bağlantı denetleniyor…",
  "Connection: {0}. The keyboard didn't respond to {1}% of the last {2} status checks. Response time: {3} ms.": "Bağlantı: {0}. Klavye son {2} durum denetiminin %{1} kadarına yanıt vermedi. Yanıt süresi: {3} ms.",
  "based on {0} of use on battery power ({1} of {2} voltage ranges measured)": "pilde {0} kullanım süresine göre ({2} voltaj aralığının {1} tanesi ölçüldü)",
- "Macros and key assignments are off. You held both Ctrl keys + Esc.": "Makrolar ve tuş atamaları kapalı. İki Ctrl tuşunu + Esc'yi basılı tuttunuz.",
  "Google Drive error {0}: {1}": "Google Drive hatası {0}: {1}",
  "Google didn't respond within 5 minutes.": "Google'dan 5 dakika içinde yanıt gelmedi.",
  "Google error {0}: {1}": "Google hatası {0}: {1}",
@@ -2279,5 +2277,14 @@
  "OpenRGB is running": "OpenRGB çalışıyor",
  "Started with OpenRGB's default settings.": "OpenRGB’nin varsayılan ayarlarıyla başlatıldı.",
  "Started with the profile “{0}”.": "“{0}” profiliyle başlatıldı.",
- "The profile chosen above applies the next time OpenRGB starts.": "Yukarıda seçilen profil, OpenRGB bir sonraki açılışında uygulanır."
+ "The profile chosen above applies the next time OpenRGB starts.": "Yukarıda seçilen profil, OpenRGB bir sonraki açılışında uygulanır.",
+ "Turn macros and key assignments on or off. Hold Pause for 3 seconds to turn them off from the keyboard.": "Makroları ve tuş atamalarını aç veya kapat. Klavyeden kapatmak için Pause tuşunu 3 saniye basılı tutun.",
+ "Stuck key?": "Tuş takıldı mı?",
+ "Macros and key assignments on": "Makrolar ve tuş atamaları açık",
+ "Macros and key assignments off": "Makrolar ve tuş atamaları kapalı",
+ "Hold Pause for 3 seconds to turn them off again.": "Yeniden kapatmak için Pause tuşunu 3 saniye basılı tutun.",
+ "Hold Pause for 3 seconds to turn them on again.": "Yeniden açmak için Pause tuşunu 3 saniye basılı tutun.",
+ "Pause key": "Pause tuşu",
+ "Hold Pause for 3 seconds to turn macros and key assignments off. Hold it again to turn them back on.": "Makroları ve tuş atamalarını kapatmak için Pause tuşunu 3 saniye basılı tutun. Yeniden açmak için tekrar basılı tutun.",
+ "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "Her profilde. Klavyeden açıp kapatmak için Pause tuşunu 3 saniye basılı tutun."
 }

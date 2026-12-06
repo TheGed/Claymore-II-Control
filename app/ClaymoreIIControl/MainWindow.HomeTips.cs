@@ -14,6 +14,8 @@ public partial class MainWindow
         ("colour", L.T("Pick a colour"), L.T("Lighting › Effects: choose an effect, set a solid colour or sync with OpenRGB."), "Lighting", "Looks"),
         ("keys", L.T("Give a key a job"), L.T("Click a key in the preview or open Macros & Wheel to assign a macro or shortcut, or set a key to open an app."), "Macros", "Keys"),
         ("battery", L.T("Battery lights"), L.T("Lighting › Battery: choose how the light bars and keys show the battery level."), "Lighting", "BatteryLights"),
+        // v2.0.0 (owner: the panic key was nowhere to be found in the app)
+        ("panic", L.T("Stuck key?"), L.T("Hold Pause for 3 seconds to turn macros and key assignments off. Hold it again to turn them back on."), "Macros", "Keys"),
     };
 
     void BuildHomeTips()

@@ -212,7 +212,7 @@ Switch between the keyboard's six slots (**1–5** and **Default**) from the app
 
 Pick a key on the map, including M1–M4, to remap it, send a shortcut, type text, launch a program or URL, send a media key or mouse click, or disable it. A tap and a hold can do different things. Typed text can include the date, time or clipboard text.
 
-Record a sequence in the macro editor, edit its waits and choose how often it repeats. Recording captures keys only in its own window. Press the macro key again to stop playback, or hold **both Ctrl keys + Esc** for two seconds to stop macros. You can also block **Alt + Tab** or **Alt + F4** per profile.
+Record a sequence in the macro editor, edit its waits and choose how often it repeats. Recording captures keys only in its own window. Press the macro key again to stop playback, or hold **Pause** for three seconds to turn macros and key assignments off; hold it again to turn them back on. You can also block **Alt + Tab** or **Alt + F4** per profile.
 
 Set the wheel to volume, vertical or horizontal scroll, zoom, screen brightness or custom up/down macros. Use M3 to cycle modes or hold M4 for a temporary mode; both controls can be reassigned. Screen brightness control is **unverified** on supported DDC/CI monitors and laptop displays.
 

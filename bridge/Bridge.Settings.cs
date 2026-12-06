@@ -328,6 +328,8 @@ static partial class ClaymoreIIBridge
     // switch from [profiles] active to the keyboard's own profile at start-up or after wake shows nothing.
     static int signalledSlot = -1; static string signalledRule = "";
     static DateTime kbOpenedAt = DateTime.MinValue;
+    // v2.0.0 (owner): a rule that only names a profile (no game profile of its own) shows nothing when that profile is
+    // already in use - the pop-up is about what changed, and nothing did. Game profiles and old look rules still count.
     static void ProfileSignal(int slot, string rule)
     {
         bool changed = signalledSlot >= 0 && (slot != signalledSlot || rule != signalledRule);
@@ -496,7 +498,7 @@ static partial class ClaymoreIIBridge
                 appliedSig = sig;
                 cfg = s;
                 ReleaseRemaps("settings changed");               // v1.20 (COD-1): a held remap of the old settings lets go
-                ProfileSignal(s.Slot, s.RuleExe);
+                ProfileSignal(s.Slot, rule != null && rule.Slot > 0 && !rule.Own ? "" : s.RuleExe);   // v2.0.0: plain profile rule = only the slot counts
                 dirty = true; resendFrame = true;
                 lastBridgeActivity = DateTime.UtcNow;            // a settings change counts as activity (idle pause)
                 Log("Settings loaded: profile=" + s.Slot + " base=" + s.Base + " effect=" + s.Effect + " macros=" + s.MacroSet);

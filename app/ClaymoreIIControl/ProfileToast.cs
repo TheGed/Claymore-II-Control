@@ -65,8 +65,9 @@ sealed class ProfileToast : Window
     }
 
     /// <summary>Shows (or refreshes) the card. Chips: short "label: value" texts under the name.</summary>
-    public void Show(string number, string name, IEnumerable<(string Icon, string Text)> chips)
+    public void Show(string number, string name, IEnumerable<(string Icon, string Text)> chips, string? kicker = null, double seconds = 2.5)
     {
+        _kicker.Text = kicker ?? "PROFILE"; _hide.Interval = TimeSpan.FromSeconds(seconds);   // v2.0.0: the Pause key note uses it too
         // see-through, in the theme's colours: the card surface at ~85 %, the border in the accent colour
         var surf = (Application.Current.TryFindResource("SurfBrush") as SolidColorBrush)?.Color ?? Color.FromRgb(32, 32, 36);
         var acc = (Application.Current.TryFindResource("AccentBrush") as SolidColorBrush)?.Color ?? Color.FromRgb(0, 120, 215);

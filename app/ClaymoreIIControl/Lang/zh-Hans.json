@@ -2105,7 +2105,6 @@
  "Restore the default cards": "恢复默认卡片",
  "See live which profile the keyboard reports while you press Fn + 1…6. When the app isn't running (sign-in screen, BIOS, another PC), the keyboard shows its stored profile.": "按 Fn + 1…6 时实时查看键盘报告的配置文件。应用未运行时（登录界面、BIOS、其他电脑），键盘显示其存储的配置文件。",
  "The keyboard uses its own lighting settings. To change them, go to Profiles › Edit stored lighting… . Fn + 1…6 switch the keyboard's stored profiles. Macros keep working.": "键盘使用自身的灯光设置。要更改这些设置，请前往“配置文件 › 编辑已存储的灯光…”。Fn + 1…6 可切换键盘中存储的配置文件。宏仍然有效。",
- "Turn macros and key assignments on or off": "开启或关闭宏和按键分配",
  "Choose a key from the list — including F13–F24 and media keys. Choose Ctrl / Shift / Alt / Win first to add the next key to a shortcut.": "从列表中选择按键 — 包括 F13–F24 和媒体键。先选择 Ctrl / Shift / Alt / Win，再将下一个键加入快捷键组合。",
  "Clear selection": "清除选择",
  "Clear the key selection to return to the page's starting view": "清除按键选择，返回页面的初始视图",
@@ -2242,7 +2241,6 @@
  "Checking connection…": "正在检查连接…",
  "Connection: {0}. The keyboard didn't respond to {1}% of the last {2} status checks. Response time: {3} ms.": "连接：{0}。最近 {2} 次状态检查中，键盘有 {1}% 未响应。响应时间：{3} ms。",
  "based on {0} of use on battery power ({1} of {2} voltage ranges measured)": "根据 {0} 的电池供电时长估算（已测量 {2} 个电压区间中的 {1} 个）",
- "Macros and key assignments are off. You held both Ctrl keys + Esc.": "宏和按键分配已关闭。你按住了两个 Ctrl 键 + Esc。",
  "Google Drive error {0}: {1}": "Google Drive 错误 {0}：{1}",
  "Google didn't respond within 5 minutes.": "5 分钟内未收到 Google 的响应。",
  "Google error {0}: {1}": "Google 错误 {0}：{1}",
@@ -2279,5 +2277,14 @@
  "OpenRGB is running": "OpenRGB 正在运行",
  "Started with OpenRGB's default settings.": "已使用 OpenRGB 的默认设置启动。",
  "Started with the profile “{0}”.": "已使用配置文件“{0}”启动。",
- "The profile chosen above applies the next time OpenRGB starts.": "上方选定的配置文件将在下次启动 OpenRGB 时生效。"
+ "The profile chosen above applies the next time OpenRGB starts.": "上方选定的配置文件将在下次启动 OpenRGB 时生效。",
+ "Turn macros and key assignments on or off. Hold Pause for 3 seconds to turn them off from the keyboard.": "开启或关闭宏和按键分配。按住 Pause 键 3 秒可从键盘关闭。",
+ "Stuck key?": "按键卡住了？",
+ "Macros and key assignments on": "宏和按键分配已开启",
+ "Macros and key assignments off": "宏和按键分配已关闭",
+ "Hold Pause for 3 seconds to turn them off again.": "按住 Pause 键 3 秒可再次关闭。",
+ "Hold Pause for 3 seconds to turn them on again.": "按住 Pause 键 3 秒可再次开启。",
+ "Pause key": "Pause 键",
+ "Hold Pause for 3 seconds to turn macros and key assignments off. Hold it again to turn them back on.": "按住 Pause 键 3 秒可关闭宏和按键分配。再次按住即可重新开启。",
+ "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "适用于所有配置文件。按住 Pause 键 3 秒可从键盘切换。"
 }
