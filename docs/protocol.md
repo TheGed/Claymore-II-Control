@@ -198,8 +198,9 @@ Effect types: 0 static, 1 breathing, 2 colour cycle, 3 reactive, 4 wave, 5 rippl
   **v1.25 research (2026-12-06, nothing sent):** still no command in Armoury's HAL (`SetPower` = `51 37`–`3A` only;
   `37` is most likely the mice-style power config, see Settings), GearLink, SignalRGB or OpenRGB, and ASUS offers no
   firmware outside Armoury. Since then `51 20` was **verified** on the Claymore II (2026-11-25 / 12-06), so two cheap
-  desk tests are open (queued in desk-tests "v1.25"): (1) GearLink names dongle sub-query 3 "PowerChargeMode" →
-  read-only `QUERYRAW 12 03` and `QUERYRAW 12 00 03` (bridge desk command, `[debug] desk_tests`); (2) store a remap
+  desk tests were queued (desk-tests "v1.25"): (1) GearLink names dongle sub-query 3 "PowerChargeMode" →
+  read-only `QUERYRAW 12 03` / `12 00 03` — **done 2026-12-06 (cable, keyboard in USB hub mode): `12 03` and `12 04`
+  get no answer at all, `12 00 03` returns the normal `12 00` reply; no charge-mode query here**; (2) store a remap
   "spare key → F12" on the keyboard and press **Fn + that key**: if the firmware applies the Fn layer after the remap,
   it toggles fast charging / passthrough (check with a phone on the passthrough port, or `12 01` [9]).
 - Battery charge limit: no command in any source (Armoury HAL, GearLink keyboard + mouse code, SignalRGB, OpenRGB).
