@@ -1280,6 +1280,15 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - Focus Timer card: Focus mode switch in the header, no ⋯ menu, card faded (still clickable) while off, the phase
   picker shows its own minutes at once (`PhaseMinutes`).
 - Focus ⋯ menu font (gone now), Home › Current Preset dots on the name line, Drive answer page text, LF SHA256SUMS.
+- **Focus freeze fixed:** the first Focus switch-on froze the window for seconds (ToastNotifier setup = registry, icon,
+  Start menu link, WinRT load on the UI thread). `FocusNotification.WarmUp()` now does it on a background thread at
+  start (Focus extra + notifications on); `Show` uses `Ready()` and skips a toast that is not ready yet.
+- **Compact layout (owner, 150 % laptops):** `MainWindow.Compact.cs`: window height under `CompactBelow` (1000 px) =
+  smaller card padding / gaps (`App.xaml` DynamicResource `CardPad` / `CardGap`), page padding, header gap, Home map
+  and page key-map heights (`HomeMapMax`, `MainWindow.Wide.cs`). Text size never changes; still too short = scroll.
+  fitcheck `-Width 1300x910` checks it.
+- **Home tips / "why is it dark" line at the top** (`HomeTopLine` in `HomePage.xaml`, was the footer).
+- **Setup per user only** (owner): `PrivilegesRequiredOverridesAllowed=dialog` removed, no "for all users" choice.
 
 ### v2.0.0 (2026-12-06): going public - uitest off the screen, README pictures
 - **uitest on its own desktop:** the cloak in `UiTestMode` did not hold (measured: no cloak, drop-down popups topmost at the
