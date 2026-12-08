@@ -1,8 +1,9 @@
 ﻿# Builds everything into .\build (in-box .NET Framework csc + .NET 10 SDK).
 #   .\build.ps1            everyday build: the app uses the installed .NET 10 Desktop Runtime (no downloads)
-#   .\build.ps1 -Release   self-contained app (runtime bundled, no prerequisites for users), then in .\release the
-#                          installer (ClaymoreIIControl-<ver>-Setup.exe, needs Inno Setup 6.7+) and the portable zip
-#                          (the first -Release build downloads the .NET runtime packs once from nuget.org)
+#   .\build.ps1 -Release   in .\release the installer (ClaymoreIIControl-<ver>-Setup.exe, needs Inno Setup 6.7+; app
+#                          without .NET, the Setup installs Microsoft's .NET 10 Desktop Runtime when missing) and the
+#                          self-contained portable zip (the first -Release build downloads the .NET runtime packs from
+#                          nuget.org and Microsoft's runtime installer into build\dotnet)
 param([switch]$Release)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -40,11 +41,16 @@ if ($check.ExitCode) { throw "bridge self-check failed, see $root\build\selfchec
 & "$root\tools\fuzz-bridge.ps1" -Bridge "$root\build\ClaymoreIIBridge.exe"
 if ($LASTEXITCODE) { throw 'bridge command check failed' }
 
-Write-Host "App$(if ($Release) { ' (self-contained)' })..."
-Remove-Item "$root\build\app" -Recurse -Force -ErrorAction SilentlyContinue
+Write-Host "App..."
+Remove-Item "$root\build\app", "$root\build\app-full" -Recurse -Force -ErrorAction SilentlyContinue
 if ($Release) {
+    # v2.0.1 (owner): the Setup carries the app without .NET (~1 MB instead of ~70 MB) and installs Microsoft's
+    # .NET 10 Desktop Runtime when the PC lacks it; the portable zip stays self-contained (build\app-full)
+    dotnet publish $proj -c Release -r win-x64 --self-contained false -o "$root\build\app" --nologo -v q
+    if ($LASTEXITCODE) { throw 'app build failed' }
+    Write-Host 'App (self-contained, for the portable zip)...'
     dotnet publish $proj -c Release -r win-x64 --self-contained true --source https://api.nuget.org/v3/index.json `
-        -o "$root\build\app" --nologo -v q
+        -o "$root\build\app-full" --nologo -v q
 } else {
     dotnet publish $proj -c Release -o "$root\build\app" --nologo -v q
 }
@@ -62,7 +68,42 @@ New-Item -ItemType Directory -Force "$root\release" | Out-Null
 $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") |
         Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup 6 not found (winget install JRSoftware.InnoSetup --scope user)' }
-& $iscc /Q "/DAppVer=$verFull" "/DShortVer=$ver" "$root\install\ClaymoreIIControl.iss"
+
+# v2.0.1: Microsoft's .NET 10 Desktop Runtime installer, pinned for the Setup: the newest 10.0 release from Microsoft's
+# release list, checked here (SHA-512 from that list + Microsoft's signature); the Setup downloads it only when the PC
+# lacks .NET 10 and checks its SHA-256 before running it.
+$ProgressPreference = 'SilentlyContinue'
+$meta = Invoke-RestMethod 'https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json'
+$rel = $meta.releases | Where-Object { $_.'release-version' -eq $meta.'latest-release' } | Select-Object -First 1
+$net = $rel.windowsdesktop.files | Where-Object { $_.rid -eq 'win-x64' -and $_.name -like '*.exe' } | Select-Object -First 1
+if (-not $net -or $net.url -notmatch '^https://builds\.dotnet\.microsoft\.com/[A-Za-z0-9/._-]+\.exe$') { throw ".NET runtime installer not found in Microsoft's release list" }
+$netName = Split-Path $net.url -Leaf
+$netFile = "$root\build\dotnet\$netName"
+if (-not (Test-Path $netFile)) {
+    New-Item -ItemType Directory -Force "$root\build\dotnet" | Out-Null
+    Invoke-WebRequest $net.url -OutFile "$netFile.part" -UseBasicParsing
+    Move-Item "$netFile.part" $netFile -Force
+}
+if ((Get-FileHash $netFile -Algorithm SHA512).Hash -ne $net.hash) { Remove-Item $netFile; throw "$netName does not match Microsoft's SHA-512" }
+$sig = Get-AuthenticodeSignature $netFile
+if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch '(^|, )O=Microsoft Corporation(,|$)') { throw "$netName is not signed by Microsoft ($($sig.Status))" }
+$netSha = (Get-FileHash $netFile -Algorithm SHA256).Hash.ToLowerInvariant()
+$netMB = [math]::Round((Get-Item $netFile).Length / 1MB)
+Write-Host ".NET for the Setup: $netName ($netMB MB)"
+
+# v2.0.1: an update over a self-contained install (v2.0.0 and older) removes the bundled runtime files first:
+# every file / folder of the self-contained build that the Setup's own build doesn't have
+$small = Get-ChildItem "$root\build\app" -Recurse -File | ForEach-Object { $_.FullName.Substring("$root\build\app\".Length) }
+$old = @('; made by build.ps1 -Release: bundled .NET files of older (self-contained) installs')
+foreach ($e in Get-ChildItem "$root\build\app-full") {
+    if ($e.PSIsContainer) {
+        if (-not (Test-Path "$root\build\app\$($e.Name)")) { $old += "Type: filesandordirs; Name: `"{app}\$($e.Name)`"" }
+    } elseif ($small -notcontains $e.Name) { $old += "Type: files; Name: `"{app}\$($e.Name)`"" }
+}
+Set-Content "$root\build\old-runtime.iss" -Encoding UTF8 -Value $old
+
+& $iscc /Q "/DAppVer=$verFull" "/DShortVer=$ver" "/DNetUrl=$($net.url)" "/DNetName=$netName" "/DNetSha256=$netSha" `
+    "/DNetVer=$($rel.windowsdesktop.version)" "/DNetMB=$netMB" "$root\install\ClaymoreIIControl.iss"
 if ($LASTEXITCODE) { throw 'installer build failed' }
 $setup = "$root\release\ClaymoreIIControl-$ver-Setup.exe"
 # v1.9.5: the app's updater only runs a Setup whose SHA-256 is in SHA256SUMS.txt (written after the zip, below)
@@ -73,7 +114,7 @@ $stage = "$root\release\$name"
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item "$root\build\ClaymoreIIBridge.exe" $stage
-Copy-Item "$root\build\app\*" $stage -Recurse
+Copy-Item "$root\build\app-full\*" $stage -Recurse
 Copy-Item "$root\LICENSE" "$stage\LICENSE.txt"
 Copy-Item "$root\THIRD-PARTY-NOTICES.md" "$stage\THIRD-PARTY-NOTICES.txt"     # v1.20 (review PUB-10)
 Set-Content "$stage\Portable.txt" -Encoding UTF8 -Value @(

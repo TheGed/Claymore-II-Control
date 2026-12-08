@@ -1289,6 +1289,15 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   fitcheck `-Width 1300x910` checks it.
 - **Home tips / "why is it dark" line at the top** (`HomeTopLine` in `HomePage.xaml`, was the footer).
 - **Setup per user only** (owner): `PrivilegesRequiredOverridesAllowed=dialog` removed, no "for all users" choice.
+- **Small Setup (owner, 2026-12-09):** the Setup's app is framework-dependent (Setup ~7 MB instead of ~55 MB); the
+  portable zip stays self-contained (`buildpp-full`). `build.ps1 -Release` pins Microsoft's .NET 10 Desktop Runtime
+  installer (newest 10.0 from Microsoft's release list, SHA-512 + Microsoft signature checked, cached in `build\dotnet`)
+  and passes URL / SHA-256 / size to Inno. Setup: `NetMissing` (looks for `Microsoft.WindowsDesktop.App.*` under
+  Program Files\dotnet) → Ready page line → in `PrepareToInstall` download (Inno checks the SHA-256) and run it with
+  `/install /passive /norestart` through ShellExec (UAC once: owner's one exception to the no-admin rule); still missing
+  = Setup stops with a message and the download link. `build\old-runtime.iss` (made by build.ps1) deletes the bundled
+  .NET files of older self-contained installs on update. Checked: download + hash (test build), update over the real
+  install (old files gone, app runs). **Unchecked:** the real .NET install on a PC without .NET 10 (needs UAC).
 
 ### v2.0.0 (2026-12-06): going public - uitest off the screen, README pictures
 - **uitest on its own desktop:** the cloak in `UiTestMode` did not hold (measured: no cloak, drop-down popups topmost at the

@@ -12,7 +12,7 @@ Read `ROADMAP.md` first (vision, principles, milestones, decisions, testing note
 - Ask the user before important decisions; don't decide them alone. Small/low-effort jobs (README edits, research,
   icons) go to cheap subagents (haiku) — always check their work. Be token-efficient.
 - Principles (non-negotiable, see ROADMAP): keyboard only (never control other RGB devices), **no admin rights**
-  anywhere, vanilla OpenRGB for sync, light on resources, local/private.
+  anywhere (one exception, owner 2026-12-09: the Setup runs Microsoft's .NET 10 installer when .NET is missing), vanilla OpenRGB for sync, light on resources, local/private.
 - **Every finished version ends with commit + push + GitHub release** (user rule 2026-11-30, no need to ask):
   from v1.25 (owner 2026-12-06: "no work for me") GitHub builds it: push main + tag `v<ver>` →
   `gh workflow run release.yml -f version=v<ver>` → `gh run watch` → the run leaves a DRAFT release with the Setup, the

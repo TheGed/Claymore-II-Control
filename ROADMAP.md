@@ -6,7 +6,8 @@ and integrates cleanly with **standard OpenRGB** for people who want their whole
 
 ## Principles (non-negotiable)
 1. **Keyboard only** — never controls other RGB devices.
-2. **No admin rights**, ever — not to install, not to run.
+2. **No admin rights**, ever — not to install, not to run. One exception (owner, 2026-12-09): when a PC lacks the
+   .NET 10 Desktop Runtime, the Setup runs Microsoft's own .NET installer, which asks Windows for admin once.
 3. **Vanilla OpenRGB** — sync works with the official OpenRGB and its official plugins; no custom builds or hidden setup.
 4. **Light on resources** — near-zero CPU; the app uses memory only while it is open.
 5. **Private and local** — key presses are used only on this PC; nothing is logged or sent.

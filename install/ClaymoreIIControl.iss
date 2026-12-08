@@ -1,6 +1,6 @@
 ﻿; Claymore II Control — Windows installer (Inno Setup 6.7+, https://jrsoftware.org/isinfo.php).
 ; Built by  .\build.ps1 -Release  (needs build\ from the self-contained build; output in release\).
-; Decisions (user, 2026-11-13): Inno wizard .exe; .NET bundled (self-contained, nothing else to install, no admin);
+; Decisions (user, 2026-11-13): Inno wizard .exe; .NET bundled (v2.0.1: no longer, see NetUrl below);
 ; per user only, %LOCALAPPDATA%\Programs, no admin (v2.0.1: the "for all users" choice was removed, owner); folder changeable; pages: Start with Windows, desktop shortcut; finish page: short OpenRGB note (no
 ; separate page), sleep/wake recommendation, launch the app, OpenRGB download page and GitHub page (both unticked). Settings and profiles live in
 ; %LOCALAPPDATA%\ClaymoreIIControl (never touched by updates); the uninstaller asks whether to delete them (default No).
@@ -13,6 +13,13 @@
 #endif
 #define AppName "Claymore II Control"
 #define Src "..\build"
+; v2.0.1 (owner, 2026-12-09): the app no longer carries .NET; when the PC lacks the .NET 10 Desktop Runtime, Setup
+; downloads Microsoft's own installer (pinned by build.ps1: URL + SHA-256) and runs it. That installer is machine-wide,
+; so Windows asks for admin once - accepted by the owner as the one exception to the no-admin rule (Setup itself and
+; the app still never need admin).
+#ifndef NetUrl
+  #error Build with build.ps1 -Release (it passes NetUrl, NetName, NetSha256, NetVer, NetMB)
+#endif
 
 [Setup]
 AppId={{6F0C2D41-9B7E-4E52-A3C8-2D7A1B5E9C40}
@@ -67,6 +74,8 @@ Name: "updates"; Description: "{cm:Updates}"; GroupDescription: "{cm:UpdatesGrou
 [InstallDelete]
 ; left over from the v1.6 / v1.7 script install (install-simple.ps1)
 Type: files; Name: "{app}\install-simple.ps1"
+; v2.0.1: the .NET files bundled by older self-contained versions (list made by build.ps1)
+#include "..\build\old-runtime.iss"
 
 [UninstallDelete]
 ; folders made by the older script install are not Inno's own: remove them when empty
@@ -194,10 +203,89 @@ begin
   Sleep(800);
 end;
 
+{ v2.0.1: .NET 10 Desktop Runtime (the app is framework-dependent). Found where the app's launcher looks for it. }
+var
+  NeedNet: Boolean;
+  DownloadPage: TDownloadWizardPage;
+
+function NetIn(const Dir: String): Boolean;
+var
+  F: TFindRec;
+begin
+  Result := FindFirst(Dir + '\shared\Microsoft.WindowsDesktop.App\10.*', F);
+  if Result then FindClose(F);
+end;
+
+function NetMissing: Boolean;
+begin
+  Result := not NetIn(ExpandConstant('{commonpf64}\dotnet')) and not NetIn(ExpandConstant('{commonpf64}\dotnet\x64'));
+end;
+
+procedure InitializeWizard;
+begin
+  NeedNet := NetMissing;
+  DownloadPage := CreateDownloadPage(CustomMessage('NetDownload'), '{#NetName}', nil);
+end;
+
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo,
+  MemoGroupInfo, MemoTasksInfo: String): String;
+begin
+  Result := MemoDirInfo;
+  if MemoTasksInfo <> '' then Result := Result + NewLine + NewLine + MemoTasksInfo;
+  if NeedNet then Result := Result + NewLine + NewLine + FmtMessage(CustomMessage('NetReady'), ['{#NetMB}']);
+end;
+
+{ downloads Microsoft's installer (SHA-256 checked by Inno) and runs it; Windows asks for admin (UAC) once.
+  Returns '' when .NET 10 is there afterwards, otherwise the text for Setup's error page. }
+function InstallNet: String;
+var
+  Code: Integer;
+  Ok: Boolean;
+begin
+  Result := '';
+  if not NeedNet or not NetMissing then Exit;
+  try
+    if WizardSilent then
+      DownloadTemporaryFile('{#NetUrl}', '{#NetName}', '{#NetSha256}', nil)
+    else begin
+      DownloadPage.Clear;
+      DownloadPage.Add('{#NetUrl}', '{#NetName}', '{#NetSha256}');
+      DownloadPage.Show;
+      try
+        DownloadPage.Download;
+      finally
+        DownloadPage.Hide;
+      end;
+    end;
+  except
+    Result := FmtMessage(CustomMessage('NetFailed'), [GetExceptionMessage]);
+    Exit;
+  end;
+  if not WizardSilent then
+  begin
+    DownloadPage.SetText(CustomMessage('NetInstalling'), '');
+    DownloadPage.ProgressBar.Style := npbstMarquee;
+    DownloadPage.Show;
+  end;
+  try
+    { ShellExec, not Exec: only ShellExec lets Windows raise the UAC prompt the installer asks for }
+    Ok := ShellExec('', ExpandConstant('{tmp}\{#NetName}'), '/install /passive /norestart', '', SW_SHOW,
+      ewWaitUntilTerminated, Code);
+  finally
+    if not WizardSilent then DownloadPage.Hide;
+  end;
+  if not NetMissing then Exit;
+  if Ok then
+    Result := FmtMessage(CustomMessage('NetFailed'), [IntToStr(Code)])
+  else
+    Result := FmtMessage(CustomMessage('NetFailed'), [SysErrorMessage(Code)]);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  Result := InstallNet;
+  if Result <> '' then Exit;
   KillRunning;
-  Result := '';
 end;
 
 { after installing: remove the Installed-apps entry a script install (install-simple.ps1) left behind.
