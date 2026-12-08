@@ -50,6 +50,7 @@ public partial class MainWindow : Window
         MinHeight = Math.Min(MinHeight, work.Height); Height = Math.Min(Height, work.Height);
         Ready = true;
         InitShell();
+        InitCompact();   // v2.0.1: smaller spacing on short screens (150 % laptops)
         InitTabMapHosts();
         try { ProfileStore.EnsureStarters(); } catch (Exception ex) { AppLog.Write("Starter presets: " + ex.Message); }
         ProfileStore.Index.Migrate(); MacroSetStore.Index.Migrate();   // v1.10 (D2): old name-files get numbers, once

@@ -31,7 +31,8 @@ public partial class MainWindow
         {
             "Home" => HomeMapMax(),
             // v1.18 (user): Lighting and Macros show the map at the same size (was 198 / 196, it jumped between them)
-            "Lighting" or "Macros" => Math.Min(196 + extra, 300),
+            // v2.0.1: smaller on short screens (MainWindow.Compact.cs), so these pages still fit at 150 % on a laptop
+            "Lighting" or "Macros" => Math.Min((_compact ? 146 : 196) + extra, 300),
             _ => 300
         };
     }

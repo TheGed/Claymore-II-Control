@@ -6,10 +6,21 @@
            in the saved order and size (S = 1 of 3 columns, M = 2, L = 3). "Edit Home" shows size / move / remove tools. -->
       <!-- v1.24 (GPT spec B §2, owner: Home must fit without scrolling): a slim status strip and the keyboard preview are
            pinned at the top (full width); the cards go on a board of fixed height below (fixed card heights, a card that
-           doesn't fit waits in "Add card…"); tips and the "why is it dark" line sit in a 32 px footer. -->
+           doesn't fit waits in "Add card…"); tips and the "why is it dark" line sit in a 32 px line at the top (v2.0.1). -->
       <StackPanel>
+            <!-- v2.0.1 (owner: the tips were noticed late at the bottom): the "why is it dark" line (wins) or the tips sit in a
+                 32 px line at the very top now (was the footer); it takes no room when neither is shown -->
+            <Grid x:Name="HomeTopLine" Margin="0">
+                <!-- v1.9.18 (F1): only while the keyboard is dark, why and a fix (MainWindow.Layers.cs); tips wait meanwhile -->
+                <StackPanel x:Name="HomeDark" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center" Height="32" Margin="{DynamicResource CardGap}">
+                    <TextBlock x:Name="HomeDarkText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="640" AutomationProperties.Name="Why the keyboard is dark"/>
+                    <Button x:Name="HomeDarkFix" Margin="10,0,0,0" Click="HomeDarkFix_Click"/>
+                </StackPanel>
+                <!-- v1.9.17 (review U20): tips until each is closed (MainWindow.HomeTips.cs) -->
+                <StackPanel x:Name="HomeTips" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center" Height="32" Margin="{DynamicResource CardGap}"/>
+            </Grid>
             <!-- the status strip: six readouts, each opens its page; v1.25 (owner): spread with equal gaps (SpreadPanel) -->
-            <Border x:Name="CardGlance" Style="{StaticResource Card}" Tag="At a Glance" Height="56" Padding="7,0" Margin="0,0,0,12">
+            <Border x:Name="CardGlance" Style="{StaticResource Card}" Tag="At a Glance" Height="56" Padding="7,0" Margin="{DynamicResource CardGap}">
                 <local:SpreadPanel x:Name="HomeGlanceGrid" VerticalAlignment="Center">
                     <local:SpreadPanel.Resources>
                         <Style TargetType="TextBlock" x:Key="StripLabel"><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/></Style>
@@ -59,7 +70,7 @@
                 </local:SpreadPanel>
             </Border>
             <!-- the keyboard preview: one 32 px header (title, what a click does, style shortcut, Edit Home), then the map -->
-            <Border x:Name="CardMap" Tag="Keyboard Map" Style="{StaticResource LeadCard}" Background="{DynamicResource MapBedBrush}" Height="264" Margin="0,0,0,12">
+            <Border x:Name="CardMap" Tag="Keyboard Map" Style="{StaticResource LeadCard}" Background="{DynamicResource MapBedBrush}" Height="264" Margin="{DynamicResource CardGap}">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="8"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <DockPanel x:Name="HomeBar" LastChildFill="False">
@@ -84,17 +95,6 @@
             </Border>
             <!-- the board: 3 columns, fixed card heights, a fixed height (no page scrolling) -->
             <local:MasonryPanel x:Name="HomeGrid" Height="452"/>
-            <!-- the footer: the "why is it dark" line (wins) or the tips, 32 px, never grows the page -->
-            <Grid Height="32" Margin="0,12,0,0">
-                <!-- v1.9.18 (F1): only while the keyboard is dark, why and a fix (MainWindow.Layers.cs); tips wait meanwhile -->
-                <StackPanel x:Name="HomeDark" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center">
-                    <TextBlock x:Name="HomeDarkText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="640" AutomationProperties.Name="Why the keyboard is dark"/>
-                    <Button x:Name="HomeDarkFix" Margin="10,0,0,0" Click="HomeDarkFix_Click"/>
-                </StackPanel>
-                <!-- v1.9.17 (review U20): tips until each is closed (MainWindow.HomeTips.cs) -->
-                <StackPanel x:Name="HomeTips" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center"/>
-            </Grid>
-
             <!-- the cards (moved into HomeGrid at start) -->
             <StackPanel x:Name="HomeCardStore" Visibility="Collapsed">
             <!-- v1.23: no longer a Home card; kept hidden for the code that fills HomeConn -->

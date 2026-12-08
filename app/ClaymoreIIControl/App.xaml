@@ -61,11 +61,14 @@
         <SolidColorBrush x:Key="MutedBrush" Color="#C5C5C5"/>
         <SolidColorBrush x:Key="AccentBrush" Color="#4CC2FF"/>
         <SolidColorBrush x:Key="AccentInkBrush" Color="#002B3D"/>
+        <Thickness x:Key="CardPad">15</Thickness>
+        <Thickness x:Key="CardGap">0,0,0,12</Thickness>
         <!-- v1.24 (GPT spec A §2.7): one card: 12 radius, 1 px line, 16 inside (15 + the 1 px border), 12 between cards -->
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="15"/>
-            <Setter Property="Margin" Value="0,0,0,12"/>
+            <!-- v2.0.1: CardPad / CardGap get smaller on short screens (MainWindow.Compact.cs) -->
+            <Setter Property="Padding" Value="{DynamicResource CardPad}"/>
+            <Setter Property="Margin" Value="{DynamicResource CardGap}"/>
             <Setter Property="Background" Value="{DynamicResource SurfBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>

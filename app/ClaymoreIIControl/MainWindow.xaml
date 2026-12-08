@@ -151,7 +151,7 @@
                 <!-- page header: title + one-line description on the left, the six profiles on the right -->
                 <!-- v1.24 (spec A §1.1, §1.5): a 52 px header (title 26/32, subtitle 13/18), 12 below it; the profile group is
                      32 high: label, 1-5 + Default, the active profile's name in a read-only field -->
-                <DockPanel Margin="0,0,0,12" LastChildFill="False">
+                <DockPanel x:Name="PageHeader" Margin="0,0,0,12" LastChildFill="False">
                     <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
                         <TextBlock x:Name="PageTitle" Style="{StaticResource PageTitle}" Margin="0" Text="Home" LineHeight="32" LineStackingStrategy="BlockLineHeight"/>
                         <TextBlock x:Name="PageSubtitle" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/>

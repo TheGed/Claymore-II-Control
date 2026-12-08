@@ -25,7 +25,7 @@ public partial class MainWindow
         var left = HomeTipList.Where(t => !_app.HomeTipsHidden.Contains(t.Id)).ToList();
         bool show = left.Count > 0 && !_homeEdit;
         host.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        // v1.24: the tips live in Home's footer; the preview's instruction stays in its header
+        // v2.0.1: the tips live in Home's top line (was the footer); the preview's instruction stays in its header
         foreach (var tip in left)
         {
             var title = new TextBlock { Text = L.T("Tip: ") + tip.Title + "  ›", VerticalAlignment = VerticalAlignment.Center, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = tip.Text };

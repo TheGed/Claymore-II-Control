@@ -1,8 +1,7 @@
 ﻿; Claymore II Control — Windows installer (Inno Setup 6.7+, https://jrsoftware.org/isinfo.php).
 ; Built by  .\build.ps1 -Release  (needs build\ from the self-contained build; output in release\).
 ; Decisions (user, 2026-11-13): Inno wizard .exe; .NET bundled (self-contained, nothing else to install, no admin);
-; "Install for me only" (default, %LOCALAPPDATA%\Programs, no admin) or "for all users" (Program Files, asks for
-; admin once); folder changeable; pages: Start with Windows, desktop shortcut; finish page: short OpenRGB note (no
+; per user only, %LOCALAPPDATA%\Programs, no admin (v2.0.1: the "for all users" choice was removed, owner); folder changeable; pages: Start with Windows, desktop shortcut; finish page: short OpenRGB note (no
 ; separate page), sleep/wake recommendation, launch the app, OpenRGB download page and GitHub page (both unticked). Settings and profiles live in
 ; %LOCALAPPDATA%\ClaymoreIIControl (never touched by updates); the uninstaller asks whether to delete them (default No).
 
@@ -30,9 +29,8 @@ VersionInfoCompany={#AppName}
 DefaultDirName={autopf}\ClaymoreIIControl
 UsePreviousAppDir=yes
 DisableProgramGroupPage=yes
-; per user without admin by default; the first page offers "for all users" (Program Files, admin)
+; v2.0.1 (owner): per user only, never admin (the "for all users" choice was against the no-admin rule; removed)
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0

@@ -48,7 +48,7 @@ public partial class MainWindow
     bool HomeHasMap => true;
 
     /// <summary>The map's height on Home: the 264 px card less its padding, header and gap.</summary>
-    double HomeMapMax() => 194;
+    double HomeMapMax() => _compact ? 150 : 194;
 
     static List<(string, string)> ParseCards(string? s, IEnumerable<string> known)
     {
