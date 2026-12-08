@@ -998,7 +998,7 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   every line that fails, needs at least one keyboard / effect line. `CreateFrom` = defaults + the code's values.
   Encode uses the same checks, so a code never carries more than a paste would accept.
 - uitest group `preset-code` (copy → paste → same effect + colour; game preset file has `W = FF3B30`, brightness 15);
-  saves and restores the clipboard text. Note: uitest runs the INSTALLED app unless `-Dir <repo>uildpp`.
+  saves and restores the clipboard text. Note: uitest runs the INSTALLED app unless `-Dir <repo>\build\app`.
 - Ripple card on Presets: label column `Auto` (min 150) so long translations don't wrap / make the tab scroll.
 
 ### v1.12 (2026-12-01): typing-language light (F3), tap / hold keys (F5), fewer nouns (D3)
@@ -1290,9 +1290,9 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **Home tips / "why is it dark" line at the top** (`HomeTopLine` in `HomePage.xaml`, was the footer).
 - **Setup per user only** (owner): `PrivilegesRequiredOverridesAllowed=dialog` removed, no "for all users" choice.
 - **Small Setup (owner, 2026-12-09):** the Setup's app is framework-dependent (Setup ~7 MB instead of ~55 MB); the
-  portable zip stays self-contained (`buildpp-full`). `build.ps1 -Release` pins Microsoft's .NET 10 Desktop Runtime
+  portable zip stays self-contained (`build\app-full`). `build.ps1 -Release` pins Microsoft's .NET 10 Desktop Runtime
   installer (newest 10.0 from Microsoft's release list, SHA-512 + Microsoft signature checked, cached in `build\dotnet`)
-  and passes URL / SHA-256 / size to Inno. Setup: `NetMissing` (looks for `Microsoft.WindowsDesktop.App.*` under
+  and passes URL / SHA-256 / size to Inno. Setup: `NetMissing` (looks for `Microsoft.WindowsDesktop.App\10.*` under
   Program Files\dotnet) → Ready page line → in `PrepareToInstall` download (Inno checks the SHA-256) and run it with
   `/install /passive /norestart` through ShellExec (UAC once: owner's one exception to the no-admin rule); still missing
   = Setup stops with a message and the download link. `build\old-runtime.iss` (made by build.ps1) deletes the bundled
