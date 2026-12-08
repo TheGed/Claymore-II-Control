@@ -108,18 +108,21 @@ if ($LASTEXITCODE) { throw 'installer build failed' }
 $setup = "$root\release\ClaymoreIIControl-$ver-Setup.exe"
 # v1.9.5: the app's updater only runs a Setup whose SHA-256 is in SHA256SUMS.txt (written after the zip, below)
 
-# 2) portable zip: unzip anywhere and run; Portable.txt makes the bridge and the app keep everything in .\Data
-$name = "ClaymoreIIControl-$ver-Portable"
+# 2) portable zips: unzip anywhere and run; Portable.txt makes the bridge and the app keep everything in .\Data.
+# v2.0.1 (owner): two of them - "Portable" carries .NET (runs on any PC), "Portable-Small" needs the .NET 10 Desktop
+# Runtime on the PC (without it, Windows shows Microsoft's own "install .NET" message with a download link).
+function New-PortableZip([string]$suffix, [string]$appDir, [string[]]$netNote) {
+$name = "ClaymoreIIControl-$ver-$suffix"
 $stage = "$root\release\$name"
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item "$root\build\ClaymoreIIBridge.exe" $stage
-Copy-Item "$root\build\app-full\*" $stage -Recurse
+Copy-Item "$appDir\*" $stage -Recurse -Force
 Copy-Item "$root\LICENSE" "$stage\LICENSE.txt"
 Copy-Item "$root\THIRD-PARTY-NOTICES.md" "$stage\THIRD-PARTY-NOTICES.txt"     # v1.20 (review PUB-10)
-Set-Content "$stage\Portable.txt" -Encoding UTF8 -Value @(
+Set-Content "$stage\Portable.txt" -Encoding UTF8 -Value (@(
     'Claymore II Control - portable copy',
-    '',
+    '') + $netNote + @(
     'Run ClaymoreIIControl.exe. Nothing is installed: settings, profiles, looks and macros are kept in the Data folder',
     'next to this file, so you can move or copy the whole folder. The app starts the keyboard driver',
     '(ClaymoreIIBridge.exe) when it is not running. Settings > Start with Windows makes it start at sign-in',
@@ -129,14 +132,23 @@ Set-Content "$stage\Portable.txt" -Encoding UTF8 -Value @(
     '',
     'Unzip it inside your own user folder (for example Documents or Downloads). In a folder such as C:\Tools or on a',
     'second drive, other Windows accounts of this PC may be able to change the files, and the macros in the Data folder',
-    'run as you.')
+    'run as you.'))
 $zip = "$root\release\$name.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue
 Compress-Archive -Path $stage -DestinationPath $zip
 Remove-Item $stage -Recurse -Force
+$zip
+}
+Get-ChildItem "$root\release\ClaymoreIIControl-$ver-Portable*.zip" -ErrorAction SilentlyContinue | Remove-Item
+$zipFull = New-PortableZip 'Portable' "$root\build\app-full" @(
+    'This copy carries Microsoft .NET, so it runs on any Windows 10 / 11 PC (x64) without installing anything.', '')
+$zipSmall = New-PortableZip 'Portable-Small' "$root\build\app" @(
+    'This small copy needs Microsoft .NET 10 Desktop Runtime (x64) on the PC. Without it, Windows shows a message',
+    'with a download link: https://dotnet.microsoft.com/download/dotnet/10.0 (installing it asks for admin rights).',
+    'The larger ...-Portable.zip carries .NET and needs nothing.', '')
 # v1.9.5: checksums for the app's updater (attach SHA256SUMS.txt to every GitHub release)
 $sums = "$root\release\SHA256SUMS.txt"
 # v2.0.1: LF line ends, so `sha256sum -c SHA256SUMS.txt` works on Linux too (CRLF left a CR on each file name)
-$lines = @($setup, $zip | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $_ -Leaf) })
+$lines = @($setup, $zipFull, $zipSmall | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $_ -Leaf) })
 [IO.File]::WriteAllText($sums, ($lines -join "`n") + "`n", [Text.Encoding]::ASCII)
-foreach ($f in $setup, $zip) { Write-Host ("Release: {0} ({1:N0} MB)" -f $f, ((Get-Item $f).Length / 1MB)) }
+foreach ($f in $setup, $zipFull, $zipSmall) { Write-Host ("Release: {0} ({1:N0} MB)" -f $f, ((Get-Item $f).Length / 1MB)) }

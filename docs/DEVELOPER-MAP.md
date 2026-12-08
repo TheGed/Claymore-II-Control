@@ -1298,6 +1298,9 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   = Setup stops with a message and the download link. `build\old-runtime.iss` (made by build.ps1) deletes the bundled
   .NET files of older self-contained installs on update. Checked: download + hash (test build), update over the real
   install (old files gone, app runs). **Unchecked:** the real .NET install on a PC without .NET 10 (needs UAC).
+- **Two portable zips (owner):** `-Portable.zip` = self-contained (~75 MB, any PC), `-Portable-Small.zip` = the
+  Setup's framework-dependent app (~8 MB, needs .NET 10; without it Windows shows Microsoft's own message + link).
+  `build.ps1` `New-PortableZip`; Portable.txt says which one it is; SHA256SUMS lists all three files.
 
 ### v2.0.0 (2026-12-06): going public - uitest off the screen, README pictures
 - **uitest on its own desktop:** the cloak in `UiTestMode` did not hold (measured: no cloak, drop-down popups topmost at the
