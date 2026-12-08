@@ -23,7 +23,27 @@ public static class FocusNotification
     [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     static extern int SetCurrentProcessExplicitAppUserModelID(string id);
 
-    /// <summary>Registers the app id and the link handler for this user (cheap; done once per start).</summary>
+    static readonly object _gate = new();
+    static System.Threading.Tasks.Task? _warm;
+
+    /// <summary>v2.0.1 (owner: the app froze for a while the first time focus mode was switched on): getting the
+    /// notifier ready (registry, icon file, Start menu link, loading Windows' notification parts) takes seconds the
+    /// first time, so it runs on a background thread, never on the window's thread.</summary>
+    public static void WarmUp()
+    {
+        if (UiTestMode.On) return;
+        lock (_gate) _warm ??= System.Threading.Tasks.Task.Run(() => { lock (_gate) Notifier(); });
+    }
+
+    /// <summary>The notifier once it is ready, or null (and the background warm-up started).</summary>
+    static ToastNotifier? Ready()
+    {
+        if (_notifier is not null) return _notifier;
+        WarmUp();
+        return null;
+    }
+
+    /// <summary>Registers the app id and the link handler for this user (slow the first time; see WarmUp).</summary>
     static ToastNotifier? Notifier()
     {
         if (_notifier is not null) return _notifier;
@@ -60,8 +80,8 @@ public static class FocusNotification
     public static bool Show(string title, string body, string phase, double progress, string valueText, string startLabel, bool popUp)
     {
         if (UiTestMode.On) return false;           // v1.9.10: the UI test shows no notification
-        var n = Notifier();
-        if (n is null) return false;
+        var n = Ready();
+        if (n is null) return false;               // still getting ready in the background: the caller tries again
         try
         {
             var data = new NotificationData { SequenceNumber = ++_seq };

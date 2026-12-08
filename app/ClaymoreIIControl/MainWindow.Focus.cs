@@ -50,6 +50,7 @@ public partial class MainWindow
         foreach (var box in new[] { FP.FocusFlashBox })
             foreach (var (tag, label) in FlashLights) box.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
         DefaultFocusKeys();
+        if (ExtraOn("focus") && _app.FocusNotify) FocusNotification.WarmUp();   // v2.0.1: slow first time, off the window's thread
         LoadFocusSettings();
         LoadFocusExtras();
         _focusLoading = false;
@@ -201,7 +202,9 @@ public partial class MainWindow
         // stays the newest in the notification centre (user, I17: keep that)
         if (!due) { FocusNotification.Update(title, body, phase, _focus.Ready ? 0 : done, L.F($"{sec / 60:00}:{sec % 60:00} left")); return true; }
         _toastKey = key; _toastAt = DateTime.UtcNow;
-        return FocusNotification.Show(title, body, phase, _focus.Ready ? 0 : done, L.F($"{sec / 60:00}:{sec % 60:00} left"), start, popUp);
+        bool shown = FocusNotification.Show(title, body, phase, _focus.Ready ? 0 : done, L.F($"{sec / 60:00}:{sec % 60:00} left"), start, popUp);
+        if (!shown) _toastKey = "";               // v2.0.1: not ready yet (warming up in the background): try again next second
+        return shown;
     }
     string _toastKey = "";
     DateTime _toastAt;
