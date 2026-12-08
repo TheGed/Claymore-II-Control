@@ -2287,5 +2287,9 @@
  "Pause key": "Pause 키",
  "Hold Pause for 3 seconds to turn macros and key assignments off. Hold it again to turn them back on.": "Pause 키를 3초간 누르면 매크로 및 키 지정이 꺼집니다. 다시 누르고 있으면 켜집니다.",
  "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "모든 프로필에 적용. Pause 키를 3초간 누르면 키보드에서 전환됩니다.",
- "Pressing two M keys with timer jobs together always switches focus mode on or off.": "타이머 기능이 있는 M 키 두 개를 함께 누르면 언제나 집중 모드가 켜지거나 꺼집니다."
+ "Pressing two M keys with timer jobs together always switches focus mode on or off.": "타이머 기능이 있는 M 키 두 개를 함께 누르면 언제나 집중 모드가 켜지거나 꺼집니다.",
+ "Focus mode on / off. On: the F-row shows the timer. Off: your lighting comes back.": "집중 모드 켜기 / 끄기. 켜기: F열에 타이머가 표시됩니다. 끄기: 조명이 다시 돌아옵니다.",
+ "M1 + M2 together (numpad)": "M1 + M2 함께(숫자패드)",
+ "M2 + M3 together (numpad)": "M2 + M3 함께(숫자패드)",
+ "M3 + M4 together (numpad)": "M3 + M4 함께(숫자패드)"
 }

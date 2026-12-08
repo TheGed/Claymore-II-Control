@@ -221,9 +221,9 @@ static partial class ClaymoreIIBridge
     // presses of a "focus:" key job, read by the app. "stop" = focus mode off, "mode" = focus mode on / off.
     static readonly string[] FOCUS_JOBS = { "toggle", "skip", "stop", "break", "long", "focus", "mode" };
     static readonly int[] focusPresses = new int[7];
-    // numpad keys (M1-M4) with a focus job: a tap runs the job on release; two of them pressed together = focus mode
-    // on / off and neither runs its own job (v1.9.5, user: replaces "hold M1 1 s")
-    static readonly long[] focusKeyDown = new long[4];      // 0 up, >0 down since (ticks), -1 used up by a chord
+    // numpad keys (M1-M4) with a focus job: a tap runs the job on release. v2.0.1: the old built-in chord (two M keys
+    // with focus jobs together = focus mode) is gone; together-presses are the [keys] combos now (ComboEdge).
+    static readonly long[] focusKeyDown = new long[4];      // 0 up, >0 down since (ticks)
 
     static void CountFocus(string job)
     {
@@ -242,17 +242,9 @@ static partial class ClaymoreIIBridge
         if (down)
         {
             if (Interlocked.Read(ref focusKeyDown[i]) != 0) return;            // the keyboard's repeats while held
-            bool chord = false;
-            for (int j = 0; j < 4; j++)
-                if (j != i && Interlocked.Read(ref focusKeyDown[j]) > 0) { Interlocked.Exchange(ref focusKeyDown[j], -1); chord = true; }
-            if (chord) { Interlocked.Exchange(ref focusKeyDown[i], -1); CountFocus("mode"); }
-            else Interlocked.Exchange(ref focusKeyDown[i], DateTime.UtcNow.Ticks);
+            Interlocked.Exchange(ref focusKeyDown[i], DateTime.UtcNow.Ticks);
         }
-        else
-        {
-            long t = Interlocked.Exchange(ref focusKeyDown[i], 0);
-            if (t > 0) CountFocus(job);                     // a tap (-1 = part of a chord, already handled)
-        }
+        else if (Interlocked.Exchange(ref focusKeyDown[i], 0) > 0) CountFocus(job);    // a tap
     }
     static string flashTarget = ""; static byte[] flashColor; static DateTime flashStart;       // v1.9.4: RELEASE 1 = keyboard closed for ASUS's firmware updater                    // the app renews SHOW while its Onboard page is open
     static readonly string[] FX_NAMES = { "static", "breathing", "cycle", "reactive", "wave", "ripple", "starry", "quicksand", "current", "raindrop" };

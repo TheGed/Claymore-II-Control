@@ -14,22 +14,24 @@
           <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <local:FillStack>
             <!-- v1.24 (GPT spec B §9, review R18): one phase picker and one primary action. Start runs the shown phase,
-                 then Pause / Resume; Skip and End timer only while a timer runs; "another phase now" and "Get timer ready" live in
-                 the ⋯ menu (no separate Focus mode switch, no row of start buttons). -->
+                 then Pause / Resume; Skip and End timer only while a timer runs. v2.0.1 (owner): a Focus mode switch in the
+                 header instead of the ⋯ menu; the picker shows its phase's time at once. -->
             <Border Style="{StaticResource LeadCard}">
                 <StackPanel>
                     <DockPanel Height="32">
-                        <CheckBox x:Name="FocusModeSwitch" Visibility="Collapsed" Checked="FocusMode_Changed" Unchecked="FocusMode_Changed"/>
+                        <!-- v2.0.1 (owner): focus mode on / off is a switch in the header (the ⋯ menu is gone) -->
+                        <CheckBox x:Name="FocusModeSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Checked="FocusMode_Changed" Unchecked="FocusMode_Changed"
+                                  ToolTip="Focus mode on / off. On: the F-row shows the timer. Off: your lighting comes back." AutomationProperties.Name="Focus mode"/>
                         <TextBlock Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" Text="Focus Timer"/>
                     </DockPanel>
+                    <!-- v2.0.1 (owner): faded while focus mode is off, still clickable (Start turns it on) -->
+                    <StackPanel x:Name="FocusTimerBody">
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <ComboBox x:Name="FocusPhasePick" MinWidth="168" SelectionChanged="FocusPhasePick_Changed" AutomationProperties.Name="Phase">
                             <ComboBoxItem Content="Focus" Tag="focus" IsSelected="True"/>
                             <ComboBoxItem Content="Short break" Tag="break"/>
                             <ComboBoxItem Content="Long break" Tag="long"/>
                         </ComboBox>
-                        <Button x:Name="FocusMoreBtn" Width="32" Margin="8,0,0,0" Padding="0" Content="&#xE712;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
-                                Click="FocusMore_Click" ToolTip="Timer actions" AutomationProperties.Name="Timer actions"/>
                     </StackPanel>
                     <DockPanel Height="52" Margin="0,8,0,0">
                         <Ellipse x:Name="FocusPhaseDot" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,12,0"/>
@@ -47,6 +49,7 @@
                     </StackPanel>
                     <TextBlock x:Name="FocusToday" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,0"/>
                     <TextBlock x:Name="FocusKeysHint" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
                 </StackPanel>
             </Border>
             <!-- v1.9.9 (user): the durations and auto-start on the first tab, the timer keys on Settings -->

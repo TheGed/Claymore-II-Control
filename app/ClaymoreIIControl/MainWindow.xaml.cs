@@ -949,7 +949,7 @@ public partial class MainWindow : Window
         bool onKb = a.TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase);     // v1.9.11 stored in the keyboard
         if (onKb) a = a.Trim()[3..];
         MacroOnKeyboard.IsChecked = onKb;
-        MacroOnKeyboard.Visibility = KeyboardLayout.SpecialKeys.Any(k => k.Name == sel) || sel == "Wheel" ? Visibility.Collapsed : Visibility.Visible;
+        MacroOnKeyboard.Visibility = KeyboardLayout.IsSpecial(sel) || sel == "Wheel" ? Visibility.Collapsed : Visibility.Visible;
         ShowMacroFixed(key);
         // the logo and the indicator bars are lights without a key: only their colour can be set; the wheel has
         // a mode, and macros only in "Own macros" mode
@@ -964,7 +964,7 @@ public partial class MainWindow : Window
         WheelDirBox.Visibility = WheelMode == "macros" ? Visibility.Visible : Visibility.Collapsed;
         WheelEditNote.Text = WheelMode == "macros" ? "" :
             L.F($"The wheel is set to “{(WheelModeBox.SelectedItem as ComboBoxItem)?.Content}” in this profile; pick “Shortcut or macro per direction” to give it your own shortcuts.");
-        MacroColourLabel.Visibility = MacroColourRow.Visibility = wheel || KeyboardLayout.SpecialKeys.Any(k => k.Name == sel) ? Visibility.Collapsed : Visibility.Visible;
+        MacroColourLabel.Visibility = MacroColourRow.Visibility = wheel || KeyboardLayout.IsSpecial(sel) ? Visibility.Collapsed : Visibility.Visible;
         MacroLightNote.Visibility = lightOnly ? Visibility.Visible : Visibility.Collapsed;
         MacroLightNote.Text = LightNoteText;
         MacroColourLabel.Text = lightOnly ? L.T("Colour") : L.T("Key colour");
@@ -1056,7 +1056,7 @@ public partial class MainWindow : Window
         if (MacroField is not null) MacroField.Visibility = t == "text" ? Visibility.Visible : Visibility.Collapsed;
         if (MacroSteps is not null) MacroSteps.Visibility = t == "seq" ? Visibility.Visible : Visibility.Collapsed;
         if (MacroOnKeyboard is not null && MacroKey.SelectedItem is string selKey)
-            MacroOnKeyboard.Visibility = t is "seq" or "text" or "run" || KeyboardLayout.SpecialKeys.Any(k => k.Name == selKey) || selKey == "Wheel" || HoldPicked ? Visibility.Collapsed : Visibility.Visible;
+            MacroOnKeyboard.Visibility = t is "seq" or "text" or "run" || KeyboardLayout.IsSpecial(selKey) || selKey == "Wheel" || HoldPicked ? Visibility.Collapsed : Visibility.Visible;
         if (MacrosPage?.MacroHoldRow is not null) ShowHoldRow();
         if (MacroOther is not null) MacroOther.Visibility = t == "other" ? Visibility.Visible : Visibility.Collapsed;
         if (t == "other" && MacroOther is { SelectedIndex: < 0 }) MacroOther.SelectedIndex = 0;
@@ -1130,7 +1130,7 @@ public partial class MainWindow : Window
         IniFile keys; try { keys = KeysIni(); } catch { return; }
         string Tip(string name)
         {
-            string label = KeyboardLayout.SpecialKeys.FirstOrDefault(k => k.Name == name).Label ?? KeyboardLayout.Label(name);
+            string label = KeyboardLayout.SpecialLabel(name) ?? KeyboardLayout.Label(name);
             if (name == "Wheel")
             {
                 string mode = (WheelModeBox.SelectedItem as ComboBoxItem)?.Content as string ?? "Volume";
@@ -1263,7 +1263,7 @@ public partial class MainWindow : Window
     void ShowHoldRow()
     {
         string t = (MacroType.SelectedItem as ComboBoxItem)?.Tag as string ?? "key";
-        bool keyTable = MacroKey.SelectedItem is string sel && !KeyboardLayout.LightOnly.Contains(sel) && sel != "Wheel" && !KeyboardLayout.SpecialKeys.Any(k => k.Name == sel);
+        bool keyTable = MacroKey.SelectedItem is string sel && !KeyboardLayout.LightOnly.Contains(sel) && sel != "Wheel" && !KeyboardLayout.IsSpecial(sel);
         bool can = keyTable && t is not ("wheel" or "own") && MacroOnKeyboard.IsChecked != true;
         var v = can ? Visibility.Visible : Visibility.Collapsed;
         MacrosPage.MacroHoldLabel.Visibility = MacrosPage.MacroHoldRow.Visibility = MacroButtons.Visibility == Visibility.Visible ? v : Visibility.Collapsed;
@@ -1757,6 +1757,7 @@ public partial class MainWindow : Window
         MacroKey.Items.Clear();
         foreach (var n in KeyboardLayout.NamesFor(_iso).Where(n => n is not ("LogoLeft" or "LogoRight" or "Fn"))) MacroKey.Items.Add(n);
         foreach (var (n, _) in KeyboardLayout.SpecialKeys.Where(k => !k.Name.StartsWith("Wheel"))) MacroKey.Items.Add(n);   // numpad M1-M4 (no light)
+        foreach (var (n, _) in KeyboardLayout.Combos) MacroKey.Items.Add(n);             // v2.0.1: M1+M2, M2+M3, M3+M4 together
         MacroKey.Items.Add("Wheel");                                                     // the numpad wheel: mode + its two directions
         foreach (var n in KeyboardLayout.LightOnly) MacroKey.Items.Add(n);               // logo + indicator bars (colour only)
         if (sel is not null && MacroKey.Items.Contains(sel)) MacroKey.SelectedItem = sel;

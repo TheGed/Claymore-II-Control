@@ -2287,5 +2287,9 @@
  "Pause key": "Клавиша Pause",
  "Hold Pause for 3 seconds to turn macros and key assignments off. Hold it again to turn them back on.": "Удерживайте Pause 3 секунды, чтобы выключить макросы и назначения клавиш. Удерживайте снова, чтобы включить их.",
  "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "Во всех профилях. Удерживайте Pause 3 секунды для переключения с клавиатуры.",
- "Pressing two M keys with timer jobs together always switches focus mode on or off.": "Одновременное нажатие двух клавиш M с функциями таймера всегда включает или выключает режим фокуса."
+ "Pressing two M keys with timer jobs together always switches focus mode on or off.": "Одновременное нажатие двух клавиш M с функциями таймера всегда включает или выключает режим фокуса.",
+ "Focus mode on / off. On: the F-row shows the timer. Off: your lighting comes back.": "Режим фокуса вкл. / выкл. Вкл.: F-ряд показывает таймер. Выкл.: возвращается ваша подсветка.",
+ "M1 + M2 together (numpad)": "M1 + M2 вместе (цифровой блок)",
+ "M2 + M3 together (numpad)": "M2 + M3 вместе (цифровой блок)",
+ "M3 + M4 together (numpad)": "M3 + M4 вместе (цифровой блок)"
 }

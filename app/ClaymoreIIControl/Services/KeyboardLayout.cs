@@ -180,6 +180,19 @@ public static class KeyboardLayout
         ("WheelUp", L.T("Wheel: turn up")), ("WheelDown", L.T("Wheel: turn down")),
     };
 
+    /// <summary>v2.0.1 (owner): two neighbouring M keys pressed together have a job of their own ([keys] "M1+M2" …;
+    /// bridge ComboEdge). Only neighbours (owner's choice).</summary>
+    public static readonly (string Name, string Label)[] Combos =
+    {
+        ("M1+M2", L.T("M1 + M2 together (numpad)")), ("M2+M3", L.T("M2 + M3 together (numpad)")), ("M3+M4", L.T("M3 + M4 together (numpad)")),
+    };
+
+    /// <summary>A numpad key without a light: M1–M4, the wheel directions or an M key combo.</summary>
+    public static bool IsSpecial(string? name) => name is not null && (SpecialKeys.Any(k => k.Name == name) || Combos.Any(k => k.Name == name));
+
+    /// <summary>The list label of a numpad key or combo, or null.</summary>
+    public static string? SpecialLabel(string? name) => SpecialKeys.FirstOrDefault(k => k.Name == name).Label ?? Combos.FirstOrDefault(k => k.Name == name).Label;
+
     static (string n, double x, double y, double w, double h)[] Build(bool iso)
     {
         var l = new List<(string, double, double, double, double)>();
@@ -218,7 +231,7 @@ public static class KeyboardLayout
     /// with the internal name when it differs, e.g. "Ş   (Semicolon)", "Ü   (LeftBracket)", "Q".</summary>
     public static string DisplayName(string name)
     {
-        var special = SpecialKeys.FirstOrDefault(k => k.Name == name).Label;
+        var special = SpecialLabel(name);
         if (special is not null) return special;
         string? local = LocalLabel(name);
         if (local is null) return name;

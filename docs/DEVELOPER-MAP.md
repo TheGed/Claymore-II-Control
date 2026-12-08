@@ -1267,6 +1267,20 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
+### v2.0.1 (in progress, 2026-12-09): owner's laptop test fixes
+- **M key combos** (owner): `[keys] M1+M2 | M2+M3 | M3+M4` = a job of their own (macros, key jobs, focus jobs; only
+  neighbours). Bridge `Bridge.Numpad.cs` `ComboEdge`: a key that is part of a combo with a job waits `COMBO_MS` (200)
+  for its neighbour; in time = the combo runs as a tap and neither key runs its own job; otherwise its own job starts
+  then (holds keep holding) or runs as a tap when let go earlier. `SpecialJob` / `RunJob` = the old SpecialKey tail
+  (remaps tracked by key or combo name). The old built-in chord (any two M keys with focus jobs = focus mode) is gone;
+  the app writes it out once as a combo (`MigrateFocusChord`, `AppSettings.FocusChordMigrated`). App:
+  `KeyboardLayout.Combos` / `IsSpecial` / `SpecialLabel`, Macros key list, Focus › Timer Keys (rows hide keys that
+  another timer job holds). Defaults once with Focus on: M1 start/pause, M2 skip, M1+M2 focus mode (`DefaultFocusKeys`).
+  **Unverified on the keyboard:** together-press timing over cable and dongle.
+- Focus Timer card: Focus mode switch in the header, no ⋯ menu, card faded (still clickable) while off, the phase
+  picker shows its own minutes at once (`PhaseMinutes`).
+- Focus ⋯ menu font (gone now), Home › Current Preset dots on the name line, Drive answer page text, LF SHA256SUMS.
+
 ### v2.0.0 (2026-12-06): going public - uitest off the screen, README pictures
 - **uitest on its own desktop:** the cloak in `UiTestMode` did not hold (measured: no cloak, drop-down popups topmost at the
   bottom right, the foreground lost after Expand), so `tools/uitest.ps1` now starts itself again on a second Windows desktop

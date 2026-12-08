@@ -2287,5 +2287,9 @@
  "Pause key": "Touche Pause",
  "Hold Pause for 3 seconds to turn macros and key assignments off. Hold it again to turn them back on.": "Maintenez Pause 3 secondes pour désactiver les macros et affectations de touches. Maintenez-la à nouveau pour les réactiver.",
  "In every profile. Hold Pause for 3 seconds to switch from the keyboard.": "Dans chaque profil. Maintenez Pause 3 secondes pour basculer depuis le clavier.",
- "Pressing two M keys with timer jobs together always switches focus mode on or off.": "Appuyer ensemble sur deux touches M ayant une fonction de minuteur active ou désactive toujours le mode concentration."
+ "Pressing two M keys with timer jobs together always switches focus mode on or off.": "Appuyer ensemble sur deux touches M ayant une fonction de minuteur active ou désactive toujours le mode concentration.",
+ "Focus mode on / off. On: the F-row shows the timer. Off: your lighting comes back.": "Mode concentration activé / désactivé. Activé : la rangée F affiche le minuteur. Désactivé : votre éclairage revient.",
+ "M1 + M2 together (numpad)": "M1 + M2 ensemble (pavé num.)",
+ "M2 + M3 together (numpad)": "M2 + M3 ensemble (pavé num.)",
+ "M3 + M4 together (numpad)": "M3 + M4 ensemble (pavé num.)"
 }

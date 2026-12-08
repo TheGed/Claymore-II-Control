@@ -46,7 +46,7 @@ public partial class MainWindow
 
         var keys = set.Entries("keys").ToList();
         var hold = set.Entries("hold").Select(kv => kv.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        bool Special(string k) => k == "Wheel" || k.StartsWith("Wheel", StringComparison.Ordinal) || KeyboardLayout.SpecialKeys.Any(s => s.Name == k);
+        bool Special(string k) => k == "Wheel" || k.StartsWith("Wheel", StringComparison.Ordinal) || KeyboardLayout.IsSpecial(k);
         var candidates = keys.Where(kv => !kv.Value.TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase) && !hold.Contains(kv.Key) && !Special(kv.Key) && CanTravel(kv.Value)).ToList();
         var stays = keys.Where(kv => !kv.Value.TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase) && !candidates.Contains(kv)).Select(kv => KeyWord(kv.Key)).ToList();
 

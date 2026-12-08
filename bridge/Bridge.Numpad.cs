@@ -106,24 +106,104 @@ static partial class ClaymoreIIBridge
         if (name == "WheelUp" || name == "WheelDown") return;      // steps come from the consumer interface (ConsumerReader)
         if (!down && ReleaseRemap("n:" + name))                   // v1.20 (COD-1): let go of what its press sent, whatever cfg says now
         {
-            int m = Array.IndexOf(SPECIAL_NAMES, name); if (m >= 0 && m < 4) Interlocked.Exchange(ref mJobHeldSince[m], 0);
+            int m = Array.IndexOf(SPECIAL_NAMES, name);
+            if (m >= 0 && m < 4) { Interlocked.Exchange(ref mJobHeldSince[m], 0); Interlocked.Exchange(ref comboDown[m], 0); }
             return;
         }
         var s = cfg;
-        string action; int vk;
-        if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil || !s.Keys.TryGetValue(name, out action)) return;
+        if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil) return;
+        int mi = Array.IndexOf(SPECIAL_NAMES, name);
+        if (mi >= 0 && mi < 4 && ComboEdge(s, name, mi, down)) return;
+        SpecialJob(s, name, mi, down);
+    }
+
+    // v2.0.1 (owner): two neighbouring M keys pressed together have a job of their own: [keys] "M1+M2", "M2+M3",
+    // "M3+M4" (macros, key jobs and focus jobs alike). A key that is part of a combo with a job waits up to COMBO_MS
+    // for its neighbour: neighbour down in time = the combo runs (as a tap) and neither key runs its own job; no
+    // neighbour = its own job starts then (a hold job keeps holding), or as a tap when it was let go earlier.
+    // Keys in no combo with a job work as before. Unverified on the keyboard: dongle timing of a together-press.
+    static readonly string[] COMBO_NAMES = { "M1+M2", "M2+M3", "M3+M4" };
+    const int COMBO_MS = 200;
+    static readonly long[] comboDown = new long[4];         // 0 up, >0 waiting since (ticks), -1 used by a combo, -2 own job started
+
+    static string ComboJob(Settings s, int first)
+    {
+        string a;
+        if (first < 0 || first > 2 || !s.Keys.TryGetValue(COMBO_NAMES[first], out a)) return null;
+        a = a.Trim();
+        return a.Length == 0 || a.Equals("none", StringComparison.OrdinalIgnoreCase) || IsOwn(a) ? null : a;
+    }
+
+    /// <summary>Handles a press / release of M key <paramref name="i"/> when it is part of a combo with a job; false =
+    /// not part of one (the normal path runs).</summary>
+    static bool ComboEdge(Settings s, string name, int i, bool down)
+    {
+        string left = ComboJob(s, i - 1), right = ComboJob(s, i);
+        if (left == null && right == null && Interlocked.Read(ref comboDown[i]) == 0) return false;
+        long now = DateTime.UtcNow.Ticks;
+        if (down)
+        {
+            if (Interlocked.Read(ref comboDown[i]) != 0) return true;           // the keyboard's repeats while held
+            Interlocked.Exchange(ref lastMJobTicks, now);                        // its media key is held back (KeyHook)
+            Interlocked.Exchange(ref mJobHeldSince[i], now);
+            // the neighbour is waiting: the combo runs
+            for (int side = 0; side < 2; side++)
+            {
+                int j = side == 0 ? i - 1 : i + 1;
+                string job = side == 0 ? left : right;
+                if (job == null || j < 0 || j > 3) continue;
+                long t = Interlocked.Read(ref comboDown[j]);
+                if (t > 0 && Interlocked.CompareExchange(ref comboDown[j], -1, t) == t)
+                {
+                    Interlocked.Exchange(ref comboDown[i], -1);
+                    string combo = COMBO_NAMES[Math.Min(i, j)];
+                    Log("Combo " + combo);
+                    RunJob(combo, job, -1, true); RunJob(combo, job, -1, false);
+                    return true;
+                }
+            }
+            Interlocked.Exchange(ref comboDown[i], now);
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                Thread.Sleep(COMBO_MS);
+                // still waiting alone: its own job starts now and is let go on release
+                if (Interlocked.CompareExchange(ref comboDown[i], -2, now) == now) SpecialJob(cfg, name, i, true);
+            });
+            return true;
+        }
+        long was = Interlocked.Exchange(ref comboDown[i], 0);
+        Interlocked.Exchange(ref mJobHeldSince[i], 0);
+        if (was > 0) { SpecialJob(s, name, i, true); SpecialJob(s, name, i, false); }   // a quick tap
+        else if (was == -2) SpecialJob(s, name, i, false);
+        return true;                                                             // -1: used by the combo
+    }
+
+    /// <summary>The key's own job ([keys] M1..M4).</summary>
+    static void SpecialJob(Settings s, string name, int mi, bool down)
+    {
+        string action;
+        if (!s.Keys.TryGetValue(name, out action)) return;
         if (IsOwn(action)) return;                          // "own": its media key is let through (see MKeysTakeOver)
         // its built-in media key is held back (KeyHook), also the keyboard's repeats of it while the M key is held
         long now = DateTime.UtcNow.Ticks;
         Interlocked.Exchange(ref lastMJobTicks, now);
-        int mi = Array.IndexOf(SPECIAL_NAMES, name);
         if (mi >= 0 && mi < 4) Interlocked.Exchange(ref mJobHeldSince[mi], down ? now : 0);
+        RunJob(name, action, mi, down);
+    }
+
+    /// <summary>Runs a numpad job: a single-key remap / mouse button is held until <paramref name="down"/> = false,
+    /// anything else runs on the press. <paramref name="id"/> = the key or combo name (remaps are tracked by it).</summary>
+    static void RunJob(string id, string action, int mi, bool down)
+    {
+        int vk;
         string a = action.Trim();
         if (a.Equals("none", StringComparison.OrdinalIgnoreCase)) return;          // no job: only its media key is dropped
         if (a.StartsWith("focus:", StringComparison.OrdinalIgnoreCase)) { FocusKeyEdge(mi, a.Substring(6), down); return; }
-        if (a.StartsWith("mouse:", StringComparison.OrdinalIgnoreCase) && IsMouseButton(a.Substring(6))) { if (down) PressRemap("n:" + name, -1, a.Substring(6).Trim().ToLowerInvariant()); return; }   // v1.9.11; v1.20 held in sentDown
+        if (a.StartsWith("mouse:", StringComparison.OrdinalIgnoreCase) && IsMouseButton(a.Substring(6)))   // v1.9.11; v1.20 held in sentDown
+        { if (down) PressRemap("n:" + id, -1, a.Substring(6).Trim().ToLowerInvariant()); else ReleaseRemap("n:" + id); return; }
         if (a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase)) WheelAction(a.Substring(6), down);
-        else if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk)) { if (down) PressRemap("n:" + name, vk, null); }
+        else if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk))
+        { if (down) PressRemap("n:" + id, vk, null); else ReleaseRemap("n:" + id); }
         else if (down) ThreadPool.QueueUserWorkItem(_ => RunAction(a));
     }
 

@@ -135,6 +135,8 @@ public sealed class AppSettings
     /// <summary>v2.0.1 (owner's laptop test): M1 / M2 got their default focus jobs once (start / pause, skip; together
     /// = focus mode on / off). Never again after that, so a key the user cleared stays clear.</summary>
     public bool FocusKeysDefaulted { get; set; }
+    /// <summary>v2.0.1: the bridge's built-in "two M keys with timer jobs together" was written out as a [keys] combo, once.</summary>
+    public bool FocusChordMigrated { get; set; }
     public string? BreakColor { get; set; }
     public string? LongColor { get; set; }
     /// <summary>v1.9.5 (user): used-up F keys: "black" | "normal" (the lighting shows through) | RRGGBB.</summary>

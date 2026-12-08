@@ -111,7 +111,7 @@ public partial class MainWindow
     static string KeyTitle(string n) =>
         n.StartsWith("Bar") && n.Length == 4 ? L.T("Battery bar ") + n[3]
         : n == "Wheel" ? L.T("Numpad Wheel")
-        : KeyboardLayout.SpecialKeys.FirstOrDefault(k => k.Name == n).Label ?? KeyboardLayout.DisplayName(n);
+        : KeyboardLayout.SpecialLabel(n) ?? KeyboardLayout.DisplayName(n);
 
     /// <summary>All groups with the keys that are on this map (ISO / ANSI).</summary>
     List<(string Name, string[] Keys, bool Custom)> Groups()

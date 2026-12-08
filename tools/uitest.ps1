@@ -625,9 +625,9 @@ $tests['tour'] = {
 $tests['focus'] = {
     # v1.9.4: the switch turns focus mode on (ready look), Start runs it (F1 in the focus colour), the switch off clears it
     Page 'Focus'; Tab 'Timer'
-    # v1.24 (R18): no Focus mode switch on the page; "Arm timer" in the ⋯ menu shows the ready look, End timer clears it
+    # v2.0.1 (owner): the Focus mode switch in the card header shows the ready look (the ⋯ menu is gone), End timer clears it
     if ((ById $win 'FocusEndBtn').Current.IsEnabled) { Click (ById $win 'FocusEndBtn'); Start-Sleep -Milliseconds 500 }
-    MenuPick 'FocusMoreBtn' 'Get timer ready' 
+    $fsw = ById $win 'FocusModeSwitch'; if ((Pat $fsw $TOG).Current.ToggleState -ne 'On') { (Pat $fsw $TOG).Toggle() }
     $f12r = Until { $x = (Frame).Substring(14 * 6, 6); if ($x -ne '000000' -and $x -ne 'FF1818' -and $x -ne '006FFF') { $x } } 3000; if (-not $f12r) { $f12r = (Frame).Substring(14 * 6, 6) }
     Check 'focus mode on = ready look' ($f12r -ne '000000' -and $f12r -ne 'FF1818' -and $f12r -ne '006FFF') "f12 ready=$f12r"
     $fc = [regex]::Match((AppJson), '"FocusColor":"([0-9A-Fa-f]{6})"').Groups[1].Value.ToUpper(); if (-not $fc) { $fc = 'FF1818' }
