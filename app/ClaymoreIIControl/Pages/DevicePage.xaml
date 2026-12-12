@@ -30,7 +30,7 @@
                         <TextBlock Grid.Row="1" FontSize="13" Foreground="{DynamicResource MutedBrush}" Text="Connection" VerticalAlignment="Center"/>
                         <TextBlock Grid.Row="1" Grid.Column="1" x:Name="BatConn" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Grid.Row="2" x:Name="BatSignalLabel" FontSize="13" Foreground="{DynamicResource MutedBrush}" Text="Answers" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="BatSignal"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="BatSignal" TextWrapping="Wrap" Tag="wrap"/>
                         <TextBlock Grid.Row="3" x:Name="BatVoltLabel" FontSize="13" Foreground="{DynamicResource MutedBrush}" Text="Voltage" VerticalAlignment="Center"/>
                         <TextBlock Grid.Row="3" Grid.Column="1" x:Name="BatVolt" ToolTip="Voltage reported by the keyboard. Not yet verified with a meter."/>
                         <TextBlock Grid.Row="4" x:Name="BatEstLabel" FontSize="13" Foreground="{DynamicResource MutedBrush}" Text="App estimate" VerticalAlignment="Center"/>
