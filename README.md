@@ -11,7 +11,7 @@ A free, lightweight Armoury Crate alternative for the **ASUS ROG Claymore II** o
 
 **[Download the latest release](https://github.com/TheGed/Claymore-II-Control/releases/latest)** · [Install and verify](#install) · [Explore the app](#explore-the-app) · [Privacy](PRIVACY.md)
 
-In short, compared with Armoury Crate: no admin rights for per-user use, no Windows services or kernel drivers, a fraction of the memory, and features Armoury lacks: per-key colours and ripples over effects, live and music effects, a numpad wheel with modes, battery history, a focus timer, OpenRGB sync and dongle pairing. [Full comparison](#compared-with-armoury-crate).
+In short, compared with Armoury Crate: no admin rights (except Microsoft's one-time .NET install, if your PC lacks it), no Windows services or kernel drivers, a fraction of the memory, and features Armoury lacks: per-key colours and ripples over effects, live and music effects, a numpad wheel with modes, battery history, a focus timer, OpenRGB sync and dongle pairing. [Full comparison](#compared-with-armoury-crate).
 
 **Contents:** [Built for one keyboard](#built-for-one-keyboard) · [Why it's built this way](#why-its-built-this-way) · [Words the app uses](#words-the-app-uses) · [Compared with Armoury Crate](#compared-with-armoury-crate) · [Install](#install) · [Explore the app](#explore-the-app) · [What's new](#whats-new) · [Sync with OpenRGB](#sync-with-openrgb) · [Start with Windows](#start-with-windows) · [Porting to another ASUS keyboard](#porting-to-another-asus-keyboard) · [Known limits](#known-limits) · [Help and project notes](#help-and-project-notes) · [Contributors](#contributors) · [Credits](#credits) · [License](#license)
 
@@ -22,7 +22,7 @@ In short, compared with Armoury Crate: no admin rights for per-user use, no Wind
 ## Built for one keyboard
 
 - **Claymore II only.** The app never controls your fans, RAM or other RGB devices. For a shared effect, it works with standard OpenRGB and its official plugins, without a custom build.
-- **No admin rights for normal use.** Install per user, run the app and change its settings without elevation. There are no Windows services or kernel drivers. Windows asks for admin rights only if you choose the optional all-users install.
+- **No admin rights for normal use.** Setup installs for your Windows user. If your PC doesn't have Microsoft .NET 10 Desktop Runtime yet, Setup downloads it from Microsoft and Windows asks for permission once; the portable ZIP needs nothing. There are no Windows services or kernel drivers.
 - **Leave the window closed.** A small background helper keeps the keyboard running. On the test PC, the helper used about 30–40 MB of RAM and next to no CPU at idle.
 - **Local by default.** No account is needed, and key presses are not logged or uploaded. Battery history and diagnostic logs are local. The app only goes online for optional Google Drive backups or GitHub update checks and downloads you choose. See [Privacy](PRIVACY.md) for what is read and stored.
 
@@ -38,8 +38,8 @@ This is an unofficial project. It is not affiliated with, endorsed by or sponsor
   language would still need that code written once per system. On Linux, catching keys needs a root-installed udev
   rule (against our no-admin rule); on macOS, the user has to grant Input Monitoring and Accessibility.
 - **C# and .NET.** The background helper runs on the .NET Framework that comes with Windows, so it needs no runtime
-  download and stays at about 30–40 MB of RAM. The settings window is WPF on .NET 10, bundled with the installer, and
-  uses memory only while it is open.
+  download and stays at about 30–40 MB of RAM. The settings window is WPF on .NET 10 (Setup installs it from Microsoft if
+  it is missing; the portable ZIP carries it) and uses memory only while it is open.
 - **Why not Electron or a web UI?** Electron apps usually use 100–200 MB of RAM. That's the kind of weight this
   project set out to remove.
 - **What we'd pick for other systems.** Avalonia (C# on Windows, Linux and macOS) would keep most of the code. Rust
@@ -76,12 +76,12 @@ sources listed below the tables.
 
 | | Claymore II Control | Armoury Crate |
 |---|---|---|
-| **Admin rights** | ✅ None (per-user; "for all users" is optional) | ❌ Required: the installer asks for administrator rights |
+| **Admin rights** | ✅ None for the app (per user); Microsoft's .NET 10 installer asks once if .NET is missing | ❌ Required: the installer asks for administrator rights |
 | **What runs in the background** | ✅ One small program for your account. No Windows services, no kernel drivers | ❌ Several Windows services: Armoury Crate (or Lite) Service, ASUS Framework Service, Aura Service, ROG Live Service [1] |
 | **Kernel driver** | ✅ None | ❌ AsIO3.sys, which had a privilege-escalation flaw (CVE-2025-3464, fixed June 2025) [3] |
 | **Internet and account** | ✅ Never goes online unless you turn on the Google Drive backup or the update check; no account | Needs the internet to install [1]; offers sign-in with an ASUS, Google or Facebook account [1] |
 | **Memory and CPU** | ✅ About 30–40 MB of RAM and next to no CPU; the tray icon is optional (about 40 MB) | ⚠️ In our Windows 11 test machine, idle with its window closed and no keyboard attached: 10 programs and services, about 200 MB of RAM in use (about 1.2 GB reserved); ours on the same machine: 2 programs, about 65 MB. Users on ASUS's forum report high memory use too [5] |
-| **Download and size** | ✅ Setup.exe about 52 MB, about 160 MB installed (.NET included) | Downloads the app and its services during setup [1]; extra features (Aura Sync, macro recording) are further downloads **(tested)** |
+| **Download and size** | ✅ Setup.exe about 7 MB, about 35 MB installed; .NET 10 (about 57 MB) comes from Microsoft only if the PC lacks it | Downloads the app and its services during setup [1]; extra features (Aura Sync, macro recording) are further downloads **(tested)** |
 | **Source code** | ✅ Open (MIT) | ❌ Not published |
 | **Uninstall** | ✅ Windows' Installed apps; asks whether to keep your settings | Each part in Installed apps, or a separate Uninstall Tool, then a restart [1] |
 
@@ -119,12 +119,15 @@ Our sizes, memory and CPU figures were measured on the test PC. The full test no
 
 ## Install
 
-**Windows 10 or 11, x64.** Both downloads bundle .NET. Get the files and `SHA256SUMS.txt` from the same [GitHub release](https://github.com/TheGed/Claymore-II-Control/releases/latest).
+**Windows 10 or 11, x64.** Get the files and `SHA256SUMS.txt` from the same [GitHub release](https://github.com/TheGed/Claymore-II-Control/releases/latest).
 
 | Download | How to use it |
 | --- | --- |
-| **`ClaymoreIIControl-<version>-Setup.exe`** | Choose **Install for me only** (the default) for a no-admin install. Setup lets you choose whether lighting starts at sign-in, 30 seconds later, or not at all. Run a newer Setup to update without losing your settings or startup choice. Uninstall from Windows' installed apps list; settings are kept unless you choose to remove them. |
-| **`ClaymoreIIControl-<version>-Portable.zip`** | Extract it into a folder under your Windows user account and run `ClaymoreIIControl.exe`. Settings stay in the adjacent `Data` folder. If you enable **Start with Windows**, turn it off before moving or deleting the folder so the sign-in task doesn't point to the old location. |
+| **`ClaymoreIIControl-<version>-Setup.exe`** | Installs for your Windows user, without admin rights. If .NET 10 Desktop Runtime is missing, Setup downloads it from Microsoft (about 57 MB; Windows asks for permission once). Setup lets you choose whether lighting starts at sign-in, 30 seconds later, or not at all. Run a newer Setup to update without losing your settings or startup choice. Uninstall from Windows' installed apps list; settings are kept unless you choose to remove them. |
+| **`ClaymoreIIControl-<version>-Portable.zip`** | Extract it into a folder under your Windows user account and run `ClaymoreIIControl.exe`. Settings stay in the adjacent `Data` folder. If you enable **Start with Windows**, turn it off before moving or deleting the folder so the sign-in task doesn't point to the old location. Carries .NET: runs on any PC. |
+| **`ClaymoreIIControl-<version>-Portable-Small.zip`** | The same portable app without .NET (about 8 MB). Needs Microsoft .NET 10 Desktop Runtime on the PC; without it, Windows shows a message with a download link. |
+
+**Need .NET 10?** Get **.NET Desktop Runtime 10 (Windows x64)** from [Microsoft](https://dotnet.microsoft.com/download/dotnet/10.0), or run `winget install Microsoft.DotNet.DesktopRuntime.10`. Only the Setup and the small portable ZIP need it.
 
 **Verify before running.** Releases are unsigned. In PowerShell, run the following with the actual name of your download, using the ZIP name if you chose portable:
 
@@ -145,7 +148,7 @@ Connect by USB cable or the 2.4 GHz dongle. You can leave the dongle plugged in 
 powershell -ExecutionPolicy Bypass -File install\install-simple.ps1     # per-user; -Uninstall removes it
 ```
 
-`.\build.ps1 -Release` builds the installer and the portable zip into `.\release`. It needs
+`.\build.ps1 -Release` builds the installer and both portable zips into `.\release`. It needs
 [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer, which installs per-user with
 `winget install JRSoftware.InnoSetup --scope user`. The background helper is compiled with the `csc.exe` that ships
 with Windows (.NET Framework 4.8).
@@ -328,7 +331,6 @@ Nothing has been tried on another keyboard yet. Verified notes for other models 
 - **What runs onboard:** Only built-in lighting effects and simple assignments are intended for onboard use. Onboard assignments work without the app (checked, per stored profile); recorded macros, typed text, program launches and custom wheel actions need the app.
 - **Battery readings:** Voltage hasn't been checked against a meter, so the resulting estimates are rough. The keyboard's exact thresholds for its own four-bar battery display are also unverified.
 - **Wireless and sleep:** The dongle hasn't been tested as thoroughly as the cable. Its answer rating measures response time and missed replies, not radio signal strength (RSSI). Logs suggest the keyboard's own sleep timer expires under app control, but a timed retest is pending. The screen-off fallback for Modern Standby is also unverified on a Modern Standby laptop. **On the USB cable**, Windows can leave the keyboard suspended after the PC wakes: the lights stay off and keys don't respond until the cable is replugged. To avoid this, check **Allow this device to wake the computer** in Device Manager › Keyboards › each Claymore II entry › Power Management. The dongle doesn't need this setting: the keyboard links again by itself after wake (both checked on the keyboard).
-- **All-users uninstall:** Turn off **Start with Windows** in each account before uninstalling. The uninstaller can't clean up another user's tray startup entry or settings folder.
 
 ## Help and project notes
 
