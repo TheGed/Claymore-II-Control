@@ -2291,5 +2291,8 @@
  "Focus mode on / off. On: the F-row shows the timer. Off: your lighting comes back.": "Fokusmodus an / aus. An: Die F-Reihe zeigt den Timer. Aus: Ihre Beleuchtung kehrt zurück.",
  "M1 + M2 together (numpad)": "M1 + M2 zusammen (Ziffernblock)",
  "M2 + M3 together (numpad)": "M2 + M3 zusammen (Ziffernblock)",
- "M3 + M4 together (numpad)": "M3 + M4 zusammen (Ziffernblock)"
+ "M3 + M4 together (numpad)": "M3 + M4 zusammen (Ziffernblock)",
+ "Other Keyboards": "Andere Tastaturen",
+ "Light effects only from the Claymore": "Lichteffekte nur durch die Claymore",
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "Tastenwellen und Tipp-Heatmap reagieren nicht auf andere Tastaturen, etwa die eingebaute Tastatur eines Laptops. Makros funktionieren auf jeder Tastatur."
 }

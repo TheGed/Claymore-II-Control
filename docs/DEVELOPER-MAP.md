@@ -1312,7 +1312,16 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   "for all users" install stops Setup with a message (`OldAllUsers`, HKLM uninstall key), silent Setup runs the .NET
   installer `/quiet`. Not changed: non-neighbour old focus chords (M1 + M3) are not migrated (owner: neighbours only).
   uitest 68/68 after the fixes. **Raw Input** (other keyboards making ripples): research only, see the notes
-  (`raw-input-research.md`): Raw Input drives ripples / heat, the hook keeps macros; owner decides.
+  (`raw-input-research.md`).
+- **Other keyboards (owner: "do what's needed", 2026-12-12):** `bridge/Bridge.RawInput.cs`. The hook still does
+  everything (macros work on every keyboard); a first press's ripple / heat goes through `ReactiveKey`: with
+  `[input] claymore_only` (default 1) and a Claymore keyboard in Windows' raw device list (`rawReady`) it waits
+  `RAW_DELAY_MS` (50) and is dropped when Raw Input (message-only `RawSink` on the main thread, keyboards,
+  INPUTSINK | DEVNOTIFY) reports the same scan code from a device whose name lacks VID_0B05&PID_1934 / 196B
+  (`ForeignPress`; a foreign press seen first is kept `RAW_MATCH_MS` = 150). Every failure = the old behaviour (lights
+  up). Keys the hook swallows (macros) never reach Raw Input, so they still ripple. App: Settings › General › Other
+  Keyboards (`ClaymoreOnlyBox`). Checked: "Claymore keyboard found" on the owner's PC (cable). Unverified: desk tests
+  AE8-AE11 (dongle, numpad, timing).
 
 ### v2.0.0 (2026-12-06): going public - uitest off the screen, README pictures
 - **uitest on its own desktop:** the cloak in `UiTestMode` did not hold (measured: no cloak, drop-down popups topmost at the

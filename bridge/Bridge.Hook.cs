@@ -370,9 +370,8 @@ static partial class ClaymoreIIBridge
                 // key press even with ripples off). While the loop is idle it is woken so the ripple starts at once.
                 var lit = cfg;
                 bool ripple = lit.RippleMode != "off", heat = lit.Effect == "heatmap";
-                if (ripple) AddRipple(scan);
-                if (heat) AddHeat(KeyIndex(scan));
-                if (ripple || heat) { dirty = true; if (!loopAnimating) Wake(); }
+                // v2.0.1: other keyboards' presses are filtered out (Bridge.RawInput.cs, [input] claymore_only)
+                if (ripple || heat) ReactiveKey(scan, ripple, heat);
             }
             else if (up) lock (held) held.Remove(scan);
             if (scan == 0x45) { if (first) PanicDown(); else if (up) PanicUp(); }   // v2.0.0 panic key: Pause held 3 s

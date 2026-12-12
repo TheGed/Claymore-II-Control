@@ -2291,5 +2291,8 @@
  "Focus mode on / off. On: the F-row shows the timer. Off: your lighting comes back.": "Odak modu açık / kapalı. Açık: F satırı zamanlayıcıyı gösterir. Kapalı: aydınlatmanız geri gelir.",
  "M1 + M2 together (numpad)": "M1 + M2 birlikte (numpad)",
  "M2 + M3 together (numpad)": "M2 + M3 birlikte (numpad)",
- "M3 + M4 together (numpad)": "M3 + M4 birlikte (numpad)"
+ "M3 + M4 together (numpad)": "M3 + M4 birlikte (numpad)",
+ "Other Keyboards": "Diğer Klavyeler",
+ "Light effects only from the Claymore": "Efektleri yalnızca Claymore tetikler",
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "Tuş dalgaları ve Yazma ısı haritası, dizüstü bilgisayarın kendi klavyesi gibi diğer klavyelerdeki tuş basışlarını yok sayar. Makrolar her klavyede çalışır."
 }

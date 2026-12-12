@@ -2291,5 +2291,8 @@
  "Focus mode on / off. On: the F-row shows the timer. Off: your lighting comes back.": "Режим фокуса вкл. / выкл. Вкл.: F-ряд показывает таймер. Выкл.: возвращается ваша подсветка.",
  "M1 + M2 together (numpad)": "M1 + M2 вместе (цифровой блок)",
  "M2 + M3 together (numpad)": "M2 + M3 вместе (цифровой блок)",
- "M3 + M4 together (numpad)": "M3 + M4 вместе (цифровой блок)"
+ "M3 + M4 together (numpad)": "M3 + M4 вместе (цифровой блок)",
+ "Other Keyboards": "Другие клавиатуры",
+ "Light effects only from the Claymore": "Эффекты только от нажатий на Claymore",
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "«Волны от нажатий» и «Карта нажатий» не реагируют на другие клавиатуры, например на встроенную клавиатуру ноутбука. Макросы работают на всех клавиатурах."
 }

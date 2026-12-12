@@ -2291,5 +2291,8 @@
  "Focus mode on / off. On: the F-row shows the timer. Off: your lighting comes back.": "집중 모드 켜기 / 끄기. 켜기: F열에 타이머가 표시됩니다. 끄기: 조명이 다시 돌아옵니다.",
  "M1 + M2 together (numpad)": "M1 + M2 함께(숫자패드)",
  "M2 + M3 together (numpad)": "M2 + M3 함께(숫자패드)",
- "M3 + M4 together (numpad)": "M3 + M4 함께(숫자패드)"
+ "M3 + M4 together (numpad)": "M3 + M4 함께(숫자패드)",
+ "Other Keyboards": "다른 키보드",
+ "Light effects only from the Claymore": "Claymore 입력에만 조명 효과 반응",
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "키 물결과 입력 히트맵은 노트북 내장 키보드 등 다른 키보드의 입력에 반응하지 않습니다. 매크로는 모든 키보드에서 작동합니다."
 }

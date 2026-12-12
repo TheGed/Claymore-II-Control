@@ -2291,5 +2291,8 @@
  "Focus mode on / off. On: the F-row shows the timer. Off: your lighting comes back.": "专注模式 开 / 关。开：F 键行显示计时器。关：恢复你的灯光。",
  "M1 + M2 together (numpad)": "M1 + M2 同时按（数字小键盘）",
  "M2 + M3 together (numpad)": "M2 + M3 同时按（数字小键盘）",
- "M3 + M4 together (numpad)": "M3 + M4 同时按（数字小键盘）"
+ "M3 + M4 together (numpad)": "M3 + M4 同时按（数字小键盘）",
+ "Other Keyboards": "其他键盘",
+ "Light effects only from the Claymore": "仅 Claymore 的按键触发灯效",
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "按键涟漪和打字热力图不响应其他键盘（如笔记本电脑自带的键盘）的按键。宏在所有键盘上都可用。"
 }

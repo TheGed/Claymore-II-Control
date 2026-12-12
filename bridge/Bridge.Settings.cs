@@ -94,6 +94,7 @@ static partial class ClaymoreIIBridge
         public Dictionary<string, string> Hold = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public int HoldMs = 200;
         public bool MacrosEnabled = true;
+        public bool ClaymoreOnly = true;            // v2.0.1 [input] claymore_only: ripples / heat only from the Claymore's keys
         public string WheelMode = "volume";         // [wheel] mode: volume | scroll | hscroll | zoom | brightness | macros (per profile)
         public string[] WheelCycle = { "volume", "scroll", "zoom" };   // [wheel] cycle: modes "wheel:cycle" (M3) steps through
         public string WheelHold = "hscroll";        // [wheel] hold: the mode while "wheel:hold" (M4) is held
@@ -536,6 +537,11 @@ static partial class ClaymoreIIBridge
                     // a look: lighting, its fixed keys and lock-key lights; battery lights only when it has its own (mode 5)
                     bool batteryLights = mode == 5 && section == "battery" && (k == "gauge" || k == "low" || k == "indicator" || k == "bar_colors" || k == "bar_steps");
                     if (!lighting && section != "fixed" && section != "locks" && !batteryLights) continue;
+                }
+                if (section == "input")                                   // v2.0.1, main settings only
+                {
+                    if (k == "claymore_only" && mode == 0) s.ClaymoreOnly = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
+                    continue;
                 }
                 if (section == "locks")
                 {

@@ -463,6 +463,7 @@ static partial class ClaymoreIIBridge
                 worker.IsBackground = true; worker.Start();
                 Log(sandbox ? "Started in the sandbox (simulated keyboard, no key hook, sandbox id " + CONTROL_PORT + ")" : "Started (keyboard, effects, ripples, macros)");
                 uiWindow = new PowerWindow();
+                if (!sandbox) StartRawInput();         // v2.0.1: ripples / heat only from the Claymore (Bridge.RawInput.cs)
                 Application.Run(uiWindow);
                 return 0;
             }

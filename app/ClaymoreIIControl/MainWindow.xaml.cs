@@ -507,6 +507,7 @@ public partial class MainWindow : Window
             SelectTag(LayoutBox, _iso ? "iso" : "ansi");
             LoadLabelLayouts();
             TrayAtSignIn.IsChecked = StartupManager.TrayAtSignIn;
+            ClaymoreOnlyBox.IsChecked = GetB("input", "claymore_only", true);
             LoadOpenRgbSettings();
             LoadProfiles();            string rm = Get("ripple", "mode", "auto");
             (rm == "color" ? RipColor : rm == "off" ? RipOff : RipAuto).IsChecked = true;
@@ -1801,6 +1802,9 @@ public partial class MainWindow : Window
         try { StartupManager.TrayAtSignIn = TrayAtSignIn.IsChecked == true; }
         catch (Exception ex) { StatusText.Text = L.T("Couldn't change the setting: ") + ex.Message; }
     }
+
+    /// <summary>v2.0.1: ripples / Type heat only from the Claymore's keys (the bridge tells keyboards apart with Raw Input).</summary>
+    internal void ClaymoreOnly_Click(object sender, RoutedEventArgs e) => Set("input", "claymore_only", ClaymoreOnlyBox.IsChecked == true ? "1" : "0");
 
     internal void FirstRun_Click(object sender, RoutedEventArgs e) => RunFirstRun();
 

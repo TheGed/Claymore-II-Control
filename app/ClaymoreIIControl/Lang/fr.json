@@ -2291,5 +2291,8 @@
  "Focus mode on / off. On: the F-row shows the timer. Off: your lighting comes back.": "Mode concentration activé / désactivé. Activé : la rangée F affiche le minuteur. Désactivé : votre éclairage revient.",
  "M1 + M2 together (numpad)": "M1 + M2 ensemble (pavé num.)",
  "M2 + M3 together (numpad)": "M2 + M3 ensemble (pavé num.)",
- "M3 + M4 together (numpad)": "M3 + M4 ensemble (pavé num.)"
+ "M3 + M4 together (numpad)": "M3 + M4 ensemble (pavé num.)",
+ "Other Keyboards": "Autres claviers",
+ "Light effects only from the Claymore": "Effets déclenchés par le Claymore seul",
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "Les ondulations des touches et la carte de frappe ignorent les autres claviers, comme celui d’un PC portable. Les macros fonctionnent sur tous les claviers."
 }

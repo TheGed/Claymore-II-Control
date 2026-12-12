@@ -2291,5 +2291,8 @@
  "Focus mode on / off. On: the F-row shows the timer. Off: your lighting comes back.": "集中モードのオン / オフ。オン: F 列にタイマーを表示します。オフ: ライティングが戻ります。",
  "M1 + M2 together (numpad)": "M1 + M2 同時押し (テンキー)",
  "M2 + M3 together (numpad)": "M2 + M3 同時押し (テンキー)",
- "M3 + M4 together (numpad)": "M3 + M4 同時押し (テンキー)"
+ "M3 + M4 together (numpad)": "M3 + M4 同時押し (テンキー)",
+ "Other Keyboards": "ほかのキーボード",
+ "Light effects only from the Claymore": "Claymore のキー入力だけでエフェクトを起動",
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "キーリップルと入力ヒートマップは、ノート PC の内蔵キーボードなど、ほかのキーボードの入力には反応しません。マクロはどのキーボードでも動作します。"
 }

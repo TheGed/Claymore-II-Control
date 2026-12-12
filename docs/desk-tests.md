@@ -415,6 +415,22 @@ Desk commands need `[debug] desk_tests = true` in `ClaymoreIIBridge.ini`; send t
 | AD8 | **What `12 12` means** (`[debug] desk_tests`): cable in, no stored key changes: `QUERYRAW 12 12` (expect `00 00`). Store one remap on the keyboard (Macros › Keys › Store on the keyboard), ask again; store a second one, ask again; remove both, ask again | If the bytes follow the stored changes (e.g. `02 04` with one), it is about stored remaps, not the layout. Write down every reply  — **2026-12-06:** `00 00` with one remap stored, with the power switch off / on, after a dongle → cable switch, with the keyboard drawing its own battery bars, and through 20 s of the charging animation. `02 04` seen only at 14:15 that day and in the 11-25 Armoury captures: not remaps, not the battery. Meaning unknown, not used |
 | AD6 | **Wake without "Allow this device to wake the computer":** Device Manager › the keyboard / dongle › Power Management, untick it (needs your admin rights once); dongle only, sleep the PC, wake it with the power button | Does the keyboard link and light up again by itself? Write down what happens; tick it again afterwards. **2026-12-06 ✅ on the dongle:** wake off on the dongle's 3 wake entries (MI_00, MI_02 Col04, MI_03, set by Claude through WMI `MSPower_DeviceWakeEnable` with the owner's UAC OK), PC woken with the mouse: link up at once (16:53:02), keyboard typed. Turned back on afterwards. **Cable ❌ (confirmed, 16:55):** wake off on all 7 cable entries + the dongle's, cable + dongle in, woken with the mouse: the cable reopens but every write times out (device suspended) until the cable is replugged (16:55:38), then the dongle and the cable work again. So the cable needs "Allow this device to wake the computer"; the dongle doesn't. Everything turned back on (cable 7, dongle 3 entries as before) |
 
+## AE. v2.0.1 checks (added 2026-12-12) - M key combos, Focus switch, laptop, small Setup, other keyboards
+
+| # | Check | Expect / write down |
+|---|---|---|
+| AE1 | **M key combos, cable:** Focus on (M1 start / pause, M2 skip, M1 + M2 focus mode by default). Tap M1, tap M2, press M1 + M2 together, hold M1 | Taps run their own job (about 0.2 s later than before); M1 + M2 together = focus mode on / off, neither key runs its own job; nothing stays held |
+| AE2 | Same as AE1 on the **dongle**; also M2 + M3 / M3 + M4 with a macro each (Macros › Keys) | Same. Write down if a together-press is sometimes missed (the 200 ms window may need changing) |
+| AE3 | **M1 tap latency:** does the 0.2 s wait of a combo key feel slow? | Owner's call: keep, shorten, or no wait when no combo has a job (that is already so) |
+| AE4 | **Focus page:** the switch in the Timer card header; card faded while off; pick Short break while idle | 05:00 shows at once; while a timer queues the next phase ("Starting in 10 s") the picker shows that phase |
+| AE5 | **Home top line:** a tip and "Why is my keyboard dark?" (Lights off) | Both at the top of Home, one line each |
+| AE6 | **Laptop at 150 %:** open every page | Tighter spacing, nothing cut off; a page that still doesn't fit scrolls |
+| AE7 | **Small Setup on a PC without .NET 10** (laptop, if it has none: Settings > Apps, "Microsoft Windows Desktop Runtime 10") | The Ready page says .NET will be downloaded (about 57 MB); Windows asks for permission once; the app starts afterwards. Cancel the permission once: Setup stops with the download link |
+| AE8 | **Other keyboards (Raw Input):** ripples on, type on another keyboard (laptop's own, or a second USB keyboard), then on the Claymore | Other keyboard: no ripples / heat on the Claymore. Claymore: ripples as before, no visible delay (they wait up to 50 ms). Bridge log: "Raw input: Claymore keyboard found" |
+| AE9 | Same on the **dongle**, and the **numpad** keys (numbers) | Claymore keys ripple, the other keyboard's don't |
+| AE10 | A Claymore key **with a macro** (e.g. Macros › Keys › F5 = a shortcut): press it | Ripple still shows (the hook swallows the key; Raw Input never sees it, so nothing cancels it) |
+| AE11 | Settings › General › Other Keyboards: switch **off**, type on the other keyboard | Its keys make ripples again (the old behaviour) |
+
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 
 First: Focus page › Timer keys › **Use M1 + M2**. Times can be set to 1 minute for quicker checks (Reset afterwards).
