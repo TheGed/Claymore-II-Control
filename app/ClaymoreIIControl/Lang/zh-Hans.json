@@ -1674,10 +1674,6 @@
  "Hide card": "隐藏卡片",
  "Move {0}": "移动 {0}",
  "Plug in the cable or the dongle": "请插入数据线或接收器",
- "I love my Claymore II. The numpad comes off and fits on either side, and I love typing on my linear ROG RX Red optical-mechanical switches. Their RGB LEDs sit in the centre of the stem, so light shines straight through the centred letters rather than coming from the top edge, as on typical Cherry MX-style switches.": "我很喜欢自己的 Claymore II。数字键盘可以拆下来，装在左边或右边。我也很喜欢用线性 ROG RX Red 光学机械轴打字的手感。这些轴的 RGB LED 位于轴芯中央，所以光线会直接透过居中的字母，而不像常见的 Cherry MX 式轴体那样从上缘照过来。",
- "I tried everything on my keyboard, one test at a time: lighting, macros, the numpad, the battery and onboard profiles. A lighting tool grew into a full control app in 12 languages.": "我在自己的键盘上把各项功能挨个试了一遍：灯效、宏、数字键盘、电池，还有板载配置文件。最初的灯效工具后来发展成了一个支持 12 种语言的完整控制应用。",
- "I built it with Claude, Anthropic’s AI assistant. I tested every step and made the decisions; Claude wrote most of the code.": "我是和 Anthropic 的 AI 助手 Claude 一起开发这款应用的。每一步都由我测试，决定也由我来做；大部分代码是 Claude 写的。",
- "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "我利用空闲时间做了这款应用，并免费分享出来。如果它能让你重新觉得这把键盘是自己的，那它就起到作用了。",
  "Moved to the app ✓": "已移至应用 ✓",
  "Removed from the keyboard ✓": "已从键盘内存中移除 ✓",
  "Checking the pairing…": "正在检查配对…",
@@ -2227,7 +2223,6 @@
  "Something wrong? Save the logs and attach the ZIP file to a GitHub issue. Keypresses, macros and typed text are never included.": "出问题了？保存日志并将 ZIP 文件附到 GitHub issue。绝不包含按键记录、宏或输入的文本。",
  "Start OpenRGB": "启动 OpenRGB",
  "Starts when you sign in (no admin rights needed). Windows' usual startup method can take up to a minute after sign-in.": "登录时启动（无需管理员权限）。使用 Windows 常规启动方式时，登录后可能要等最多一分钟。",
- "To control it, I had to keep Armoury Crate running, with its services, admin rights and background updates, all for one keyboard. So I started a side project: one app just for the keyboard. It needs no admin rights, keeps everything on this PC by default and works alongside OpenRGB for the rest of my setup.": "为了控制键盘，我不得不让 Armoury Crate 一直运行，还得连带用上它的服务、管理员权限和后台更新。这一切都只是为了这一把键盘。于是我另外做了个项目：一个只为这把键盘打造的应用。它不需要管理员权限，默认将所有数据留在这台电脑上，也能和我用来管理其他设备的 OpenRGB 同时运行。",
  "Use a Google Cloud “Desktop app” client with the Drive API enabled. Leave both fields blank to use the app's default credentials.": "使用已启用 Drive API 的 Google Cloud“桌面应用”客户端。将两个字段都留空，即可使用应用的默认凭据。",
  "Use these credentials": "使用这些凭据",
  "When an app rule switches the profile": "应用规则切换配置文件时",
@@ -2294,5 +2289,10 @@
  "M3 + M4 together (numpad)": "M3 + M4 同时按（数字小键盘）",
  "Other Keyboards": "其他键盘",
  "Light effects only from the Claymore": "仅 Claymore 的按键触发灯效",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "按键涟漪和打字热力图不响应其他键盘（如笔记本电脑自带的键盘）的按键。宏在所有键盘上都可用。"
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "按键涟漪和打字热力图不响应其他键盘（如笔记本电脑自带的键盘）的按键。宏在所有键盘上都可用。",
+ "At first, I regretted buying the Claymore II. The battery swelled in the first year, the keyboard flexed, and some keys stopped registering. F12 stopped working completely.": "刚开始，我后悔买了 Claymore II。第一年电池就鼓包了，键盘用起来会弯，有些按键按下去也没反应。F12 键彻底失灵了。",
+ "I still like how the keyboard feels to use, from the switches to the wrist rest, and I like the bright RGB lighting. The numpad comes off, and the keyboard works over USB or wirelessly.": "我还是喜欢这把键盘的使用手感，从轴体到腕托，用起来都很舒服。我也喜欢它明亮的 RGB 灯光。数字小键盘可以拆下来，键盘既可以通过 USB 连接，也可以无线连接。",
+ "I was trying to control the keyboard with OpenRGB. Claude got it to work, and then I asked Claude to make an app for the keyboard. The app almost worked on the first try. I got excited and spent weeks working on it. I made the decisions and tested every step, and Claude wrote most of the code.": "当时我在试着用 OpenRGB 控制这把键盘。Claude 帮我实现了控制，接着我就请 Claude 为这把键盘做一个应用。应用第一次试运行就差一点能用了。我很兴奋，接下来花了好几个星期继续做这个应用。每一步都由我来做决定和测试，大部分代码是 Claude 写的。",
+ "I’m very happy with how the app turned out, and I use almost every feature. I shared it for free so other Claymore II owners could have a better experience with their keyboards.": "我对应用最终的效果很满意，几乎每项功能我都在用。我把它免费分享出来，希望其他 Claymore II 用户也能用得更顺手。",
+ "If you have another ASUS keyboard, you can fork the project and use the porting guide on GitHub to adapt the app with Claude or another AI. Maybe someday those forks could become one app.": "如果你用的是其他型号的 ASUS 键盘，可以创建这个项目的分叉，参考 GitHub 上的移植指南，用 Claude 或其他 AI 修改应用，让它支持你的键盘。也许有一天，这些分叉可以合并成一个应用。"
 }

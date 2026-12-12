@@ -1674,10 +1674,6 @@
  "Hide card": "카드 숨기기",
  "Move {0}": "{0} 이동",
  "Plug in the cable or the dongle": "케이블이나 동글을 연결하세요",
- "I love my Claymore II. The numpad comes off and fits on either side, and I love typing on my linear ROG RX Red optical-mechanical switches. Their RGB LEDs sit in the centre of the stem, so light shines straight through the centred letters rather than coming from the top edge, as on typical Cherry MX-style switches.": "저는 제 Claymore II를 정말 좋아해요. 숫자 키패드를 떼어 양쪽 어느 쪽에든 붙일 수 있고, 리니어 방식의 ROG RX Red 광기계식 스위치로 타이핑하는 것도 무척 좋아해요. RGB LED가 스템 중앙에 있어서 일반적인 Cherry MX 스타일 스위치처럼 위쪽 가장자리에서 빛이 비치는 대신, 가운데에 있는 글자를 빛이 곧바로 통과해요.",
- "I tried everything on my keyboard, one test at a time: lighting, macros, the numpad, the battery and onboard profiles. A lighting tool grew into a full control app in 12 languages.": "제 키보드에서 조명, 매크로, 숫자 키패드, 배터리, 온보드 프로필까지 하나씩 모두 테스트해 봤어요. 조명 도구로 시작한 앱은 12개 언어를 지원하는 종합 제어 앱이 됐어요.",
- "I built it with Claude, Anthropic’s AI assistant. I tested every step and made the decisions; Claude wrote most of the code.": "Anthropic의 AI 어시스턴트 Claude와 함께 만들었어요. 단계마다 테스트하고 결정하는 일은 제가 맡았고, 코드는 대부분 Claude가 작성했어요.",
- "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "틈틈이 시간을 내서 만들고 무료로 공유했어요. 이 앱 덕분에 키보드가 다시 내 것처럼 느껴진다면, 제 역할을 다한 거예요.",
  "Moved to the app ✓": "앱으로 이동함 ✓",
  "Removed from the keyboard ✓": "키보드 메모리에서 삭제함 ✓",
  "Checking the pairing…": "페어링 확인 중…",
@@ -2227,7 +2223,6 @@
  "Something wrong? Save the logs and attach the ZIP file to a GitHub issue. Keypresses, macros and typed text are never included.": "문제가 있나요? 로그를 저장하여 ZIP 파일을 GitHub 이슈에 첨부하세요. 키 입력, 매크로, 입력한 텍스트는 포함되지 않습니다.",
  "Start OpenRGB": "OpenRGB 시작",
  "Starts when you sign in (no admin rights needed). Windows' usual startup method can take up to a minute after sign-in.": "로그인할 때 시작합니다(관리자 권한 불필요). Windows의 일반 시작 방식은 로그인 후 최대 1분이 걸릴 수 있습니다.",
- "To control it, I had to keep Armoury Crate running, with its services, admin rights and background updates, all for one keyboard. So I started a side project: one app just for the keyboard. It needs no admin rights, keeps everything on this PC by default and works alongside OpenRGB for the rest of my setup.": "키보드를 제어하려면 Armoury Crate를 계속 실행해 둬야 했어요. 키보드 한 대 때문에 서비스에 관리자 권한에 백그라운드 업데이트까지 따라왔죠. 그래서 키보드 전용 앱을 만드는 개인 프로젝트를 시작했어요. 관리자 권한이 필요 없고, 기본적으로 모든 데이터가 이 PC에만 남으며, 나머지 장비에 쓰는 OpenRGB와 함께 사용할 수 있어요.",
  "Use a Google Cloud “Desktop app” client with the Drive API enabled. Leave both fields blank to use the app's default credentials.": "Drive API가 켜진 Google Cloud “데스크톱 앱” 클라이언트를 사용하세요. 두 필드를 모두 비워 두면 앱의 기본 인증 정보를 사용합니다.",
  "Use these credentials": "이 인증 정보 사용",
  "When an app rule switches the profile": "앱 규칙이 프로필을 전환할 때",
@@ -2294,5 +2289,10 @@
  "M3 + M4 together (numpad)": "M3 + M4 함께(숫자패드)",
  "Other Keyboards": "다른 키보드",
  "Light effects only from the Claymore": "Claymore 입력에만 조명 효과 반응",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "키 물결과 입력 히트맵은 노트북 내장 키보드 등 다른 키보드의 입력에 반응하지 않습니다. 매크로는 모든 키보드에서 작동합니다."
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "키 물결과 입력 히트맵은 노트북 내장 키보드 등 다른 키보드의 입력에 반응하지 않습니다. 매크로는 모든 키보드에서 작동합니다.",
+ "At first, I regretted buying the Claymore II. The battery swelled in the first year, the keyboard flexed, and some keys stopped registering. F12 stopped working completely.": "처음에는 Claymore II를 산 걸 후회했습니다. 산 지 1년도 안 돼 배터리가 부풀었고, 키보드 본체는 누르면 휘었으며, 일부 키는 입력이 되지 않기 시작했습니다. F12는 아예 작동하지 않았습니다.",
+ "I still like how the keyboard feels to use, from the switches to the wrist rest, and I like the bright RGB lighting. The numpad comes off, and the keyboard works over USB or wirelessly.": "그래도 스위치를 누르는 느낌부터 손목 받침대의 사용감까지 여전히 마음에 들고, 밝은 RGB 조명도 좋습니다. 숫자패드는 분리할 수 있고, 키보드는 USB나 무선으로 연결해 쓸 수 있습니다.",
+ "I was trying to control the keyboard with OpenRGB. Claude got it to work, and then I asked Claude to make an app for the keyboard. The app almost worked on the first try. I got excited and spent weeks working on it. I made the decisions and tested every step, and Claude wrote most of the code.": "OpenRGB로 키보드를 제어해 보려고 했습니다. Claude가 OpenRGB로 키보드를 제어할 수 있게 해 줘서, 이어서 Claude에게 이 키보드용 앱을 만들어 달라고 했습니다. 앱은 첫 시도부터 거의 제대로 작동했습니다. 신이 나서 몇 주 동안 앱을 다듬었습니다. 무엇을 어떻게 할지는 제가 정하고 단계마다 테스트했으며, 코드는 대부분 Claude가 작성했습니다.",
+ "I’m very happy with how the app turned out, and I use almost every feature. I shared it for free so other Claymore II owners could have a better experience with their keyboards.": "완성된 앱이 무척 마음에 들고, 거의 모든 기능을 쓰고 있습니다. 다른 Claymore II 사용자들도 키보드를 더 편하게 쓸 수 있도록 앱을 무료로 공개했습니다.",
+ "If you have another ASUS keyboard, you can fork the project and use the porting guide on GitHub to adapt the app with Claude or another AI. Maybe someday those forks could become one app.": "다른 ASUS 키보드를 쓰신다면 프로젝트를 포크한 뒤, GitHub의 포팅 가이드를 참고해 Claude나 다른 AI의 도움으로 앱을 자신의 키보드에 맞게 수정할 수 있습니다. 언젠가는 그렇게 만든 포크들이 하나의 앱으로 합쳐질지도 모릅니다."
 }

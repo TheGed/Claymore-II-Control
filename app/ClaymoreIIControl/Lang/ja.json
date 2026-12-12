@@ -1674,10 +1674,6 @@
  "Hide card": "カードを隠す",
  "Move {0}": "{0} を移動",
  "Plug in the cable or the dongle": "ケーブルかドングルを接続してください",
- "I love my Claymore II. The numpad comes off and fits on either side, and I love typing on my linear ROG RX Red optical-mechanical switches. Their RGB LEDs sit in the centre of the stem, so light shines straight through the centred letters rather than coming from the top edge, as on typical Cherry MX-style switches.": "Claymore IIが大好きです。テンキーは取り外して左右どちらにも取り付けられますし、リニアタイプの光学メカニカルスイッチ、ROG RX Redの打ち心地も気に入っています。RGB LEDがステムの中心にあるので、一般的なCherry MXタイプのスイッチのように上端から光が差すのではなく、中央に配置された文字を光がまっすぐ透過します。",
- "I tried everything on my keyboard, one test at a time: lighting, macros, the numpad, the battery and onboard profiles. A lighting tool grew into a full control app in 12 languages.": "自分のキーボードで、ライティング、マクロ、テンキー、バッテリー、オンボードプロファイルを一つずつ、すべて試しました。ライティング用のツールは、12言語に対応した総合コントロールアプリになりました。",
- "I built it with Claude, Anthropic’s AI assistant. I tested every step and made the decisions; Claude wrote most of the code.": "AnthropicのAIアシスタント、Claudeと一緒に開発しました。各段階でテストを行い、判断を下したのは私で、コードの大半を書いたのはClaudeです。",
- "I made it in my spare time and shared it for free. If it makes your keyboard yours again, it’s done its job.": "空いた時間に作って、無料で公開しました。このアプリでキーボードがまた自分のものだと感じられるなら、役目は果たせたと思います。",
  "Moved to the app ✓": "アプリに移動しました ✓",
  "Removed from the keyboard ✓": "キーボードのメモリから削除しました ✓",
  "Checking the pairing…": "ペアリングを確認中…",
@@ -2227,7 +2223,6 @@
  "Something wrong? Save the logs and attach the ZIP file to a GitHub issue. Keypresses, macros and typed text are never included.": "問題がありますか? ログを保存し、ZIP ファイルを GitHub の issue に添付してください。キー入力、マクロ、入力したテキストは含まれません。",
  "Start OpenRGB": "OpenRGB を起動",
  "Starts when you sign in (no admin rights needed). Windows' usual startup method can take up to a minute after sign-in.": "サインイン時に起動します (管理者権限は不要)。Windows 標準の起動方法では、サインイン後に最大 1 分かかることがあります。",
- "To control it, I had to keep Armoury Crate running, with its services, admin rights and background updates, all for one keyboard. So I started a side project: one app just for the keyboard. It needs no admin rights, keeps everything on this PC by default and works alongside OpenRGB for the rest of my setup.": "キーボードを操作するには、たった 1 台のために、サービスや管理者権限、バックグラウンドでの更新を伴う Armoury Crate を起動したままにしておく必要がありました。そこで、キーボード専用のアプリを作ることにしました。管理者権限は不要で、既定ではすべてのデータがこの PC 内に留まり、ほかの機器に使っている OpenRGB とも併用できます。",
  "Use a Google Cloud “Desktop app” client with the Drive API enabled. Leave both fields blank to use the app's default credentials.": "Drive API を有効にした Google Cloud の「デスクトップアプリ」クライアントを使用します。両方の欄を空欄にすると、アプリの既定の認証情報を使います。",
  "Use these credentials": "この認証情報を使用",
  "When an app rule switches the profile": "アプリルールでプロファイルが切り替わったとき",
@@ -2294,5 +2289,10 @@
  "M3 + M4 together (numpad)": "M3 + M4 同時押し (テンキー)",
  "Other Keyboards": "ほかのキーボード",
  "Light effects only from the Claymore": "Claymore のキー入力だけでエフェクトを起動",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "キーリップルと入力ヒートマップは、ノート PC の内蔵キーボードなど、ほかのキーボードの入力には反応しません。マクロはどのキーボードでも動作します。"
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "キーリップルと入力ヒートマップは、ノート PC の内蔵キーボードなど、ほかのキーボードの入力には反応しません。マクロはどのキーボードでも動作します。",
+ "At first, I regretted buying the Claymore II. The battery swelled in the first year, the keyboard flexed, and some keys stopped registering. F12 stopped working completely.": "最初は、Claymore IIを買ったことを後悔しました。購入から1年以内にバッテリーが膨らみ、キーボード本体がたわみ、一部のキーを押しても入力が認識されなくなりました。F12はまったく反応しなくなりました。",
+ "I still like how the keyboard feels to use, from the switches to the wrist rest, and I like the bright RGB lighting. The numpad comes off, and the keyboard works over USB or wirelessly.": "それでも、スイッチの打鍵感やリストレストの使い心地は今でも気に入っています。明るいRGBライティングも好きです。テンキーは取り外せて、USB接続でもワイヤレス接続でも使えます。",
+ "I was trying to control the keyboard with OpenRGB. Claude got it to work, and then I asked Claude to make an app for the keyboard. The app almost worked on the first try. I got excited and spent weeks working on it. I made the decisions and tested every step, and Claude wrote most of the code.": "OpenRGBでキーボードを操作しようとしていました。Claudeのおかげで操作できるようになったので、今度はClaudeにこのキーボード用のアプリを作ってもらいました。最初の試作でアプリはほぼ動きました。それがうれしくて、何週間も開発を続けました。どう作るかは私が決め、各段階で動作を確認しました。コードの大半はClaudeが書きました。",
+ "I’m very happy with how the app turned out, and I use almost every feature. I shared it for free so other Claymore II owners could have a better experience with their keyboards.": "アプリの仕上がりにはとても満足していて、自分でもほとんどの機能を使っています。ほかのClaymore IIユーザーにもキーボードをもっと快適に使ってもらえるよう、無料で公開しました。",
+ "If you have another ASUS keyboard, you can fork the project and use the porting guide on GitHub to adapt the app with Claude or another AI. Maybe someday those forks could become one app.": "別のASUS製キーボードをお使いなら、このプロジェクトをフォークし、GitHubの移植ガイドを参考に、ClaudeやほかのAIを使って、お使いの機種に対応させることができます。いつか、そうしたフォークが一つのアプリにまとまるかもしれません。"
 }
