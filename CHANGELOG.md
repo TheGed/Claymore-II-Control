@@ -2,6 +2,19 @@
 
 What changed in each version of Claymore II Control, newest first. Downloads: [Releases](https://github.com/TheGed/Claymore-II-Control/releases).
 
+- **2.0.1:** **M key combos** - pressing two neighbouring M keys together (M1 + M2, M2 + M3, M3 + M4) can run its
+  own macro, key assignment or focus job; a key that is part of a combo still does its own job when pressed alone. The
+  old fixed "two M keys = focus mode" is now an M1 + M2 combo you can change or clear. **Focus**: an on/off switch on
+  the Timer card (the ⋯ menu is gone), the card is faded while focus mode is off, picking a phase shows its time at
+  once, and the first switch-on no longer freezes the window; with Focus on, M1 = start / pause, M2 = skip and M1 + M2 =
+  focus mode by default. **Other keyboards**: typing on another keyboard (for example a laptop's own) no longer makes
+  key ripples or Type heat on the Claymore; macros still work on every keyboard (Settings › General › Other Keyboards).
+  **Laptops**: windows shorter than 1000 px (for example 150 % scaling) get tighter spacing, text stays the same size.
+  **Home**: tips and "Why is my keyboard dark?" sit at the top; Current Preset shows up to 8 colour dots and a "+n".
+  **Smaller downloads**: the Setup is about 7 MB; if your PC doesn't have Microsoft .NET 10 Desktop Runtime yet, it
+  downloads it from Microsoft and Windows asks for permission once. Setup installs for your Windows user only (the "for
+  all users" choice is gone). Two portable ZIPs: **Portable** (carries .NET, runs on any PC) and **Portable-Small**
+  (about 8 MB, needs .NET 10). SHA256SUMS.txt now works with `sha256sum -c` on Linux.
 - **2.0.0:** **going public.** The **panic key** is now **Pause held for 3 seconds** (it was both Ctrl + Esc): it
   turns macros and key assignments off, the same hold turns them on again, and a small pop-up says which; Home has a
   "Stuck key?" tip and the **Macros and key assignments** switch has its own row at the top of Macros & Wheel › Keys.
