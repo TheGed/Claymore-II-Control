@@ -5,7 +5,7 @@ on the real thing). Many ASUS ROG keyboards speak the same command family, thoug
 a realistic project. This guide shows where the Claymore II is baked into the code and how to find your own
 keyboard's values safely.
 
-*Checked against the code of v1.24.1 (December 2026).*
+*Checked against the code of v2.0.1 (December 2026).*
 
 Everything learned about the Claymore II itself (commands, tests, open questions): [CLAYMORE-II-FINDINGS.md](CLAYMORE-II-FINDINGS.md).
 
@@ -59,7 +59,8 @@ next one checked.
    keyboard go into a desk-test list ([desk-tests.md](docs/desk-tests.md)) instead of being written down as fact.
 8. **An AI pair programmer.** Most of this project's code and research was done with Claude Code (Anthropic), model
    Opus 5.5 at medium effort, with the owner testing on the keyboard; a stronger model (Fable) reviewed it now and
-   then, and OpenAI's GPT-6.2 designed the v1.23 / v1.24 look (keyboard styles, layout, charts) and wrote the README. It works well for reading plugin / driver sources, decoding captures and keeping notes like protocol.md
+   then, and OpenAI's GPT-6.2 designed the v1.23 / v1.24 look (keyboard styles, layout, charts) and wrote the README; from v2.0.1 it also
+   reviews the code and researches questions (Windows Raw Input, the .NET installer) through the Codex command line. It works well for reading plugin / driver sources, decoding captures and keeping notes like protocol.md
    current. Give it this guide, protocol.md and DEVELOPER-MAP.md as a start, and test every command it suggests on
    your own keyboard yourself.
 
@@ -104,7 +105,7 @@ The bridge draws a 21 x 7 grid and sends each key's colour to an **LED id**:
 
 | What | Where |
 |---|---|
-| Wired / dongle PID (`1934`, `196b`) | `bridge/Bridge.Keyboard.cs`: `WiredPresent` and the `pid_` choice when opening; also `Bridge.Hardware.cs` (pairing) and `Bridge.Loop.cs` (device watch): search for `1934` / `196b` |
+| Wired / dongle PID (`1934`, `196b`) | `bridge/Bridge.Keyboard.cs`: `WiredPresent` and the `pid_` choice when opening; also `Bridge.Hardware.cs` (pairing), `Bridge.Loop.cs` (device watch) and `Bridge.RawInput.cs` (`IsClaymoreDevice`: which keyboard's presses make ripples, v2.0.1): search for `1934` / `196b` |
 | Dongle interface (pairing, link events) | `bridge/Bridge.Hardware.cs` (dongle open) |
 | Device name shown to the user | app texts ("Claymore II"), `install/ClaymoreIIControl.iss`, README; rename your fork |
 | Key table and positions | `bridge/ClaymoreIIBridge.cs` (step 2) |
