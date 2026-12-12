@@ -208,17 +208,68 @@ var
   NeedNet: Boolean;
   DownloadPage: TDownloadWizardPage;
 
-function NetIn(const Dir: String): Boolean;
+{ a 10.x folder of framework Name under Root that really holds the framework (Probe = one of its files) }
+function FrameworkIn(const Root, Name, Probe: String): Boolean;
 var
   F: TFindRec;
+  Dir: String;
 begin
-  Result := FindFirst(Dir + '\shared\Microsoft.WindowsDesktop.App\10.*', F);
-  if Result then FindClose(F);
+  Result := False;
+  Dir := Root + '\shared\' + Name + '\';
+  if not FindFirst(Dir + '10.*', F) then Exit;
+  try
+    repeat
+      if ((F.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and FileExists(Dir + F.Name + '\' + Probe) then
+      begin
+        Result := True;
+        Exit;
+      end;
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
 end;
 
-function NetMissing: Boolean;
+function NetIn(const Root: String): Boolean;
 begin
-  Result := not NetIn(ExpandConstant('{commonpf64}\dotnet')) and not NetIn(ExpandConstant('{commonpf64}\dotnet\x64'));
+  Result := FrameworkIn(Root, 'Microsoft.NETCore.App', 'System.Private.CoreLib.dll') and
+            FrameworkIn(Root, 'Microsoft.WindowsDesktop.App', 'PresentationFramework.dll');
+end;
+
+{ v2.0.1 (review): the x64 runtime where the app's x64 launcher looks: Program Files\dotnet (x64 Windows) or
+  Program Files\dotnet\x64 (ARM64 Windows, where Program Files\dotnet is the ARM64 one), or the x64 install location
+  .NET registers. Both frameworks must be there. }
+function NetMissing: Boolean;
+var
+  Loc: String;
+begin
+  if IsArm64 then
+    Result := not NetIn(ExpandConstant('{commonpf64}\dotnet\x64'))
+  else
+    Result := not NetIn(ExpandConstant('{commonpf64}\dotnet'));
+  if Result and RegQueryStringValue(HKLM32, 'SOFTWARE\dotnet\Setup\InstalledVersions\x64', 'InstallLocation', Loc) and (Loc <> '') then
+    Result := not NetIn(RemoveBackslashUnlessRoot(Loc));
+end;
+
+{ the bundled .NET files of an older version are only removed over an install of this app ([InstallDelete]) }
+function OldInstallHere: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{app}\ClaymoreIIControl.exe')) and FileExists(ExpandConstant('{app}\ClaymoreIIBridge.exe'));
+end;
+
+{ v2.0.1 (review): a v2.0.0-or-older "for all users" install is not seen by this per-user Setup; installing next to
+  it would leave two copies. Ask for it to be uninstalled first. }
+function InitializeSetup: Boolean;
+var
+  Key: String;
+begin
+  Result := True;
+  Key := UninstKey + '{6F0C2D41-9B7E-4E52-A3C8-2D7A1B5E9C40}_is1';
+  if RegKeyExists(HKLM64, Key) or RegKeyExists(HKLM32, Key) then
+  begin
+    SuppressibleMsgBox(CustomMessage('OldAllUsers'), mbError, MB_OK, IDOK);
+    Result := False;
+  end;
 end;
 
 procedure InitializeWizard;
@@ -269,8 +320,12 @@ begin
   end;
   try
     { ShellExec, not Exec: only ShellExec lets Windows raise the UAC prompt the installer asks for }
-    Ok := ShellExec('', ExpandConstant('{tmp}\{#NetName}'), '/install /passive /norestart', '', SW_SHOW,
-      ewWaitUntilTerminated, Code);
+    if WizardSilent then
+      Ok := ShellExec('', ExpandConstant('{tmp}\{#NetName}'), '/install /quiet /norestart', '', SW_SHOW,
+        ewWaitUntilTerminated, Code)
+    else
+      Ok := ShellExec('', ExpandConstant('{tmp}\{#NetName}'), '/install /passive /norestart', '', SW_SHOW,
+        ewWaitUntilTerminated, Code);
   finally
     if not WizardSilent then DownloadPage.Hide;
   end;

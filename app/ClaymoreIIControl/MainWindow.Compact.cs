@@ -20,7 +20,8 @@ public partial class MainWindow
 
     void ApplyCompact()
     {
-        double h = WindowState == WindowState.Maximized ? SystemParameters.WorkArea.Height : ActualHeight > 0 ? ActualHeight : Height;
+        // the laid-out height (also when maximized: the monitor it is on, not the primary one - v2.0.1 review)
+        double h = ActualHeight > 0 ? ActualHeight : WindowState == WindowState.Maximized ? SystemParameters.WorkArea.Height : Height;
         bool compact = h < CompactBelow - 1;
         if (compact == _compact && IsLoaded) return;
         _compact = compact;

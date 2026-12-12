@@ -16,23 +16,28 @@ public static class FocusNotification
     public const string Aumid = "ClaymoreIIControl";
     public const string Scheme = "claymoreii-control";
     const string Tag = "focus", Group = "focus";
-    static ToastNotifier? _notifier;
+    static volatile ToastNotifier? _notifier;   // set by the warm-up thread, read by the window's thread
     static bool _shown;
     static uint _seq;
 
     [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     static extern int SetCurrentProcessExplicitAppUserModelID(string id);
 
-    static readonly object _gate = new();
-    static System.Threading.Tasks.Task? _warm;
+    static int _warming;                            // 1 while the background warm-up runs
 
     /// <summary>v2.0.1 (owner: the app froze for a while the first time focus mode was switched on): getting the
     /// notifier ready (registry, icon file, Start menu link, loading Windows' notification parts) takes seconds the
     /// first time, so it runs on a background thread, never on the window's thread.</summary>
     public static void WarmUp()
     {
-        if (UiTestMode.On) return;
-        lock (_gate) _warm ??= System.Threading.Tasks.Task.Run(() => { lock (_gate) Notifier(); });
+        // v2.0.1 (review): never waits for a warm-up that is running (the window's thread must not block), and a
+        // failed one can be tried again later
+        if (UiTestMode.On || _notifier is not null || System.Threading.Interlocked.CompareExchange(ref _warming, 1, 0) != 0) return;
+        System.Threading.Tasks.Task.Run(() =>
+        {
+            try { Notifier(); }
+            finally { System.Threading.Volatile.Write(ref _warming, 0); }
+        });
     }
 
     /// <summary>The notifier once it is ready, or null (and the background warm-up started).</summary>

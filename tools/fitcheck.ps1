@@ -7,7 +7,7 @@
     Prints the lines of each result that are not "fits" (wrapping texts, SCROLL lines) and the texts that had no
     translation (--langmissing). Results: %TEMP%\ClaymoreFit-<id>\<lang>-<width>.txt.
 .EXAMPLE
-    pwsh -File toolsitcheck.ps1 -Lang es -Shots      (v1.12: pictures of every page in that language)
+    pwsh -File tools\fitcheck.ps1 -Lang es -Shots      (v1.12: pictures of every page in that language)
 .EXAMPLE
     pwsh -File tools\fitcheck.ps1 -Lang en,de,tr,ru -Width 1300,1360
 #>

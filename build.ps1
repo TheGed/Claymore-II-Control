@@ -92,13 +92,14 @@ $netMB = [math]::Round((Get-Item $netFile).Length / 1MB)
 Write-Host ".NET for the Setup: $netName ($netMB MB)"
 
 # v2.0.1: an update over a self-contained install (v2.0.0 and older) removes the bundled runtime files first:
-# every file / folder of the self-contained build that the Setup's own build doesn't have
+# every file / folder of the self-contained build that the Setup's own build doesn't have; only when the folder already
+# holds this app (Check: OldInstallHere), never in a folder of other programs
 $small = Get-ChildItem "$root\build\app" -Recurse -File | ForEach-Object { $_.FullName.Substring("$root\build\app\".Length) }
 $old = @('; made by build.ps1 -Release: bundled .NET files of older (self-contained) installs')
 foreach ($e in Get-ChildItem "$root\build\app-full") {
     if ($e.PSIsContainer) {
-        if (-not (Test-Path "$root\build\app\$($e.Name)")) { $old += "Type: filesandordirs; Name: `"{app}\$($e.Name)`"" }
-    } elseif ($small -notcontains $e.Name) { $old += "Type: files; Name: `"{app}\$($e.Name)`"" }
+        if (-not (Test-Path "$root\build\app\$($e.Name)")) { $old += "Type: filesandordirs; Name: `"{app}\$($e.Name)`"; Check: OldInstallHere" }
+    } elseif ($small -notcontains $e.Name) { $old += "Type: files; Name: `"{app}\$($e.Name)`"; Check: OldInstallHere" }
 }
 Set-Content "$root\build\old-runtime.iss" -Encoding UTF8 -Value $old
 

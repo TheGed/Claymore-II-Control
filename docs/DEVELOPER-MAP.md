@@ -1301,6 +1301,18 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
 - **Two portable zips (owner):** `-Portable.zip` = self-contained (~75 MB, any PC), `-Portable-Small.zip` = the
   Setup's framework-dependent app (~8 MB, needs .NET 10; without it Windows shows Microsoft's own message + link).
   `build.ps1` `New-PortableZip`; Portable.txt says which one it is; SHA256SUMS lists all three files.
+- **Codex review fixes (2026-12-12, gpt-6.2-sol):** combos - the delayed own job starts under `specialLock` (a release
+  can't slip in between), a waiting / started combo key is always let go (also while macros are off or paused;
+  `ComboRelease`, `MacrosOn`), the neighbour claims a combo only within `COMBO_MS` of its press, one report applies
+  releases before presses. App - `FocusNotification.WarmUp` never blocks the window (Interlocked flag, a failed warm-up
+  retries), Timer Keys hides every key of another timer job, default focus keys skip the wheel's cycle / hold key, the
+  phase picker follows a queued phase once, compact mode uses the laid-out height (maximized on a second monitor).
+  Setup - .NET check needs both frameworks (probe files) at the x64 place (`IsArm64` → `dotnet\x64`, or the registered
+  x64 InstallLocation), the old-.NET cleanup only runs over an install of this app (`Check: OldInstallHere`), an old
+  "for all users" install stops Setup with a message (`OldAllUsers`, HKLM uninstall key), silent Setup runs the .NET
+  installer `/quiet`. Not changed: non-neighbour old focus chords (M1 + M3) are not migrated (owner: neighbours only).
+  uitest 68/68 after the fixes. **Raw Input** (other keyboards making ripples): research only, see the notes
+  (`raw-input-research.md`): Raw Input drives ripples / heat, the hook keeps macros; owner decides.
 
 ### v2.0.0 (2026-12-06): going public - uitest off the screen, README pictures
 - **uitest on its own desktop:** the cloak in `UiTestMode` did not hold (measured: no cloak, drop-down popups topmost at the

@@ -279,6 +279,8 @@ public partial class MainWindow
         "focus" => L.T("Focus"), "long" => L.T("Long break"), _ => L.T("Short break")
     } + (_focus.Ready ? L.T(" · ready") : _focus.Paused ? L.T(" · paused") : "");
 
+    string _pickerFollowed = "";
+
     int PhaseMinutes(string phase) => phase switch
     {
         "break" => Math.Clamp(_app.ShortBreakMin, 1, 180), "long" => Math.Clamp(_app.LongBreakMin, 1, 180), _ => Math.Clamp(_app.FocusMin, 1, 180)
@@ -287,6 +289,16 @@ public partial class MainWindow
     internal void ShowFocus()
     {
         if (_focus is null) return;
+        // v2.0.1 (review): when the timer queues the next phase ("Starting in 10 s"), the picker moves to it once; a
+        // phase picked by hand after that stays
+        if (_focus.Active && _focus.Ready && _focus.Phase != _pickerFollowed)
+        {
+            _pickerFollowed = _focus.Phase;
+            bool was = _focusLoading; _focusLoading = true;
+            try { SelectTag(FP.FocusPhasePick, _focus.Phase is "break" or "long" ? _focus.Phase : "focus"); }
+            finally { _focusLoading = was; }
+        }
+        else if (!_focus.Active || !_focus.Ready) _pickerFollowed = "";
         // v2.0.1 (owner): with no phase running, the picker decides the time shown (Short break → 05:00 at once)
         bool idle = !_focus.Active || _focus.Ready;
         string shownPhase = idle && IsVisible && _page == "Focus" ? PickedPhase : _focus.Active ? _focus.Phase : "focus";
@@ -555,7 +567,10 @@ public partial class MainWindow
                 System.Windows.Automation.AutomationProperties.SetName(box, L.T("Key for ") + label);
                 box.Items.Add(new ComboBoxItem { Content = L.T("None"), Tag = "" });
                 string? current = KeyOf(job);
-                var taken = FocusJobs.Where(j => j.Job != job).Select(j => KeyOf(j.Job)).Where(k => k is not null).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                // v2.0.1 (review): every key that holds another timer job, not only the first one found
+                var taken = entries.Where(kv => kv.Value.Trim().StartsWith("focus:", StringComparison.OrdinalIgnoreCase)
+                        && !kv.Value.Trim().Equals("focus:" + job, StringComparison.OrdinalIgnoreCase))
+                    .Select(kv => kv.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var keys = FocusKeyChoices.Concat(KeyboardLayout.Combos.Select(c => c.Name)).ToList();
                 if (current is not null && !keys.Contains(current)) keys.Add(current);         // set in Macros & wheel on another key
                 foreach (var k in keys.Where(k => !taken.Contains(k)))
@@ -592,7 +607,10 @@ public partial class MainWindow
             var ini = KeysIni();
             var entries = ini.Entries("keys").ToList();
             bool anyFocus = entries.Any(kv => kv.Value.TrimStart().StartsWith("focus:", StringComparison.OrdinalIgnoreCase));
-            bool free = FocusSuggested.All(p => (ini.Get("keys", p.Key) ?? "").Trim().Length == 0);
+            // v2.0.1 (review): a key that is the wheel's cycle / hold key isn't free either
+            bool free = FocusSuggested.All(p => (ini.Get("keys", p.Key) ?? "").Trim().Length == 0
+                && !p.Key.Equals(WheelKey("cycle_key"), StringComparison.OrdinalIgnoreCase)
+                && !p.Key.Equals(WheelKey("hold_key"), StringComparison.OrdinalIgnoreCase));
             if (!anyFocus && free)
             {
                 foreach (var (job, key) in FocusSuggested) ini.Set("keys", key, "focus:" + job);
@@ -623,7 +641,7 @@ public partial class MainWindow
                 var e = ini.Entries("keys").ToList();
                 bool Focus(string k) => e.Any(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase) && kv.Value.TrimStart().StartsWith("focus:", StringComparison.OrdinalIgnoreCase));
                 if (e.Any(kv => kv.Value.Trim().Equals("focus:mode", StringComparison.OrdinalIgnoreCase))) continue;
-                if (e.Count(kv => kv.Key is "M1" or "M2" or "M3" or "M4" && kv.Value.TrimStart().StartsWith("focus:", StringComparison.OrdinalIgnoreCase)) < 2) continue;
+                if (e.Count(kv => kv.Key.ToUpperInvariant() is "M1" or "M2" or "M3" or "M4" && kv.Value.TrimStart().StartsWith("focus:", StringComparison.OrdinalIgnoreCase)) < 2) continue;
                 var pair = KeyboardLayout.Combos.Select(c => c.Name).FirstOrDefault(c => Focus(c.Split('+')[0]) && Focus(c.Split('+')[1]) && (ini.Get("keys", c) ?? "").Trim().Length == 0);
                 if (pair is null) continue;
                 ini.Set("keys", pair, "focus:mode");

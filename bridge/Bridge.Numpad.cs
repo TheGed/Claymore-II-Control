@@ -49,16 +49,18 @@ static partial class ClaymoreIIBridge
         // other keys are held). Releases arrive as reports with that bit clear, so this runs before the empty check.
         var s = cfg;
         FnNumbers(buf, n);
+        // v2.0.1 (review): releases first, then presses, so one report can't pair a key let go with one pressed (combos)
         if (DateTime.UtcNow >= learnUntil)
-            foreach (var sb in s.SpecialBits)
-            {
-                if (buf[0] != sb.Report || sb.Index >= n) continue;
-                bool on = (buf[sb.Index] & sb.Mask) != 0, was;
-                specialDown.TryGetValue(sb.Name, out was);            // kept outside the settings, which are rebuilt on change
-                if (on == was) continue;
-                specialDown[sb.Name] = on;
-                SpecialKey(sb.Name, on);
-            }
+            for (int pass = 0; pass < 2; pass++)
+                foreach (var sb in s.SpecialBits)
+                {
+                    if (buf[0] != sb.Report || sb.Index >= n) continue;
+                    bool on = (buf[sb.Index] & sb.Mask) != 0, was;
+                    specialDown.TryGetValue(sb.Name, out was);            // kept outside the settings, which are rebuilt on change
+                    if (on == was || on != (pass == 1)) continue;
+                    specialDown[sb.Name] = on;
+                    SpecialKey(sb.Name, on);
+                }
         int last = n - 1;
         while (last > 0 && buf[last] == 0) last--;
         if (last < 1) return;                                // nothing after the report id: a release
@@ -111,8 +113,11 @@ static partial class ClaymoreIIBridge
             return;
         }
         var s = cfg;
-        if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil) return;
         int mi = Array.IndexOf(SPECIAL_NAMES, name);
+        // v2.0.1 (review): a key waiting for its combo partner or holding its own job is always let go, also while
+        // macros are off or paused (otherwise the delayed press could start later, or a hold job never end)
+        if (!down && mi >= 0 && mi < 4 && Interlocked.Read(ref comboDown[mi]) != 0) { ComboRelease(s, name, mi); return; }
+        if (!MacrosOn(s)) return;
         if (mi >= 0 && mi < 4 && ComboEdge(s, name, mi, down)) return;
         SpecialJob(s, name, mi, down);
     }
@@ -153,7 +158,8 @@ static partial class ClaymoreIIBridge
                 string job = side == 0 ? left : right;
                 if (job == null || j < 0 || j > 3) continue;
                 long t = Interlocked.Read(ref comboDown[j]);
-                if (t > 0 && Interlocked.CompareExchange(ref comboDown[j], -1, t) == t)
+                // only within COMBO_MS of the neighbour's press (its delayed job may start late on a busy thread pool)
+                if (t > 0 && now - t <= COMBO_MS * TimeSpan.TicksPerMillisecond && Interlocked.CompareExchange(ref comboDown[j], -1, t) == t)
                 {
                     Interlocked.Exchange(ref comboDown[i], -1);
                     string combo = COMBO_NAMES[Math.Min(i, j)];
@@ -166,16 +172,34 @@ static partial class ClaymoreIIBridge
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 Thread.Sleep(COMBO_MS);
-                // still waiting alone: its own job starts now and is let go on release
-                if (Interlocked.CompareExchange(ref comboDown[i], -2, now) == now) SpecialJob(cfg, name, i, true);
+                // still waiting alone: its own job starts now and is let go on release. Under the same lock as the key
+                // reports (v2.0.1 review), so a release can't slip in between the check and the press.
+                lock (specialLock)
+                {
+                    var c = cfg;
+                    if (!MacrosOn(c)) Interlocked.CompareExchange(ref comboDown[i], -1, now);   // paused meanwhile: nothing
+                    else if (Interlocked.CompareExchange(ref comboDown[i], -2, now) == now) SpecialJob(c, name, i, true);
+                }
             });
             return true;
         }
+        ComboRelease(s, name, i);
+        return true;
+    }
+
+    /// <summary>Release of a combo member: a quick tap runs its own job now, a started own job is let go.</summary>
+    static void ComboRelease(Settings s, string name, int i)
+    {
         long was = Interlocked.Exchange(ref comboDown[i], 0);
         Interlocked.Exchange(ref mJobHeldSince[i], 0);
-        if (was > 0) { SpecialJob(s, name, i, true); SpecialJob(s, name, i, false); }   // a quick tap
+        if (was > 0 && MacrosOn(s)) { SpecialJob(s, name, i, true); SpecialJob(s, name, i, false); }   // a quick tap
         else if (was == -2) SpecialJob(s, name, i, false);
-        return true;                                                             // -1: used by the combo
+        // -1: used by the combo (or dropped while paused)
+    }
+
+    static bool MacrosOn(Settings s)
+    {
+        return s.MacrosEnabled && DateTime.UtcNow >= macrosPausedUntil;
     }
 
     /// <summary>The key's own job ([keys] M1..M4).</summary>

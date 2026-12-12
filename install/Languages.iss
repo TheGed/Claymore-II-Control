@@ -41,6 +41,7 @@ en.NetReady=Microsoft .NET 10 Desktop Runtime, which the app needs, will be down
 en.NetDownload=Downloading Microsoft .NET 10 Desktop Runtime
 en.NetInstalling=Installing Microsoft .NET 10 Desktop Runtime… Windows may ask for permission.
 en.NetFailed=Claymore II Control needs Microsoft .NET 10 Desktop Runtime, and it could not be installed (%1).%n%nInstall it from https://dotnet.microsoft.com/download/dotnet/10.0 and run this Setup again.
+en.OldAllUsers=An older copy of Claymore II Control is installed for all users of this PC. Uninstall it first (Settings > Apps > Installed apps; Windows asks for admin rights), then run this Setup again. Your settings stay unless you choose to delete them.
 
 tr.StartGroup=Klavye aydınlatmasını Windows ile başlat:
 tr.StartNow=Oturum açar açmaz (en hızlı)
@@ -63,6 +64,7 @@ tr.NetReady=Uygulamanın ihtiyaç duyduğu Microsoft .NET 10 Desktop Runtime, Mi
 tr.NetDownload=Microsoft .NET 10 Desktop Runtime indiriliyor
 tr.NetInstalling=Microsoft .NET 10 Desktop Runtime kuruluyor… Windows izin isteyebilir.
 tr.NetFailed=Claymore II Control için Microsoft .NET 10 Desktop Runtime gerekiyor ve kurulamadı (%1).%n%nhttps://dotnet.microsoft.com/download/dotnet/10.0 adresinden kurun ve bu Kurulumu yeniden çalıştırın.
+tr.OldAllUsers=Claymore II Control'ün eski bir kopyası bu bilgisayarın tüm kullanıcıları için kurulu. Önce onu kaldırın (Ayarlar > Uygulamalar > Yüklü uygulamalar; Windows yönetici izni ister), sonra bu Kurulumu yeniden çalıştırın. Ayarlarınız, silmeyi seçmediğiniz sürece kalır.
 
 de.StartGroup=Tastaturbeleuchtung mit Windows starten:
 de.StartNow=Direkt nach der Anmeldung (am schnellsten)
@@ -85,6 +87,7 @@ de.NetReady=Die Microsoft .NET 10 Desktop Runtime, die die App braucht, wird von
 de.NetDownload=Microsoft .NET 10 Desktop Runtime wird heruntergeladen
 de.NetInstalling=Microsoft .NET 10 Desktop Runtime wird installiert … Windows fragt eventuell nach der Berechtigung.
 de.NetFailed=Claymore II Control benötigt die Microsoft .NET 10 Desktop Runtime, sie konnte aber nicht installiert werden (%1).%n%nInstallieren Sie sie von https://dotnet.microsoft.com/download/dotnet/10.0 und starten Sie dieses Setup erneut.
+de.OldAllUsers=Eine ältere Kopie von Claymore II Control ist für alle Benutzer dieses PCs installiert. Deinstallieren Sie sie zuerst (Einstellungen > Apps > Installierte Apps; Windows fragt nach Administratorrechten) und starten Sie dieses Setup dann erneut. Ihre Einstellungen bleiben erhalten, außer Sie löschen sie.
 
 fr.StartGroup=Démarrer l'éclairage du clavier avec Windows :
 fr.StartNow=Dès que je me connecte (le plus rapide)
@@ -107,6 +110,7 @@ fr.NetReady=Microsoft .NET 10 Desktop Runtime, nécessaire à l'application, ser
 fr.NetDownload=Téléchargement de Microsoft .NET 10 Desktop Runtime
 fr.NetInstalling=Installation de Microsoft .NET 10 Desktop Runtime… Windows peut demander une autorisation.
 fr.NetFailed=Claymore II Control a besoin de Microsoft .NET 10 Desktop Runtime, qui n'a pas pu être installé (%1).%n%nInstallez-le depuis https://dotnet.microsoft.com/download/dotnet/10.0 puis relancez ce programme d'installation.
+fr.OldAllUsers=Une ancienne copie de Claymore II Control est installée pour tous les utilisateurs de ce PC. Désinstallez-la d'abord (Paramètres > Applications > Applications installées ; Windows demande des droits d'administrateur), puis relancez ce programme d'installation. Vos paramètres sont conservés, sauf si vous choisissez de les supprimer.
 
 es.StartGroup=Iniciar la iluminación del teclado con Windows:
 es.StartNow=Nada más iniciar sesión (lo más rápido)
@@ -129,6 +133,7 @@ es.NetReady=Se descargará de Microsoft (unos %1 MB) e instalará Microsoft .NET
 es.NetDownload=Descargando Microsoft .NET 10 Desktop Runtime
 es.NetInstalling=Instalando Microsoft .NET 10 Desktop Runtime… Windows puede pedir permiso.
 es.NetFailed=Claymore II Control necesita Microsoft .NET 10 Desktop Runtime y no se pudo instalar (%1).%n%nInstálalo desde https://dotnet.microsoft.com/download/dotnet/10.0 y vuelve a ejecutar este instalador.
+es.OldAllUsers=Hay una copia antigua de Claymore II Control instalada para todos los usuarios de este PC. Desinstálala primero (Configuración > Aplicaciones > Aplicaciones instaladas; Windows pide permisos de administrador) y vuelve a ejecutar este instalador. Tu configuración se conserva, salvo que elijas borrarla.
 
 ptbr.StartGroup=Iniciar a iluminação do teclado com o Windows:
 ptbr.StartNow=Logo depois de entrar (mais rápido)
@@ -151,6 +156,7 @@ ptbr.NetReady=O Microsoft .NET 10 Desktop Runtime, de que o aplicativo precisa, 
 ptbr.NetDownload=Baixando o Microsoft .NET 10 Desktop Runtime
 ptbr.NetInstalling=Instalando o Microsoft .NET 10 Desktop Runtime… O Windows pode pedir permissão.
 ptbr.NetFailed=O Claymore II Control precisa do Microsoft .NET 10 Desktop Runtime, e não foi possível instalá-lo (%1).%n%nInstale-o em https://dotnet.microsoft.com/download/dotnet/10.0 e execute este instalador de novo.
+ptbr.OldAllUsers=Uma cópia antiga do Claymore II Control está instalada para todos os usuários deste PC. Desinstale-a primeiro (Configurações > Aplicativos > Aplicativos instalados; o Windows pede direitos de administrador) e execute este instalador de novo. Suas configurações são mantidas, a menos que você escolha apagá-las.
 
 ru.StartGroup=Запускать подсветку клавиатуры вместе с Windows:
 ru.StartNow=Сразу после входа (быстрее всего)
@@ -173,6 +179,7 @@ ru.NetReady=Нужная приложению среда Microsoft .NET 10 Deskt
 ru.NetDownload=Загрузка Microsoft .NET 10 Desktop Runtime
 ru.NetInstalling=Установка Microsoft .NET 10 Desktop Runtime… Windows может запросить разрешение.
 ru.NetFailed=Для Claymore II Control нужна среда Microsoft .NET 10 Desktop Runtime, но её не удалось установить (%1).%n%nУстановите её с https://dotnet.microsoft.com/download/dotnet/10.0 и запустите эту программу установки снова.
+ru.OldAllUsers=Старая копия Claymore II Control установлена для всех пользователей этого ПК. Сначала удалите её (Параметры > Приложения > Установленные приложения; Windows запросит права администратора), затем снова запустите эту программу установки. Ваши настройки сохранятся, если вы не решите их удалить.
 
 ja.StartGroup=Windows と一緒にキーボードのライティングを開始:
 ja.StartNow=サインイン直後 (最速)
@@ -195,6 +202,7 @@ ja.NetReady=アプリに必要な Microsoft .NET 10 Desktop Runtime を Microsof
 ja.NetDownload=Microsoft .NET 10 Desktop Runtime をダウンロードしています
 ja.NetInstalling=Microsoft .NET 10 Desktop Runtime をインストールしています… Windows が許可を求める場合があります。
 ja.NetFailed=Claymore II Control には Microsoft .NET 10 Desktop Runtime が必要ですが、インストールできませんでした (%1)。%n%nhttps://dotnet.microsoft.com/download/dotnet/10.0 からインストールして、このセットアップをもう一度実行してください。
+ja.OldAllUsers=この PC には、すべてのユーザー向けに Claymore II Control の古いコピーがインストールされています。先にそれをアンインストールしてから (設定 > アプリ > インストールされているアプリ。Windows が管理者権限を求めます)、このセットアップをもう一度実行してください。削除を選ばない限り、設定は残ります。
 
 ko.StartGroup=Windows와 함께 키보드 조명 시작:
 ko.StartNow=로그인 직후 (가장 빠름)
@@ -217,6 +225,7 @@ ko.NetReady=앱에 필요한 Microsoft .NET 10 Desktop Runtime을 Microsoft에�
 ko.NetDownload=Microsoft .NET 10 Desktop Runtime 다운로드 중
 ko.NetInstalling=Microsoft .NET 10 Desktop Runtime 설치 중… Windows가 권한을 요청할 수 있습니다.
 ko.NetFailed=Claymore II Control에는 Microsoft .NET 10 Desktop Runtime이 필요하지만 설치하지 못했습니다(%1).%n%nhttps://dotnet.microsoft.com/download/dotnet/10.0 에서 설치한 다음 이 설치 프로그램을 다시 실행하세요.
+ko.OldAllUsers=이 PC에 모든 사용자용으로 이전 Claymore II Control이 설치되어 있습니다. 먼저 제거한 다음(설정 > 앱 > 설치된 앱, Windows가 관리자 권한을 요청합니다) 이 설치 프로그램을 다시 실행하세요. 삭제를 선택하지 않으면 설정은 유지됩니다.
 
 pl.StartGroup=Uruchamiaj podświetlenie klawiatury razem z Windows:
 pl.StartNow=Zaraz po zalogowaniu (najszybciej)
@@ -239,6 +248,7 @@ pl.NetReady=Potrzebny aplikacji Microsoft .NET 10 Desktop Runtime zostanie pobra
 pl.NetDownload=Pobieranie Microsoft .NET 10 Desktop Runtime
 pl.NetInstalling=Instalowanie Microsoft .NET 10 Desktop Runtime… Windows może poprosić o zgodę.
 pl.NetFailed=Claymore II Control wymaga Microsoft .NET 10 Desktop Runtime, ale nie udało się go zainstalować (%1).%n%nZainstaluj go ze strony https://dotnet.microsoft.com/download/dotnet/10.0 i uruchom ten instalator ponownie.
+pl.OldAllUsers=Starsza kopia Claymore II Control jest zainstalowana dla wszystkich użytkowników tego komputera. Najpierw ją odinstaluj (Ustawienia > Aplikacje > Zainstalowane aplikacje; Windows poprosi o uprawnienia administratora), a potem uruchom ten instalator ponownie. Ustawienia zostaną zachowane, chyba że zdecydujesz się je usunąć.
 
 it.StartGroup=Avvia l'illuminazione della tastiera con Windows:
 it.StartNow=Subito dopo l'accesso (più veloce)
@@ -261,3 +271,4 @@ it.NetReady=Microsoft .NET 10 Desktop Runtime, necessario all'app, verrà scaric
 it.NetDownload=Download di Microsoft .NET 10 Desktop Runtime
 it.NetInstalling=Installazione di Microsoft .NET 10 Desktop Runtime… Windows potrebbe chiedere l'autorizzazione.
 it.NetFailed=Claymore II Control richiede Microsoft .NET 10 Desktop Runtime, ma non è stato possibile installarlo (%1).%n%nInstallalo da https://dotnet.microsoft.com/download/dotnet/10.0 ed esegui di nuovo questo programma di installazione.
+it.OldAllUsers=Una vecchia copia di Claymore II Control è installata per tutti gli utenti di questo PC. Disinstallala prima (Impostazioni > App > App installate; Windows chiede i diritti di amministratore), poi esegui di nuovo questo programma di installazione. Le impostazioni restano, a meno che tu non scelga di eliminarle.

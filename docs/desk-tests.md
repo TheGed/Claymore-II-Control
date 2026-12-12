@@ -402,7 +402,7 @@ Steps in detail: `docs/review-2026-12-fable-public.md` section 6 (same DT number
 ## AD. v1.25 checks (added 2026-12-06) — Fn + F12 hunt, OpenRGB port, link nudge, power switch
 
 Desk commands need `[debug] desk_tests = true` in `ClaymoreIIBridge.ini`; send them with
-`. .	oolsridge-pipe.ps1; Ask-Bridge '<command>'`. Turn `desk_tests` off again afterwards.
+`. .\tools\bridge-pipe.ps1; Ask-Bridge '<command>'`. Turn `desk_tests` off again afterwards.
 
 | # | Check | Expect / write down |
 |---|---|---|
