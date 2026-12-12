@@ -201,7 +201,7 @@ public partial class App : Application
             w.ShowActivated = false; w.ShowInTaskbar = false; w.Show();
         }
         else if (!args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)) && link is null) w.Show();
-        else Dispatcher.BeginInvoke(new Action(ClaymoreIIControl.MainWindow.TrimMemory), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        else Dispatcher.BeginInvoke(new Action(() => { ClaymoreIIControl.MainWindow.TrimMemory(); w.TrimWhileHidden(); }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
     protected override void OnExit(ExitEventArgs e)

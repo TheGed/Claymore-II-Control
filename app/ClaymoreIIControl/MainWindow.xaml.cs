@@ -100,7 +100,7 @@ public partial class MainWindow : Window
         _saveTimer.Tick += (_, _) => FlushPending();
         IsVisibleChanged += (_, _) => UpdateTimers();
         HookWide();                                               // v1.17 (user): no scaling; a wide window gets more card columns
-        StateChanged += (_, _) => { UpdateTimers(); if (WindowState == WindowState.Minimized) TrimMemory(); };
+        StateChanged += (_, _) => { UpdateTimers(); if (WindowState == WindowState.Minimized) { TrimMemory(); TrimWhileHidden(); } };
         Loaded += async (_, _) =>
         {
             UpdateTimers();
@@ -1602,6 +1602,7 @@ public partial class MainWindow : Window
             EnsureTray();
             Hide();
             TrimMemory();
+            TrimWhileHidden();
             return;
         }
         _tray?.Dispose();
@@ -1620,6 +1621,31 @@ public partial class MainWindow : Window
         GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
         GC.WaitForPendingFinalizers();
         SetProcessWorkingSetSize(Process.GetCurrentProcess().Handle, -1, -1);
+    }
+
+    System.Windows.Threading.DispatcherTimer? _trimTimer;
+    int _trimTicks;
+
+    /// <summary>v2.0.1 (measured 2026-12-12: the app stayed at about 140 MB after its window went to the tray): the trim
+    /// right after Hide() comes too early, while WPF still lets go of the window's drawing. Trim again 3 s and 30 s later,
+    /// then every 5 minutes while hidden when the working set has grown past 40 MB (a later trim from outside held at
+    /// about 10 MB). Stops when the window is shown again.</summary>
+    internal void TrimWhileHidden()
+    {
+        _trimTimer ??= new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        _trimTimer.Tick -= TrimTick; _trimTimer.Tick += TrimTick;
+        _trimTicks = 0;
+        _trimTimer.Interval = TimeSpan.FromSeconds(3);
+        _trimTimer.Start();
+    }
+
+    void TrimTick(object? sender, EventArgs e)
+    {
+        if (IsVisible && WindowState != WindowState.Minimized) { _trimTimer!.Stop(); return; }
+        _trimTicks++;
+        using var me = Process.GetCurrentProcess();
+        if (_trimTicks <= 2 || me.WorkingSet64 > 40L * 1024 * 1024) TrimMemory();
+        _trimTimer!.Interval = _trimTicks == 1 ? TimeSpan.FromSeconds(27) : TimeSpan.FromMinutes(5);
     }
 
     void EnsureTray()
