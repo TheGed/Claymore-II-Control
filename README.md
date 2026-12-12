@@ -23,7 +23,7 @@ In short, compared with Armoury Crate: no admin rights (except Microsoft's one-t
 
 - **Claymore II only.** The app never controls your fans, RAM or other RGB devices. For a shared effect, it works with standard OpenRGB and its official plugins, without a custom build.
 - **No admin rights for normal use.** Setup installs for your Windows user. If your PC doesn't have Microsoft .NET 10 Desktop Runtime yet, Setup downloads it from Microsoft and Windows asks for permission once; the portable ZIP needs nothing. There are no Windows services or kernel drivers.
-- **Leave the window closed.** A small background helper keeps the keyboard running. On the test PC, the helper used about 30–40 MB of RAM and next to no CPU at idle.
+- **Leave the window closed.** A small background helper (`ClaymoreIIBridge.exe`) keeps the keyboard running. On the test PC it used about 23–36 MB of RAM (working set), about 11 MB in Task Manager, and about 0.05% CPU even with moving effects.
 - **Local by default.** No account is needed, and key presses are not logged or uploaded. Battery history and diagnostic logs are local. The app only goes online for optional Google Drive backups or GitHub update checks and downloads you choose. See [Privacy](PRIVACY.md) for what is read and stored.
 
 This is an unofficial project. It is not affiliated with, endorsed by or sponsored by ASUSTeK Computer Inc. or the OpenRGB project. ASUS, ROG, Claymore and Armoury Crate are trademarks of their respective owners.
@@ -37,9 +37,9 @@ This is an unofficial project. It is not affiliated with, endorsed by or sponsor
   Windows, the tray icon, the program in front, notifications, the sound level and screen brightness. A cross-platform
   language would still need that code written once per system. On Linux, catching keys needs a root-installed udev
   rule (against our no-admin rule); on macOS, the user has to grant Input Monitoring and Accessibility.
-- **C# and .NET.** The background helper runs on the .NET Framework that comes with Windows, so it needs no runtime
-  download and stays at about 30–40 MB of RAM. The settings window is WPF on .NET 10 (Setup installs it from Microsoft if
-  it is missing; the portable ZIP carries it) and uses memory only while it is open.
+- **C# and .NET.** The background helper uses the .NET Framework that comes with Windows, so it needs no download.
+  The settings window is WPF on .NET 10 (Setup downloads it from Microsoft if needed, and the full portable ZIP
+  carries it). Close the window after setup and the app gives memory back to Windows.
 - **Why not Electron or a web UI?** Electron apps usually use 100–200 MB of RAM. That's the kind of weight this
   project set out to remove.
 - **What we'd pick for other systems.** Avalonia (C# on Windows, Linux and macOS) would keep most of the code. Rust
@@ -80,7 +80,7 @@ sources listed below the tables.
 | **What runs in the background** | ✅ One small program for your account. No Windows services, no kernel drivers | ❌ Several Windows services: Armoury Crate (or Lite) Service, ASUS Framework Service, Aura Service, ROG Live Service [1] |
 | **Kernel driver** | ✅ None | ❌ AsIO3.sys, which had a privilege-escalation flaw (CVE-2025-3464, fixed June 2025) [3] |
 | **Internet and account** | ✅ Never goes online unless you turn on the Google Drive backup or the update check; no account | Needs the internet to install [1]; offers sign-in with an ASUS, Google or Facebook account [1] |
-| **Memory and CPU** | ✅ About 30–40 MB of RAM and next to no CPU; the tray icon is optional (about 40 MB) | ⚠️ In our Windows 11 test machine, idle with its window closed and no keyboard attached: 10 programs and services, about 200 MB of RAM in use (about 1.2 GB reserved); ours on the same machine: 2 programs, about 65 MB. Users on ASUS's forum report high memory use too [5] |
+| **Memory and CPU** | ✅ On the Windows 11 test PC, with the window closed to the tray, the helper and tray app together used about 75 MB (working set), or about 25 MB in Task Manager (private working set), across 2 programs. The helper used about 0.05% CPU. The app used about 240–246 MB (165–175 MB private) with the settings window open and gave memory back when it closed. | ⚠️ On the same PC, idle with its window closed and no keyboard attached, Armoury Crate ran 10 programs and services and used about 200 MB of RAM (about 1.2 GB reserved). Users on ASUS's forum report high memory use too [5]. |
 | **Download and size** | ✅ Setup.exe about 7 MB, about 35 MB installed; .NET 10 (about 57 MB) comes from Microsoft only if the PC lacks it | Downloads the app and its services during setup [1]; extra features (Aura Sync, macro recording) are further downloads **(tested)** |
 | **Source code** | ✅ Open (MIT) | ❌ Not published |
 | **Uninstall** | ✅ Windows' Installed apps; asks whether to keep your settings | Each part in Installed apps, or a separate Uninstall Tool, then a restart [1] |

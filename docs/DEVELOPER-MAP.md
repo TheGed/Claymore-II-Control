@@ -1322,6 +1322,12 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   up). Keys the hook swallows (macros) never reach Raw Input, so they still ripple. App: Settings › General › Other
   Keyboards (`ClaymoreOnlyBox`). Checked: "Claymore keyboard found" on the owner's PC (cable). Unverified: desk tests
   AE8-AE11 (dongle, numpad, timing).
+- **v2.0.2 memory after closing to the tray** (measured 2026-12-12: the app kept ~140 MB working set): the trim right
+  after `Hide()` came too early. `TrimWhileHidden` (`MainWindow.xaml.cs`, also after a `--tray` start) trims again
+  3 s and 30 s later, then every 5 min while hidden when the working set is over 40 MB. Measured: 246 MB with the window
+  open -> 14 MB 3 s after closing -> ~38 MB working set / ~12 MB private working set a minute later; bridge ~11 MB
+  private working set. Private bytes (commit) stay ~100 MB: not shown by Task Manager, not trimmable.
+- **v2.0.2:** Device › Battery "Answers" line wraps (`BatSignal`, `TextWrapping`).
 
 ### v2.0.0 (2026-12-06): going public - uitest off the screen, README pictures
 - **uitest on its own desktop:** the cloak in `UiTestMode` did not hold (measured: no cloak, drop-down popups topmost at the

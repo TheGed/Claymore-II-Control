@@ -2,6 +2,7 @@
 
 What changed in each version of Claymore II Control, newest first. Downloads: [Releases](https://github.com/TheGed/Claymore-II-Control/releases).
 
+- **2.0.2:** **Tray memory** - the app gives memory back when you close the settings window to the tray. **Device > Battery** - the **Answers** line now wraps inside the card.
 - **2.0.1:** **M key combos** - pressing two neighbouring M keys together (M1 + M2, M2 + M3, M3 + M4) can run its
   own macro, key assignment or focus job; a key that is part of a combo still does its own job when pressed alone. The
   old fixed "two M keys = focus mode" is now an M1 + M2 combo you can change or clear. **Focus**: an on/off switch on
