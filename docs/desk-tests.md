@@ -430,6 +430,8 @@ Desk commands need `[debug] desk_tests = true` in `ClaymoreIIBridge.ini`; send t
 | AE9 | Same on the **dongle**, and the **numpad** keys (numbers) | Claymore keys ripple, the other keyboard's don't |
 | AE10 | A Claymore key **with a macro** (e.g. Macros › Keys › F5 = a shortcut): press it | Ripple still shows (the hook swallows the key; Raw Input never sees it, so nothing cancels it) |
 | AE11 | Settings › General › Other Keyboards: switch **off**, type on the other keyboard | Its keys make ripples again (the old behaviour) |
+| AE12 | Battery at or below the low level (Esc pulses red), then plug in the cable | Esc stops pulsing within a few seconds; unplug: it pulses again (v2.0.3; seen once 2026-12-13: it kept pulsing while charging) |
+| AE13 | Battery below 25 % in app mode (keyboard's own low alert = 25 %): watch the keyboard | Unverified: the keyboard's own low-battery lighting alert did not show on 2026-12-13, maybe because the app draws every frame. Try once in Onboard mode to see what the alert looks like |
 
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 

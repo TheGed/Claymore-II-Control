@@ -943,7 +943,7 @@ static partial class ClaymoreIIBridge
             }
             return false;
         }
-        if (lvl <= s.GaugeLow)
+        if (lvl <= s.GaugeLow && batteryState != 1)   // v2.0.3 (owner): no low-battery pulse once it is charging
         {
             double p = 0.5 + 0.5 * Math.Sin(now.TimeOfDay.TotalSeconds * 4);
             int i = 2;                                    // Esc

@@ -137,7 +137,7 @@ static partial class ClaymoreIIBridge
                 bool none = zero ? (noBattery || zeroVoltReads >= 3) : false;
                 if (none != noBattery) { noBattery = none; dirty = true; settingsTouched = true; Wake(); Log(none ? "No battery: the keyboard runs on USB power" : "Battery found again"); }
                 if (none) { battery = -1; batteryState = -1; }
-                else if (buf[6] <= 100) { bool changed = battery != buf[6]; battery = buf[6]; batteryState = buf[9]; if (changed) { dirty = true; Wake(); } }
+                else if (buf[6] <= 100) { bool changed = battery != buf[6] || batteryState != buf[9]; battery = buf[6]; batteryState = buf[9]; if (changed) { dirty = true; Wake(); } }
                 kbIdle = buf[7]; kbSaving = buf[8]; kbLowLevel = buf[10];
                 // v1.9.2: [12..13] little-endian looks like the battery voltage in mV (UNVERIFIED: 3.89-3.95 V charging,
                 // 3.66-3.82 V on battery with a new cell). [11] has so far always equalled [6].
