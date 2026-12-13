@@ -1,8 +1,8 @@
 namespace ClaymoreIIControl.Services;
 
 /// <summary>v1.9.8 battery learning by time (user, 2026-11-25: "the % must come from time; the learning has to know which
-/// voltages drop fast and which last long"). The keyboard's own % can't tell "empty" (it said 39 % when the battery ran
-/// flat on 2026-11-23), and a plain voltage table can't tell how long each voltage lasts. So:
+/// voltages drop fast and which last long"). The keyboard's own % was doubted after 2026-11-23 (39 %, then dark: it
+/// turned out to be a loose dongle, not an empty battery; owner 2026-12-14), and a plain voltage table can't tell how long each voltage lasts. So:
 /// <list type="number">
 /// <item>battery-history.csv has one fresh reading per minute while the keyboard is awake (bridge v1.9.8; older files
 ///   repeat the last reading while it slept - runs of 3+ equal rows are dropped). Each row = one awake minute.</item>
