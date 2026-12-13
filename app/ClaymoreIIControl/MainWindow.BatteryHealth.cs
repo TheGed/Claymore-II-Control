@@ -274,7 +274,7 @@ public partial class MainWindow
         if (vv.Count > 0)
         {
             vmin = Math.Max(3300, Math.Floor((vv.Min(r => r.Mv) - 20) / 50.0) * 50);
-            vmax = Math.Min(4450, Math.Ceiling((vv.Max(r => r.Mv) + 20) / 50.0) * 50);
+            vmax = Math.Min(5000, Math.Ceiling((vv.Max(r => r.Mv) + 20) / 50.0) * 50);   // v2.0.4: the keyboard's readings above 4.5 V are shown too
             if (vmax - vmin < 200) { double mid = (vmin + vmax) / 2; vmin = Math.Floor((mid - 100) / 50) * 50; vmax = vmin + 200; }
         }
         const double PadBL = 10, PadBV = 22;

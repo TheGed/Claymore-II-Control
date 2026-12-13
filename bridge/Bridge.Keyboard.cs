@@ -146,7 +146,10 @@ static partial class ClaymoreIIBridge
                 // v1.9.2: [12..13] little-endian looks like the battery voltage in mV (UNVERIFIED: 3.89-3.95 V charging,
                 // 3.66-3.82 V on battery with a new cell). [11] has so far always equalled [6].
                 int mv = buf[12] | (buf[13] << 8);
-                batteryMv = mv >= 2500 && mv <= 4500 ? mv : -1;
+                // v2.0.4 (owner 2026-12-14): kept as the keyboard sends it, also above 4.5 V (right after a full charge it
+                // reported 4.87 V on the dongle for hours: no cell reaches that, but it is how the keyboard behaves and the
+                // history should show it). Only nonsense (no reading, > 6 V) is dropped. The app's learning uses 3.49-4.11 V only.
+                batteryMv = mv >= 2500 && mv <= 6000 ? mv : -1;
                 batteryReadAt = DateTime.UtcNow;
                 powerRaw = BitConverter.ToString(buf, 0, Math.Min(n, 24)).Replace("-", " ");
             }

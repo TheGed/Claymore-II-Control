@@ -91,7 +91,7 @@ public partial class MainWindow
         bool full = onCable && (reached || (doneNow && DateTime.UtcNow - _doneSince > TimeSpan.FromMinutes(1)));
         int level = known ? Level(s) : -1;
         bool low = false;                   // v1.9.8: set below from the steady level only
-        bool highNow = charging && s.Mv >= HighMv;
+        bool highNow = charging && s.Mv >= HighMv && s.Mv <= 4500;   // v2.0.4: above 4.5 V the keyboard's reading isn't the cell (it reads up to 4.87 V after a full charge): no warning
         if (highNow) { if (_highSince == DateTime.MaxValue) _highSince = DateTime.UtcNow; } else _highSince = DateTime.MaxValue;
         bool high = highNow && DateTime.UtcNow - _highSince > TimeSpan.FromMinutes(5);
 
