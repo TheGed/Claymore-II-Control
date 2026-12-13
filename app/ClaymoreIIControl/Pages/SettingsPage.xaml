@@ -43,7 +43,7 @@
                         <DockPanel>
                             <CheckBox x:Name="ClaymoreOnlyBox" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="ClaymoreOnly_Click" AutomationProperties.Name="Light effects only from the Claymore"/>
                             <StackPanel><TextBlock Text="Light effects only from the Claymore"/>
-                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Tag="wrap" TextWrapping="Wrap" Text="Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard."/></StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Tag="wrap" TextWrapping="Wrap" Text="Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it."/></StackPanel>
                         </DockPanel>
                     </StackPanel>
                 </Border>

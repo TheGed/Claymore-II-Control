@@ -119,7 +119,7 @@ public partial class MainWindow
                 if (rp is null) return;
                 for (int i = 0; i < risky.Count; i++) if (rp[i]) keepRisky.Add((risky[i].Entry, risky[i].Line));
             }
-            undo = UndoFiles();             // v1.9.17 (F19); v1.20 (COD-7): also put back when the restore fails half-way
+            undo = UndoFiles(withApp: true);   // v1.9.17 (F19); v1.20 (COD-7): also put back when the restore fails half-way; v2.0.3 (H4): app.json too
             string auto = Path.Combine(DataDir, "Backups"); Directory.CreateDirectory(auto);
             WriteBackup(Path.Combine(auto, $"auto-{DateTime.Now:yyyy-MM-dd-HHmmss}.zip"));
             foreach (var dir in BackupDirs) if (entries.Any(en => en.FullName.StartsWith(dir + "/")))
@@ -136,6 +136,17 @@ public partial class MainWindow
                     var lines = ReadEntryLines(en);
                     File.WriteAllLines(target, lines.Where((_, i) => !risky.Any(r => r.Entry == name && r.Line == i) || keepRisky.Contains((name, i))));
                 }
+                else if (name.Equals("app.json", StringComparison.OrdinalIgnoreCase))
+                {
+                    // v2.0.3 (review M12 / H4): the OpenRGB program stays this PC's own choice (a backup can't point
+                    // "Start OpenRGB" at another program); the window's older copy may not overwrite it until a restart
+                    using var src = new CappedStream(en.Open(), MaxBackupEntryBytes);
+                    var node = System.Text.Json.Nodes.JsonNode.Parse(src) as System.Text.Json.Nodes.JsonObject ?? throw new InvalidDataException("app.json");
+                    node.Remove("OpenRgbPath");
+                    if (_app.OpenRgbPath is { Length: > 0 } orgb) node["OpenRgbPath"] = orgb;
+                    File.WriteAllText(target, node.ToJsonString());
+                    AppSettings.Frozen = true;
+                }
                 else
                 {
                     using var src = new CappedStream(en.Open(), MaxBackupEntryBytes);   // v1.20 (SEC-9): the zip's own size field can lie
@@ -149,14 +160,16 @@ public partial class MainWindow
             EditLook(LookStore.LookOf(_slot));
             LoadValues();
             BackupInfo.Text = L.T("Restored: ") + string.Join(", ", chosen.Select(pt => pt.Short)) +
-                              (chosen.Any(pt => pt.Id == "app") ? L.T(". Some app options (theme, window) take effect after you restart the app.") : ".");
+                              (chosen.Any(pt => pt.Id == "app") ? L.T(". App options take effect after you restart the app; until then, changes to them aren't saved.") : ".");
             OfferUndo(L.T("Settings restored"), undo);
         }
         catch (Exception ex)
         {
             // v1.20 (review COD-7): nothing half-written stays behind: the settings from before the restore are put back
-            if (undo is not null) { try { undo(); LoadValues(); } catch (Exception rex) { AppLog.Write("Restore rollback: " + rex.Message); } }
-            BackupInfo.Text = L.T("Couldn't restore (your settings are unchanged): ") + ex.Message;
+            bool rolledBack = true;
+            if (undo is not null) { try { undo(); LoadValues(); } catch (Exception rex) { rolledBack = false; AppLog.Write("Restore rollback: " + rex.Message); } }
+            // v2.0.3 (review H3): only say "unchanged" when putting everything back worked
+            BackupInfo.Text = (rolledBack ? L.T("Couldn't restore (your settings are unchanged): ") : L.T("Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ")) + ex.Message;
             AppLog.Write("Restore failed: " + ex.Message);
         }
     }

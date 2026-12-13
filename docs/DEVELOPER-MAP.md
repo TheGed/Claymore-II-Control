@@ -1267,6 +1267,30 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
+### v2.0.3 (in progress, 2026-12-13): Codex GPT-6.3-Astra review, all 26 findings fixed
+Full report: shared notes `codex-astra-review-2026-12-13.md`. What changed, by area (desk tests AE12-AE15):
+- Privacy: no key names in the bridge log (combos, Fn profile, quick switch, hardware key); the bug-report filter also
+  drops old "Combo / Panic key / Hardware key" lines. Keyboard check "Save" writes responded / no response per key,
+  never single presses or raw codes (`_keyLines`).
+- Input: pending M-key combo jobs carry a generation (`comboGen`); `CancelCombos()` (called first in `ReleaseRemaps`)
+  drops them and waits for one in flight. Combos run with the settings of the press. An M key on "own" (or without a
+  job) in a combo has its media key held back and sent once when used alone (`KeepsMedia`, `ReplayMedia`).
+  Quick switch (Pause 3 s) acts in memory at once (`panicOverride`), saving is separate. Hold-only key save works.
+- Esc low pulse: off while charging; a new connection reads the battery at once; every 5 s while Esc pulses.
+- Bridge lifecycle: readers end quietly on a closed handle and drop late reports (`openGen`); dongle link "unknown"
+  is asked again every 5 s; Onboard Sync writes a slot only after the keyboard confirms it is active, under
+  `storeLock` with HW key writes (HW refused during Sync and in `[debug] read_only`); blocking writes and the pairing
+  tool's dongle writes have the 1 s limit (`BlockingWriteLimited`); sound meter and spectrum have their own clocks.
+- Raw Input: per-keyboard held keys (repeats and releases), a Claymore press confirms the waiting ripple at once. Known
+  limit (Settings hint): a key the hook takes for a macro never reaches Raw Input, so it lights from any keyboard.
+- App: Undo snapshot stops the action if a file can't be read (`TakeUndo`), Undo reports files it couldn't put back;
+  restore keeps this PC's OpenRGB path and freezes the window's app.json copy (`AppSettings.Frozen`) until a restart;
+  focus-key baseline on pipe connect; phase picker locked during "Starting in n s"; tray menu follows the keyboard's
+  profile; `--tray` waits for the sign-in task's delay; Setup "start off" also skips the tray default; Exit waits for
+  APP EXIT / APP QUIT; OpenRGB touches only our E1.31 entry (name + 127.0.0.1 + universe 1 + 147 LEDs); no OpenRGB
+  polling while hidden.
+- Release: publish job needs exactly the three downloads + 3 checksum lines; no Google secrets = stop at once.
+
 ### v2.0.1 (in progress, 2026-12-09): owner's laptop test fixes
 - **M key combos** (owner): `[keys] M1+M2 | M2+M3 | M3+M4` = a job of their own (macros, key jobs, focus jobs; only
   neighbours). Bridge `Bridge.Numpad.cs` `ComboEdge`: a key that is part of a combo with a job waits `COMBO_MS` (200)

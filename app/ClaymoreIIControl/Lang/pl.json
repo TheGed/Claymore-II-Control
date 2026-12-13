@@ -1755,7 +1755,6 @@
  "✓ Saved. Created a separate profile from {0} with the preset “{1}”.": "✓ Zapisano. Utworzono własny profil na podstawie {0}, z presetem „{1}”.",
  "✓ Saved. {0} applies while {1} is in the foreground.": "✓ Zapisano. {0} obowiązuje, gdy {1} jest na pierwszym planie.",
  "✓ Saved. {0} uses a separate profile.": "✓ Zapisano. {0} używa własnego profilu.",
- ". Some app options (theme, window) take effect after you restart the app.": ". Niektóre opcje aplikacji (motyw, okno) zadziałają po ponownym uruchomieniu aplikacji.",
  "App options (theme, page list, keyboard style)": "Opcje aplikacji (motyw, lista stron, styl klawiatury)",
  "Choose what to restore. The selected items replace your current ones; the app saves your current settings to the Backups folder first.": "Wybierz, co przywrócić. Wybrane elementy zastąpią obecne; aplikacja najpierw zapisze obecne ustawienia w folderze Backups.",
  "Macros That Open Apps or Links, Type Text or Press Keys": "Makra otwierające aplikacje lub linki, wpisujące tekst lub naciskające klawisze",
@@ -2289,10 +2288,16 @@
  "M3 + M4 together (numpad)": "M3 + M4 razem (numpad)",
  "Other Keyboards": "Inne klawiatury",
  "Light effects only from the Claymore": "Efekty świetlne tylko z Claymore",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "Fale klawiszy i mapa cieplna pisania nie reagują na inne klawiatury, np. wbudowaną klawiaturę laptopa. Makra działają na każdej klawiaturze.",
  "At first, I regretted buying the Claymore II. The battery swelled in the first year, the keyboard flexed, and some keys stopped registering. F12 stopped working completely.": "Na początku żałowałem zakupu Claymore II. Bateria spuchła w pierwszym roku, klawiatura się uginała, a niektóre klawisze przestały reagować na naciśnięcia. F12 przestał działać całkowicie.",
  "I still like how the keyboard feels to use, from the switches to the wrist rest, and I like the bright RGB lighting. The numpad comes off, and the keyboard works over USB or wirelessly.": "Nadal lubię korzystać z tej klawiatury. Odpowiadają mi przełączniki i podpórka pod nadgarstki, a do tego podoba mi się jasne podświetlenie RGB. Numpad można odłączyć, a klawiatura działa przez USB lub bezprzewodowo.",
  "I was trying to control the keyboard with OpenRGB. Claude got it to work, and then I asked Claude to make an app for the keyboard. The app almost worked on the first try. I got excited and spent weeks working on it. I made the decisions and tested every step, and Claude wrote most of the code.": "Próbowałem sterować klawiaturą za pomocą OpenRGB. Claude uruchomił sterowanie, a potem poprosiłem go o stworzenie aplikacji do tej klawiatury. Aplikacja prawie zadziałała za pierwszym razem. To mnie zachęciło i przez kilka tygodni nad nią pracowałem. Podejmowałem decyzje i testowałem każdy etap, a Claude napisał większość kodu.",
  "I’m very happy with how the app turned out, and I use almost every feature. I shared it for free so other Claymore II owners could have a better experience with their keyboards.": "Jestem bardzo zadowolony z tego, jak wyszła aplikacja, i korzystam z prawie wszystkich jej funkcji. Udostępniłem ją za darmo, żeby innym właścicielom Claymore II wygodniej korzystało się z ich klawiatur.",
- "If you have another ASUS keyboard, you can fork the project and use the porting guide on GitHub to adapt the app with Claude or another AI. Maybe someday those forks could become one app.": "Jeśli masz inny model klawiatury ASUS, możesz utworzyć fork projektu i skorzystać z instrukcji na GitHubie, żeby dostosować aplikację do swojego modelu z pomocą Claude lub innej AI. Może kiedyś uda się połączyć te forki w jedną aplikację."
+ "If you have another ASUS keyboard, you can fork the project and use the porting guide on GitHub to adapt the app with Claude or another AI. Maybe someday those forks could become one app.": "Jeśli masz inny model klawiatury ASUS, możesz utworzyć fork projektu i skorzystać z instrukcji na GitHubie, żeby dostosować aplikację do swojego modelu z pomocą Claude lub innej AI. Może kiedyś uda się połączyć te forki w jedną aplikację.",
+ "no response": "brak reakcji",
+ "responded": "zareagował",
+ ". App options take effect after you restart the app; until then, changes to them aren't saved.": ". Zmiany opcji aplikacji zostaną zapisane i zaczną działać po jej ponownym uruchomieniu.",
+ "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "Przywracanie nie powiodło się. Nie udało się też przywrócić części ustawień do poprzedniego stanu. Poprzednie ustawienia znajdziesz w folderze Backups: ",
+ "These files couldn't be put back: {0}": "Nie udało się przywrócić tych plików: {0}",
+ "{0} couldn't be read, so nothing was changed ({1})": "Nie udało się odczytać {0}. Nic się nie zmieniło ({1})",
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Fale klawiszy i Mapa ciepła nie reagują na inne klawiatury, np. wbudowaną klawiaturę laptopa. Makra działają na każdej klawiaturze. Klawisz z makrem zaświeci się niezależnie od tego, na której klawiaturze go naciśniesz."
 }

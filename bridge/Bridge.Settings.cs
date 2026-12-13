@@ -494,6 +494,7 @@ static partial class ClaymoreIIBridge
                 if (setPath != null) { s.Keys.Clear(); s.Hold.Clear(); ParseIni(setPath, s, 2); }
                 s.RuleExe = rule != null ? exe : "";
                 s.Slot = slotPath != null || gamePath != null ? slot : 0;
+                if (panicOverride >= 0) { if (s.MacrosEnabled != panicFileWas) panicOverride = -1; else s.MacrosEnabled = panicOverride == 1; }   // v2.0.3 (review H8)
                 if (safeStart) { s.MacrosEnabled = false; s.BlockAltTab = false; s.BlockAltF4 = false; }   // v1.9.15 --safe
                 s.BuildSpecial();
                 appliedSig = sig;

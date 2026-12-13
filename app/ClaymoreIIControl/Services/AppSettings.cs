@@ -213,8 +213,13 @@ public sealed class AppSettings
         }
     }
 
+    /// <summary>v2.0.3 (review H4): set after a restore put another app.json in place; the window's copy is then
+    /// older than the file and must not be written over it until the app restarts (or Undo puts the old file back).</summary>
+    public static bool Frozen;
+
     public void Save()
     {
+        if (Frozen) return;
         try
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath)!);

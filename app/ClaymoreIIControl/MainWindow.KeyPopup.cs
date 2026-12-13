@@ -181,7 +181,7 @@ public partial class MainWindow
                 CloseKeyPopup();
                 if (Dialog.Confirm(this, L.F($"Delete the group “{cur}”?"), L.T("Deleting the group doesn't change any key colours."), L.T("Delete"), danger: true))
                 {
-                    var undo = UndoFiles();
+                    if (TakeUndo() is not { } undo) return;   // v2.0.3 (review H3)
                     KeyGroups.Delete(cur);
                     OfferUndo(L.F($"Group “{cur}” deleted"), undo);
                 }

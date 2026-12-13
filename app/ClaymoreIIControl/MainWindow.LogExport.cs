@@ -18,7 +18,7 @@ public partial class MainWindow
 
     /// <summary>Lines that could tell which key was pressed are dropped outright (none of today's bridge lines match;
     /// this guards against an older or future log line).</summary>
-    static readonly Regex KeyLine = new(@"\b(LEARN|key ?press(es|ed)?|pressed|typed|keystroke|keydown|keyup|vk ?=|scan ?code)\b", RegexOptions.IgnoreCase);
+    static readonly Regex KeyLine = new(@"\b(LEARN|key ?press(es|ed)?|pressed|typed|keystroke|keydown|keyup|vk ?=|scan ?code|Combo|Panic key|Hardware key)\b", RegexOptions.IgnoreCase);
 
     /// <summary>Hides program names, the user folder, the user and PC name in any text going into the zip.</summary>
     sealed class Scrubber

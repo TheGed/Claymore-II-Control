@@ -151,7 +151,9 @@ powershell -ExecutionPolicy Bypass -File install\install-simple.ps1     # per-us
 `.\build.ps1 -Release` builds the installer and both portable zips into `.\release`. It needs
 [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer, which installs per-user with
 `winget install JRSoftware.InnoSetup --scope user`. The background helper is compiled with the `csc.exe` that ships
-with Windows (.NET Framework 4.8).
+with Windows (.NET Framework 4.8). A release build also needs the Google Drive client file
+`app\ClaymoreIIControl\Services\DriveClient.local.cs`, which is not in the repository (see
+[docs/google-drive-setup.md](docs/google-drive-setup.md)); a normal `.\build.ps1` works without it.
 
 ## Explore the app
 

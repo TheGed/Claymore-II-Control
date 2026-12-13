@@ -106,7 +106,7 @@ public partial class MainWindow
         if (!Dialog.Confirm(this, L.T("Clear all per-key colours?"), L.F($"This clears the preset's per-key colours ({_fixed.Count}). The affected keys will use the lighting effect again."),
                 L.T("Clear all"), danger: true)) return;
         FlushPending();
-        var undo = UndoFiles();
+        if (TakeUndo() is not { } undo) return;   // v2.0.3 (review H3)
         int cleared = _fixed.Count;
         foreach (var k in _fixed.Keys.ToList()) SetFixed(k, null);
         FlushPending();
@@ -231,7 +231,7 @@ public partial class MainWindow
         if (n == 0) { MacroSetFor.Text = L.F($"“{name}” already uses the default key assignments — nothing to restore."); return; }
         if (!Dialog.Confirm(this, L.F($"Restore all keys in “{name}”?"), (n == 1 ? L.T("1 key returns to its default action. Its macro, reassigned key or focus action is removed.") : L.F($"{n} keys return to their default actions. Their macros, reassigned keys or focus actions are removed.")),
                 L.T("Restore all keys"), danger: true)) return;
-        var undo = UndoFiles();
+        if (TakeUndo() is not { } undo) return;   // v2.0.3 (review H3)
         ini.RemoveSection("keys"); ini.RemoveSection("hold"); ini.Save();
         RefreshMacroList();
         MacroSetFor.Text = L.F($"✓ All {n} keys in “{name}” are back to their default actions.");
@@ -244,7 +244,7 @@ public partial class MainWindow
         if (!Dialog.Confirm(this, L.F($"Delete the key set “{name}”?"), L.T("This also deletes its key assignments. Profiles that use it switch to the Default key set."),
                 L.T("Delete"), danger: true)) return;
         FlushPending();
-        var undo = UndoFiles();
+        if (TakeUndo() is not { } undo) return;   // v2.0.3 (review H3)
         MacroSetStore.Delete(name);
         SlotStore.ForgetMacroSet(name);
         foreach (var r in AppRuleStore.List().Where(r => r.Macros.Equals(name, StringComparison.OrdinalIgnoreCase)))
@@ -478,7 +478,7 @@ public partial class MainWindow
     {
         if ((_appEditExe ?? AppRuleStore.Normalise(AppExe.Text)) is not { } exe) return;
         bool own = GameStore.Exists(exe);
-        var undo = UndoFiles();
+        if (TakeUndo() is not { } undo) return;   // v2.0.3 (review H3)
         try { AppRuleStore.Remove(exe); GameStore.Delete(exe); } catch (Exception ex) { AppsPage.AppMsg.Text = L.T("Couldn't remove: ") + ex.Message; return; }
         _appEditing = false; _appEditExe = null;
         LoadApps();

@@ -196,6 +196,7 @@ static partial class ClaymoreIIBridge
     static void ReleaseRemaps(string why)
     {
         SentDown[] all;
+        CancelCombos();                                    // v2.0.3 (review H7): no delayed combo job presses after this
         lock (sentDown) { if (sentDown.Count == 0) return; all = new SentDown[sentDown.Count]; sentDown.Values.CopyTo(all, 0); sentDown.Clear(); }
         foreach (var s in all) try { SendUp(s); } catch { }
         Log("Let go of " + all.Length + " remapped key(s) / button(s) (" + why + ")");
@@ -210,6 +211,8 @@ static partial class ClaymoreIIBridge
     // Pause itself is remapped. A timer, not key repeat, measures the hold (Pause may not repeat). Stored hardware remaps
     // (hw:) live in the keyboard and are not touched.
     static System.Threading.Timer panicTimer;
+    static volatile int panicOverride = -1;            // v2.0.3: -1 none, 0 off, 1 on (quick switch not saved yet)
+    static volatile bool panicFileWas;
     static void PanicDown()
     {
         if (panicTimer != null) return;
@@ -224,12 +227,16 @@ static partial class ClaymoreIIBridge
         // v2.0.0 (owner): the same hold turns them on again; the app shows its own pop-up (EVENT PANIC on|off) instead
         // of the old message box. Without the app running nothing is shown, the switch still happens and is logged.
         bool on = !cfg.MacrosEnabled;
-        if (!on) StopSequences();                         // v1.9.19: a recorded macro playing again and again stops too
+        // v2.0.3 (review H8): the switch takes effect at once in memory, whatever happens to the file; it holds until
+        // the saved value changes (the app or the user wrote it) or saving worked
+        panicFileWas = cfg.MacrosEnabled; panicOverride = on ? 1 : 0;
+        cfg.MacrosEnabled = on;
+        if (!on) { StopSequences(); CancelCombos(); ReleaseRemaps("quick switch"); }   // v1.9.19 + v2.0.3: nothing keeps running or stays held
         ThreadPool.QueueUserWorkItem(_ =>
         {
-            try { SetIniValue(iniPath, "macros", "enabled", on ? "true" : "false"); } catch (Exception e) { Log("Panic key: could not save (" + e.Message + ")"); }
+            try { SetIniValue(iniPath, "macros", "enabled", on ? "true" : "false"); panicOverride = -1; } catch (Exception e) { Log("Quick switch: could not save, it holds until the helper restarts (" + e.Message + ")"); }
             settingsTouched = true; Wake();
-            Log("Panic key (Pause held 3 s): macros and key changes turned " + (on ? "on" : "off"));
+            Log("Quick switch: macros and key changes turned " + (on ? "on" : "off"));   // v2.0.3 (review H1): no key names in the log
             PushAll("EVENT PANIC " + (on ? "on" : "off"), false);
         });
     }

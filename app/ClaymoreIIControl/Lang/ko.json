@@ -1755,7 +1755,6 @@
  "✓ Saved. Created a separate profile from {0} with the preset “{1}”.": "✓ 저장됨. {0}에서 프리셋 “{1}”을(를) 사용하는 전용 프로필을 만들었습니다.",
  "✓ Saved. {0} applies while {1} is in the foreground.": "✓ 저장됨. {1}이(가) 앞에 있는 동안 {0}을(를) 사용합니다.",
  "✓ Saved. {0} uses a separate profile.": "✓ 저장됨. {0}은(는) 전용 프로필을 사용합니다.",
- ". Some app options (theme, window) take effect after you restart the app.": ". 일부 앱 옵션(테마, 창)은 앱을 다시 시작한 후에 적용됩니다.",
  "App options (theme, page list, keyboard style)": "앱 옵션(테마, 페이지 목록, 키보드 스타일)",
  "Choose what to restore. The selected items replace your current ones; the app saves your current settings to the Backups folder first.": "복원할 항목을 선택하세요. 선택한 항목이 현재 설정을 대체하며, 앱은 현재 설정을 Backups 폴더에 먼저 저장합니다.",
  "Macros That Open Apps or Links, Type Text or Press Keys": "앱이나 링크를 열거나 텍스트를 입력하거나 키를 누르는 매크로",
@@ -2289,10 +2288,16 @@
  "M3 + M4 together (numpad)": "M3 + M4 함께(숫자패드)",
  "Other Keyboards": "다른 키보드",
  "Light effects only from the Claymore": "Claymore 입력에만 조명 효과 반응",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "키 물결과 입력 히트맵은 노트북 내장 키보드 등 다른 키보드의 입력에 반응하지 않습니다. 매크로는 모든 키보드에서 작동합니다.",
  "At first, I regretted buying the Claymore II. The battery swelled in the first year, the keyboard flexed, and some keys stopped registering. F12 stopped working completely.": "처음에는 Claymore II를 산 걸 후회했습니다. 산 지 1년도 안 돼 배터리가 부풀었고, 키보드 본체는 누르면 휘었으며, 일부 키는 입력이 되지 않기 시작했습니다. F12는 아예 작동하지 않았습니다.",
  "I still like how the keyboard feels to use, from the switches to the wrist rest, and I like the bright RGB lighting. The numpad comes off, and the keyboard works over USB or wirelessly.": "그래도 스위치를 누르는 느낌부터 손목 받침대의 사용감까지 여전히 마음에 들고, 밝은 RGB 조명도 좋습니다. 숫자패드는 분리할 수 있고, 키보드는 USB나 무선으로 연결해 쓸 수 있습니다.",
  "I was trying to control the keyboard with OpenRGB. Claude got it to work, and then I asked Claude to make an app for the keyboard. The app almost worked on the first try. I got excited and spent weeks working on it. I made the decisions and tested every step, and Claude wrote most of the code.": "OpenRGB로 키보드를 제어해 보려고 했습니다. Claude가 OpenRGB로 키보드를 제어할 수 있게 해 줘서, 이어서 Claude에게 이 키보드용 앱을 만들어 달라고 했습니다. 앱은 첫 시도부터 거의 제대로 작동했습니다. 신이 나서 몇 주 동안 앱을 다듬었습니다. 무엇을 어떻게 할지는 제가 정하고 단계마다 테스트했으며, 코드는 대부분 Claude가 작성했습니다.",
  "I’m very happy with how the app turned out, and I use almost every feature. I shared it for free so other Claymore II owners could have a better experience with their keyboards.": "완성된 앱이 무척 마음에 들고, 거의 모든 기능을 쓰고 있습니다. 다른 Claymore II 사용자들도 키보드를 더 편하게 쓸 수 있도록 앱을 무료로 공개했습니다.",
- "If you have another ASUS keyboard, you can fork the project and use the porting guide on GitHub to adapt the app with Claude or another AI. Maybe someday those forks could become one app.": "다른 ASUS 키보드를 쓰신다면 프로젝트를 포크한 뒤, GitHub의 포팅 가이드를 참고해 Claude나 다른 AI의 도움으로 앱을 자신의 키보드에 맞게 수정할 수 있습니다. 언젠가는 그렇게 만든 포크들이 하나의 앱으로 합쳐질지도 모릅니다."
+ "If you have another ASUS keyboard, you can fork the project and use the porting guide on GitHub to adapt the app with Claude or another AI. Maybe someday those forks could become one app.": "다른 ASUS 키보드를 쓰신다면 프로젝트를 포크한 뒤, GitHub의 포팅 가이드를 참고해 Claude나 다른 AI의 도움으로 앱을 자신의 키보드에 맞게 수정할 수 있습니다. 언젠가는 그렇게 만든 포크들이 하나의 앱으로 합쳐질지도 모릅니다.",
+ "no response": "응답 없음",
+ "responded": "응답 있음",
+ ". App options take effect after you restart the app; until then, changes to them aren't saved.": ". 앱 옵션은 앱을 다시 시작하면 적용됩니다. 그전에는 변경 사항이 저장되지 않습니다.",
+ "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "복원에 실패했고 일부 설정을 이전 상태로 되돌리지 못했습니다. 이전 설정은 Backups 폴더에 있습니다: ",
+ "These files couldn't be put back: {0}": "되돌리지 못한 파일: {0}",
+ "{0} couldn't be read, so nothing was changed ({1})": "{0} 파일을 읽지 못해 변경된 항목이 없습니다 ({1})",
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "키 물결과 입력 히트맵은 노트북 내장 키보드 등 다른 키보드의 입력에 반응하지 않습니다. 매크로는 모든 키보드에서 작동합니다. 어느 키보드에서 눌러도 매크로가 지정된 키에는 불이 켜집니다."
 }

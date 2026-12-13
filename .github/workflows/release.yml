@@ -2,7 +2,7 @@
 # hand only (Actions › Release › Run, or `gh workflow run release.yml -f version=v<ver>`). v1.25: the "publish" job
 # makes a DRAFT GitHub release with the Setup, the portable zip and SHA256SUMS.txt; Claude writes the notes and
 # publishes it. Needs the secrets GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET in the "release" environment (the Drive backup's
-# desktop client; without them the build works but Drive backup says "not set up"). v1.23: no code signing (owner
+# desktop client; v2.0.3: without them the run stops at once, as build.ps1 -Release needs it). v1.23: no code signing (owner
 # 2026-12-03, SignPath Foundation declined; docs/code-signing.md is history only).
 #
 # NEVER add another trigger (push, pull_request, …) to this file: it holds the secrets.
@@ -80,7 +80,7 @@ jobs:
               '    static partial void BuiltInClient(ref string id, ref string secret)',
               "    { id = `"$env:GID`"; secret = `"$env:GSECRET`"; }",
               '}')
-          } else { Write-Host 'No Google client secrets: Drive backup will say "not set up".' }
+          } else { throw 'No Google client secrets (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET in the "release" environment): build.ps1 -Release refuses to build without the Drive client' }   # v2.0.3 (review L3): fail here, with the reason
       - name: Icons
         shell: pwsh
         run: ./tools/make-icons.ps1
@@ -112,8 +112,17 @@ jobs:
           set -euo pipefail
           gh run download "$RUN" --repo "$REPO" --name "release-$TAG" --dir out
           ls -la out
-          files=(out/*-Setup.exe out/*.zip out/SHA256SUMS.txt)
-          for f in "${files[@]}"; do [ -f "$f" ] || { echo "missing $f"; exit 1; }; done
-          (cd out && sha256sum -c SHA256SUMS.txt --ignore-missing)
+          # v2.0.3 (review L2): exactly the three downloads of this version, each with exactly one checksum line
+          ver="${TAG#v}"
+          names=("ClaymoreIIControl-$ver-Setup.exe" "ClaymoreIIControl-$ver-Portable.zip" "ClaymoreIIControl-$ver-Portable-Small.zip")
+          files=()
+          for n in "${names[@]}"; do
+            [ -f "out/$n" ] || { echo "missing out/$n"; exit 1; }
+            [ "$(grep -c "  $n\$" out/SHA256SUMS.txt)" = 1 ] || { echo "SHA256SUMS.txt needs exactly one line for $n"; exit 1; }
+            files+=("out/$n")
+          done
+          [ "$(grep -c . out/SHA256SUMS.txt)" = 3 ] || { echo "SHA256SUMS.txt must list exactly the three downloads"; exit 1; }
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          files+=(out/SHA256SUMS.txt)
           gh release create "$TAG" "${files[@]}" --repo "$REPO" --draft --verify-tag \
             --title "Claymore II Control $TAG" --notes "Built by GitHub Actions run $RUN from tag $TAG. Notes follow."

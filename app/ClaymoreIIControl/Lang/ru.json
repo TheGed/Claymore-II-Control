@@ -1755,7 +1755,6 @@
  "✓ Saved. Created a separate profile from {0} with the preset “{1}”.": "✓ Сохранено. На основе {0} создан отдельный профиль с пресетом «{1}».",
  "✓ Saved. {0} applies while {1} is in the foreground.": "✓ Сохранено. {0} действует, пока {1} на переднем плане.",
  "✓ Saved. {0} uses a separate profile.": "✓ Сохранено. {0} использует отдельный профиль.",
- ". Some app options (theme, window) take effect after you restart the app.": ". Некоторые параметры приложения (тема, окно) применятся после перезапуска приложения.",
  "App options (theme, page list, keyboard style)": "Параметры приложения (тема, список страниц, вид клавиатуры)",
  "Choose what to restore. The selected items replace your current ones; the app saves your current settings to the Backups folder first.": "Выберите, что восстановить. Выбранные элементы заменят текущие; приложение сначала сохранит текущие настройки в папку «Backups».",
  "Macros That Open Apps or Links, Type Text or Press Keys": "Макросы, которые открывают приложения или ссылки, вводят текст или нажимают клавиши",
@@ -2289,10 +2288,16 @@
  "M3 + M4 together (numpad)": "M3 + M4 вместе (цифровой блок)",
  "Other Keyboards": "Другие клавиатуры",
  "Light effects only from the Claymore": "Эффекты только от нажатий на Claymore",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "«Волны от нажатий» и «Карта нажатий» не реагируют на другие клавиатуры, например на встроенную клавиатуру ноутбука. Макросы работают на всех клавиатурах.",
  "At first, I regretted buying the Claymore II. The battery swelled in the first year, the keyboard flexed, and some keys stopped registering. F12 stopped working completely.": "Поначалу я пожалел, что купил Claymore II. Батарея вздулась уже в первый год, клавиатура прогибалась, а некоторые клавиши перестали реагировать на нажатия. Клавиша F12 совсем перестала работать.",
  "I still like how the keyboard feels to use, from the switches to the wrist rest, and I like the bright RGB lighting. The numpad comes off, and the keyboard works over USB or wirelessly.": "Мне по-прежнему нравится пользоваться этой клавиатурой. Мне нравятся и переключатели, и подставка под запястья, и яркая RGB-подсветка. Цифровой блок можно отсоединить, а клавиатуру можно подключить по USB или по беспроводной связи.",
  "I was trying to control the keyboard with OpenRGB. Claude got it to work, and then I asked Claude to make an app for the keyboard. The app almost worked on the first try. I got excited and spent weeks working on it. I made the decisions and tested every step, and Claude wrote most of the code.": "Я пытался управлять клавиатурой через OpenRGB. Claude удалось это настроить, и тогда я попросил Claude сделать приложение для клавиатуры. Оно почти заработало с первой попытки. Я увлёкся и несколько недель работал над приложением. Я принимал решения и проверял работу приложения на каждом этапе, а Claude написал большую часть кода.",
  "I’m very happy with how the app turned out, and I use almost every feature. I shared it for free so other Claymore II owners could have a better experience with their keyboards.": "Я очень доволен тем, каким получилось приложение, и пользуюсь почти всеми его функциями. Я выложил его бесплатно, чтобы другим владельцам Claymore II было удобнее пользоваться своими клавиатурами.",
- "If you have another ASUS keyboard, you can fork the project and use the porting guide on GitHub to adapt the app with Claude or another AI. Maybe someday those forks could become one app.": "Если у вас другая клавиатура ASUS, вы можете создать форк проекта и с помощью руководства по портированию на GitHub адаптировать приложение под свою модель, используя Claude или другой ИИ. Возможно, когда-нибудь эти форки объединятся в одно приложение."
+ "If you have another ASUS keyboard, you can fork the project and use the porting guide on GitHub to adapt the app with Claude or another AI. Maybe someday those forks could become one app.": "Если у вас другая клавиатура ASUS, вы можете создать форк проекта и с помощью руководства по портированию на GitHub адаптировать приложение под свою модель, используя Claude или другой ИИ. Возможно, когда-нибудь эти форки объединятся в одно приложение.",
+ "no response": "нет ответа",
+ "responded": "ответила",
+ ". App options take effect after you restart the app; until then, changes to them aren't saved.": ". Настройки приложения вступят в силу после перезапуска. До этого изменения не сохраняются.",
+ "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "Восстановление не удалось, и часть настроек не удалось вернуть. Прежние настройки находятся в папке Backups: ",
+ "These files couldn't be put back: {0}": "Не удалось вернуть эти файлы: {0}",
+ "{0} couldn't be read, so nothing was changed ({1})": "Не удалось прочитать {0}, поэтому ничего не изменилось ({1})",
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Эффекты «Волны от нажатий» и «Тепловая карта нажатий» не реагируют на другие клавиатуры, например на встроенную клавиатуру ноутбука. Макросы работают на любой клавиатуре, и клавиша с макросом подсвечивается независимо от того, на какой клавиатуре её нажали."
 }

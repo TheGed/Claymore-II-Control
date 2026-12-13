@@ -432,6 +432,8 @@ Desk commands need `[debug] desk_tests = true` in `ClaymoreIIBridge.ini`; send t
 | AE11 | Settings › General › Other Keyboards: switch **off**, type on the other keyboard | Its keys make ripples again (the old behaviour) |
 | AE12 | Battery at or below the low level (Esc pulses red), then plug in the cable | Esc stops pulsing within a few seconds; unplug: it pulses again (v2.0.3; seen once 2026-12-13: it kept pulsing while charging) |
 | AE13 | Battery below 25 % in app mode (keyboard's own low alert = 25 %): watch the keyboard | Unverified: the keyboard's own low-battery lighting alert did not show on 2026-12-13, maybe because the app draws every frame. Try once in Onboard mode to see what the alert looks like |
+| AE14 | Other Keyboards on: give a letter a macro (Macros › Keys), press it on the laptop keyboard | The Claymore ripples for it (expected: a key the hook takes for a macro never reaches Raw Input, so its keyboard can't be told; the Settings hint says so) |
+| AE15 | Other Keyboards on: hold a letter on the laptop until it repeats, let go, then within a second press the same letter on the Claymore | The Claymore ripples (v2.0.3: the laptop's repeats and release no longer cancel it) |
 
 ## I. Focus mode and app rules (added 2026-11-18, v1.9.4)
 

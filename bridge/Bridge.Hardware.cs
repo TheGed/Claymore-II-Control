@@ -78,7 +78,8 @@ static partial class ClaymoreIIBridge
         if (p.Length < 3) return "HW error=usage";
         if (ctrl == null) return "HW error=not_connected";
         if (!KbReady()) return "HW error=not_linked";
-        if (pairState == "running") return "HW error=busy";
+        if (pairState == "running" || onboardState == "syncing") return "HW error=busy";   // v2.0.3 (H5): not during Sync
+        if (cfg.ReadOnly) return "HW error=read_only";   // v2.0.3 (review M14): [debug] read_only drops the writes, so never claim "HW ok"
         string key = p[1], action = p[2];
         int src;
         if (!HW_IDS.TryGetValue(key, out src) || key.Equals("Shift", StringComparison.OrdinalIgnoreCase) || key.Equals("Ctrl", StringComparison.OrdinalIgnoreCase) ||
@@ -86,6 +87,7 @@ static partial class ClaymoreIIBridge
         byte[] target = HwTarget(action);
         List<byte[]> steps = target == null ? HwComboSteps(action) : null;
         if (target == null && steps == null) return "HW error=action_not_supported";
+        lock (storeLock)                                  // v2.0.3 (review H5): never at the same time as Sync
         try
         {
             if (target != null)
@@ -109,10 +111,10 @@ static partial class ClaymoreIIBridge
                 }
             }
             HidWrite(new byte[] { 0x00, 0x50, 0x55 }); Thread.Sleep(150);
-            Log("Hardware key: " + key + " -> " + action + (steps != null ? " (macro, " + (steps.Count - 1) + " steps)" : "") + ", saved in the keyboard's profile " + activeProfile);
+            Log("Hardware key action saved in the keyboard's profile " + activeProfile + (steps != null ? " (a macro)" : ""));   // v2.0.3 (review H1): which key and what it does stay out of the log
             return "HW ok";
         }
-        catch (IOException e) { Log("Hardware key " + key + " failed: " + e.Message); return "HW error=" + e.Message.Replace(' ', '_'); }
+        catch (IOException e) { Log("Hardware key action failed: " + e.Message); return "HW error=" + e.Message.Replace(' ', '_'); }
     }
 
     // ---- dongle pairing (docs/protocol.md "Dongle pairing"; user OK 2026-11-25: build it, run it only at the desk) ----
@@ -199,7 +201,7 @@ static partial class ClaymoreIIBridge
                 var ev = toDongle ? pairEvD : pairEvK;
                 ev.Reset(); lock (pairLock) { if (toDongle) pairReplyD = null; else pairReplyK = null; }
                 var buf = new byte[65]; Array.Copy(cmd, buf, Math.Min(cmd.Length, 65));
-                if (toDongle) { int w; if (!WriteFile(dh, buf, buf.Length, out w, IntPtr.Zero)) throw new IOException("dongle write failed"); }
+                if (toDongle) BlockingWriteLimited(dh, buf);   // v2.0.3 (review M14): with the time limit
                 else HidWrite(cmd);
                 if (!ev.WaitOne(1500)) throw new IOException((toDongle ? "dongle" : "keyboard") + " didn't answer " + BitConverter.ToString(cmd, 1, Math.Min(4, cmd.Length - 1)));
                 Thread.Sleep(200);                   // the ASUS tool waits ~150-350 ms between steps
@@ -286,7 +288,7 @@ static partial class ClaymoreIIBridge
         catch (Exception e)
         {
             // leave the service mode on both, whatever happened
-            try { if (dongle != null) { var b = new byte[65]; b[1] = 0xFA; int w; WriteFile(dongle, b, b.Length, out w, IntPtr.Zero); } } catch { }
+            try { if (dongle != null) { var b = new byte[65]; b[1] = 0xFA; BlockingWriteLimited(dongle, b); } } catch { }
             try { HidWrite(new byte[] { 0x00, 0xFA }); } catch { }
             pairState = "error:" + (cleared ? "cleared_" : "") + e.Message.Replace(' ', '_');
             Log("Dongle pairing failed" + (cleared ? " after the old pairing was cleared (use the ASUS Pairing Tool if the dongle stays unpaired)" : " (nothing was changed)") + ": " + e.Message);

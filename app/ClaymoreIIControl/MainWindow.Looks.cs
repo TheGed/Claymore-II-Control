@@ -181,7 +181,7 @@ public partial class MainWindow
         if (_look is null || LookStore.UsedBy(_look).Count > 0) return;
         if (!Dialog.Confirm(this, L.F($"Delete the preset “{_look}”?"), L.T("No profile uses it."), L.T("Delete"), danger: true)) return;
         FlushPending();
-        var undo = UndoFiles();
+        if (TakeUndo() is not { } undo) return;   // v2.0.3 (review H3)
         string gone = _look;
         ProfileStore.Delete(_look);
         EditLook(LookStore.LookOf(_slot));

@@ -1755,7 +1755,6 @@
  "✓ Saved. Created a separate profile from {0} with the preset “{1}”.": "✓ Salvo. Perfil próprio criado a partir de {0}, com a predefinição “{1}”.",
  "✓ Saved. {0} applies while {1} is in the foreground.": "✓ Salvo. {0} é usado enquanto {1} está em primeiro plano.",
  "✓ Saved. {0} uses a separate profile.": "✓ Salvo. {0} usa um perfil próprio.",
- ". Some app options (theme, window) take effect after you restart the app.": ". Algumas opções do app (tema, janela) entram em vigor após reiniciar o app.",
  "App options (theme, page list, keyboard style)": "Opções do app (tema, lista de páginas, estilo do teclado)",
  "Choose what to restore. The selected items replace your current ones; the app saves your current settings to the Backups folder first.": "Escolha o que restaurar. Os itens selecionados substituem os atuais; antes, o app salva suas configurações atuais na pasta Backups.",
  "Macros That Open Apps or Links, Type Text or Press Keys": "Macros que abrem apps ou links, digitam texto ou pressionam teclas",
@@ -2289,10 +2288,16 @@
  "M3 + M4 together (numpad)": "M3 + M4 juntas (numpad)",
  "Other Keyboards": "Outros teclados",
  "Light effects only from the Claymore": "Efeitos de luz só ao usar o Claymore",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "Ondas ao digitar e Mapa de calor ignoram outros teclados, como o do notebook. As macros funcionam em qualquer teclado.",
  "At first, I regretted buying the Claymore II. The battery swelled in the first year, the keyboard flexed, and some keys stopped registering. F12 stopped working completely.": "No começo, me arrependi de ter comprado o Claymore II. A bateria inchou no primeiro ano, o teclado se flexionava e algumas teclas pararam de responder. A tecla F12 parou de funcionar de vez.",
  "I still like how the keyboard feels to use, from the switches to the wrist rest, and I like the bright RGB lighting. The numpad comes off, and the keyboard works over USB or wirelessly.": "Ainda gosto da sensação de usar o teclado, dos switches ao apoio de pulso, e também gosto da iluminação RGB intensa. O Numpad é removível, e o teclado funciona via USB ou sem fio.",
  "I was trying to control the keyboard with OpenRGB. Claude got it to work, and then I asked Claude to make an app for the keyboard. The app almost worked on the first try. I got excited and spent weeks working on it. I made the decisions and tested every step, and Claude wrote most of the code.": "Eu estava tentando controlar o teclado com o OpenRGB. Claude conseguiu fazer isso funcionar, e então pedi a Claude que criasse um app para o teclado. O app quase funcionou na primeira tentativa. Fiquei com vontade de continuar e passei semanas trabalhando nele. Eu tomei as decisões e testei cada etapa, e Claude escreveu a maior parte do código.",
  "I’m very happy with how the app turned out, and I use almost every feature. I shared it for free so other Claymore II owners could have a better experience with their keyboards.": "Estou muito feliz com o resultado do app e uso quase todos os recursos. Compartilhei o app de graça para que outras pessoas que têm um Claymore II pudessem ter uma experiência melhor com seus teclados.",
- "If you have another ASUS keyboard, you can fork the project and use the porting guide on GitHub to adapt the app with Claude or another AI. Maybe someday those forks could become one app.": "Se você tem outro teclado da ASUS, pode fazer um fork do projeto e usar o guia de portabilidade no GitHub para adaptar o app com a ajuda de Claude ou de outra IA. Talvez um dia esses forks possam se juntar em um único app."
+ "If you have another ASUS keyboard, you can fork the project and use the porting guide on GitHub to adapt the app with Claude or another AI. Maybe someday those forks could become one app.": "Se você tem outro teclado da ASUS, pode fazer um fork do projeto e usar o guia de portabilidade no GitHub para adaptar o app com a ajuda de Claude ou de outra IA. Talvez um dia esses forks possam se juntar em um único app.",
+ "no response": "sem resposta",
+ "responded": "respondeu",
+ ". App options take effect after you restart the app; until then, changes to them aren't saved.": ". As opções do app só são salvas e aplicadas quando você reinicia o app.",
+ "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "A restauração falhou e algumas configurações não puderam ser recuperadas. Suas configurações anteriores estão na pasta Backups: ",
+ "These files couldn't be put back: {0}": "Não foi possível restaurar estes arquivos: {0}",
+ "{0} couldn't be read, so nothing was changed ({1})": "Não foi possível ler {0}, então nada foi alterado ({1})",
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Ondas ao digitar e Mapa de calor da digitação ignoram outros teclados, como o do notebook. As macros funcionam em qualquer teclado. A tecla com macro acende mesmo que você a pressione em outro teclado."
 }

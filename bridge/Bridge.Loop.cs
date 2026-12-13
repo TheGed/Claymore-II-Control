@@ -289,6 +289,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                 else
                 {
                     dirty = true; resendFrame = true; appliedPower = ""; lastQuery = DateTime.MinValue; openedAt = now; answerLogged = false; LinkReset(); DiagReset(now);
+                    lastBattery = DateTime.MinValue;               // v2.0.3 (review M3): a new connection (dongle -> cable) asks for the battery and charging state at once
                     if (onboardMode) handBackPending = true;     // after a reconnect / wake: make sure the keyboard shows its own lighting
                 }
             }
@@ -321,6 +322,10 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             // missed link-up event (fallback): while the link is down and someone uses the PC, ask the dongle at most
             // once a minute whether the keyboard is linked (the dongle answers this itself; the keyboard isn't touched)
             if (ctrl != null && usbKind == "dongle" && linkState == 0 && IdleSeconds() < 2 && (now - linkProbeAt).TotalSeconds > 60)
+            { linkProbeAt = now; LinkProbe(); }
+            // v2.0.3 (review M4): the first answer after opening the dongle got lost: the link stays "unknown" and nothing
+            // would ask again, so ask every 5 s until the dongle says linked or not
+            else if (ctrl != null && usbKind == "dongle" && linkState == -1 && (now - openedAt).TotalSeconds > 3 && (now - linkProbeAt).TotalSeconds > 5)
             { linkProbeAt = now; LinkProbe(); }
             loopPhase = "query";
             // status query (numpad side, active profile): every 3 s, so switching the profile on the keyboard is picked up
@@ -372,7 +377,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             }
             // v1.9.8: on the cable the keyboard never sleeps, so the battery is still read during our idle pause (the
             // charging history goes on overnight); on the dongle a sleeping keyboard is left alone
-            if (readyNow && (!kbIdlePaused || usbKind == "wired") && (now - lastBattery).TotalSeconds > 30) { QueryBattery(); lastBattery = now; }
+            if (readyNow && (!kbIdlePaused || usbKind == "wired") && (now - lastBattery).TotalSeconds > (battery >= 0 && battery <= cfg.GaugeLow && cfg.Gauge == "low" ? 5 : 30)) { QueryBattery(); lastBattery = now; }   // v2.0.3 (review M3): every 5 s while Esc pulses, so plugging in stops it quickly
             if (readyNow && usbKind == "dongle" && !kbIdlePaused && !sandbox) DiagBattery(now);       // v1.9.10 link diagnostics
             // v1.9.6: the keyboard read back "shows the battery" while we had set "follows the lighting" (the write came
             // with a profile switch and was dropped while the keyboard loaded the profile). Send it again when the
@@ -483,6 +488,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                 onboardMode = wantOnboard; dirty = true; resendFrame = true; handBackPending = wantOnboard;
                 Log(wantOnboard ? "Onboard-memory mode: the keyboard shows its own profiles" : "App control: Claymore II Control draws the lighting");
             }
+            DropSoundMeter(); DropSpectrum();             // v2.0.3 (review M15): also when nothing is drawn (no keyboard, onboard); each waits 2 s after its last use
             if (ctrl == null) continue;                    // no keyboard: nothing to draw until the next open try
             // v1.9.11: dongle link down or just up: send nothing; our frame goes out FRAME_SETTLE_S (1 s) after link-up
             if (!FramesReady()) { animating = false; loopAnimating = false; resendFrame = true; continue; }

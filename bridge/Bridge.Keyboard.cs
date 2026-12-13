@@ -66,7 +66,11 @@ static partial class ClaymoreIIBridge
         var t = (Tuple<SafeFileHandle, int>)o;
         var buf = new byte[t.Item2];
         int n, gen = openGen;
-        while (ctrl != null && ReadFile(t.Item1, buf, buf.Length, out n, IntPtr.Zero)) HandleReport(buf, n);
+        // v2.0.3 (review H6): a handle closed under the read (unplug, reopen) ends this thread quietly instead of
+        // throwing on a background thread, and a late report of an old connection is dropped
+        try { while (ctrl != null && gen == openGen && ReadFile(t.Item1, buf, buf.Length, out n, IntPtr.Zero)) { if (gen != openGen) return; HandleReport(buf, n); } }
+        catch (ObjectDisposedException) { return; }
+        catch (Exception e) { if (gen != openGen) return; Log("Keyboard read error: " + e.GetType().Name); }
         // v1.9.11: a read that fails while this handle is still in use = the device went away (unplugged, re-plugged
         // by Windows after a wake). The loop reopens it; on the dongle we no longer reopen on every resume.
         if (ctrl != null && gen == openGen) { Log("Keyboard read stopped (error " + Marshal.GetLastWin32Error() + "); reopening"); reopenKeyboard = true; Wake(); }
@@ -405,11 +409,17 @@ static partial class ClaymoreIIBridge
         return false;
     }
 
+    // v2.0.3 (review H5): Sync and a hardware key action both write into a stored profile; one at a time
+    static readonly object storeLock = new object();
+
     static void SyncOnboard()
     {
         onboardState = "syncing";
+        lock (storeLock)
         try
         {
+            if (cfg.ReadOnly) throw new IOException("[debug] read_only is on, nothing can be written");   // v2.0.3 (M14)
+            switchTarget = -1; Interlocked.Increment(ref switchSerial);   // v2.0.3 (H5): a pending profile-switch retry stops
             var slots = ReadOnboard();
             if (!RefreshInfo(1000)) throw new IOException("the keyboard didn't answer");
             int back = activeProfile, n = Math.Min(6, profileCount), done = 0;
@@ -417,8 +427,16 @@ static partial class ClaymoreIIBridge
             {
                 var s = slots[i];
                 if (s.Fx < 0) continue;
-                HidWrite(new byte[] { 0x00, 0x51, 0x00, 0x00, 0x00, (byte)i });
-                Thread.Sleep(150);
+                // v2.0.3 (review H5): nothing is written until the keyboard itself says this slot is the active one, so
+                // a late or lost switch can't put the effect into the profile that was active before
+                bool on = false;
+                for (int tryNo = 0; tryNo < 3 && !on; tryNo++)
+                {
+                    HidWrite(new byte[] { 0x00, 0x51, 0x00, 0x00, 0x00, (byte)i });
+                    Thread.Sleep(150 + 150 * tryNo);
+                    on = RefreshInfo(1000) && activeProfile == i;
+                }
+                if (!on) throw new IOException("the keyboard didn't switch to slot " + i + " (it reports slot " + activeProfile + "); nothing was written to it");
                 foreach (var pkt in EffectPackets(s)) { HidWrite(pkt); Thread.Sleep(40); }
                 Thread.Sleep(100);
                 HidWrite(new byte[] { 0x00, 0x50, 0x55 });
@@ -735,6 +753,23 @@ static partial class ClaymoreIIBridge
         if (!GetOverlappedResult(h, writeOv, out done, false)) throw new IOException("HID write failed: " + Marshal.GetLastWin32Error());
     }
 
+    /// <summary>v2.0.3 (review M14): a write on a blocking (non-overlapped) handle with the same time limit as the
+    /// overlapped one: it runs on a pool thread; after WRITE_LIMIT_MS it is cancelled and fails like any other write
+    /// (the pool thread may stay blocked until the device goes away, the caller doesn't).</summary>
+    static void BlockingWriteLimited(SafeFileHandle h, byte[] buf)
+    {
+        Exception err = null;
+        var done = new ManualResetEvent(false);
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try { int w; if (!WriteFile(h, buf, buf.Length, out w, IntPtr.Zero)) err = new IOException("HID write failed: " + Marshal.GetLastWin32Error()); }
+            catch (Exception e) { err = e; }
+            done.Set();
+        });
+        if (!done.WaitOne(WRITE_LIMIT_MS)) { try { CancelIoEx(h, IntPtr.Zero); } catch { } throw new IOException("HID write timed out"); }
+        if (err != null) throw err as IOException ?? new IOException(err.Message);
+    }
+
     static void HidWrite(byte[] data)
     {
         byte[] buf = data;
@@ -743,7 +778,7 @@ static partial class ClaymoreIIBridge
             buf = new byte[reportLen];
             Array.Copy(data, buf, Math.Min(data.Length, reportLen));
         }
-        int w;
+
         // a suspended keyboard (e.g. after sleep with wake disabled) can block a write forever: never wait long for the lock
         // v1.9.11 (Armoury's way): over the dongle nothing at all is sent while the keyboard isn't linked or the link is
         // still settling - only the status probe that asks the dongle whether it is linked.
@@ -765,7 +800,7 @@ static partial class ClaymoreIIBridge
             if (sandbox) { if (h == null) throw new IOException("HID write failed: closed"); }
             else if (h == null) throw new IOException("HID write failed: closed");
             else if (ctrlOverlapped) WriteLimited(h, buf);
-            else if (!WriteFile(h, buf, buf.Length, out w, IntPtr.Zero)) throw new IOException("HID write failed: " + Marshal.GetLastWin32Error());
+            else BlockingWriteLimited(h, buf);            // v2.0.3 (review M14): the fallback handle gets the time limit too
             if (data.Length >= 2 && data[1] == 0x12) { LinkQuerySent(); Interlocked.Exchange(ref queryQuietUntil, DateTime.UtcNow.Ticks + QUERY_QUIET_MS * TimeSpan.TicksPerMillisecond); }
             if (sandbox) Sandbox.Write(buf);
         }

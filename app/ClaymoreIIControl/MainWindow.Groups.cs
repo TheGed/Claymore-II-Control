@@ -88,7 +88,7 @@ public partial class MainWindow
             Btn(L.T("Delete"), () =>
             {
                 if (!Dialog.Confirm(this, L.F($"Delete the group “{match}”?"), L.T("Deleting the group doesn't change any key colours."), L.T("Delete"), danger: true)) return;
-                var undo = UndoFiles();
+                if (TakeUndo() is not { } undo) return;   // v2.0.3 (review H3)
                 KeyGroups.Delete(match!); _groupName = null; _sel.Clear(); ResetKeyBorders(); RenderGroups();
                 OfferUndo(L.F($"Group “{match}” deleted"), undo);
             });

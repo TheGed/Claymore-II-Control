@@ -126,8 +126,20 @@ public partial class App : Application
         // in the portable zip without a sign-in task. Through the sign-in task when there is one (StartBridge).
         if (!uitest)
         {
-            string? err = Services.StartupManager.StartBridge();
-            if (err is not null) Services.AppLog.Write("Couldn't start the bridge: " + err);
+            // v2.0.3 (review M10): the sign-in copy (--tray) leaves a chosen start delay to the sign-in task; it only
+            // starts the bridge itself if that hasn't happened shortly after the delay
+            int delay = args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)) ? Services.StartupManager.GetDelaySeconds() ?? 0 : 0;
+            if (delay > 0)
+                _ = System.Threading.Tasks.Task.Delay(TimeSpan.FromSeconds(delay + 15)).ContinueWith(_ =>
+                {
+                    string? e2 = Services.StartupManager.StartBridge();
+                    if (e2 is not null) Services.AppLog.Write("Couldn't start the bridge: " + e2);
+                });
+            else
+            {
+                string? err = Services.StartupManager.StartBridge();
+                if (err is not null) Services.AppLog.Write("Couldn't start the bridge: " + err);
+            }
         }
         // v1.9.1: crashes go to the app log (Settings › Save logs for a bug report)
         // v1.20 (review COD-14): an error in a click handler no longer closes the window in the middle of editing; only

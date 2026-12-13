@@ -232,7 +232,7 @@ static partial class ClaymoreIIBridge
     /// no output device. The endpoint is looked up again every 3 s, so a switch to headphones is followed.</summary>
     static void ReadSoundMeter(DateTime now, double speed)
     {
-        audioUsedAt = now;
+        audioUsedAt = now; meterUsedAt = now;
         double dt = audioLastFrame == DateTime.MinValue ? 0.05 : Math.Min(0.5, (now - audioLastFrame).TotalSeconds);
         audioLastFrame = now;
         double l = 0, r = 0;
@@ -272,11 +272,13 @@ static partial class ClaymoreIIBridge
 
     /// <summary>True while the sound meter was read in the last 2 s (STATUS audio=1; the app shows a note then).</summary>
     static bool SoundMeterInUse { get { return (DateTime.UtcNow - audioUsedAt).TotalSeconds < 2; } }
+    // v2.0.3 (review M15): each audio reader has its own clock, so using one never keeps the other open
+    static DateTime meterUsedAt = DateTime.MinValue, specUsedAt = DateTime.MinValue;
 
     /// <summary>Releases the meter when the effect is no longer drawn.</summary>
     static void DropSoundMeter()
     {
-        if (audioMeter == null || SoundMeterInUse) return;
+        if (audioMeter == null || (DateTime.UtcNow - meterUsedAt).TotalSeconds < 2) return;
         try { Marshal.ReleaseComObject(audioMeter); } catch { }
         audioMeter = null; audioL = audioR = 0; audioLastFrame = DateTime.MinValue;
     }
@@ -363,7 +365,7 @@ static partial class ClaymoreIIBridge
     /// left), specPeaks and specBass. Speed = how fast the bars fall back. Silent = bars fall to 0.</summary>
     static void ReadSpectrum(DateTime now, double speed)
     {
-        audioUsedAt = now;
+        audioUsedAt = now; specUsedAt = now;
         double dt = specLastFrame == DateTime.MinValue ? 0.05 : Math.Min(0.5, (now - specLastFrame).TotalSeconds);
         specLastFrame = now;
         // (re)open: at start, and every 3 s without data (default output changed, device gone)
@@ -444,7 +446,7 @@ static partial class ClaymoreIIBridge
 
     static void DropSpectrum()
     {
-        if (loopClient == null || SoundMeterInUse) return;
+        if (loopClient == null || (DateTime.UtcNow - specUsedAt).TotalSeconds < 2) return;
         CloseLoopback();
         for (int c = 0; c < GRID_W; c++) { specBands[c] = 0; specPeaks[c] = 0; }
         specBass = 0; specLastFrame = DateTime.MinValue; loopOpenedAt = DateTime.MinValue;

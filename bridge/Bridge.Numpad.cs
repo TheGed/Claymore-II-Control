@@ -93,7 +93,7 @@ static partial class ClaymoreIIBridge
                 if (!onboardMode && onboardState != "syncing" && slot <= Math.Max(1, profileCount))
                     ThreadPool.QueueUserWorkItem(_ =>
                     {
-                        try { SwitchProfileTo(slot); Log("Fn + " + slot + ": profile -> " + slot); }
+                        try { SwitchProfileTo(slot); Log("Profile -> " + slot + " (switched on the keyboard)"); }   // v2.0.3 (review H1): no key names in the log
                         catch (IOException e) { Log("Profile switch failed: " + e.Message); }
                     });
             }
@@ -163,22 +163,24 @@ static partial class ClaymoreIIBridge
                 {
                     Interlocked.Exchange(ref comboDown[i], -1);
                     string combo = COMBO_NAMES[Math.Min(i, j)];
-                    Log("Combo " + combo);
                     RunJob(combo, job, -1, true); RunJob(combo, job, -1, false);
                     return true;
                 }
             }
             Interlocked.Exchange(ref comboDown[i], now);
+            int gen = comboGen;
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 Thread.Sleep(COMBO_MS);
                 // still waiting alone: its own job starts now and is let go on release. Under the same lock as the key
-                // reports (v2.0.1 review), so a release can't slip in between the check and the press.
+                // reports (v2.0.1 review), so a release can't slip in between the check and the press. v2.0.3 (review
+                // H7): a link drop, pause, learn window or settings change in the meantime (CancelCombos) drops it, and
+                // it runs with the settings of the press, not whatever came later.
                 lock (specialLock)
                 {
-                    var c = cfg;
-                    if (!MacrosOn(c)) Interlocked.CompareExchange(ref comboDown[i], -1, now);   // paused meanwhile: nothing
-                    else if (Interlocked.CompareExchange(ref comboDown[i], -2, now) == now) SpecialJob(c, name, i, true);
+                    if (gen != comboGen) return;
+                    if (!MacrosOn(cfg)) Interlocked.CompareExchange(ref comboDown[i], -1, now);   // paused meanwhile: nothing
+                    else if (Interlocked.CompareExchange(ref comboDown[i], -2, now) == now && !KeepsMedia(s, name)) SpecialJob(s, name, i, true);
                 }
             });
             return true;
@@ -192,9 +194,37 @@ static partial class ClaymoreIIBridge
     {
         long was = Interlocked.Exchange(ref comboDown[i], 0);
         Interlocked.Exchange(ref mJobHeldSince[i], 0);
-        if (was > 0 && MacrosOn(s)) { SpecialJob(s, name, i, true); SpecialJob(s, name, i, false); }   // a quick tap
+        // v2.0.3 (review M5): a member that keeps its own media function (or has no job) had its media key held back
+        // while the combo was possible; used alone, that media key is sent once now
+        if (KeepsMedia(s, name)) { if (was > 0 && MacrosOn(s) || was == -2) ReplayMedia(i); }
+        else if (was > 0 && MacrosOn(s)) { SpecialJob(s, name, i, true); SpecialJob(s, name, i, false); }   // a quick tap
         else if (was == -2) SpecialJob(s, name, i, false);
         // -1: used by the combo (or dropped while paused)
+    }
+
+    static volatile int comboGen;
+    /// <summary>v2.0.3 (review H7): drops every combo press still waiting, so no delayed job can press a key after a
+    /// link drop, pause, learn window or settings change (called from ReleaseRemaps, before it lets go).</summary>
+    static void CancelCombos()
+    {
+        comboGen++;
+        for (int k = 0; k < 4; k++) { Interlocked.Exchange(ref comboDown[k], 0); Interlocked.Exchange(ref mJobHeldSince[k], 0); }
+        // wait for a delayed job that is running right now (it holds specialLock), so it can't press after the let-go
+        if (!Monitor.IsEntered(specialLock) && Monitor.TryEnter(specialLock, 500)) Monitor.Exit(specialLock);
+    }
+
+    static bool KeepsMedia(Settings s, string name)
+    {
+        string a;
+        return !s.Keys.TryGetValue(name, out a) || a.Trim().Length == 0 || IsOwn(a);
+    }
+
+    // M1 previous, M2 next, M3 play / pause, M4 mute (verified 2026-11-13, see below)
+    static readonly int[] M_MEDIA = { 0xB1 | 0x1000, 0xB0 | 0x1000, 0xB3 | 0x1000, 0xAD | 0x1000 };   // 0x1000 = extended key
+    static void ReplayMedia(int i)
+    {
+        if (i < 0 || i > 3) return;
+        try { SendVk(M_MEDIA[i], false); SendVk(M_MEDIA[i], true); } catch { }
     }
 
     static bool MacrosOn(Settings s)
@@ -245,9 +275,18 @@ static partial class ClaymoreIIBridge
     {
         var t = (Tuple<SafeFileHandle, int>)o;
         var buf = new byte[Math.Max(4, t.Item2)];
+        int gen = openGen;
+        try { ConsumerLoop(t.Item1, buf, gen); }
+        catch (ObjectDisposedException) { }                  // v2.0.3 (review H6): closed under the read (unplug, reopen)
+        catch (Exception e) { if (gen == openGen) Log("Wheel read error: " + e.GetType().Name); }
+    }
+
+    static void ConsumerLoop(SafeFileHandle h, byte[] buf, int gen)
+    {
         int n;
-        while (ctrl != null && ReadFile(t.Item1, buf, buf.Length, out n, IntPtr.Zero))
+        while (ctrl != null && gen == openGen && ReadFile(h, buf, buf.Length, out n, IntPtr.Zero))
         {
+            if (gen != openGen) return;                      // a late report of an old connection
             if (n < 3 || buf[0] != 0x01) continue;
             int bits = buf[2], fresh = bits & ~consumerPrev;
             consumerPrev = bits;
@@ -310,6 +349,7 @@ static partial class ClaymoreIIBridge
         if (!s.MacrosEnabled || DateTime.UtcNow < macrosPausedUntil || DateTime.UtcNow < learnUntil) return false;
         string a;
         for (int i = 0; i < 4; i++) if (s.Keys.TryGetValue(SPECIAL_NAMES[i], out a) && !IsOwn(a)) return true;
+        for (int i = 0; i < 3; i++) if (ComboJob(s, i) != null) return true;   // v2.0.3 (review M5): combos hold media back too
         return false;
     }
     /// <summary>"own" = an M key keeps the keyboard's own media function (previous / next / play-pause / mute).</summary>

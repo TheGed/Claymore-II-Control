@@ -88,7 +88,19 @@ public sealed class OpenRGBClient : IDisposable
     public bool IsConfigured()
     {
         var devs = GetSettings("E131Devices")?["devices"] as JsonArray;
-        return devs?.Any(d => (string?)d?["name"] == DeviceName) == true;
+        return devs?.Any(IsOurs) == true;
+    }
+
+    /// <summary>v2.0.3 (review M13): the E1.31 entry this app adds: our name, this PC (127.0.0.1), universe 1 and the
+    /// keyboard's 147 LEDs. A same-named entry with other values belongs to someone else and is left alone.</summary>
+    static bool IsOurs(JsonNode? d)
+    {
+        try
+        {
+            return d is JsonObject o && (string?)o["name"] == DeviceName && (string?)o["ip"] == "127.0.0.1"
+                && (int?)o["start_universe"] == 1 && (int?)o["num_leds"] == Width * Height;
+        }
+        catch { return false; }                                   // a value of another type: not ours
     }
 
     /// <summary>Adds the E1.31 device (if missing) and rescans. Returns true if it was added.</summary>
@@ -96,7 +108,7 @@ public sealed class OpenRGBClient : IDisposable
     {
         var cfg = GetSettings("E131Devices") as JsonObject ?? new JsonObject();
         if (cfg["devices"] is not JsonArray devs) { devs = new JsonArray(); cfg["devices"] = devs; }
-        if (devs.Any(d => (string?)d?["name"] == DeviceName)) return false;
+        if (devs.Any(IsOurs)) return false;
         devs.Add(new JsonObject
         {
             ["name"] = DeviceName, ["ip"] = "127.0.0.1", ["num_leds"] = Width * Height, ["start_universe"] = 1,
@@ -111,7 +123,7 @@ public sealed class OpenRGBClient : IDisposable
     {
         var cfg = GetSettings("E131Devices") as JsonObject;
         if (cfg?["devices"] is not JsonArray devs) return false;
-        var hit = devs.Where(d => (string?)d?["name"] == DeviceName).ToList();
+        var hit = devs.Where(IsOurs).ToList();   // v2.0.3 (review M13): only the entry this app made, never another device with the same name
         if (hit.Count == 0) return false;
         foreach (var h in hit) devs.Remove(h);
         SetSettings("E131Devices", cfg);
@@ -153,6 +165,7 @@ public sealed class OpenRGBClient : IDisposable
         int segs = U16(); for (int sg = 0; sg < segs; sg++) { Str(); o += 12; }
         uint flags = BitConverter.ToUInt32(d, o);
         if ((flags & (1u << 4)) == 0) return false;               // zone doesn't allow a manual matrix
+        if (count != Width * Height) return false;                // v2.0.3 (review M13): not our 147-LED device
         if (type == 2 && ml > 0) return true;                     // already a matrix
 
         using var ms = new MemoryStream();

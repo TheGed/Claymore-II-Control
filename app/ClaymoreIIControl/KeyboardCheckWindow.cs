@@ -26,6 +26,7 @@ public sealed class KeyboardCheckWindow : Window
     readonly Button _save = new() { Content = L.T("Save the list to a file"), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
     readonly TextBlock _msg = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
     readonly List<string> _log = new();
+    readonly HashSet<string> _keyLines = new();   // v2.0.3 (review H2): key events stay on screen, never in the saved file
     // v1.24.2 wheel speed (bridge WHEEL MEASURE): the bridge lets go of the wheel while measuring
     readonly Button _wheelBtn = new() { Content = L.T("Start measuring"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
     readonly TextBlock _wheelNow = new() { Margin = new Thickness(0, 8, 0, 0) };
@@ -172,10 +173,11 @@ public sealed class KeyboardCheckWindow : Window
         _wheelLogged = n;
     }
 
-    void Add(string line)
+    void Add(string line, bool keyEvent = false)
     {
         string l = $"{DateTime.Now:HH:mm:ss}  {line}";
         _log.Add(l);
+        if (keyEvent) _keyLines.Add(l);
         _events.Items.Add(l);
         _events.ScrollIntoView(l);
         _save.IsEnabled = true;
@@ -202,7 +204,7 @@ public sealed class KeyboardCheckWindow : Window
             {
                 if (!int.TryParse(fn[i], out int c)) continue;
                 var tile = _tiles["Fn" + (i + 1)];
-                if (tile.count >= 0 && c > tile.count) { tile.lit = DateTime.UtcNow; Add(L.F($"Fn + {i + 1} detected")); }
+                if (tile.count >= 0 && c > tile.count) { tile.lit = DateTime.UtcNow; Add(L.F($"Fn + {i + 1} detected"), true); }
                 tile.count = c;
                 _tiles["Fn" + (i + 1)] = tile;
             }
@@ -215,7 +217,7 @@ public sealed class KeyboardCheckWindow : Window
             {
                 var nc = part.Split(':');
                 if (nc.Length != 2 || !_tiles.TryGetValue(nc[0], out var tile) || !int.TryParse(nc[1], out int c)) continue;
-                if (tile.count >= 0 && c > tile.count) { tile.lit = DateTime.UtcNow; Add(L.F($"{nc[0]} pressed")); }
+                if (tile.count >= 0 && c > tile.count) { tile.lit = DateTime.UtcNow; Add(L.F($"{nc[0]} pressed"), true); }
                 tile.count = c;
                 _tiles[nc[0]] = tile;
             }
@@ -228,7 +230,7 @@ public sealed class KeyboardCheckWindow : Window
                     var gk = g.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(x => x.Split('=', 2)).Where(x => x.Length == 2).ToDictionary(x => x[0], x => x[1]);
                     int n = int.TryParse(gk.GetValueOrDefault("n"), out int nn) ? nn : 0;
                     var ev = (gk.GetValueOrDefault("ev") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
-                    if (_rawN >= 0) foreach (var e in ev.Skip(Math.Max(0, ev.Length - Math.Min(n - _rawN, ev.Length)))) Add("sent: " + e);
+                    if (_rawN >= 0) foreach (var e in ev.Skip(Math.Max(0, ev.Length - Math.Min(n - _rawN, ev.Length)))) Add("sent: " + e, true);
                     _rawN = n;
                 }
             }
@@ -242,7 +244,10 @@ public sealed class KeyboardCheckWindow : Window
         try
         {
             string path = Path.Combine(Path.GetDirectoryName(AppSettings.BridgeIniPath())!, "keyboard-check.txt");
-            File.WriteAllLines(path, new[] { L.F($"Claymore II Control keyboard check, {DateTime.Now:yyyy-MM-dd HH:mm}") }.Concat(_log));
+            // v2.0.3 (review H2): the file gets which keys answered (yes / no), wheel turns and profile reports - never single
+            // presses, their times or the raw keyboard codes
+            var answered = _tiles.OrderBy(t => t.Key).Select(t => t.Key + ": " + (t.Value.lit != DateTime.MinValue ? L.T("responded") : L.T("no response")));
+            File.WriteAllLines(path, new[] { L.F($"Claymore II Control keyboard check, {DateTime.Now:yyyy-MM-dd HH:mm}") }.Concat(answered).Concat(_log.Where(l => !_keyLines.Contains(l))));
             _msg.Text = L.T("Saved to ") + path + ".";
         }
         catch (Exception ex) { _msg.Text = L.T("Couldn't save: ") + ex.Message; }

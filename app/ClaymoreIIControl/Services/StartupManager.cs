@@ -120,7 +120,12 @@ public static class StartupManager
         string? err;
         switch (what.ToLowerInvariant())
         {
-            case "off": err = Set(null); break;
+            case "off":
+                err = Set(null);
+                // v2.0.3 (review M10): the Setup's "don't start with Windows" also keeps the tray icon from being added by
+                // the first start's default
+                { var a = AppSettings.Load(); if (!a.TrayStartDefaultDone) { a.TrayStartDefaultDone = true; a.Save(); } }
+                break;
             case "now": err = Set(0); if (err is null) TrayDefault(AppSettings.Load()); break;
             case "keep":
                 int? d = GetDelaySeconds(TaskName);

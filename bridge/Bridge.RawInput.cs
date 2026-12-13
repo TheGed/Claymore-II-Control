@@ -24,6 +24,9 @@ static partial class ClaymoreIIBridge
     static long rawSeq;
     static readonly Dictionary<IntPtr, bool> rawIsClaymore = new Dictionary<IntPtr, bool>();   // sink thread only
     static readonly IntPtr rawBuf = Marshal.AllocHGlobal(64);
+    // v2.0.3 (review M2): keys held on each keyboard (sink thread only), so a key's repeats while held never count as
+    // new presses, and its release ends anything still remembered for it
+    static readonly HashSet<long> rawHeld = new HashSet<long>();
 
     /// <summary>A first press the hook saw, with ripples and / or heat on: lights up now, or after RAW_DELAY_MS unless
     /// another keyboard turns out to have sent it.</summary>
@@ -37,7 +40,7 @@ static partial class ClaymoreIIBridge
             for (int i = 0; i < rawForeign.Count; i++)
                 if (rawForeign[i][0] == scan) { rawForeign.RemoveAt(i); return; }      // another keyboard's press came first
             id = ++rawSeq;
-            rawPending.Add(new long[] { scan, now, id });
+            rawPending.Add(new long[] { scan, now, id, ripple ? 1 : 0, heat ? 1 : 0 });
         }
         ThreadPool.QueueUserWorkItem(_ =>
         {
@@ -55,6 +58,21 @@ static partial class ClaymoreIIBridge
         if (ripple) AddRipple(scan);
         if (heat) AddHeat(KeyIndex(scan));
         if (ripple || heat) { dirty = true; if (!loopAnimating) Wake(); }
+    }
+
+    /// <summary>v2.0.3 (review M2): Raw Input saw the Claymore send this key: the hook's waiting press of it lights up
+    /// now (so a press on another keyboard right after can't take it), and a remembered press of the same key from
+    /// another keyboard is forgotten.</summary>
+    static void ClaymorePress(int scan)
+    {
+        long[] hit = null;
+        lock (rawLock)
+        {
+            for (int i = 0; i < rawPending.Count; i++)
+                if (rawPending[i][0] == scan) { hit = rawPending[i]; rawPending.RemoveAt(i); break; }
+            rawForeign.RemoveAll(e => e[0] == scan);
+        }
+        if (hit != null) ApplyReactive(scan, hit[3] != 0, hit[4] != 0);
     }
 
     /// <summary>A press from a keyboard that isn't a Claymore: drops the hook's waiting press of that key, or is
@@ -154,12 +172,22 @@ static partial class ClaymoreIIBridge
         if (dev == IntPtr.Zero) return;                                  // injected / unknown: not another keyboard
         int make = (ushort)Marshal.ReadInt16(rawBuf, HEADER), flags = (ushort)Marshal.ReadInt16(rawBuf, HEADER + 2);
         int vk = (ushort)Marshal.ReadInt16(rawBuf, HEADER + 6);
-        if ((flags & 1) != 0 || vk == 0xFF || make == 0xFF) return;       // a release, a fake shift, an overrun
-        if (!rawReady || !cfg.ClaymoreOnly || IsClaymoreDevice(dev)) return;
+        if (vk == 0xFF || make == 0xFF) return;                          // a fake shift, an overrun
+        if (!rawReady || !cfg.ClaymoreOnly) { rawHeld.Clear(); return; }
         // the same scan code the hook uses
         int scan = make | ((flags & 2) != 0 ? 0x100 : 0);
         if (vk == 0x13) scan = 0x45; else if (vk == 0x90) scan = 0x145; else if (vk == 0x2C) scan = 0x137;
-        ForeignPress(scan);
+        bool claymore = IsClaymoreDevice(dev);
+        long key = dev.ToInt64() * 4096 + scan;
+        if ((flags & 1) != 0)                                              // v2.0.3 (M2): a release
+        {
+            rawHeld.Remove(key);
+            if (!claymore) lock (rawLock) rawForeign.RemoveAll(e => e[0] == scan);
+            return;
+        }
+        if (!rawHeld.Add(key)) return;                                     // the keyboard's repeat of a held key
+        if (rawHeld.Count > 64) rawHeld.Clear();                           // lost releases (sleep, unplug): start over
+        if (claymore) ClaymorePress(scan); else ForeignPress(scan);
     }
 
     /// <summary>A message-only window for WM_INPUT (background delivery) and device changes.</summary>

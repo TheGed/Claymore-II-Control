@@ -320,7 +320,7 @@ public partial class MainWindow
                 FP.FocusStartBtn.Content = start;
                 FP.FocusSkipBtn.IsEnabled = FP.FocusEndBtn.IsEnabled = _focus.Active;
                 // the picker shows the phase in use; it can't change while one runs or is paused
-                FP.FocusPhasePick.IsEnabled = !_focus.Active || _focus.Ready;
+                FP.FocusPhasePick.IsEnabled = !_focus.Active || (_focus.Ready && _focus.AutoStartIn <= 0);   // v2.0.3 (review M7): not while "Starting in n s" counts down (that phase starts)
                 if (_focus.Active && !_focus.Ready) SelectTag(FP.FocusPhasePick, _focus.Phase is "break" or "long" ? _focus.Phase : "focus");
                 FP.FocusPhaseText.Text = !_focus.Active ? L.T("Ready") : _focus.Ready ? (_focus.AutoStartIn > 0 ? L.F($"Starting in {(int)Math.Ceiling(_focus.AutoStartIn)} s") : L.T("Ready"))
                                        : _focus.Paused ? L.T("Paused") : L.F($"In progress · ends at {_focus.EndsAt:HH:mm}");

@@ -1755,7 +1755,6 @@
  "✓ Saved. Created a separate profile from {0} with the preset “{1}”.": "✓ Kaydedildi. {0} profilinden “{1}” hazır ayarıyla ayrı bir profil oluşturuldu.",
  "✓ Saved. {0} applies while {1} is in the foreground.": "✓ Kaydedildi. {1} ön plandayken {0} kullanılır.",
  "✓ Saved. {0} uses a separate profile.": "✓ Kaydedildi. {0} ayrı bir profil kullanır.",
- ". Some app options (theme, window) take effect after you restart the app.": ". Bazı uygulama seçenekleri (tema, pencere) uygulamayı yeniden başlatınca geçerli olur.",
  "App options (theme, page list, keyboard style)": "Uygulama seçenekleri (tema, sayfa listesi, klavye stili)",
  "Choose what to restore. The selected items replace your current ones; the app saves your current settings to the Backups folder first.": "Geri yüklenecek öğeleri seçin. Seçtikleriniz mevcut öğelerin yerine geçer; uygulama önce geçerli ayarlarınızı Yedekler klasörüne kaydeder.",
  "Macros That Open Apps or Links, Type Text or Press Keys": "Uygulama veya bağlantı açan, metin yazan ya da tuşa basan makrolar",
@@ -2289,10 +2288,16 @@
  "M3 + M4 together (numpad)": "M3 + M4 birlikte (numpad)",
  "Other Keyboards": "Diğer Klavyeler",
  "Light effects only from the Claymore": "Efektleri yalnızca Claymore tetikler",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard.": "Tuş dalgaları ve Yazma ısı haritası, dizüstü bilgisayarın kendi klavyesi gibi diğer klavyelerdeki tuş basışlarını yok sayar. Makrolar her klavyede çalışır.",
  "At first, I regretted buying the Claymore II. The battery swelled in the first year, the keyboard flexed, and some keys stopped registering. F12 stopped working completely.": "Başta Claymore II’yi aldığıma pişman oldum. İlk yıl içinde pili şişti, klavye esnedi ve bazı tuşlar basınca tepki vermemeye başladı. F12 tuşu tamamen çalışmaz oldu.",
  "I still like how the keyboard feels to use, from the switches to the wrist rest, and I like the bright RGB lighting. The numpad comes off, and the keyboard works over USB or wirelessly.": "Tuş anahtarlarından bilek desteğine kadar klavyenin kullanım hissini hâlâ seviyorum. Parlak RGB aydınlatmasını da seviyorum. Numpad çıkarılabiliyor ve klavye USB üzerinden ya da kablosuz olarak çalışıyor.",
  "I was trying to control the keyboard with OpenRGB. Claude got it to work, and then I asked Claude to make an app for the keyboard. The app almost worked on the first try. I got excited and spent weeks working on it. I made the decisions and tested every step, and Claude wrote most of the code.": "Klavyeyi OpenRGB ile kontrol etmeye çalışıyordum. Claude bunu başardı. Sonra Claude’dan klavye için bir uygulama yapmasını istedim. Uygulama ilk denemede neredeyse çalışıyordu. Heyecanlandım ve haftalarca uygulama üzerinde çalıştım. Kararları ben verdim ve her adımı test ettim. Kodun çoğunu Claude yazdı.",
  "I’m very happy with how the app turned out, and I use almost every feature. I shared it for free so other Claymore II owners could have a better experience with their keyboards.": "Uygulamanın son hâlinden çok memnunum ve neredeyse tüm özelliklerini kullanıyorum. Diğer Claymore II sahipleri de klavyelerini daha iyi bir deneyimle kullanabilsin diye uygulamayı ücretsiz paylaştım.",
- "If you have another ASUS keyboard, you can fork the project and use the porting guide on GitHub to adapt the app with Claude or another AI. Maybe someday those forks could become one app.": "Başka bir ASUS klavyeniz varsa projeyi çatallayabilir ve GitHub’daki uyarlama kılavuzunu kullanarak uygulamayı Claude ya da başka bir yapay zekâ yardımıyla kendi klavyenize uyarlayabilirsiniz. Belki bir gün bu çatallar tek bir uygulamada birleşir."
+ "If you have another ASUS keyboard, you can fork the project and use the porting guide on GitHub to adapt the app with Claude or another AI. Maybe someday those forks could become one app.": "Başka bir ASUS klavyeniz varsa projeyi çatallayabilir ve GitHub’daki uyarlama kılavuzunu kullanarak uygulamayı Claude ya da başka bir yapay zekâ yardımıyla kendi klavyenize uyarlayabilirsiniz. Belki bir gün bu çatallar tek bir uygulamada birleşir.",
+ "no response": "yanıt yok",
+ "responded": "yanıt verdi",
+ ". App options take effect after you restart the app; until then, changes to them aren't saved.": ". Uygulama seçenekleri, uygulamayı yeniden başlattığınızda geçerli olur. O zamana kadar değişiklikler kaydedilmez.",
+ "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "Geri yükleme başarısız oldu ve bazı ayarlar eski hâline getirilemedi. Önceki ayarlarınız Backups klasöründe: ",
+ "These files couldn't be put back: {0}": "Şu dosyalar geri yüklenemedi: {0}",
+ "{0} couldn't be read, so nothing was changed ({1})": "{0} okunamadığı için hiçbir değişiklik yapılmadı ({1})",
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Tuş dalgaları ve Yazma ısısı, dizüstü bilgisayarın kendi klavyesi gibi diğer klavyelerdeki basışları yok sayar. Makrolar her klavyede çalışır. Hangi klavyede basılırsa basılsın, makro atanmış tuş yine ışık verir."
 }

@@ -94,7 +94,7 @@ public partial class MainWindow : Window
         _bridge.ConnectionChanged += up => Dispatcher.BeginInvoke(() =>
         {
             AppLog.Change("pipe", up ? "Connected to the bridge" : "Bridge connection ended");
-            if (up) _ = RefreshStatus();
+            if (up) { _ = RefreshStatus(); if (_focusCounts is null) _ = FocusNow(); }   // v2.0.3 (review M6): the focus-key baseline, also when the first poll ran before the pipe was up
             else { _misses = 3; ApplyStatus(new BridgeStatus(false, false, "right", -1, -1, false, "")); }
         });
         _saveTimer.Tick += (_, _) => FlushPending();
@@ -1352,8 +1352,8 @@ public partial class MainWindow : Window
         StopRecording();
         if (EditKey is not string key) { StatusText.Text = L.T("Pick a key first"); return; }
         string t = (MacroType.SelectedItem as ComboBoxItem)?.Tag as string ?? "key";
-        if (t == "default") { MacroRemove_Click(sender, e); return; }
         string hold = HoldJob;
+        if (t == "default" && hold.Length == 0) { MacroRemove_Click(sender, e); return; }   // v2.0.3 (review M8): a hold job alone is saved below
         if (t == "default" && hold.Length > 0)
         {
             // v1.12 F5: no tap job of its own (the key types itself), only a hold job
@@ -1434,7 +1434,7 @@ public partial class MainWindow : Window
             // v1.9.11: give the key its normal job back in the keyboard too
             if (await _bridge.SlowCommandAsync("HW " + key + " default") != "HW ok") { StatusText.Text = L.T("Couldn't restore this key on the keyboard. Wake the keyboard or connect it, then try again."); return; }
         }
-        var undo = UndoFiles();
+        if (TakeUndo() is not { } undo) return;   // v2.0.3 (review H3)
         ini.Remove("keys", key); ini.Remove("hold", key); ini.Save();
         _holdShown = "";
         RefreshMacroList();
@@ -1558,7 +1558,7 @@ public partial class MainWindow : Window
         _orgbTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _orgbTimer.Tick -= OrgbTick; _orgbTimer.Tick += OrgbTick; _orgbTimer.Start();
     }
-    void OrgbTick(object? s, EventArgs e) { if (_page == "Settings") RefreshOrgbRun(); else _orgbTimer?.Stop(); }
+    void OrgbTick(object? s, EventArgs e) { if (!IsVisible) return; if (_page == "Settings") RefreshOrgbRun(); else _orgbTimer?.Stop(); }   // v2.0.3 (review L1): no process look-ups while in the tray
 
     internal async void OpenOpenRGB_Click(object sender, RoutedEventArgs e)
     {
@@ -1605,12 +1605,20 @@ public partial class MainWindow : Window
             TrimWhileHidden();
             return;
         }
+        if (!_quitSent) TellBridgeBeforeExit("APP EXIT");   // v2.0.3 (review M11): the bridge must not start the app again
         _tray?.Dispose();
         _bridge.Dispose();
         Application.Current.Shutdown();
     }
 
-    bool _exiting;
+    bool _exiting, _quitSent;
+
+    /// <summary>v2.0.3 (review M11): sends the last word to the bridge and waits for its answer (at most 1.5 s) before the
+    /// pipe is closed, so it can't get lost behind another request.</summary>
+    void TellBridgeBeforeExit(string cmd)
+    {
+        try { System.Threading.Tasks.Task.Run(() => _bridge.CommandAsync(cmd)).Wait(1500); } catch (Exception ex) { AppLog.Write("Exit: " + ex.Message); }
+    }
 
     [System.Runtime.InteropServices.DllImport("kernel32.dll")]
     static extern bool SetProcessWorkingSetSize(IntPtr process, IntPtr min, IntPtr max);
@@ -1620,7 +1628,8 @@ public partial class MainWindow : Window
     {
         GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
         GC.WaitForPendingFinalizers();
-        SetProcessWorkingSetSize(Process.GetCurrentProcess().Handle, -1, -1);
+        using var self = Process.GetCurrentProcess();          // v2.0.3 (review L1): disposed
+        SetProcessWorkingSetSize(self.Handle, -1, -1);
     }
 
     System.Windows.Threading.DispatcherTimer? _trimTimer;
@@ -1676,6 +1685,9 @@ public partial class MainWindow : Window
     void BuildTrayMenu(WinForms.ContextMenuStrip menu)
     {
         FlushPending();
+        // v2.0.3 (review M9): the hidden window doesn't follow profile switches; the menu (ticks, Lights off) must use the
+        // keyboard's active profile, so catch up with the last status first
+        if (_last is { Connected: true } ls && ls.Profile is >= 1 && ls.Profile <= SlotStore.Count && ls.Profile != _slot && ls.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil) UseSlot(ls.Profile);
         _ini.Load(); _slotIni.Load(); _lookIni.Load();
         string bas = Get("keyboard", "base", "effect"), eff = Get("effect", "name", "wave"), rip = Get("ripple", "mode", "auto");
         menu.Items.Clear();
@@ -1736,7 +1748,7 @@ public partial class MainWindow : Window
             _exiting = true;
             // v1.9.11 (user): Exit stops the bridge too - nothing keeps running unseen. The keyboard gets its own lighting
             // back; the bridge starts again with the app or at the next sign-in.
-            _ = _bridge.CommandAsync("APP QUIT");
+            TellBridgeBeforeExit("APP QUIT"); _quitSent = true;   // v2.0.3 (review M11): waited for
             if (IsLoaded) Close();
             else { FlushPending(); _tray?.Dispose(); _bridge.Dispose(); Application.Current.Shutdown(); }   // started in the tray, never shown
         });
