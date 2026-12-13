@@ -2,6 +2,7 @@
 
 What changed in each version of Claymore II Control, newest first. Downloads: [Releases](https://github.com/TheGed/Claymore-II-Control/releases).
 
+- **2.0.3:** **Battery alert** - Esc stops pulsing red when charging begins and checks the battery every five seconds while it pulses. **About** - Settings > About tells the story behind the app in all 12 languages. **Fixes** - Improved M-key combos, Pause, backup and Undo, Onboard Sync, and reconnecting. The tray menu follows profile changes made on the keyboard. When Windows starts, the tray icon waits for your chosen start delay before starting the keyboard helper. The sound meter and EQ release audio when idle. Logs omit key names, and Keyboard Check saves only which keys responded.
 - **2.0.2:** **Tray memory** - the app gives memory back when you close the settings window to the tray. **Device > Battery** - the **Answers** line now wraps inside the card.
 - **2.0.1:** **M key combos** - pressing two neighbouring M keys together (M1 + M2, M2 + M3, M3 + M4) can run its
   own macro, key assignment or focus job; a key that is part of a combo still does its own job when pressed alone. The
