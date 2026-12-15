@@ -91,17 +91,21 @@ sealed class ForegroundWatch : IDisposable
     public static IntPtr FindWindowOf(IEnumerable<string> exes)
     {
         var set = new HashSet<string>(exes, StringComparer.OrdinalIgnoreCase);
-        foreach (var p in Process.GetProcesses())
+        var all = Process.GetProcesses();
+        try
         {
-            try
+            foreach (var p in all)
             {
-                IntPtr h = p.MainWindowHandle;
-                if (h != IntPtr.Zero && IsWindowVisible(h) && !string.IsNullOrWhiteSpace(p.MainWindowTitle) && set.Contains(ExeOf(h))) return h;
+                try
+                {
+                    IntPtr h = p.MainWindowHandle;
+                    if (h != IntPtr.Zero && IsWindowVisible(h) && !string.IsNullOrWhiteSpace(p.MainWindowTitle) && set.Contains(ExeOf(h))) return h;
+                }
+                catch { }
             }
-            catch { }
-            finally { p.Dispose(); }
+            return IntPtr.Zero;
         }
-        return IntPtr.Zero;
+        finally { foreach (var p in all) p.Dispose(); }   // v2.0.4 (Neon review #9): the ones after an early return too
     }
 
     public static bool Alive(IntPtr hwnd) => hwnd != IntPtr.Zero && IsWindow(hwnd);

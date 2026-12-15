@@ -148,7 +148,7 @@ static partial class ClaymoreIIBridge
         {
             // the app records a key press for a macro: let keys through untouched for up to 30 s
             macrosPausedUntil = req == "PAUSE 1" ? DateTime.UtcNow.AddSeconds(30) : DateTime.MinValue;
-            if (req == "PAUSE 1") ReleaseRemaps("macros paused");        // v1.20 (COD-1)
+            if (req == "PAUSE 1") { StopSequences(); ReleaseRemaps("macros paused"); }   // v1.20 (COD-1); v2.0.4 (Neon review #4): a looping recorded macro stops too
             reply = "PAUSE ok";
         }
         else if (req == "RELEASE 1" || req == "RELEASE 0")

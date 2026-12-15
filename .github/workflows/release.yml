@@ -113,7 +113,10 @@ jobs:
           gh run download "$RUN" --repo "$REPO" --name "release-$TAG" --dir out
           ls -la out
           # v2.0.3 (review L2): exactly the three downloads of this version, each with exactly one checksum line
+          # v2.0.4 (Neon review #1): the file names use build.ps1's short version (2.1.0 -> 2.1, 2.10 -> 2.10, 2.0.4 stays)
           ver="${TAG#v}"
+          [ "$(echo "$ver" | tr -cd . | wc -c)" = 1 ] && ver="$ver.0"
+          ver="${ver%.0}"
           names=("ClaymoreIIControl-$ver-Setup.exe" "ClaymoreIIControl-$ver-Portable.zip" "ClaymoreIIControl-$ver-Portable-Small.zip")
           files=()
           for n in "${names[@]}"; do

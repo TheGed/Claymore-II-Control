@@ -82,6 +82,7 @@ public partial class MainWindow
             if (l.Length == 0 || KeyLine.IsMatch(l)) continue;
             l = Regex.Replace(l, @"Fn \+ \d+: profile -> (\d+)", "Profile -> $1 (switched on the keyboard)");
             l = Regex.Replace(l, @"Macro failed:.*$", "Macro failed (details left out)");
+            l = Regex.Replace(l, @"Pairing data: keyboard .*?(\((same|DIFFERENT)\))?$", "Pairing data: (hidden) $1");   // v2.0.4 (Neon review #14): the dongle's RF pairing bytes stay out
             l = Regex.Replace(l, @"(hid#vid_[0-9a-f]{4}&pid_[0-9a-f]{4}(&mi_[0-9a-f]{2})?(&col[0-9a-f]{2})?)#\S*", "$1#…", RegexOptions.IgnoreCase);
             sb.Append(s.Clean(l)).Append("\r\n");
         }
@@ -182,6 +183,9 @@ public partial class MainWindow
         try
         {
             if (System.Text.Json.Nodes.JsonNode.Parse(json) is not System.Text.Json.Nodes.JsonObject o) return json;
+            // v2.0.4 (Neon review #16): the user's own Google client, whatever the spacing of the file
+            foreach (var key in new[] { "DriveClientId", "DriveClientSecret", "DriveClientSecretEnc" })
+                if (o[key] is not null) o[key] = "(hidden)";
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             string Alias(string? v) { v ??= ""; if (!map.TryGetValue(v, out var a)) map[v] = a = "notify" + (map.Count + 1); return a; }
             if (o["NotifySeen"] is System.Text.Json.Nodes.JsonObject seen)

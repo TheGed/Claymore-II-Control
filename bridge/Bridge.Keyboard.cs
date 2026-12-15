@@ -631,8 +631,9 @@ static partial class ClaymoreIIBridge
 
     static void StartReaders(List<Tuple<SafeFileHandle, int>> listen, List<Tuple<SafeFileHandle, int>> consumer)
     {
-        foreach (var l in listen) { readers.Add(l.Item1); var th = new Thread(Reader); th.IsBackground = true; th.Start(l); }
-        foreach (var l in consumer) { readers.Add(l.Item1); var th = new Thread(ConsumerReader); th.IsBackground = true; th.Start(l); }
+        lock (readers) { foreach (var l in listen) readers.Add(l.Item1); foreach (var l in consumer) readers.Add(l.Item1); }
+        foreach (var l in listen) { var th = new Thread(Reader); th.IsBackground = true; th.Start(l); }
+        foreach (var l in consumer) { var th = new Thread(ConsumerReader); th.IsBackground = true; th.Start(l); }
         if (consumer.Count == 0) Log("Wheel: the keyboard's volume-key interface couldn't be opened");
         linkState = usbKind == "dongle" ? -1 : 1; Interlocked.Exchange(ref linkUpTicks, 0);
     }
@@ -697,8 +698,11 @@ static partial class ClaymoreIIBridge
     {
         var h = ctrl; ctrl = null; openGen++;
         if (h != null) { if (!sandbox) CancelIoEx(h, IntPtr.Zero); h.Dispose(); }     // v1.24 (COD-4): a stuck write ends too
-        foreach (var r in readers) { CancelIoEx(r, IntPtr.Zero); r.Dispose(); }
-        readers.Clear();
+        lock (readers)                                   // v2.0.4 (Neon review #8): the open may add readers on its own thread
+        {
+            foreach (var r in readers) { CancelIoEx(r, IntPtr.Zero); r.Dispose(); }
+            readers.Clear();
+        }
     }
 
     static readonly HashSet<int> readOnlyLogged = new HashSet<int>();
@@ -711,7 +715,7 @@ static partial class ClaymoreIIBridge
     // cancelled and fails like any other write (callers already handle IOException).
     const int WRITE_LIMIT_MS = 1000;
     static volatile bool ctrlOverlapped;
-    static readonly ManualResetEvent writeEvent = new ManualResetEvent(false);
+    static ManualResetEvent writeEvent = new ManualResetEvent(false);   // v2.0.4 (Neon review #5): replaced with the blocks below
     static IntPtr writeOv, writeBuf;                     // unmanaged: the driver may touch them until the write completes
     static int writeBufLen;
 
@@ -749,6 +753,8 @@ static partial class ClaymoreIIBridge
                 {
                     // the driver didn't finish the cancel yet: it may still use these blocks, so never reuse them
                     writeOv = IntPtr.Zero; writeBuf = IntPtr.Zero; writeBufLen = 0;
+                    // v2.0.4 (Neon review #5): the event too: the late finish would set it during a later write
+                    writeEvent = new ManualResetEvent(false);
                 }
                 throw new IOException("keyboard write timed out (" + WRITE_LIMIT_MS + " ms)");
             }
@@ -763,13 +769,17 @@ static partial class ClaymoreIIBridge
     {
         Exception err = null;
         var done = new ManualResetEvent(false);
+        int owners = 2;                                  // v2.0.4 (Neon review #9): the last of the two closes the event
         ThreadPool.QueueUserWorkItem(_ =>
         {
             try { int w; if (!WriteFile(h, buf, buf.Length, out w, IntPtr.Zero)) err = new IOException("HID write failed: " + Marshal.GetLastWin32Error()); }
             catch (Exception e) { err = e; }
             done.Set();
+            if (Interlocked.Decrement(ref owners) == 0) done.Dispose();
         });
-        if (!done.WaitOne(WRITE_LIMIT_MS)) { try { CancelIoEx(h, IntPtr.Zero); } catch { } throw new IOException("HID write timed out"); }
+        bool finished = done.WaitOne(WRITE_LIMIT_MS);
+        if (Interlocked.Decrement(ref owners) == 0) done.Dispose();
+        if (!finished) { try { CancelIoEx(h, IntPtr.Zero); } catch { } throw new IOException("HID write timed out"); }
         if (err != null) throw err as IOException ?? new IOException(err.Message);
     }
 

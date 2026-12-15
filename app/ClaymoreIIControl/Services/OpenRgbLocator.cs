@@ -133,7 +133,10 @@ public static class OpenRgbLocator
     {
         window = IntPtr.Zero;
         int session = Process.GetCurrentProcess().SessionId;
-        var pids = Process.GetProcessesByName("OpenRGB").Where(p => p.SessionId == session).Select(p => (uint)p.Id).ToHashSet();
+        var procs = Process.GetProcessesByName("OpenRGB");
+        HashSet<uint> pids;
+        try { pids = procs.Where(p => p.SessionId == session).Select(p => (uint)p.Id).ToHashSet(); }
+        finally { foreach (var p in procs) p.Dispose(); }   // v2.0.4 (Neon review #9)
         if (pids.Count == 0) return RunState.NotRunning;
         IntPtr found = MainWindow(pids);
         window = found;

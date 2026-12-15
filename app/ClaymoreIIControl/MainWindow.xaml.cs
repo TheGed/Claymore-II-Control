@@ -553,7 +553,7 @@ public partial class MainWindow : Window
     static void SetSwatch(Button b, string hex)
     {
         hex = hex.Trim().TrimStart('#');
-        if (hex.Length != 6) hex = "FFFFFF";
+        if (hex.Length != 6 || !int.TryParse(hex, System.Globalization.NumberStyles.HexNumber, null, out _)) hex = "FFFFFF";   // v2.0.4 (Neon review #12): a broken value can't stop the page loading
         b.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#" + hex));
         b.ToolTip = "#" + hex.ToUpperInvariant();
         b.Content = "";
@@ -1665,6 +1665,7 @@ public partial class MainWindow : Window
         try { icon = TrayIcon(TrayIconArt.Bar.None, -1); } catch { }
         try { icon ??= System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!); } catch { }
         _tray = new WinForms.NotifyIcon { Icon = icon ?? System.Drawing.SystemIcons.Application, Text = L.T("Claymore II Control"), Visible = true };
+        _trayBadgeIcon = icon;                           // v2.0.4 (Neon review #9): the first battery badge disposes it
         _tray.DoubleClick += (_, _) => ShowFromTray();
         var menu = new WinForms.ContextMenuStrip();
         menu.Opening += (_, _) => BuildTrayMenu(menu);
@@ -1681,6 +1682,8 @@ public partial class MainWindow : Window
 
     static string EffectName(string tag) => TrayEffects.FirstOrDefault(t => t.tag == tag).name ?? tag;
 
+    System.Drawing.Font? _trayBold;                     // v2.0.4 (Neon review #9): one bold font, not one per menu opening
+
     /// <summary>Tray quick-switch: profiles, effects, who controls the keyboard, ripples on/off.</summary>
     void BuildTrayMenu(WinForms.ContextMenuStrip menu)
     {
@@ -1690,6 +1693,8 @@ public partial class MainWindow : Window
         if (_last is { Connected: true } ls && ls.Profile is >= 1 && ls.Profile <= SlotStore.Count && ls.Profile != _slot && ls.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil) UseSlot(ls.Profile);
         _ini.Load(); _slotIni.Load(); _lookIni.Load();
         string bas = Get("keyboard", "base", "effect"), eff = Get("effect", "name", "wave"), rip = Get("ripple", "mode", "auto");
+        // v2.0.4 (Neon review #9): the old items (and their handles) go with the old menu
+        foreach (var old in menu.Items.Cast<WinForms.ToolStripItem>().ToList()) old.Dispose();
         menu.Items.Clear();
         // v1.9.8 (user): the battery at the top of the menu
         if (_last is { Reachable: true, Connected: true } bs && (BatteryMath.Shown(bs) >= 0 || bs.NoBattery))
@@ -1699,7 +1704,7 @@ public partial class MainWindow : Window
                 : L.F($"Keyboard battery: {BatteryMath.ShownText(bs)}") + (st.Length > 0 && st != L.T("On battery") ? " · " + char.ToLowerInvariant(st[0]) + st[1..] : "")) { Enabled = false });
             menu.Items.Add(new WinForms.ToolStripSeparator());
         }
-        var open = new WinForms.ToolStripMenuItem(L.T("Open Claymore II Control"), null, (_, _) => ShowFromTray()) { Font = new System.Drawing.Font(menu.Font, System.Drawing.FontStyle.Bold) };
+        var open = new WinForms.ToolStripMenuItem(L.T("Open Claymore II Control"), null, (_, _) => ShowFromTray()) { Font = _trayBold ??= new System.Drawing.Font(menu.Font, System.Drawing.FontStyle.Bold) };
         menu.Items.Add(open);
         menu.Items.Add(new WinForms.ToolStripSeparator());
 

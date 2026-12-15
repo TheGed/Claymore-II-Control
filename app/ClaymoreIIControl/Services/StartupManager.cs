@@ -29,7 +29,9 @@ public static class StartupManager
     public static bool BridgeRunning()
     {
         // v1.9.16 (review O4): the bridge holds this mutex while it runs; "Local\" = this sign-in session only, no process list
-        string name = UiTestMode.On ? @"Local\ClaymoreIIBridgeSandbox" : @"Local\ClaymoreIIBridge";
+        // v2.0.4 (Neon review #12): the sandbox bridge's name ends in its id (CLAYMORE_PORT, 5580 when not set)
+        string name = !UiTestMode.On ? @"Local\ClaymoreIIBridge"
+            : @"Local\ClaymoreIIBridgeSandbox-" + (int.TryParse(Environment.GetEnvironmentVariable("CLAYMORE_PORT"), out int p) && p > 1024 && p != 5570 && p != 5568 ? p : 5580);
         try
         {
             if (!System.Threading.Mutex.TryOpenExisting(name, out var m)) return false;

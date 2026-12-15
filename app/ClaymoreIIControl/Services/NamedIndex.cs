@@ -44,8 +44,9 @@ public sealed class NamedIndex
     {
         Directory.CreateDirectory(D);
         var lines = new List<string> { "; Claymore II Control: the names of the files in this folder (written by the app)", "[names]" };
-        lines.AddRange(list.OrderBy(e => e.Id, StringComparer.OrdinalIgnoreCase).Select(e => e.Id + " = " + e.Name));
-        string tmp = IndexPath + ".tmp";
+        // v2.0.4 (Neon review): a line break in a name can't start a new line in the file
+        lines.AddRange(list.OrderBy(e => e.Id, StringComparer.OrdinalIgnoreCase).Select(e => e.Id + " = " + e.Name.Replace('\r', ' ').Replace('\n', ' ')));
+        string tmp = IndexPath + $".{Environment.ProcessId}.tmp";
         File.WriteAllLines(tmp, lines, new System.Text.UTF8Encoding(true));
         File.Move(tmp, IndexPath, true);
     }

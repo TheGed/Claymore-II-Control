@@ -55,9 +55,11 @@ public sealed class OpenRGBClient : IDisposable
 
     byte[] Wait(uint id)
     {
-        while (true)
+        for (int tries = 0; ; tries++)
         {
+            if (tries > 1000) throw new IOException("OpenRGB didn't answer.");   // v2.0.4 (Neon review #10): no endless other packets
             var h = Exact(16);
+            if (h[0] != 'O' || h[1] != 'R' || h[2] != 'G' || h[3] != 'B') throw new IOException("Not an OpenRGB server.");
             uint size = BitConverter.ToUInt32(h, 12);
             // v1.9.14 (Kaan's PR #3): whatever listens on 6742 can't make us allocate gigabytes
             if (size > 16 * 1024 * 1024) throw new IOException("OpenRGB sent an oversized packet.");
@@ -139,8 +141,9 @@ public sealed class OpenRGBClient : IDisposable
         {
             Send(i, 1, BitConverter.GetBytes(_ver));
             var d = Wait(1);
+            if (d.Length < 10) throw new IOException("OpenRGB sent a short device packet.");   // v2.0.4 (Neon review #10)
             int l = BitConverter.ToUInt16(d, 8);
-            if (Encoding.UTF8.GetString(d, 10, l - 1) == DeviceName) return ((int)i, d);
+            if (l >= 1 && 10 + l - 1 <= d.Length && Encoding.UTF8.GetString(d, 10, l - 1) == DeviceName) return ((int)i, d);
         }
         return (-1, null);
     }
@@ -149,6 +152,13 @@ public sealed class OpenRGBClient : IDisposable
 
     /// <summary>Gives zone 0 a 21 x 7 matrix (row-major, LED i at cell i). Needs a protocol-5 connection.</summary>
     public bool ConfigureMatrix()
+    {
+        // v2.0.4 (Neon review #10): a device packet shorter than its own fields say is "not ours", not a crash
+        try { return ConfigureMatrixCore(); }
+        catch (Exception e) when (e is ArgumentException or IndexOutOfRangeException) { return false; }
+    }
+
+    bool ConfigureMatrixCore()
     {
         var (idx, d) = Find();
         if (idx < 0 || d is null) return false;

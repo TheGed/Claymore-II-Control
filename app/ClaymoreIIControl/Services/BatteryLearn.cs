@@ -45,7 +45,10 @@ public static class BatteryLearn
         {
             if (!rows[k].OnBattery || rows[k].Mv <= 0) { k++; continue; }
             int start = k;
-            while (k < rows.Count && rows[k].OnBattery && rows[k].Mv > 0) k++;
+            // v2.0.4 (Neon review #11): a run also ends where the voltage came back 60 mV+ higher after a gap (charged
+            // somewhere else); gaps alone are normal (no rows while the keyboard sleeps)
+            while (k < rows.Count && rows[k].OnBattery && rows[k].Mv > 0
+                   && (k == start || (rows[k].T - rows[k - 1].T).TotalMinutes <= 2 || rows[k].Mv < rows[k - 1].Mv + 60)) k++;
             int end = k - 1, n = end - start + 1;
             if (n < 30) continue;
             // smoothed, never rising
@@ -95,13 +98,18 @@ public static class BatteryLearn
         return new Model(curve.ToArray(), total, runs, learned, dw, seen);
     }
 
+    /// <summary>v2.0.4 (Neon review #11): bridge v1.9.8 (2026-11-25) logs only fresh readings; rows from this day on are
+    /// all kept (the owner's file: 14 % of the newer rows on battery were equal 3+ times in a row and were dropped).</summary>
+    static readonly DateTime FreshFrom = new(2026, 11, 26);
+
     /// <summary>Rows from bridges before v1.9.8 repeat the last reading while the keyboard slept: runs of 3+ equal rows go.</summary>
     static List<Row> DropStale(IReadOnlyList<Row> all)
     {
         var rows = new List<Row>(all.Count);
         for (int i = 0; i < all.Count; i++)
         {
-            bool Same(int j) => j >= 0 && j < all.Count && all[j].Mv == all[i].Mv && all[j].Pct == all[i].Pct && all[j].Usb == all[i].Usb;
+            if (all[i].T >= FreshFrom) { rows.Add(all[i]); continue; }
+            bool Same(int j) => j >= 0 && j < all.Count && all[j].T < FreshFrom && all[j].Mv == all[i].Mv && all[j].Pct == all[i].Pct && all[j].Usb == all[i].Usb;
             int n = 1; for (int j = i - 1; Same(j); j--) n++; for (int j = i + 1; Same(j); j++) n++;
             if (n < 3) rows.Add(all[i]);
         }

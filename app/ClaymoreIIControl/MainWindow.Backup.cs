@@ -33,6 +33,9 @@ public partial class MainWindow
     /// <summary>v1.20 (review SEC-9): a backup zip over 20 MB (the Drive limit) or with more than 2,000 entries isn't ours.</summary>
     const long MaxBackupZipBytes = 20 * 1024 * 1024;
     const int MaxBackupEntries = 2000;
+    /// <summary>v2.0.4 (Neon review #15): everything read out of one backup, all files together (real backups are KB).</summary>
+    const long MaxRestoreBytes = 64 * 1024 * 1024;
+    static long _restoreLeft = MaxRestoreBytes;
 
     /// <summary>True for the files a backup holds: one of <see cref="BackupFiles"/>, or "dir/name.ini" directly in one of
     /// <see cref="BackupDirs"/>. The name must be a plain file name: a zip entry such as "Profiles/..\..\x.ini" has only one
@@ -85,6 +88,7 @@ public partial class MainWindow
     {
         FlushPending();
         Action? undo = null;
+        Interlocked.Exchange(ref _restoreLeft, MaxRestoreBytes);   // v2.0.4 (Neon review #15): all files together, not only each one
         try
         {
             if (new FileInfo(zipPath).Length > MaxBackupZipBytes) { BackupInfo.Text = L.T("That file isn't a Claymore II Control backup."); return; }
@@ -130,11 +134,14 @@ public partial class MainWindow
                 var target = Path.GetFullPath(Path.Combine(DataDir, name.Replace('/', Path.DirectorySeparatorChar)));
                 if (!target.StartsWith(Path.GetFullPath(DataDir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                if (risky.Any(r => r.Entry == name))
+                if (risky.Any(r => r.Entry == name) || name == "ClaymoreIIBridge.ini")
                 {
                     // write the file without the risky lines that weren't ticked
                     var lines = ReadEntryLines(en);
-                    File.WriteAllLines(target, lines.Where((_, i) => !risky.Any(r => r.Entry == name && r.Line == i) || keepRisky.Contains((name, i))));
+                    var keep = lines.Where((_, i) => !risky.Any(r => r.Entry == name && r.Line == i) || keepRisky.Contains((name, i)));
+                    // v2.0.4 (Neon review #15): [debug] (desk tests, read only) stays this PC's own, never from a backup
+                    if (name == "ClaymoreIIBridge.ini") keep = WithoutSection(keep, "debug").Concat(OnlySection(target, "debug"));
+                    File.WriteAllLines(target, keep.ToList());
                 }
                 else if (name.Equals("app.json", StringComparison.OrdinalIgnoreCase))
                 {
@@ -142,8 +149,19 @@ public partial class MainWindow
                     // "Start OpenRGB" at another program); the window's older copy may not overwrite it until a restart
                     using var src = new CappedStream(en.Open(), MaxBackupEntryBytes);
                     var node = System.Text.Json.Nodes.JsonNode.Parse(src) as System.Text.Json.Nodes.JsonObject ?? throw new InvalidDataException("app.json");
+                    System.Text.Json.Nodes.JsonObject? mineNode = null;
+                    try { if (File.Exists(target)) mineNode = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(target)) as System.Text.Json.Nodes.JsonObject; } catch (System.Text.Json.JsonException) { }
                     node.Remove("OpenRgbPath");
                     if (_app.OpenRgbPath is { Length: > 0 } orgb) node["OpenRgbPath"] = orgb;
+                    // v2.0.4 (Neon review #15): the Google client and automatic Drive backup stay this PC's own too, and a
+                    // focus sound can't point at a network share (opening it would sign in to that server)
+                    foreach (var key in new[] { "DriveClientId", "DriveClientSecret", "DriveClientSecretEnc", "DriveAuto" })
+                    {
+                        node.Remove(key);
+                        if (mineNode?[key] is { } mine) node[key] = mine.DeepClone();
+                    }
+                    foreach (var key in new[] { "FocusSoundEnd", "FocusSoundBreak", "FocusSoundWarn" })
+                        if (node[key]?.GetValueKind() == System.Text.Json.JsonValueKind.String && FocusSounds.IsNetworkPath(node[key]!.GetValue<string>())) node.Remove(key);
                     File.WriteAllText(target, node.ToJsonString());
                     AppSettings.Frozen = true;
                 }
@@ -181,7 +199,7 @@ public partial class MainWindow
         public override int Read(byte[] buffer, int offset, int count)
         {
             int n = inner.Read(buffer, offset, count);
-            if ((_read += n) > max) throw new InvalidDataException(L.T("A file in the backup is too large."));
+            if ((_read += n) > max || Interlocked.Add(ref _restoreLeft, -n) < 0) throw new InvalidDataException(L.T("A file in the backup is too large."));
             return n;
         }
         public override bool CanRead => true; public override bool CanSeek => false; public override bool CanWrite => false;
@@ -192,6 +210,32 @@ public partial class MainWindow
         public override void SetLength(long v) => throw new NotSupportedException();
         public override void Write(byte[] b, int o, int c) => throw new NotSupportedException();
         protected override void Dispose(bool disposing) { if (disposing) inner.Dispose(); base.Dispose(disposing); }
+    }
+
+    /// <summary>v2.0.4: the lines of an ini text without one [section] (header and keys).</summary>
+    static IEnumerable<string> WithoutSection(IEnumerable<string> lines, string section)
+    {
+        bool inside = false;
+        foreach (var l in lines)
+        {
+            string t = l.Trim();
+            if (t.StartsWith('[')) inside = t.Trim('[', ']').Trim().Equals(section, StringComparison.OrdinalIgnoreCase);
+            if (!inside) yield return l;
+        }
+    }
+
+    /// <summary>v2.0.4: one [section] of an ini file on disk (header and keys), or nothing.</summary>
+    static IEnumerable<string> OnlySection(string path, string section)
+    {
+        string[] lines;
+        try { lines = File.Exists(path) ? File.ReadAllLines(path) : Array.Empty<string>(); } catch (IOException) { yield break; }
+        bool inside = false;
+        foreach (var l in lines)
+        {
+            string t = l.Trim();
+            if (t.StartsWith('[')) inside = t.Trim('[', ']').Trim().Equals(section, StringComparison.OrdinalIgnoreCase);
+            if (inside) yield return l;
+        }
     }
 
     static string[] ReadEntryLines(ZipArchiveEntry en)

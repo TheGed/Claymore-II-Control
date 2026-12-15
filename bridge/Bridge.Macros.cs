@@ -48,6 +48,30 @@ static partial class ClaymoreIIBridge
 
     static bool TapHoldIsHeld(int idx) { lock (thLock) return thHeld.ContainsKey(idx); }
 
+    /// <summary>v2.0.4 (Neon review #4): lets go of every tap / hold press (a link drop, the quick switch, a pause, a
+    /// settings change, quitting): a waiting press is dropped (its timer can't fire any more), a held key or mouse
+    /// button goes up. The key's own later key-up then finds nothing and passes through.</summary>
+    static void ReleaseTapHold()
+    {
+        TapHoldPress[] all;
+        lock (thLock)
+        {
+            if (thHeld.Count == 0) return;
+            all = new TapHoldPress[thHeld.Count]; thHeld.Values.CopyTo(all, 0);
+            thHeld.Clear(); thCount = 0; thPending = null; thPendingAny = false;
+        }
+        foreach (var p in all)
+        {
+            if (p.T != null) try { p.T.Dispose(); } catch { }
+            lock (p)
+            {
+                p.Fired = true; p.Released = true;
+                try { if (p.HoldVk >= 0) SendVk(p.HoldVk, true); if (p.HoldMouse != null) SendMouse(p.HoldMouse, true); } catch { }
+                p.HoldVk = -1; p.HoldMouse = null;
+            }
+        }
+    }
+
     /// <summary>The key of a tap / hold press went up: a tap (not decided yet) runs the tap job, a hold lets go.</summary>
     static bool TapHoldUp(int idx)
     {

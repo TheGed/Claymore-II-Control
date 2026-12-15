@@ -144,6 +144,7 @@ static partial class ClaymoreIIBridge
     {
         Guid g; HidD_GetHidGuid(out g);
         IntPtr info = SetupDiGetClassDevs(ref g, null, IntPtr.Zero, 0x12);
+        if (info == IntPtr.Zero || info == new IntPtr(-1)) yield break;   // v2.0.4 (Neon review #3): INVALID_HANDLE_VALUE
         try
         {
             for (int i = 0; ; i++)
@@ -151,6 +152,7 @@ static partial class ClaymoreIIBridge
                 var d = new SP_DEVICE_INTERFACE_DATA(); d.cbSize = Marshal.SizeOf(d);
                 if (!SetupDiEnumDeviceInterfaces(info, IntPtr.Zero, ref g, i, ref d)) yield break;
                 int need; SetupDiGetDeviceInterfaceDetail(info, ref d, IntPtr.Zero, 0, out need, IntPtr.Zero);
+                if (need < 8) continue;                  // v2.0.4 (Neon review #3): no size = no detail; never write past a tiny buffer
                 IntPtr buf = Marshal.AllocHGlobal(need);
                 try
                 {

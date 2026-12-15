@@ -1267,6 +1267,34 @@ Build (`.\build.ps1`) → install → check `STATUS` shows the new version → u
   `Languages.iss`), skipped on updates (`ShouldSkipPage`), no accept click. Git history paths stay. Actions + CodeQL when
   the repo goes public.
 
+### v2.0.4 (in progress, 2026-12-15): Neon review fixes
+Review file: `neon review.md` (owner's Desktop\ClaymoreControl folder, read-only review of 24e2cd3). Fixed:
+- Release: `release.yml` publish job names the files like `build.ps1` (2.1.0 -> 2.1), so a `.0` tag no longer fails.
+- Bridge: effect time never goes below 0 and colour indexes wrap (`RunSeconds`, `Wrap`; a clock stepping back crashed
+  Breathing / Visor); `HidPaths` checks INVALID_HANDLE_VALUE and a too-small detail size; `ReleaseTapHold` (called
+  from `ReleaseRemaps`) lets go of held `[hold]` keys / mouse buttons and drops a waiting press; `PAUSE 1` also stops
+  step macros; a write that outlived its cancel gets a new `writeEvent`; `BlockingWriteLimited` closes its event;
+  `PAIR` is busy during Onboard Sync; Raw Input waits on one timer (`RawDue`) instead of a sleeping pool thread per
+  key; held-back media keys go through one ordered queue (`MediaHeld` / `MediaWorker`); a brightness step that came in
+  as the worker stopped is picked up; `readers` and `panicTimer` are thread-safe; WMI collections disposed; the wheel's
+  Ctrl zoom leaves a Ctrl the user holds; 24-bit PCM for eq / bass; ini temp files and pipe lines (1 MB without a line
+  end = disconnect) hardened.
+- App: focus timer counts in UTC (shown local); colour swatch, Armoury `switchStatus`, OpenRGB packets (magic, sizes,
+  1000-packet cap) can't crash; sandbox mutex name has the sandbox id; tray menu items / bold font / first icon,
+  Process lists and JsonDocuments disposed; Drive restore stays busy while its dialog is open; temp file names per
+  process; `NamedIndex` names without line breaks; Start-menu scan skips folders it can't read.
+- Battery learning: only rows before 2026-11-26 (bridge v1.9.8) drop runs of 3+ equal readings (the owner's file had
+  14 % of the newer battery rows dropped); a run ends where the voltage is 60 mV+ higher after a gap (charged elsewhere).
+  The learned curve changes after this update.
+- Restore: one 64 MB limit for everything read from a backup; app.json keeps this PC's Google client + automatic
+  Drive backup; focus sounds on a network share are not restored; `[debug]` stays this PC's own.
+- Bug reports: the pairing bytes are hidden; the Google client is hidden through the JSON, not a regex.
+- Not changed (checked): OAuth callback (`Uri.UnescapeDataString` doesn't throw on .NET 10), `GetKeyState` lock lights
+  (work on the keyboard), the dongle-only nudge's second reader (each HID handle gets its own reports), the AUMID set
+  in `Task.Run` (toasts work), static `L.T` arrays (`L.Init` runs first in `App`), architecture.
+- Open: privacy text for the loopback audio of eq / bass (needs the owner's OK on the exact text); untranslated
+  "Off." / "Nothing." / "unchanged" / ProfileStore name message, "(estimated from the voltage)" in the low-battery note.
+
 ### v2.0.3 (in progress, 2026-12-13): Codex GPT-6.3-Astra review, all 26 findings fixed
 Full report: shared notes `codex-astra-review-2026-12-13.md`. What changed, by area (desk tests AE12-AE15):
 - Privacy: no key names in the bridge log (combos, Fn profile, quick switch, hardware key); the bug-report filter also

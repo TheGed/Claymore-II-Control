@@ -41,16 +41,32 @@ static partial class ClaymoreIIBridge
                 if (rawForeign[i][0] == scan) { rawForeign.RemoveAt(i); return; }      // another keyboard's press came first
             id = ++rawSeq;
             rawPending.Add(new long[] { scan, now, id, ripple ? 1 : 0, heat ? 1 : 0 });
+            // v2.0.4 (Neon review #7): one timer for all waiting presses instead of a sleeping pool thread per key; it is
+            // armed by the first one, RawDue arms it again for the rest
+            if (rawPending.Count == 1) rawTimer.Change(RAW_DELAY_MS, Timeout.Infinite);
         }
-        ThreadPool.QueueUserWorkItem(_ =>
+    }
+
+    static readonly System.Threading.Timer rawTimer = new System.Threading.Timer(_ => RawDue(), null, Timeout.Infinite, Timeout.Infinite);
+
+    /// <summary>Lights up every waiting press older than RAW_DELAY_MS (no other keyboard claimed it), then waits for
+    /// the next one.</summary>
+    static void RawDue()
+    {
+        var due = new List<long[]>();
+        long next = -1;
+        lock (rawLock)
         {
-            Thread.Sleep(RAW_DELAY_MS);
-            bool keep = false;
-            lock (rawLock)
-                for (int i = 0; i < rawPending.Count; i++)
-                    if (rawPending[i][2] == id) { rawPending.RemoveAt(i); keep = true; break; }
-            if (keep) ApplyReactive(scan, ripple, heat);
-        });
+            long now = DateTime.UtcNow.Ticks, wait = TimeSpan.TicksPerMillisecond * RAW_DELAY_MS;
+            for (int i = 0; i < rawPending.Count; i++)
+            {
+                long age = now - rawPending[i][1];
+                if (age >= wait || age < 0) { due.Add(rawPending[i]); rawPending.RemoveAt(i--); }
+                else { long left = wait - age; if (next < 0 || left < next) next = left; }
+            }
+            if (next >= 0) rawTimer.Change(Math.Max(1, (int)(next / TimeSpan.TicksPerMillisecond) + 1), Timeout.Infinite);
+        }
+        foreach (var e in due) ApplyReactive((int)e[0], e[3] != 0, e[4] != 0);
     }
 
     static void ApplyReactive(int scan, bool ripple, bool heat)

@@ -197,9 +197,44 @@ static partial class ClaymoreIIBridge
     {
         SentDown[] all;
         CancelCombos();                                    // v2.0.3 (review H7): no delayed combo job presses after this
+        ReleaseTapHold();                                  // v2.0.4 (Neon review #4): a held [hold] key's job lets go too
         lock (sentDown) { if (sentDown.Count == 0) return; all = new SentDown[sentDown.Count]; sentDown.Values.CopyTo(all, 0); sentDown.Clear(); }
         foreach (var s in all) try { SendUp(s); } catch { }
         Log("Let go of " + all.Length + " remapped key(s) / button(s) (" + why + ")");
+    }
+
+    // ---- v2.0.4 (Neon review #7): media keys held back by the hook are decided 100 ms later on one thread, in order
+    sealed class HeldMedia { public int Vk; public bool Up, ByWheel, ByM; public long T; }
+    static System.Collections.Concurrent.BlockingCollection<HeldMedia> mediaQueue;
+    static readonly object mediaQueueLock = new object();
+
+    static void MediaHeld(HeldMedia m)
+    {
+        lock (mediaQueueLock)
+            if (mediaQueue == null)
+            {
+                mediaQueue = new System.Collections.Concurrent.BlockingCollection<HeldMedia>();
+                new Thread(MediaWorker) { IsBackground = true, Name = "media keys" }.Start();
+            }
+        mediaQueue.Add(m);
+    }
+
+    static void MediaWorker()
+    {
+        foreach (var m in mediaQueue.GetConsumingEnumerable())
+        {
+            try
+            {
+                int wait = 100 - (int)((DateTime.UtcNow.Ticks - m.T) / TimeSpan.TicksPerMillisecond);
+                if (wait > 0) Thread.Sleep(Math.Min(100, wait));
+                long near = TimeSpan.TicksPerMillisecond * 150;
+                bool eaten = (m.ByWheel && Math.Abs(Interlocked.Read(ref lastWheelTicks) - m.T) <= near)
+                          || (m.ByM && (Math.Abs(Interlocked.Read(ref lastMJobTicks) - m.T) <= near || MJobHeld(m.T)
+                                        || MJobHeld(DateTime.UtcNow.Ticks)));
+                if (!eaten) SendVk(m.Vk, m.Up);
+            }
+            catch (Exception e) { Log("Media key: " + e.Message); }
+        }
     }
 
     static void SendUp(SentDown s) { if (s.Mouse != null) SendMouse(s.Mouse, true); else if (s.Vk >= 0) SendVk(s.Vk, true); }
@@ -215,10 +250,13 @@ static partial class ClaymoreIIBridge
     static volatile bool panicFileWas;
     static void PanicDown()
     {
-        if (panicTimer != null) return;
-        panicTimer = new System.Threading.Timer(_ => PanicFire(), null, 3000, Timeout.Infinite);
+        if (Volatile.Read(ref panicTimer) != null) return;
+        // v2.0.4 (Neon review #8): hook thread and timer thread swap the timer atomically
+        var t = new System.Threading.Timer(_ => PanicFire(), null, Timeout.Infinite, Timeout.Infinite);
+        if (Interlocked.CompareExchange(ref panicTimer, t, null) != null) { t.Dispose(); return; }
+        t.Change(3000, Timeout.Infinite);
     }
-    static void PanicUp() { var t = panicTimer; panicTimer = null; if (t != null) t.Dispose(); }
+    static void PanicUp() { var t = Interlocked.Exchange(ref panicTimer, null); if (t != null) t.Dispose(); }
     static void PanicFire()
     {
         bool still; lock (held) still = held.Contains(0x45);
@@ -267,7 +305,8 @@ static partial class ClaymoreIIBridge
     /// file, never half of one.</summary>
     static void WriteAtomic(string path, string[] lines)
     {
-        string tmp = path + ".tmp";
+        // v2.0.4 (Neon review #8): a temporary name of its own (the app writes the same file through "<file>.<pid>.<thread>.tmp")
+        string tmp = path + "." + System.Diagnostics.Process.GetCurrentProcess().Id + "." + Thread.CurrentThread.ManagedThreadId + ".tmp";
         File.WriteAllLines(tmp, lines);
         if (!File.Exists(path)) { File.Move(tmp, path); return; }
         try { File.Replace(tmp, path, null); }
@@ -345,15 +384,8 @@ static partial class ClaymoreIIBridge
                 if (byWheel || byM)
                 {
                     int vkv = (int)k.vkCode | 0x1000; long t = DateTime.UtcNow.Ticks; bool isUp = msg == 0x101 || msg == 0x105;
-                    ThreadPool.QueueUserWorkItem(_ =>
-                    {
-                        Thread.Sleep(100);
-                        long near = TimeSpan.TicksPerMillisecond * 150;
-                        bool eaten = (byWheel && Math.Abs(Interlocked.Read(ref lastWheelTicks) - t) <= near)
-                                  || (byM && (Math.Abs(Interlocked.Read(ref lastMJobTicks) - t) <= near || MJobHeld(t)
-                                              || MJobHeld(DateTime.UtcNow.Ticks)));
-                        if (!eaten) SendVk(vkv, isUp);
-                    });
+                    // v2.0.4 (Neon review #7): one queue, in the order they came, so a key-up never goes before its down
+                    MediaHeld(new HeldMedia { Vk = vkv, Up = isUp, T = t, ByWheel = byWheel, ByM = byM });
                     return (IntPtr)1;
                 }
             }

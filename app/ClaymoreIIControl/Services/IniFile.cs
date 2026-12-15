@@ -21,7 +21,7 @@ public sealed class IniFile
 
     public void Save()
     {
-        string tmp = _path + ".tmp";
+        string tmp = $"{_path}.{Environment.ProcessId}.{Environment.CurrentManagedThreadId}.tmp";   // v2.0.4 (Neon review #8): never the bridge's temporary file
         File.WriteAllLines(tmp, _lines);
         File.Move(tmp, _path, overwrite: true);
     }

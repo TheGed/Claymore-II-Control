@@ -136,12 +136,14 @@ public partial class MainWindow
         try
         {
             var list = await _drive.ListAsync();
-            _driveBusy = false; ShowDrive();
-            if (list.Count == 0) { ShowDrive(L.T("There are no backups in your Google Drive yet.")); return; }
+            // v2.0.4 (Neon review #8): stays busy while the choice is open, so the automatic backup can't start a
+            // Drive call next to the download
+            ShowDrive();
+            if (list.Count == 0) { _driveBusy = false; ShowDrive(L.T("There are no backups in your Google Drive yet.")); return; }
             int pick = Dialog.PickOne(this, L.T("Restore from Google Drive"), L.T("Choose a backup. On the next screen, choose what to restore."),
                 list.Select(f => L.F($"{f.Created:ddd d MMM yyyy, HH:mm}  ·  {Math.Max(1, f.Size / 1024)} KB")).ToArray(), L.T("Next"));
-            if (pick < 0) return;
-            _driveBusy = true; ShowDrive(L.T("Downloading the backup…"));
+            if (pick < 0) { _driveBusy = false; ShowDrive(); return; }
+            ShowDrive(L.T("Downloading the backup…"));
             await _drive.DownloadAsync(list[pick].Id, tmp);
             _driveBusy = false; ShowDrive();
             RestoreFromZip(tmp);                       // asks which parts, saves the current settings first (MainWindow.Backup.cs)

@@ -24,12 +24,12 @@ sealed class FocusTimer
     public bool Started { get; private set; }
     public bool Ready => Active && !Started;
     public bool Running => Active && !Paused;
-    public double LeftSeconds => !Active ? 0 : Paused ? _pausedLeft : Math.Max(0, (_endsAt - DateTime.Now).TotalSeconds);
-    public DateTime EndsAt => _endsAt;
+    public double LeftSeconds => !Active ? 0 : Paused ? _pausedLeft : Math.Max(0, (_endsAt - DateTime.UtcNow).TotalSeconds);
+    public DateTime EndsAt => _endsAt.ToLocalTime();   // v2.0.4 (Neon review #2): the timer counts in UTC (a clock change can't move it), shown in local time
     /// <summary>The focus session number in this cycle (1-based) shown as "session n of m".</summary>
     public int Session => Phase == "focus" ? Done + 1 : Math.Max(1, Done);
     /// <summary>v1.9.8: seconds until this ready phase starts by itself (auto-start wait), or -1.</summary>
-    public double AutoStartIn => Ready && _autoAt != DateTime.MinValue ? Math.Max(0, (_autoAt - DateTime.Now).TotalSeconds) : -1;
+    public double AutoStartIn => Ready && _autoAt != DateTime.MinValue ? Math.Max(0, (_autoAt - DateTime.UtcNow).TotalSeconds) : -1;
 
     /// <summary>v1.9.8: does this phase start by itself (Focus page › Start by itself)?</summary>
     bool Auto(string phase) => _app.AutoMode switch
@@ -47,7 +47,7 @@ sealed class FocusTimer
     void Begin(string phase, bool paused)
     {
         Phase = phase; TotalSeconds = Minutes(phase); _phaseStart = DateTime.Now;
-        Paused = paused; Started = !paused; _pausedLeft = TotalSeconds; _endsAt = DateTime.Now.AddSeconds(TotalSeconds);
+        Paused = paused; Started = !paused; _pausedLeft = TotalSeconds; _endsAt = DateTime.UtcNow.AddSeconds(TotalSeconds);
         _autoAt = DateTime.MinValue;
     }
 
@@ -68,11 +68,11 @@ sealed class FocusTimer
     {
         if (!Active) { Done = 0; Begin("focus", false); return; }
         if (!Started) { StartReady(); return; }
-        if (Paused) { Paused = false; _endsAt = DateTime.Now.AddSeconds(_pausedLeft); }
+        if (Paused) { Paused = false; _endsAt = DateTime.UtcNow.AddSeconds(_pausedLeft); }
         else { _pausedLeft = LeftSeconds; Paused = true; }
     }
 
-    void StartReady() { Started = true; Paused = false; _autoAt = DateTime.MinValue; _phaseStart = DateTime.Now; _endsAt = DateTime.Now.AddSeconds(_pausedLeft); }
+    void StartReady() { Started = true; Paused = false; _autoAt = DateTime.MinValue; _phaseStart = DateTime.Now; _endsAt = DateTime.UtcNow.AddSeconds(_pausedLeft); }
 
     /// <summary>Ends the current phase early and goes on to the next (logged as skipped).</summary>
     public void Skip()
@@ -94,8 +94,8 @@ sealed class FocusTimer
     /// <summary>Call about once a second. Returns the phase that just ended ("" when none).</summary>
     public string Tick()
     {
-        if (Ready && _autoAt != DateTime.MinValue && DateTime.Now >= _autoAt) { StartReady(); return ""; }   // v1.9.8: the wait is over
-        if (!Running || DateTime.Now < _endsAt) return "";
+        if (Ready && _autoAt != DateTime.MinValue && DateTime.UtcNow >= _autoAt) { StartReady(); return ""; }   // v1.9.8: the wait is over
+        if (!Running || DateTime.UtcNow < _endsAt) return "";
         string ended = Phase;
         Log(ended, "finished");
         Next(wait: true);
@@ -112,7 +112,7 @@ sealed class FocusTimer
         bool auto = Auto(next);
         int secs = Math.Clamp(_app.FocusAutoWait, 0, 120);
         Begin(next, paused: !start && (!auto || (wait && secs > 0)));
-        if (!start && auto && wait && secs > 0) _autoAt = DateTime.Now.AddSeconds(secs);
+        if (!start && auto && wait && secs > 0) _autoAt = DateTime.UtcNow.AddSeconds(secs);
     }
 
     // ---- session log: one line per focus session in focus-log.csv next to the settings; nothing leaves the PC ----

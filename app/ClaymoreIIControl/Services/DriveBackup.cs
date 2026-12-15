@@ -209,7 +209,9 @@ sealed partial class DriveBackup
         if (res.StatusCode == HttpStatusCode.NotFound && St.FolderId is not null) { St.FolderId = null; SaveState(); }   // folder deleted in Drive: found / made again next time
         string text = await res.Content.ReadAsStringAsync();
         if (!res.IsSuccessStatusCode) throw new IOException(L.F($"Google Drive error {(int)res.StatusCode}: {Short(text)}"));
-        return text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone();
+        if (text.Length == 0) return default;
+        using var doc = JsonDocument.Parse(text);        // v2.0.4 (Neon review #9): the document goes back to its pool
+        return doc.RootElement.Clone();
     }
 
     async Task<string> AccessAsync()
@@ -236,7 +238,8 @@ sealed partial class DriveBackup
         using var res = await Http.PostAsync(url, new FormUrlEncodedContent(form));
         string text = await res.Content.ReadAsStringAsync();
         if (!res.IsSuccessStatusCode) throw new IOException(L.F($"Google error {(int)res.StatusCode}: {Short(text)}"));
-        return JsonDocument.Parse(text).RootElement.Clone();
+        using var doc = JsonDocument.Parse(text);
+        return doc.RootElement.Clone();
     }
 
     static string Short(string s) { s = s.Replace("\n", " ").Replace("\r", ""); return s.Length > 160 ? s[..160] + "…" : s; }

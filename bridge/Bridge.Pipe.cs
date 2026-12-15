@@ -96,14 +96,14 @@ static partial class ClaymoreIIBridge
     {
         tooLong = false;
         var sb = new StringBuilder();
-        int ch;
+        int ch, skipped = 0;
         bool any = false;
         while ((ch = sr.Read()) != -1)
         {
             any = true;
             if (ch == '\n') break;
             if (ch == '\r') continue;
-            if (tooLong) continue;
+            if (tooLong) { if (++skipped > 1024 * 1024) return null; continue; }   // v2.0.4 (Neon review #16): 1 MB without a line end = gone
             if (sb.Length >= max) { tooLong = true; sb.Clear(); continue; }
             sb.Append((char)ch);
         }

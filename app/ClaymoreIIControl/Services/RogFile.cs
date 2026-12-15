@@ -34,7 +34,8 @@ public static class RogFile
 
         var slot = new OnboardSlot();
         var d = j["lighting"]?["deviceSetting"] as JsonObject;
-        bool on = j["lighting"]?["switchStatus"]?.GetValue<bool>() ?? true;
+        // v2.0.4 (Neon review #12): true / false, or 1 / 0 as text or number
+        bool on = j["lighting"]?["switchStatus"] is not JsonNode sw || sw.GetValueKind() == JsonValueKind.True || S(sw) == "1";
         if (d is not null)
         {
             int id = I(d["effectID"], 0);

@@ -53,6 +53,16 @@ public static class FocusSounds
         catch (Exception ex) { AppLog.Write("Focus sound: " + ex.Message); }
     }
 
+    /// <summary>v2.0.4 (Neon review #15): a "file:" sound on a network share (\\server\share, //server). A backup can't
+    /// bring one in (opening it would sign in to that server); one the user picks here still works.</summary>
+    public static bool IsNetworkPath(string? choice)
+    {
+        if (choice is null || !choice.StartsWith("file:")) return false;
+        string p = choice[5..].Trim();
+        if (p.StartsWith(@"\\") || p.StartsWith("//")) return true;
+        try { return new Uri(Path.GetFullPath(p)).IsUnc; } catch { return true; }
+    }
+
     static string? PathOf(string? choice)
     {
         if (string.IsNullOrEmpty(choice) || choice == "off") return null;

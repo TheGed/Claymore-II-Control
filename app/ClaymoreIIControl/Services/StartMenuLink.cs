@@ -17,7 +17,7 @@ static class StartMenuLink
             var dirs = new[] { Environment.GetFolderPath(Environment.SpecialFolder.Programs), Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms) };
             bool found = false;
             foreach (var dir in dirs.Where(Directory.Exists))
-                foreach (var lnk in Directory.GetFiles(dir, "*.lnk", SearchOption.AllDirectories))
+                foreach (var lnk in Directory.EnumerateFiles(dir, "*.lnk", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }))
                 {
                     var (target, id) = Read(lnk);
                     if (string.IsNullOrWhiteSpace(target)) continue;     // URL / shell-item links have no file path

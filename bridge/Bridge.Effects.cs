@@ -130,7 +130,7 @@ static partial class ClaymoreIIBridge
         bool effect = s.BaseId == BASE_EFFECT || idle;
         bool ripplesOn = s.RippleId != RIPPLE_OFF, rippleOwnColor = s.RippleId == RIPPLE_COLOR;
         bool heatLeft = false;
-        double tsec = (now - startTime).TotalSeconds;
+        double tsec = RunSeconds(now);
         if (effect && s.FxId == FX_AUDIO) ReadSoundMeter(now, s.EffectSpeed); else DropSoundMeter();
         if (effect && (s.FxId == FX_EQ || s.FxId == FX_BASS)) ReadSpectrum(now, s.EffectSpeed); else DropSpectrum();
         heatFade = 25 / Math.Max(0.1, s.EffectSpeed);       // v1.9.5: speed = how fast typed keys cool down
@@ -396,6 +396,7 @@ static partial class ClaymoreIIBridge
                             }
                             else if (bytes == 2) v += Marshal.ReadInt16(data, off) / 32768.0;
                             else if (bytes == 4) v += Marshal.ReadInt32(data, off) / 2147483648.0;
+                            else if (bytes == 3) v += ((Marshal.ReadByte(data, off) | (Marshal.ReadByte(data, off + 1) << 8) | ((sbyte)Marshal.ReadByte(data, off + 2) << 16))) / 8388608.0;   // v2.0.4 (Neon review #12): 24-bit packed PCM
                         }
                     specRing[specPos] = v / chs; specPos = (specPos + 1) % SPEC_N;
                 }
@@ -490,7 +491,7 @@ static partial class ClaymoreIIBridge
     static bool DrawFocus(byte[] rgb, int n, DateTime now)
     {
         if (focusPhase.Length == 0 || now > focusUntil || focusTotal <= 0) return false;
-        double ts = (now - startTime).TotalSeconds;
+        double ts = RunSeconds(now);
         byte r = focusColor[0], g = focusColor[1], b = focusColor[2];
         if (focusState == 2)
         {
@@ -557,7 +558,7 @@ static partial class ClaymoreIIBridge
     static bool DrawLogo(byte[] rgb, Settings s, int n, DateTime now)
     {
         if (logoL == -2) { logoL = KeyIdx("LogoLeft"); logoR = KeyIdx("LogoRight"); }
-        double t = (now - startTime).TotalSeconds;
+        double t = RunSeconds(now);
         if (notifyStyle.Length > 0)
         {
             if (now < notifyUntil) { LogoLook(rgb, n, notifyStyle, notifyC1, notifyC2, notifySpeed, notifyBright, (now - notifyStart).TotalSeconds); return true; }
@@ -684,6 +685,11 @@ static partial class ClaymoreIIBridge
 
     // ---- built-in effects (standalone mode) -------------------------------------------------
     static readonly DateTime startTime = DateTime.UtcNow;
+    // v2.0.4 (Neon review #2): the wall clock can step back (time sync, wake); a time before the start gave a negative
+    // colour index (IndexOutOfRange in Breathing / Visor). The effect time never goes below 0, indexes always wrap.
+    static double RunSeconds(DateTime now) { return Math.Max(0, (now - startTime).TotalSeconds); }
+    /// <summary>Index into a list of n that is never negative.</summary>
+    static int Wrap(double v, int n) { long i = (long)Math.Floor(v) % n; return (int)(i < 0 ? i + n : i); }
 
     static void Hsv(double h, out byte r, out byte g, out byte b)
     {
@@ -858,7 +864,7 @@ static partial class ClaymoreIIBridge
             case FX_BREATHE2:   // v1.9.6: breathing takes turns through the colour list (breathe2 = the old two-colour name)
                 {
                     double ph = t * sp * 2.0, p = 0.5 - 0.5 * Math.Cos(ph);
-                    byte[] c = s.Fg[(int)((long)Math.Floor(ph / (2 * Math.PI)) % s.Fg.Length)];
+                    byte[] c = s.Fg[Wrap(ph / (2 * Math.PI), s.Fg.Length)];
                     Mix(BLACK, c, p, out r, out g, out b); break;
                 }
             case FX_CYCLE:
@@ -873,7 +879,7 @@ static partial class ClaymoreIIBridge
                     bool back = ph > 1; double pos = back ? 2 - ph : ph;                    // 0..1..0
                     pos = pos * pos * (3 - 2 * pos);                                        // ease at the ends
                     // v1.9.6: the beam takes the next colour on each sweep, over the background
-                    byte[] beam = s.Fg[(int)((long)Math.Floor(t / period) % s.Fg.Length)];
+                    byte[] beam = s.Fg[Wrap(t / period, s.Fg.Length)];
                     double amt = fx < 0 ? 0 : Math.Max(0, 1 - Math.Abs(fx - pos) / beamWidth);
                     amt = amt * amt * (3 - 2 * amt);                                        // soft beam edge
                     Mix(s.Bg, beam, amt, out r, out g, out b);

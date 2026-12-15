@@ -152,6 +152,7 @@ static partial class ClaymoreIIBridge
         // 20 04, dongle 20 06 "check RF connection", keyboard 20 05) and leave the mode. Writes no pairing data.
         if (req != "PAIR START" && req != "PAIR CLEAR" && req != "PAIR UNPAIR" && req != "PAIR READ" && req != "PAIR NUDGE") return "PAIR error=unknown";
         if (pairState == "running") return "PAIR busy";
+        if (onboardState == "syncing") return "PAIR busy";   // v2.0.4 (Neon review #6): never during Onboard Sync (like HW)
         if (sandbox) return "PAIR error=sandbox";
         // v1.25 (owner: "it must work with the dongle alone, that's when the link is stuck"): on the dongle, PAIR NUDGE
         // talks to the dongle only (unlock, read, "check RF connection", leave); nothing reaches the keyboard

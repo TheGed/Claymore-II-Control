@@ -456,8 +456,11 @@ static partial class ClaymoreIIBridge
     struct MOUSE_INPUT { public uint type, pad0; public int dx, dy; public uint mouseData, dwFlags, time; public IntPtr extra; }
     [DllImport("user32.dll", EntryPoint = "SendInput")] static extern uint SendMouse(uint n, MOUSE_INPUT[] inputs, int size);
 
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
     static void MouseWheel(int delta, bool ctrl, bool sideways = false)
     {
+        // v2.0.4 (Neon review #12): a Ctrl the user already holds stays down (we only add and remove our own)
+        if (ctrl && (GetAsyncKeyState(0x11) & 0x8000) != 0) ctrl = false;
         if (ctrl) SendVk(0x11, false);
         // 0x0800 = MOUSEEVENTF_WHEEL, 0x1000 = MOUSEEVENTF_HWHEEL (positive = right)
         SendMouse(1, new[] { new MOUSE_INPUT { type = 0, mouseData = unchecked((uint)delta), dwFlags = sideways ? 0x1000u : 0x0800u, extra = (IntPtr)INJECT_MARK } }, Marshal.SizeOf(typeof(MOUSE_INPUT)));
@@ -529,12 +532,12 @@ static partial class ClaymoreIIBridge
         {
             int cur = -1;
             using (var q = new System.Management.ManagementObjectSearcher(@"root\wmi", "SELECT CurrentBrightness FROM WmiMonitorBrightness WHERE Active=TRUE"))
-                foreach (System.Management.ManagementObject o in q.Get()) { using (o) { if (cur < 0) cur = Convert.ToInt32(o["CurrentBrightness"]); } }
+                using (var all = q.Get()) foreach (System.Management.ManagementObject o in all) { using (o) { if (cur < 0) cur = Convert.ToInt32(o["CurrentBrightness"]); } }
             if (cur < 0) return false;
             int nv = Math.Max(0, Math.Min(100, cur + step));
             bool set = false;
             using (var q = new System.Management.ManagementObjectSearcher(@"root\wmi", "SELECT * FROM WmiMonitorBrightnessMethods WHERE Active=TRUE"))
-                foreach (System.Management.ManagementObject o in q.Get()) { using (o) { o.InvokeMethod("WmiSetBrightness", new object[] { (uint)1, (byte)nv }); set = true; } }
+                using (var all = q.Get()) foreach (System.Management.ManagementObject o in all) { using (o) { o.InvokeMethod("WmiSetBrightness", new object[] { (uint)1, (byte)nv }); set = true; } }
             if (!set) return false;
             monitorLevel = nv / 100.0;
             dirty = true; Wake();
@@ -592,7 +595,12 @@ static partial class ClaymoreIIBridge
                 }
             }
             catch (Exception e) { Log("Brightness failed: " + e.Message); }
-            finally { Interlocked.Exchange(ref brightnessBusy, 0); }
+            finally
+            {
+                Interlocked.Exchange(ref brightnessBusy, 0);
+                // v2.0.4 (Neon review #8): a step that came in just before the flag cleared would wait for the next turn
+                if (Volatile.Read(ref brightnessPending) != 0) Brightness(0);
+            }
         });
     }
 
