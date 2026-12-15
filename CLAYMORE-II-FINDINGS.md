@@ -134,5 +134,3 @@ Clearing alone does not unpair; new data on one side only does. Verified (re-pai
   app's "Sync to keyboard" puts them back). It was never needed during these tests.
 - **Rules we kept:** nothing is written as a fact until it was seen on the keyboard; key presses are never logged
   (only M-key / wheel counts); no admin rights; no firmware writes.
-
-The full list of keyboard checks, open and done, is in [docs/desk-tests.md](docs/desk-tests.md).

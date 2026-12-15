@@ -42,7 +42,7 @@ Windows' .NET Framework 4.8).
 builds the background helper and the app into `build\`. `.\build.ps1 -Release` builds the self-contained app, the
 installer (needs Inno Setup 6.7+) and the portable zip into `release\`.
 
-How the code fits together, and where new things belong: [docs/DEVELOPER-MAP.md](docs/DEVELOPER-MAP.md). The keyboard
+How the code fits together, and where new things belong: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The keyboard
 protocol: [docs/protocol.md](docs/protocol.md).
 
 ## Tests

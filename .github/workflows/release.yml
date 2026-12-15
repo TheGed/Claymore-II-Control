@@ -3,7 +3,7 @@
 # makes a DRAFT GitHub release with the Setup, the portable zip and SHA256SUMS.txt; Claude writes the notes and
 # publishes it. Needs the secrets GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET in the "release" environment (the Drive backup's
 # desktop client; v2.0.3: without them the run stops at once, as build.ps1 -Release needs it). v1.23: no code signing (owner
-# 2026-12-03, SignPath Foundation declined; docs/code-signing.md is history only).
+# 2026-12-03, SignPath Foundation declined).
 #
 # NEVER add another trigger (push, pull_request, …) to this file: it holds the secrets.
 # v1.20 (review SEC-4 / SEC-5 / SEC-13): builds the TAG named in the input (not whatever branch the run started on),

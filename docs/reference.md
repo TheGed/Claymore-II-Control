@@ -149,7 +149,7 @@ the power settings and the firmware versions are in [`docs/protocol.md`](protoco
 **Local connections:** 5568 = E1.31 colours from OpenRGB (127.0.0.1 only, open only while OpenRGB sync is on). The app talks to the bridge
 through a named pipe that only your own Windows account can open (no network port).
 
-For developers: [`docs/DEVELOPER-MAP.md`](DEVELOPER-MAP.md) explains how the code fits together, and
+For developers: [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) explains how the code fits together, and
 `tools\uitest.ps1` tests the app with a simulated keyboard and its own settings folder (it never touches yours);
 `tools\selftest.ps1` drives the real keyboard through the running bridge and puts your settings back afterwards.
 

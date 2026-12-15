@@ -10,3 +10,17 @@ release/
 *.local.cs
 
 __pycache__/
+
+# Our own working notes (owner + Claude): kept on the owner's PC, never published
+/CLAUDE.md
+/ROADMAP.md
+/bridge/TODO.md
+/docs/DEVELOPER-MAP.md
+/docs/desk-tests.md
+/docs/fable-review-prompt.md
+/docs/review-*.md
+/docs/security-review.md
+/docs/code-signing.md
+/docs/publishing-research.md
+/docs/openrgb-kingston-fury-report.md
+/site/README.md

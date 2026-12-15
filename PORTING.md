@@ -56,12 +56,12 @@ next one checked.
 6. **Find unknown lights with the finder** (step 2 below): the battery bars had no public LED ids.
 7. **Verify everything on the real keyboard, and write down what is only a guess.** Every row in
    [protocol.md](docs/protocol.md) says where it came from and whether it was verified. Things that need someone at the
-   keyboard go into a desk-test list ([desk-tests.md](docs/desk-tests.md)) instead of being written down as fact.
+   keyboard go into a list of checks to do at the keyboard instead of being written down as fact.
 8. **An AI pair programmer.** Most of this project's code and research was done with Claude Code (Anthropic), model
    Opus 5.5 at medium effort, with the owner testing on the keyboard; a stronger model (Fable) reviewed it now and
    then, and OpenAI's GPT-6.2 designed the v1.23 / v1.24 look (keyboard styles, layout, charts) and wrote the README; from v2.0.1 it also
    reviews the code and researches questions (Windows Raw Input, the .NET installer) through the Codex command line. It works well for reading plugin / driver sources, decoding captures and keeping notes like protocol.md
-   current. Give it this guide, protocol.md and DEVELOPER-MAP.md as a start, and test every command it suggests on
+   current. Give it this guide, protocol.md and ARCHITECTURE.md as a start, and test every command it suggests on
    your own keyboard yourself.
 
 ## Step 1: find your keyboard's USB ids and interfaces
@@ -148,5 +148,5 @@ matching setting.
   them. This repository itself will keep supporting only the Claymore II.
 - Never post key-state reports or USB captures that contain what you typed.
 
-See also: [DEVELOPER-MAP.md](docs/DEVELOPER-MAP.md) (how the code fits together), [protocol.md](docs/protocol.md) (every
+See also: [ARCHITECTURE.md](docs/ARCHITECTURE.md) (how the code fits together), [protocol.md](docs/protocol.md) (every
 command, with its source), [CONTRIBUTING.md](CONTRIBUTING.md).
