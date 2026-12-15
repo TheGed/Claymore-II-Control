@@ -64,9 +64,19 @@ static partial class ClaymoreIIBridge
     struct INPUT { public uint type, pad0; public ushort wVk, wScan; public uint dwFlags, time; public IntPtr extra; public ulong pad1; }
     [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint n, INPUT[] inputs, int size);
 
+    [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint mapType);
+
+    /// <summary>v2.0.5 (owner: Tab / Shift / Ctrl from macros sometimes stayed held in a browser): a key we send looks
+    /// like one from a real keyboard. Shift / Ctrl / Alt go out as the LEFT key (VK_LSHIFT ...), and every key carries
+    /// its scan code, as a keyboard's own presses do; before, a bare VK_SHIFT with scan code 0 came in, and programs
+    /// that follow the left / right keys or the scan codes could lose track of its release. Media keys stay as they were.</summary>
     static INPUT KeyInput(int vk, bool up)
     {
-        var i = new INPUT { type = 1, wVk = (ushort)(vk & 0xFF), extra = (IntPtr)INJECT_MARK };
+        int v = vk & 0xFF;
+        if (v == 0x10) v = 0xA0; else if (v == 0x11) v = 0xA2; else if (v == 0x12) v = 0xA4;
+        ushort sc = 0;
+        if (v < 0xA6 || (v >= 0xBA && v <= 0xFE)) { try { sc = (ushort)(MapVirtualKey((uint)v, 0) & 0xFF); } catch { } }
+        var i = new INPUT { type = 1, wVk = (ushort)v, wScan = sc, extra = (IntPtr)INJECT_MARK };
         i.dwFlags = (uint)((up ? 0x2 : 0) | ((vk & 0x1000) != 0 ? 0x1 : 0));
         return i;
     }
@@ -157,13 +167,70 @@ static partial class ClaymoreIIBridge
     {
         int[] keys;
         ReleaseRemaps(why);                                // v1.20 (COD-1): their ups are lost too
-        lock (held) { keys = new int[held.Count]; held.CopyTo(keys); held.Clear(); }
+        lock (held) { keys = new int[held.Count]; held.CopyTo(keys); held.Clear(); heldSince.Clear(); }
         if (keys.Length == 0) return;
         var list = new List<INPUT>();
         foreach (int sc in keys)
             list.Add(new INPUT { type = 1, wScan = (ushort)(sc & 0xFF), dwFlags = (uint)(0x8 | 0x2 | ((sc & 0x100) != 0 ? 0x1 : 0)), extra = (IntPtr)INJECT_MARK });
         try { SendInput((uint)list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT))); } catch { }
         Log("Released " + keys.Length + " held key(s) so none stays down (" + why + ")");   // v1.20 (COD-11): "pressed" is filtered out of bug reports
+    }
+
+    // ---- v2.0.5 (owner: Tab / Shift / Ctrl sometimes stayed held, on the dongle): a key-up lost on the radio leaves
+    // Windows (and a remap such as PageDown -> Tab) holding the key. The keyboard also sends the state of every key as a
+    // bitmap (report 03 on 0xFFC0; desk test 2026-12-15 on the dongle: its count matched the keys the hook saw held at
+    // every step, Shift + A and Ctrl included, and it reads 0 when all are up). When it reads 0 and, 200 ms later, no
+    // newer report came but the hook still holds keys pressed before it, those keys are let go (ReleaseHeld). The key's
+    // own auto-repeat that may still come from Windows' keyboard driver is swallowed while it runs on without a gap.
+    // Only counts are kept, never which key. [input] stuck_guard = false turns it off.
+    static readonly Dictionary<int, long> heldSince = new Dictionary<int, long>();   // under the held lock: first down
+    static readonly Dictionary<int, long> ghostLast = new Dictionary<int, long>();   // under the held lock: let go by the guard
+    static long ksEmptyTicks;                                                          // the newest report 03, 0 = it had bits
+    static System.Threading.Timer stuckTimer;
+
+    static void KeyStateReport(int bits)
+    {
+        long now = DateTime.UtcNow.Ticks;
+        if (bits != 0) { Interlocked.Exchange(ref ksEmptyTicks, 0); return; }
+        Interlocked.Exchange(ref ksEmptyTicks, now);
+        if (!cfg.StuckGuard) return;
+        lock (held) if (held.Count == 0) return;
+        if (stuckTimer == null) Interlocked.CompareExchange(ref stuckTimer, new System.Threading.Timer(_ => StuckCheck(), null, Timeout.Infinite, Timeout.Infinite), null);
+        stuckTimer.Change(200, Timeout.Infinite);
+    }
+
+    static void StuckCheck()
+    {
+        try
+        {
+            long empty = Interlocked.Read(ref ksEmptyTicks);
+            if (empty == 0 || !cfg.StuckGuard) return;
+            int[] keys;
+            lock (held)
+            {
+                if (held.Count == 0) return;
+                foreach (int sc in held) { long t; if (!heldSince.TryGetValue(sc, out t) || t > empty - TimeSpan.TicksPerMillisecond * 30) return; }
+                keys = new int[held.Count]; held.CopyTo(keys);
+                long now = DateTime.UtcNow.Ticks;
+                foreach (int sc in keys) ghostLast[sc] = now;
+            }
+            ReleaseHeld("the keyboard says no key is held");
+        }
+        catch (Exception e) { Log("Stuck-key check: " + e.Message); }
+    }
+
+    /// <summary>A down from Windows for a key the guard let go: true while it is the driver's auto-repeat running on
+    /// (downs less than 120 ms apart); a real new press comes after a gap.</summary>
+    static bool GhostRepeat(int scan)
+    {
+        lock (held)
+        {
+            long last, now = DateTime.UtcNow.Ticks;
+            if (!ghostLast.TryGetValue(scan, out last)) return false;
+            if (now - last < TimeSpan.TicksPerMillisecond * 120 && Interlocked.Read(ref ksEmptyTicks) != 0) { ghostLast[scan] = now; return true; }
+            ghostLast.Remove(scan);
+            return false;
+        }
     }
 
     // ---- v1.20 (review COD-1): what a one-key remap or a mouse-button key pressed for us, by physical key ("s:<scan>"
@@ -402,7 +469,9 @@ static partial class ClaymoreIIBridge
             if ((gm.BlockAltTab || gm.BlockAltF4) && (k.flags & 0x20) != 0 && DateTime.UtcNow >= macrosPausedUntil &&
                 ((gm.BlockAltTab && k.vkCode == 0x09) || (gm.BlockAltF4 && k.vkCode == 0x73)))
                 return (IntPtr)1;
-            bool first; lock (held) first = down && held.Add(scan);
+            if (down && ghostLast.Count > 0 && GhostRepeat(scan)) return (IntPtr)1;   // v2.0.5: repeat of a key let go above
+            bool first; int heldN; lock (held) { first = down && held.Add(scan); if (first) heldSince[scan] = DateTime.UtcNow.Ticks; heldN = held.Count; }
+            if (first) KsNote('h', heldN);
             if (first)
             {
                 // only when the press changes the picture (it used to cost a frame, and a second of animation, per
@@ -412,7 +481,7 @@ static partial class ClaymoreIIBridge
                 // v2.0.1: other keyboards' presses are filtered out (Bridge.RawInput.cs, [input] claymore_only)
                 if (ripple || heat) ReactiveKey(scan, ripple, heat);
             }
-            else if (up) lock (held) held.Remove(scan);
+            else if (up) { lock (held) { held.Remove(scan); heldSince.Remove(scan); ghostLast.Remove(scan); heldN = held.Count; } KsNote('h', heldN); }
             if (scan == 0x45) { if (first) PanicDown(); else if (up) PanicUp(); }   // v2.0.0 panic key: Pause held 3 s
 
             // v1.20 (COD-1): the up of a key a remap pressed for lets go of what was sent, whatever cfg says now

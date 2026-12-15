@@ -35,6 +35,30 @@ static partial class ClaymoreIIBridge
         }
     }
 
+    // ---- v2.0.5 desk test (stuck Tab / Shift / Ctrl on the dongle): does the keyboard's own key-state bitmap (report
+    // 03 on 0xFFC0) list every held key, modifiers too, and go empty when all are let go? KEYSTATE ON (120 s) | GET | OFF.
+    // Only counts are kept, in memory: "h<ms>:<keys the hook sees held>" and "r<ms>:<bits set in the bitmap>". Never
+    // which key, never logged.
+    static long ksUntil, ksStart;
+    static readonly List<string> ksLog = new List<string>();
+    static void KsNote(char src, int count)
+    {
+        long now = DateTime.UtcNow.Ticks;
+        if (now >= Interlocked.Read(ref ksUntil)) return;
+        lock (ksLog)
+        {
+            string e = src.ToString() + ((now - ksStart) / TimeSpan.TicksPerMillisecond) + ":" + count;
+            if (ksLog.Count < 1500) ksLog.Add(e);
+        }
+    }
+    static string KeyStateCommand(string req)
+    {
+        if (req == "KEYSTATE ON") { lock (ksLog) { ksLog.Clear(); ksStart = DateTime.UtcNow.Ticks; } Interlocked.Exchange(ref ksUntil, DateTime.UtcNow.AddSeconds(120).Ticks); return "KEYSTATE ok"; }
+        if (req == "KEYSTATE OFF") { Interlocked.Exchange(ref ksUntil, 0); return "KEYSTATE ok"; }
+        if (req == "KEYSTATE GET") lock (ksLog) return "KEYSTATE n=" + ksLog.Count + " ev=" + string.Join(",", ksLog.ToArray());
+        return "KEYSTATE error=unknown";
+    }
+
     static readonly object specialLock = new object();
     static void SpecialReport(byte[] buf, int n)
     {
@@ -44,6 +68,13 @@ static partial class ClaymoreIIBridge
     static void SpecialReportLocked(byte[] buf, int n)
     {
         if (n < 2) return;
+        if (buf[0] == 0x03)
+        {
+            int bits = 0;
+            for (int i = 1; i < n; i++) for (int b = buf[i]; b != 0; b &= b - 1) bits++;
+            KsNote('r', bits);
+            KeyStateReport(bits);                            // v2.0.5 stuck-key guard (Bridge.Hook.cs)
+        }
         if (buf[0] == 0x00 && (buf[1] == 0x12 || buf[1] == 0x51 || buf[1] == 0x50 || buf[1] == 0xC0)) return;   // answers to our own commands
         // key-state bitmap: a learned key is pressed when its bit turns on and released when it turns off (also while
         // other keys are held). Releases arrive as reports with that bit clear, so this runs before the empty check.

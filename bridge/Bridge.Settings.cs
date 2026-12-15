@@ -95,6 +95,7 @@ static partial class ClaymoreIIBridge
         public int HoldMs = 200;
         public bool MacrosEnabled = true;
         public bool ClaymoreOnly = true;            // v2.0.1 [input] claymore_only: ripples / heat only from the Claymore's keys
+        public bool StuckGuard = true;              // v2.0.5 [input] stuck_guard: let go of keys the keyboard says are up
         public string WheelMode = "volume";         // [wheel] mode: volume | scroll | hscroll | zoom | brightness | macros (per profile)
         public string[] WheelCycle = { "volume", "scroll", "zoom" };   // [wheel] cycle: modes "wheel:cycle" (M3) steps through
         public string WheelHold = "hscroll";        // [wheel] hold: the mode while "wheel:hold" (M4) is held
@@ -542,6 +543,7 @@ static partial class ClaymoreIIBridge
                 if (section == "input")                                   // v2.0.1, main settings only
                 {
                     if (k == "claymore_only" && mode == 0) s.ClaymoreOnly = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
+                    if (k == "stuck_guard" && mode == 0) s.StuckGuard = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
                     continue;
                 }
                 if (section == "locks")

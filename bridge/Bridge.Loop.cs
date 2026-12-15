@@ -110,6 +110,7 @@ static partial class ClaymoreIIBridge
         if (req.Length == 0) { }
         else if (req == "STATUS") reply = StatusLine();
         else if (req.StartsWith("LEARN")) reply = LearnCommand(req);
+        else if (req.StartsWith("KEYSTATE")) reply = KeyStateCommand(req);   // v2.0.5: stuck-key research, counts only
         else if (req.StartsWith("RAWSEND ")) reply = RawSend(req.Substring(8));       // v1.25: the four unknown write commands, desk test only
         else if (req.StartsWith("QUERYRAW ")) reply = QueryRaw(req.Substring(9));   // v1.25: read-only 12 xx probe (Fn + F12 research)
         else if (req == "POWERRAW") { try { HidWrite(new byte[] { 0x00, 0x12, 0x01 }); } catch { } Thread.Sleep(150); reply = "POWERRAW " + powerRaw; }   // v1.9.5: D5
