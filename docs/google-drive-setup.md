@@ -102,6 +102,9 @@ and summary panel). Result: "The website of your home page URL … is not regist
 wait 24 hours before retrying" (the Search Console property was verified the same day). **Next (2026-12-03 or later):**
 Branding › Information and summary › View issues → "I have fixed the issues" → Proceed. Until then the consent screen
 shows no logo; sign-in works as before. **Still to check:** the sign-in still works after 7 days (desk test).
+  **Brand verification approved (seen by the owner 2026-12-15):** the consent screen now shows the C II logo and
+  "Claymore II Control wants access to your Google Account", with access to "only the specific Google Drive files you
+  use with this app". The 2026-12-09 "home page not registered to you" result no longer blocks it.
 - v1.19.1: the browser page after Google's answer is a small card (logo-less, light / dark like the browser) that tries
   to close its tab after 3 s; browsers only allow that for some tabs, so otherwise its last line says "You can close
   this tab." The app comes to the front after a successful connect. **Unverified** in Edge / Chrome until the next
