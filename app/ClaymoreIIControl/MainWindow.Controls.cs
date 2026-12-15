@@ -192,7 +192,6 @@ public partial class MainWindow
     internal CheckBox BatLowNotify => DevicePage.BatLowNotify;
     internal CheckBox EveningBatteryNotify => DevicePage.EveningBatteryNotify;
     internal ComboBox EveningBatteryHour => DevicePage.EveningBatteryHour;
-    internal CheckBox VoltageWarn => DevicePage.VoltageWarn;
     internal CheckBox TrayBatteryIcon => DevicePage.TrayBatteryIcon;
     internal CheckBox BatHistory => DevicePage.BatHistory;
     internal TextBlock FwText => DevicePage.FwText;

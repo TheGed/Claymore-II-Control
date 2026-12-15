@@ -272,8 +272,6 @@
                             <CheckBox x:Name="EveningBatteryNotify" Grid.Column="3" Style="{StaticResource Switch}" MinWidth="36" Click="BatteryCare_Click" HorizontalAlignment="Right"
                                       AutomationProperties.Name="Evening reminder" ToolTip="Remind me in the evening if the battery may not last through tomorrow"/>
                         </Grid>
-                        <CheckBox x:Name="VoltageWarn" Style="{StaticResource SwitchRow}" Content="High-voltage warning" Click="BatteryCare_Click"
-                                  ToolTip="Warns at 4.41 V or higher for 5 minutes while charging (the app uses 4.35 V as its full-charge reference)."/>
                         <CheckBox x:Name="TrayBatteryIcon" Style="{StaticResource SwitchRow}" Content="Tray battery indicator" Click="BatteryCare_Click"
                                   ToolTip="Show the battery level as a bar below the logo in the system tray."/>
                         <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,0" Text="Reminders only · Keep the app in the system tray"

@@ -76,8 +76,6 @@ public sealed class AppSettings
     public int UnplugAt { get; set; } = -1;
     /// <summary>v1.9.3: "plug it in" reminder at 20 %; null = not set yet (from ChargeNotify)</summary>
     public bool? LowNotify { get; set; }
-    /// <summary>v1.9.2: warn when the charging voltage stays above 4.26 V</summary>
-    public bool VoltageWarn { get; set; } = true;
     /// <summary>v1.9.2: charging / charged / low badge on the tray icon</summary>
     public bool TrayBatteryIcon { get; set; } = true;
     /// <summary>v1.22 (F14, owner): an evening reminder when the battery won't last a usual day tomorrow</summary>

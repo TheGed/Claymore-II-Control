@@ -10,8 +10,9 @@ namespace ClaymoreIIControl;
 
 /// <summary>v1.9.2 battery care (user, 2026-11-18: the first battery swelled after months on the cable). The keyboard
 /// has no command to stop or limit charging, so the app can only tell: Windows notifications "charged — unplug the
-/// cable", "battery low — plug it in", "charging voltage high", and a tray icon with a small badge for charging /
-/// charged / low / high voltage. All three can be switched off (Settings › Battery Care). While the window is hidden
+/// cable", "battery low — plug it in", and a tray icon with a small badge for charging / charged / low. They can be
+/// switched off (Device › Battery). v2.0.4 (owner): the "charging voltage high" warning is gone - the keyboard reads up
+/// to 4.50 V while charging and 4.87 V after a full charge, so its voltage can't tell a real problem. While the window is hidden
 /// a 30 s timer asks the bridge; while it is open RefreshStatus calls <see cref="BatteryWatch"/>.
 /// The low level comes from the voltage reading (12 01 [12..13], verified as the voltage in v1.9.5; ASUS C11P1707, 4.35 V full).</summary>
 public partial class MainWindow
@@ -19,14 +20,12 @@ public partial class MainWindow
     // v1.9.3: the "unplug" level the user picked (Device › Battery); v1.9.5: judged by the keyboard's own % (see BatteryWatch).
     DateTime _fullSince = DateTime.MaxValue;
     DateTime _doneSince = DateTime.MaxValue;   // v1.25: on the cable, not charging, 95 % or more - since when
-    const int HighMv = 4410;      // while charging: above the 4.35 V end voltage +-1 % (C11P1707, v1.9.5)
     const int LowPct = 20;
     static readonly int[] LowSteps = { 20, 15, 10, 5 };    // v1.9.8 (user): one warning at each, never twice in a discharge
 
-    bool _fullTold, _highTold;
+    bool _fullTold;
     int _lowToldAt = int.MaxValue;     // lowest step already warned about in this discharge (MaxValue = none yet)
     int _lowLevel = int.MaxValue;      // the steady level of this discharge: only goes down until the keyboard charges
-    DateTime _highSince = DateTime.MaxValue;
     string _trayBadge = "?";
     D.Icon? _trayBadgeIcon;
 
@@ -37,7 +36,6 @@ public partial class MainWindow
         _app.LowNotify ??= _app.ChargeNotify;
         (_app.UnplugAt switch { 80 => Unplug80, 100 => Unplug100, 0 => Unplug0, _ => Unplug90 }).IsChecked = true;
         BatLowNotify.IsChecked = _app.LowNotify;
-        VoltageWarn.IsChecked = _app.VoltageWarn;
         TrayBatteryIcon.IsChecked = _app.TrayBatteryIcon;
         // v1.22 (F14): evening reminder
         _app.EveningBatteryHour = Math.Clamp(_app.EveningBatteryHour, 17, 23);
@@ -59,7 +57,6 @@ public partial class MainWindow
     internal void BatteryCare_Click(object sender, RoutedEventArgs e)
     {
         _app.LowNotify = BatLowNotify.IsChecked == true;
-        _app.VoltageWarn = VoltageWarn.IsChecked == true;
         _app.TrayBatteryIcon = TrayBatteryIcon.IsChecked == true;
         _app.EveningBattery = EveningBatteryNotify.IsChecked == true;
         EveningBatteryHour.IsEnabled = _app.EveningBattery;
@@ -91,9 +88,6 @@ public partial class MainWindow
         bool full = onCable && (reached || (doneNow && DateTime.UtcNow - _doneSince > TimeSpan.FromMinutes(1)));
         int level = known ? Level(s) : -1;
         bool low = false;                   // v1.9.8: set below from the steady level only
-        bool highNow = charging && s.Mv >= HighMv && s.Mv <= 4500;   // v2.0.4: above 4.5 V the keyboard's reading isn't the cell (it reads up to 4.87 V after a full charge): no warning
-        if (highNow) { if (_highSince == DateTime.MaxValue) _highSince = DateTime.UtcNow; } else _highSince = DateTime.MaxValue;
-        bool high = highNow && DateTime.UtcNow - _highSince > TimeSpan.FromMinutes(5);
 
         // v1.9.11: by the keyboard's own % again (Shown). v1.9.8 note: by the voltage estimate (the keyboard's own % said 39 % at the 11-23 link loss,
         // 2026-11-23), but only a steady one - the median of the last 5 min, at least 4 readings (the voltage reads low
@@ -109,13 +103,7 @@ public partial class MainWindow
         if (known)
         {
             if (!onCable) _fullTold = false;
-            if (!charging) _highTold = false;
-            if (_app.VoltageWarn && high && !_highTold)
-            {
-                _highTold = true;
-                Notify(L.T("Charging voltage is high"), L.F($"The battery is at {s.Mv / 1000.0:0.00} V while charging (the app uses 4.35 V as its full-charge reference). Unplug the USB cable. If the back of the keyboard is bulging, stop using it."), WinForms.ToolTipIcon.Warning);
-            }
-            else if (_app.UnplugAt > 0 && full && !_fullTold)
+            if (_app.UnplugAt > 0 && full && !_fullTold)
             {
                 _fullTold = true;
                 Notify(_app.UnplugAt == 100 || !charging ? L.T("Keyboard charged") : L.F($"Keyboard at about {_app.UnplugAt}%"), L.T("Unplug the USB cable. Leaving the keyboard plugged in all the time can wear out the battery faster.") +
@@ -133,7 +121,7 @@ public partial class MainWindow
         if (known && !charging && !onCable && !s.NoBattery) EveningBatteryCheck(s, level);
 
         // tray icon badge + tooltip
-        string badge = !_app.TrayBatteryIcon || !known ? "" : high ? "high" : charging && !full ? "charging" : full ? "full" : low ? "low" : "";
+        string badge = !_app.TrayBatteryIcon || !known ? "" : charging && !full ? "charging" : full ? "full" : low ? "low" : "";
         if (_tray is not null)
         {
             string tip = L.T("Claymore II Control");
@@ -222,10 +210,10 @@ public partial class MainWindow
     [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
 
     /// <summary>The app icon with a small round badge at the bottom right: green bolt (charging), green tick (charged),
-    /// red "!" (low), amber "!" (high voltage). "" = the plain app icon.</summary>
+    /// red "!" (low). "" = the plain app icon.</summary>
     /// <summary>v1.18 (user pick: "with the bar under it"): the tray icon is drawn for the tray's size (Services/TrayIconArt):
     /// the C II mark, sharp, and under it a battery bar (green > 50 %, yellow 20-50, red below or when low, the app's cyan
-    /// while charging, amber when it stays at a high voltage; full on the cable = a full green bar). No bar when the
+    /// while charging; full on the cable = a full green bar). No bar when the
     /// option is off, the level is unknown or there is no battery.</summary>
     void SetTrayBadge(string badge, int level = -1)
     {
@@ -233,7 +221,7 @@ public partial class MainWindow
         var old = _trayBadgeIcon;
         var bar = level < 0 ? TrayIconArt.Bar.None : badge switch
         {
-            "high" => TrayIconArt.Bar.Warning, "charging" => TrayIconArt.Bar.Charging, "low" => TrayIconArt.Bar.Red,
+            "charging" => TrayIconArt.Bar.Charging, "low" => TrayIconArt.Bar.Red,
             _ => level > 50 ? TrayIconArt.Bar.Green : level >= 20 ? TrayIconArt.Bar.Yellow : TrayIconArt.Bar.Red
         };
         _trayBadgeIcon = TrayIcon(bar, level);
