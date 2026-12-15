@@ -2299,5 +2299,12 @@
  "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "Восстановление не удалось, и часть настроек не удалось вернуть. Прежние настройки находятся в папке Backups: ",
  "These files couldn't be put back: {0}": "Не удалось вернуть эти файлы: {0}",
  "{0} couldn't be read, so nothing was changed ({1})": "Не удалось прочитать {0}, поэтому ничего не изменилось ({1})",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Эффекты «Волны от нажатий» и «Тепловая карта нажатий» не реагируют на другие клавиатуры, например на встроенную клавиатуру ноутбука. Макросы работают на любой клавиатуре, и клавиша с макросом подсвечивается независимо от того, на какой клавиатуре её нажали."
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Эффекты «Волны от нажатий» и «Тепловая карта нажатий» не реагируют на другие клавиатуры, например на встроенную клавиатуру ноутбука. Макросы работают на любой клавиатуре, и клавиша с макросом подсвечивается независимо от того, на какой клавиатуре её нажали.",
+ "About {0}% left. Connect the USB cable to charge.": "Осталось около {0}%. Подключите USB-кабель для зарядки.",
+ "unchanged": "без изменений",
+ "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.": "Меняет яркость монитора под курсором через DDC/CI. Поддерживается большинством внешних мониторов. Включите DDC/CI в меню монитора. Пока не проверено.",
+ "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "Выберите готовую пару или выберите направление вращения, назначьте ему ниже сочетание / макрос и нажмите «Сохранить». Встроенная регулировка громкости клавиатуры отключается.",
+ "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "Например, notepad.exe, C:\\Games\\game.exe, https://…",
+ "next mode / hold use the wheel's settings (Key: Wheel)": "переключение режима / удержание работают по настройкам колеса (Клавиша: Колесо)",
+ "Don't use \\ / : * ? \" < > | in the name.": "Не используйте в имени символы \\ / : * ? \" < > |."
 }

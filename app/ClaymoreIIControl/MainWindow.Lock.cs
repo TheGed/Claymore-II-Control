@@ -201,7 +201,7 @@ public partial class MainWindow
     /// <summary>v1.9.9 (user: "Lock me in does nothing"): say plainly whether it is working right now and why not.</summary>
     void ShowLockState()
     {
-        string t = !_app.LockOn ? (_app.LockApps.Count == 0 ? L.T("No apps added yet. Add the ones you work in.") : "Off.")
+        string t = !_app.LockOn ? (_app.LockApps.Count == 0 ? L.T("No apps added yet. Add the ones you work in.") : L.T("Off"))
                  : _app.LockApps.Count == 0 ? L.T("Lock me in is on, but the list is empty. Add the apps you work in.")
                  : DateTime.Now < _lockAllowUntil ? L.F($"Allowed for {Math.Max(1, (int)Math.Ceiling((_lockAllowUntil - DateTime.Now).TotalMinutes))} more min.")
                  : LockActive ? L.T("Lock me in is active. Switching to an app outside your list shows the “Back to Work” banner.")

@@ -2299,5 +2299,12 @@
  "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "恢复失败，部分设置未能还原。之前的设置位于 Backups 文件夹: ",
  "These files couldn't be put back: {0}": "无法还原以下文件：{0}",
  "{0} couldn't be read, so nothing was changed ({1})": "无法读取 {0}，未做任何更改（{1}）",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "按键涟漪和打字热图不响应其他键盘的输入，例如笔记本电脑的内置键盘。所有键盘都能触发宏，无论在哪个键盘上按下对应键，设有宏的按键都会亮起。"
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "按键涟漪和打字热图不响应其他键盘的输入，例如笔记本电脑的内置键盘。所有键盘都能触发宏，无论在哪个键盘上按下对应键，设有宏的按键都会亮起。",
+ "About {0}% left. Connect the USB cable to charge.": "约剩 {0}%。请连接 USB 线充电。",
+ "unchanged": "保持不变",
+ "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.": "通过 DDC/CI 调节鼠标指针所在显示器的亮度（适用于大多数外接显示器，请在显示器菜单中开启 DDC/CI）。尚未测试。",
+ "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "请选择一组现成的设置，或选择一个转动方向，在下方为其分配快捷键 / 宏，然后点击“保存”。键盘自带的音量调节功能会关闭。",
+ "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "例如 notepad.exe、C:\\Games\\game.exe、https://…",
+ "next mode / hold use the wheel's settings (Key: Wheel)": "切换到下一模式 / 按住时使用滚轮设置（按键：滚轮）",
+ "Don't use \\ / : * ? \" < > | in the name.": "名称中请勿使用以下字符：\\ / : * ? \" < > |"
 }

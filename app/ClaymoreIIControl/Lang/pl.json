@@ -2299,5 +2299,12 @@
  "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "Przywracanie nie powiodło się. Nie udało się też przywrócić części ustawień do poprzedniego stanu. Poprzednie ustawienia znajdziesz w folderze Backups: ",
  "These files couldn't be put back: {0}": "Nie udało się przywrócić tych plików: {0}",
  "{0} couldn't be read, so nothing was changed ({1})": "Nie udało się odczytać {0}. Nic się nie zmieniło ({1})",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Fale klawiszy i Mapa ciepła nie reagują na inne klawiatury, np. wbudowaną klawiaturę laptopa. Makra działają na każdej klawiaturze. Klawisz z makrem zaświeci się niezależnie od tego, na której klawiaturze go naciśniesz."
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Fale klawiszy i Mapa ciepła nie reagują na inne klawiatury, np. wbudowaną klawiaturę laptopa. Makra działają na każdej klawiaturze. Klawisz z makrem zaświeci się niezależnie od tego, na której klawiaturze go naciśniesz.",
+ "About {0}% left. Connect the USB cable to charge.": "Zostało około {0}%. Podłącz kabel USB, aby naładować.",
+ "unchanged": "bez zmian",
+ "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.": "Zmienia jasność monitora pod kursorem przez DDC/CI (działa z większością monitorów zewnętrznych po włączeniu DDC/CI w menu monitora). Jeszcze nieprzetestowane.",
+ "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "Wybierz gotową parę lub wybierz kierunek, przypisz mu poniżej skrót / makro i kliknij „Zapisz”. Zmiana głośności przez klawiaturę jest wyłączona.",
+ "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "np. notepad.exe, C:\\Games\\game.exe, https://…",
+ "next mode / hold use the wheel's settings (Key: Wheel)": "następny tryb / przytrzymanie korzystają z ustawień pokrętła (Klawisz: Pokrętło)",
+ "Don't use \\ / : * ? \" < > | in the name.": "Nie używaj znaków \\ / : * ? \" < > | w nazwie."
 }

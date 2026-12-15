@@ -2299,5 +2299,12 @@
  "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "A restauração falhou e algumas configurações não puderam ser recuperadas. Suas configurações anteriores estão na pasta Backups: ",
  "These files couldn't be put back: {0}": "Não foi possível restaurar estes arquivos: {0}",
  "{0} couldn't be read, so nothing was changed ({1})": "Não foi possível ler {0}, então nada foi alterado ({1})",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Ondas ao digitar e Mapa de calor da digitação ignoram outros teclados, como o do notebook. As macros funcionam em qualquer teclado. A tecla com macro acende mesmo que você a pressione em outro teclado."
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Ondas ao digitar e Mapa de calor da digitação ignoram outros teclados, como o do notebook. As macros funcionam em qualquer teclado. A tecla com macro acende mesmo que você a pressione em outro teclado.",
+ "About {0}% left. Connect the USB cable to charge.": "Restam cerca de {0}%. Conecte o cabo USB para carregar.",
+ "unchanged": "sem alteração",
+ "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.": "Altera o brilho do monitor sob o mouse via DDC/CI (funciona na maioria dos monitores externos). Ative o DDC/CI no menu do monitor. Ainda não testado.",
+ "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "Escolha um par pronto ou escolha uma direção, atribua um atalho / macro abaixo e clique em Salvar. A roda deixa de alterar o volume diretamente pelo teclado.",
+ "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "Ex.: notepad.exe, C:\\Games\\game.exe, https://…",
+ "next mode / hold use the wheel's settings (Key: Wheel)": "próximo modo / manter pressionado usam as configurações da roda (Tecla: Roda)",
+ "Don't use \\ / : * ? \" < > | in the name.": "Não use \\ / : * ? \" < > | no nome."
 }

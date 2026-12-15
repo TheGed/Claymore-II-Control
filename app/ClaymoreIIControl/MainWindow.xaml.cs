@@ -1075,7 +1075,7 @@ public partial class MainWindow : Window
             "key" => "",
             "text" => L.T("typed as written; fields are filled in"),
             "seq" => MacroValue.Text.Trim().Length == 0 ? L.T("nothing recorded yet") : MacroRecorderWindow.Describe(MacroValue.Text.Trim()),
-            "run" => @"e.g. notepad.exe, C:\Games\game.exe, https://…",
+            "run" => L.T(@"e.g. notepad.exe, C:\Games\game.exe, https://…"),
             "default" => EditKey is string k && BuiltInAction(k) is string b
                 ? (b == "nothing" ? L.T("the key does nothing (Save removes a macro)") : L.F($"built in: {b} (Save removes a macro)"))
                 : L.T("no macro: the key works normally (Save removes a macro)"),
@@ -1083,7 +1083,7 @@ public partial class MainWindow : Window
             "focus" => L.T("controls the timer on the Focus page"),
             "other" => L.T("no standard key sends this input: assign it to an action in a game, OBS, Discord, AutoHotkey…"),
             "mouse" => L.T("holds the mouse button down until you release the key"),
-            "wheel" => "next mode / hold use the wheel's settings (Key: Wheel)",
+            "wheel" => L.T("next mode / hold use the wheel's settings (Key: Wheel)"),
             _ => ""
         });
     }
@@ -1111,8 +1111,8 @@ public partial class MainWindow : Window
             "scroll" => L.T("Turn the wheel to scroll the window under the pointer. The wheel no longer changes volume."),
             "hscroll" => L.T("Turn the wheel to scroll sideways in timelines, spreadsheets and wide pages (up = left, like Shift + mouse wheel). The wheel no longer changes volume."),
             "zoom" => L.T("Turn the wheel to zoom in and out in browsers and most apps (like Ctrl + mouse wheel). The wheel no longer changes volume."),
-            "brightness" => "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.",
-            _ => "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off."
+            "brightness" => L.T("Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet."),
+            _ => L.T("Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.")
         } + L.T(" Requires “Macros and key assignments” to be on.");
     }
 

@@ -41,7 +41,7 @@ public static class ProfileStore
         name = name.Trim();
         if (name.Length == 0) return L.T("Enter a name.");
         if (name.Length > 40) return L.T("Use 40 characters or fewer.");
-        if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.EndsWith('.')) return "Don't use \\ / : * ? \" < > | in the name.";
+        if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.EndsWith('.')) return L.T("Don't use \\ / : * ? \" < > | in the name.");
         return null;
     }
 

@@ -2299,5 +2299,12 @@
  "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "La restauration a échoué et certains paramètres n’ont pas pu être rétablis. Vos anciens paramètres se trouvent dans le dossier Backups: ",
  "These files couldn't be put back: {0}": "Impossible de rétablir ces fichiers : {0}",
  "{0} couldn't be read, so nothing was changed ({1})": "Impossible de lire {0}. Aucune modification n’a été apportée ({1})",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Les Ondulations des touches et la Chaleur de frappe ignorent les autres claviers, comme celui d’un ordinateur portable. Les macros fonctionnent sur tous les claviers. Une touche associée à une macro s’allume quel que soit le clavier utilisé."
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Les Ondulations des touches et la Chaleur de frappe ignorent les autres claviers, comme celui d’un ordinateur portable. Les macros fonctionnent sur tous les claviers. Une touche associée à une macro s’allume quel que soit le clavier utilisé.",
+ "About {0}% left. Connect the USB cable to charge.": "Environ {0} % restants. Branchez le câble USB pour charger.",
+ "unchanged": "inchangé",
+ "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.": "Règle la luminosité de l'écran sous le pointeur via DDC/CI (compatible avec la plupart des écrans externes). Activez DDC/CI dans le menu de l'écran. Pas encore testé.",
+ "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "Choisissez une paire prête à l'emploi ou choisissez une direction, attribuez-lui un raccourci ou une macro ci-dessous, puis cliquez sur Enregistrer. Le réglage du volume par le clavier est désactivé.",
+ "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "p. ex. notepad.exe, C:\\Games\\game.exe, https://…",
+ "next mode / hold use the wheel's settings (Key: Wheel)": "le passage au mode suivant et le maintien utilisent les réglages de la molette (Touche : Molette)",
+ "Don't use \\ / : * ? \" < > | in the name.": "N'utilisez pas les caractères \\ / : * ? \" < > | dans le nom."
 }

@@ -2299,5 +2299,12 @@
  "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "復元に失敗し、一部の設定を元に戻せませんでした。以前の設定は Backups フォルダーにあります: ",
  "These files couldn't be put back: {0}": "元に戻せなかったファイル: {0}",
  "{0} couldn't be read, so nothing was changed ({1})": "{0} を読み込めなかったため、変更はありません（{1}）",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "キーリップルと打鍵ヒートマップは、ノートPCの内蔵キーボードなど、ほかのキーボードの入力には反応しません。マクロはどのキーボードでも動作し、マクロを割り当てたキーはどのキーボードで押しても光ります。"
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "キーリップルと打鍵ヒートマップは、ノートPCの内蔵キーボードなど、ほかのキーボードの入力には反応しません。マクロはどのキーボードでも動作し、マクロを割り当てたキーはどのキーボードで押しても光ります。",
+ "About {0}% left. Connect the USB cable to charge.": "残り約 {0}%。USB ケーブルを接続して充電してください。",
+ "unchanged": "変更しない",
+ "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.": "DDC/CI でマウスポインターのあるモニターの明るさを調整します (ほとんどの外部モニターに対応。モニターのメニューで DDC/CI をオンにしてください)。未検証です。",
+ "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "定義済みの組み合わせを選ぶか、回転方向を選んで下でショートカットまたはマクロを割り当て、[保存] を押してください。キーボードの音量調整はオフになります。",
+ "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "例: notepad.exe、C:\\Games\\game.exe、https://…",
+ "next mode / hold use the wheel's settings (Key: Wheel)": "次のモードへの切り替え / 長押しにはホイールの設定を使用 (キー: ホイール)",
+ "Don't use \\ / : * ? \" < > | in the name.": "名前に \\ / : * ? \" < > | は使わないでください。"
 }

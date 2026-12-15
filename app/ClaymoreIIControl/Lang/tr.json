@@ -2299,5 +2299,12 @@
  "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "Geri yükleme başarısız oldu ve bazı ayarlar eski hâline getirilemedi. Önceki ayarlarınız Backups klasöründe: ",
  "These files couldn't be put back: {0}": "Şu dosyalar geri yüklenemedi: {0}",
  "{0} couldn't be read, so nothing was changed ({1})": "{0} okunamadığı için hiçbir değişiklik yapılmadı ({1})",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Tuş dalgaları ve Yazma ısısı, dizüstü bilgisayarın kendi klavyesi gibi diğer klavyelerdeki basışları yok sayar. Makrolar her klavyede çalışır. Hangi klavyede basılırsa basılsın, makro atanmış tuş yine ışık verir."
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Tuş dalgaları ve Yazma ısısı, dizüstü bilgisayarın kendi klavyesi gibi diğer klavyelerdeki basışları yok sayar. Makrolar her klavyede çalışır. Hangi klavyede basılırsa basılsın, makro atanmış tuş yine ışık verir.",
+ "About {0}% left. Connect the USB cable to charge.": "Yaklaşık %{0} kaldı. Şarj için USB kablosunu takın.",
+ "unchanged": "değişmez",
+ "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.": "Fare imlecinin altındaki monitörün parlaklığını DDC/CI üzerinden değiştirir (çoğu harici monitörde çalışır. DDC/CI'yi monitör menüsünden açın). Henüz test edilmedi.",
+ "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "Hazır bir çift seçin veya bir yön seçip aşağıdan bir kısayol / makro atayın ve Kaydet'e basın. Klavyenin ses düzeyini değiştirme işlevi devre dışı kalır.",
+ "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "ör. notepad.exe, C:\\Games\\game.exe, https://…",
+ "next mode / hold use the wheel's settings (Key: Wheel)": "sonraki mod / basılı tutma için tekerlek ayarları kullanılır (Tuş: Tekerlek)",
+ "Don't use \\ / : * ? \" < > | in the name.": "Adında \\ / : * ? \" < > | karakterlerini kullanmayın."
 }

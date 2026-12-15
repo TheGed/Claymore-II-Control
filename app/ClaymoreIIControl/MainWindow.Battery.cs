@@ -126,7 +126,7 @@ public partial class MainWindow
             {
                 _lowToldAt = step;
                 Notify(step <= 5 ? L.T("Keyboard battery almost empty") : L.T("Keyboard battery low"),
-                       L.F($"About {Math.Max(lowLevel, 0)}% left (estimated from the voltage). Connect the USB cable to charge."), WinForms.ToolTipIcon.Warning);
+                       /* v2.0.4: the keyboard's own %, not the voltage (since v1.9.11) */ L.F($"About {Math.Max(lowLevel, 0)}% left. Connect the USB cable to charge."), WinForms.ToolTipIcon.Warning);
             }
         }
 

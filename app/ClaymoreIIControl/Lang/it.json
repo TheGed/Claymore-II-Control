@@ -2299,5 +2299,12 @@
  "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "Ripristino non riuscito. Non è stato possibile recuperare alcune impostazioni. Le impostazioni precedenti sono nella cartella Backups: ",
  "These files couldn't be put back: {0}": "Impossibile ripristinare questi file: {0}",
  "{0} couldn't be read, so nothing was changed ({1})": "Impossibile leggere {0}. Nessuna modifica apportata ({1})",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Onde dei tasti e Mappa termica ignorano le altre tastiere, come quella integrata di un portatile. Le macro funzionano su tutte le tastiere. Un tasto con una macro si illumina anche se lo premi su un’altra tastiera."
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "Onde dei tasti e Mappa termica ignorano le altre tastiere, come quella integrata di un portatile. Le macro funzionano su tutte le tastiere. Un tasto con una macro si illumina anche se lo premi su un’altra tastiera.",
+ "About {0}% left. Connect the USB cable to charge.": "Resta circa il {0}%. Collega il cavo USB per caricare.",
+ "unchanged": "invariato",
+ "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.": "Regola la luminosità del monitor sotto il puntatore tramite DDC/CI (funziona con la maggior parte dei monitor esterni, con DDC/CI attivato nel menu del monitor). Non ancora testato.",
+ "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "Scegli una coppia già pronta oppure scegli una direzione e assegnale una scorciatoia / macro qui sotto, poi fai clic su Salva. La regolazione del volume dalla tastiera viene disattivata.",
+ "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "ad esempio notepad.exe, C:\\Games\\game.exe, https://…",
+ "next mode / hold use the wheel's settings (Key: Wheel)": "il passaggio alla modalità successiva / la pressione prolungata usano le impostazioni della rotella (Tasto: Rotella)",
+ "Don't use \\ / : * ? \" < > | in the name.": "Non usare \\ / : * ? \" < > | nel nome."
 }

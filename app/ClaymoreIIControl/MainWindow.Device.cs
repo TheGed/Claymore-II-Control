@@ -50,7 +50,7 @@ public partial class MainWindow
         string g = Get("battery", "gauge", "low") ?? "low";
         DevicePage.BatShowsKeys.Text = g switch
         {
-            "off" => "Nothing.",
+            "off" => L.T("Nothing"),
             "always" => L.T("F1–F10 always show the level."),
             _ => L.F($"Esc pulses red below {Get("battery", "low", "20")}%."),
         };

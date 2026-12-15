@@ -2299,5 +2299,12 @@
  "Couldn't restore, and some settings couldn't be put back. Your earlier settings are in the Backups folder: ": "복원에 실패했고 일부 설정을 이전 상태로 되돌리지 못했습니다. 이전 설정은 Backups 폴더에 있습니다: ",
  "These files couldn't be put back: {0}": "되돌리지 못한 파일: {0}",
  "{0} couldn't be read, so nothing was changed ({1})": "{0} 파일을 읽지 못해 변경된 항목이 없습니다 ({1})",
- "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "키 물결과 입력 히트맵은 노트북 내장 키보드 등 다른 키보드의 입력에 반응하지 않습니다. 매크로는 모든 키보드에서 작동합니다. 어느 키보드에서 눌러도 매크로가 지정된 키에는 불이 켜집니다."
+ "Key ripples and Type heat ignore other keyboards, such as a laptop's own. Macros work on every keyboard; a key with a macro still lights up, whichever keyboard pressed it.": "키 물결과 입력 히트맵은 노트북 내장 키보드 등 다른 키보드의 입력에 반응하지 않습니다. 매크로는 모든 키보드에서 작동합니다. 어느 키보드에서 눌러도 매크로가 지정된 키에는 불이 켜집니다.",
+ "About {0}% left. Connect the USB cable to charge.": "약 {0}% 남음. USB 케이블을 연결해 충전하세요.",
+ "unchanged": "변경 안 함",
+ "Changes the brightness of the monitor under the mouse over DDC/CI (most external monitors; turn DDC/CI on in the monitor's menu). Not tested yet.": "DDC/CI로 마우스 포인터가 있는 모니터의 밝기를 조절합니다(대부분의 외장 모니터에서 지원되며, 모니터 메뉴에서 DDC/CI를 켜세요). 아직 테스트하지 않았습니다.",
+ "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "기본 제공 조합을 선택하거나, 방향을 선택한 뒤 아래에서 바로 가기 / 매크로를 지정하고 “저장”을 누르세요. 키보드의 볼륨 조절 기능은 꺼집니다.",
+ "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "예: notepad.exe, C:\\Games\\game.exe, https://…",
+ "next mode / hold use the wheel's settings (Key: Wheel)": "다음 모드 / 길게 누르기는 휠 설정을 따릅니다(키: 휠)",
+ "Don't use \\ / : * ? \" < > | in the name.": "이름에 \\ / : * ? \" < > | 문자를 사용하지 마세요."
 }
