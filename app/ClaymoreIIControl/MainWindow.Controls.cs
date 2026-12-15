@@ -189,6 +189,7 @@ public partial class MainWindow
     internal TextBlock StartupHint => SettingsPage.StartupHint;
     internal CheckBox TrayAtSignIn => SettingsPage.TrayAtSignIn;
     internal CheckBox ClaymoreOnlyBox => SettingsPage.ClaymoreOnlyBox;
+    internal CheckBox StuckGuardBox => SettingsPage.StuckGuardBox;
     internal CheckBox BatLowNotify => DevicePage.BatLowNotify;
     internal CheckBox EveningBatteryNotify => DevicePage.EveningBatteryNotify;
     internal ComboBox EveningBatteryHour => DevicePage.EveningBatteryHour;

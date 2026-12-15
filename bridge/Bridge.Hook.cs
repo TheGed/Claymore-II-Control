@@ -46,7 +46,7 @@ static partial class ClaymoreIIBridge
         add(0x11, new[] { "Ctrl", "LeftCtrl" }); add(0xA3 | 0x1000, new[] { "RightCtrl" });
         add(0x10, new[] { "Shift", "LeftShift" }); add(0xA1, new[] { "RightShift" });
         add(0x12, new[] { "Alt", "LeftAlt" }); add(0xA5 | 0x1000, new[] { "RightAlt", "AltGr" });
-        add(0x5B | 0x1000, new[] { "Win", "LeftWin" }); add(0x5D | 0x1000, new[] { "Menu", "Apps" });
+        add(0x5B | 0x1000, new[] { "Win", "LeftWin" }); add(0x5C | 0x1000, new[] { "RightWin" }); add(0x5D | 0x1000, new[] { "Menu", "Apps" });   // v2.0.5: RightWin
         add(0x0D, new[] { "Enter" }); add(0x1B, new[] { "Esc", "Escape" }); add(0x09, new[] { "Tab" }); add(0x20, new[] { "Space" });
         add(0x08, new[] { "Backspace" }); add(0x2E | 0x1000, new[] { "Delete", "Del" }); add(0x2D | 0x1000, new[] { "Insert", "Ins" });
         add(0x24 | 0x1000, new[] { "Home" }); add(0x23 | 0x1000, new[] { "End" }); add(0x21 | 0x1000, new[] { "PageUp", "PgUp" }); add(0x22 | 0x1000, new[] { "PageDown", "PgDn" });

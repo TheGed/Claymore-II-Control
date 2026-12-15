@@ -508,6 +508,7 @@ public partial class MainWindow : Window
             LoadLabelLayouts();
             TrayAtSignIn.IsChecked = StartupManager.TrayAtSignIn;
             ClaymoreOnlyBox.IsChecked = GetB("input", "claymore_only", true);
+            StuckGuardBox.IsChecked = GetB("input", "stuck_guard", true);
             LoadOpenRgbSettings();
             LoadProfiles();            string rm = Get("ripple", "mode", "auto");
             (rm == "color" ? RipColor : rm == "off" ? RipOff : RipAuto).IsChecked = true;
@@ -1306,7 +1307,7 @@ public partial class MainWindow : Window
         {
             var dlg = new InputDialog(L.T("When held"), L.T("Key or shortcut to send while you hold this key (for example, RightCtrl or Ctrl+Shift):"), _holdCustom,
                 v => v.Length == 0 ? L.T("Enter a key.")
-                   : v.Split('+', StringSplitOptions.TrimEntries).All(p => KeyNames.All.Any(k => k.Name.Equals(p, StringComparison.OrdinalIgnoreCase))) ? null
+                   : v.Split('+', StringSplitOptions.TrimEntries).All(KeyNames.IsKnown) ? null
                    : L.T("Use key names from the key list, joined with +.")) { Owner = this };
             if (dlg.ShowDialog() == true) _holdCustom = dlg.Value;
             else { ShowHold(_holdShown); return; }
@@ -1848,6 +1849,7 @@ public partial class MainWindow : Window
 
     /// <summary>v2.0.1: ripples / Type heat only from the Claymore's keys (the bridge tells keyboards apart with Raw Input).</summary>
     internal void ClaymoreOnly_Click(object sender, RoutedEventArgs e) => Set("input", "claymore_only", ClaymoreOnlyBox.IsChecked == true ? "1" : "0");
+    internal void StuckGuard_Click(object sender, RoutedEventArgs e) => Set("input", "stuck_guard", StuckGuardBox.IsChecked == true ? "1" : "0");   // v2.0.5
 
     internal void FirstRun_Click(object sender, RoutedEventArgs e) => RunFirstRun();
 
