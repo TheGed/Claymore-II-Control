@@ -21,7 +21,7 @@ public partial class MainWindow
     DateTime _fullSince = DateTime.MaxValue;
     DateTime _doneSince = DateTime.MaxValue;   // v1.25: on the cable, not charging, 95 % or more - since when
     const int LowPct = 20;
-    static readonly int[] LowSteps = { 20, 15, 10, 5 };    // v1.9.8 (user): one warning at each, never twice in a discharge
+    static readonly int[] LowSteps = { 20, 5 };            // v2.0.5 (owner): one at 20 %, one "almost empty" at 5 % (was 20/15/10/5)
 
     bool _fullTold;
     int _lowToldAt = int.MaxValue;     // lowest step already warned about in this discharge (MaxValue = none yet)
