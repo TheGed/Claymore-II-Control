@@ -217,7 +217,7 @@ Switch between the keyboard's six slots (**1–5** and **Default**) from the app
 
 Pick a key on the map, including M1–M4, to remap it, send a shortcut, type text, launch a program or URL, send a media key or mouse click, or disable it. A tap and a hold can do different things. Typed text can include the date, time or clipboard text.
 
-Record a sequence in the macro editor, edit its waits and choose how often it repeats. Recording captures keys only in its own window. Press the macro key again to stop playback, or hold **Pause** for three seconds to turn macros and key assignments off; hold it again to turn them back on. You can also block **Alt + Tab** or **Alt + F4** per profile.
+Record a sequence in the macro editor, edit its waits and choose how often it repeats. Recording captures keys only in its own window, and left and right Ctrl, Shift, Alt and Win are recorded as separate keys. Press the macro key again to stop playback, or hold **Pause** for three seconds to turn macros and key assignments off; hold it again to turn them back on. You can also block **Alt + Tab** or **Alt + F4** per profile.
 
 Set the wheel to volume, vertical or horizontal scroll, zoom, screen brightness or custom up/down macros. Use M3 to cycle modes or hold M4 for a temporary mode; both controls can be reassigned. Screen brightness control is **unverified** on supported DDC/CI monitors and laptop displays.
 
@@ -262,7 +262,7 @@ The optional session log stays on your PC and can be cleared or disabled. **Lock
 
 ### Settings
 
-- **General:** Start lighting at sign-in, after a 5–60 second delay, or not at all. Choose whether the window closes or minimises to the tray, and whether the tray icon starts at sign-in. Check for updates manually or opt into automatic checks; installation still needs your click.
+- **General:** Start lighting at sign-in, after a 5–60 second delay, or not at all. Choose whether the window closes or minimises to the tray, and whether the tray icon starts at sign-in. **Let go of stuck keys** (on by default) releases a key that stays pressed because the dongle lost its release. Check for updates manually or opt into automatic checks; installation still needs your click.
 - **Features:** Enable Focus Timer, Lock Me In, Google Drive Backup or Notification Light as needed. Disabled features don't run in the background. An optional pop-up shows profile changes.
 - **Backup:** Save your settings to a local ZIP or restore selected parts of a backup. Optional Google Drive backup uses browser sign-in and only accesses the app's own backup folder. Any Google account can connect; until Google finishes checking the app's branding, its sign-in page may not show the app's name and logo.
 - **Appearance:** Choose from seven window themes and five keyboard-map styles. Follow Windows light or dark mode, pick an accent, and choose side or top navigation.
