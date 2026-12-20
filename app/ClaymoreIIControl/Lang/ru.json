@@ -1810,7 +1810,7 @@
  "The app removes its sign-in from this PC and asks Google to revoke its access. Your existing backups stay in Google Drive.": "Приложение удаляет данные входа с этого ПК и просит Google отозвать доступ. Существующие резервные копии остаются в Google Drive.",
  "Your Google credentials are set. Select Connect Google Drive to sign in.": "Ваши данные клиента Google настроены. Чтобы войти, нажмите «Подключить Google Drive».",
  "A colour blend that doesn't move: the first colour is on the left, the last on the right.": "Неподвижный плавный переход: первый цвет слева, последний справа.",
- "How quickly pressed keys return to their idle colour.": "Как быстро нажатые клавиши возвращаются к исходному цвету.",
+ "How quickly pressed keys return to their idle colour.": "Скорость возврата к исходному цвету.",
  "How quickly the lights fade after a loud sound.": "Скорость затухания света после громкого звука.",
  "Minimum colours for this effect: {0}": "Минимум цветов для этого эффекта: {0}",
  "Reacts to the sound level on the left and right. It reads only the Windows volume meter: it doesn't record audio or use the microphone.": "Реагирует на уровень звука в левом и правом каналах. Считывает только показания индикатора громкости Windows: не записывает звук и не использует микрофон.",
