@@ -52,7 +52,7 @@ public partial class MainWindow
             _update = newer ? rel : null;
             SP.UpdateStatus.Text = newer ? L.F($"Version {rel.Version.ToString(3)} is available (you have {Updater.Current.ToString(3)}).")
                                          : L.F($"You have the latest version ({Updater.Current.ToString(3)}). Checked {DateTime.Now:HH:mm}.");
-            SP.UpdateInstallBtn.Content = newer ? L.F($"Install {rel.Version.ToString(3)}") : L.T("Install");
+            SP.UpdateInstallBtn.Content = newer && AppSettings.IsPortable ? L.T("Open download page") : newer ? L.F($"Install {rel.Version.ToString(3)}") : L.T("Install");
             SP.UpdateInstallBtn.Visibility = newer ? Visibility.Visible : Visibility.Collapsed;
             if (newer && !manual) Notify(L.T("Update available"), L.F($"Claymore II Control {rel.Version.ToString(3)} is ready. Install it from Settings › Updates (or from the tray icon)."), WinForms.ToolTipIcon.Info);
             if (newer) AppLog.Write($"Update {rel.Version.ToString(3)} available");
@@ -64,6 +64,13 @@ public partial class MainWindow
     internal async Task InstallUpdate()
     {
         if (_update is not { } rel || _updateBusy) return;
+        if (AppSettings.IsPortable)
+        {
+            // v2.0.6 (review): the Setup would install a second copy with settings of its own and leave this one as it is
+            Process.Start(new ProcessStartInfo($"https://github.com/{Updater.Repo}/releases/tag/{rel.Tag}") { UseShellExecute = true })?.Dispose();
+            SP.UpdateStatus.Text = L.T("The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.");
+            return;
+        }
         if (!Dialog.Confirm(this, L.F($"Install version {rel.Version.ToString(3)}?"),
                 L.T("The app downloads and verifies the installer, then opens it. The app and its background service close during installation; your settings are kept."),
                 L.T("Download and install"))) return;

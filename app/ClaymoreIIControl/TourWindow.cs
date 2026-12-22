@@ -80,7 +80,9 @@ public sealed class TourWindow : Window
     void Place()
     {
         if (Owner is null) return;
-        var o = Owner.WindowState == WindowState.Maximized ? SystemParameters.WorkArea : new Rect(Owner.Left, Owner.Top, Owner.ActualWidth, Owner.ActualHeight);
+        // v2.0.6 (review): a maximized window's Left / Top are its old ones; ask where it is drawn (it can be on another monitor)
+        var o = Owner.WindowState == WindowState.Maximized && PresentationSource.FromVisual(Owner)?.CompositionTarget is { } ct
+            ? new Rect(ct.TransformFromDevice.Transform(Owner.PointToScreen(new Point(0, 0))), new Size(Owner.ActualWidth - 16, Owner.ActualHeight - 16)) : new Rect(Owner.Left, Owner.Top, Owner.ActualWidth, Owner.ActualHeight);
         Left = o.Right - ActualWidth - 16; Top = o.Bottom - ActualHeight - 16;
     }
 

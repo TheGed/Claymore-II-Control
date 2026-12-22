@@ -61,7 +61,7 @@ public partial class MainWindow
         var notes = new List<string>();
         for (int i = 0; i < _slots.Length; i++)
             if (MatchLookInto(i) is string why) notes.Add(SlotStore.Label(i + 1) + ": " + why);
-        SaveSlots();
+        _keepNote = true; SaveSlots(); _keepNote = false;       // v2.0.6: "closest match" stays on the shown profile too
         ShowSlot();
         if (!await SyncOnboardAsync()) return;
         string lightDone = OnbSyncStatus.Text;
@@ -74,12 +74,18 @@ public partial class MainWindow
         {
             foreach (var (k, v) in candidates)
             {
+                int slot = _slot;
                 OnbSyncStatus.Text = L.F($"Storing {KeyWord(k)} on the keyboard…");
                 string? r = await _bridge.SlowCommandAsync("HW " + k + " " + v.Trim());
                 if (r == "HW ok")
                 {
-                    set.Set("keys", k, "hw:" + v.Trim());
                     if (!done.Contains(k, StringComparer.OrdinalIgnoreCase)) done.Add(k);
+                    // v2.0.6 (review): written at once into the file as it is now; at the end it lost to any page that reloaded
+                    // the settings, or overwrote a key changed meanwhile
+                    set.Load();
+                    set.Set("keys", k, "hw:" + v.Trim()); MarkHw(set, k, slot, true);
+                    set.Set("travel", "keys", string.Join(",", done));
+                    set.Save();
                     continue;
                 }
                 if (r is null || r.Contains("not_linked") || r.Contains("not_connected") || r.Contains("busy"))
@@ -96,8 +102,6 @@ public partial class MainWindow
         }
         finally
         {
-            if (done.Count > 0) set.Set("travel", "keys", string.Join(",", done));
-            set.Save();
             _syncing = false; OnbSyncBtn.IsEnabled = true;
         }
         if (refused.Count > 0) notes.Add(L.F($"Couldn't store these key assignments on the keyboard: {string.Join(", ", refused)}. They stay in the app."));
@@ -110,7 +114,7 @@ public partial class MainWindow
     /// <summary>Gives the keys travel mode moved back to the app: the keyboard's job back to normal, the setting without hw:.</summary>
     async Task TravelBack(IniFile set, string[] moved)
     {
-        var left = new List<string>();
+        List<string> left = new(), other = new();
         _syncing = true; OnbSyncBtn.IsEnabled = false;
         try
         {
@@ -118,16 +122,21 @@ public partial class MainWindow
             {
                 string v = (set.Get("keys", k) ?? "").Trim();
                 if (!v.StartsWith("hw:", StringComparison.OrdinalIgnoreCase)) continue;      // changed on Macros since
+                if (HwElsewhere(set, k)) { left.Add(k); other.Add(k); continue; }          // v2.0.6: stored in another profile
+                int slot = _slot;
                 OnbSyncStatus.Text = L.F($"Moving {KeyWord(k)} back to the app…");
                 if (await _bridge.SlowCommandAsync("HW " + k + " default") != "HW ok") { left.Add(k); continue; }
-                set.Set("keys", k, v[3..]);
+                set.Load();
+                if (MarkHw(set, k, slot, false)) set.Set("keys", k, v[3..]); else { left.Add(k); other.Add(k); }
+                set.Save();
             }
+            set.Load();
             if (left.Count > 0) set.Set("travel", "keys", string.Join(",", left)); else set.RemoveSection("travel");
             set.Save();
         }
         finally { _syncing = false; OnbSyncBtn.IsEnabled = true; }
         RefreshMacroList();
-        OnbSyncStatus.Text = left.Count == 0
+        OnbSyncStatus.Text = other.Count > 0 ? HwLeftText(other) : left.Count == 0
             ? L.T("✔ Travel mode off: key assignments are back in the app. Lighting stays on the keyboard.")
             : L.F($"Key assignments still on the keyboard: {left.Count}. The keyboard may be asleep or unplugged — wake it or reconnect it, then try again.");
     }

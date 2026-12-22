@@ -92,6 +92,7 @@ public partial class MainWindow
     {
         if (_loading) return;
         var on = WheelCyclePanel.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
+        if (on.Count < 2 && sender is CheckBox last) { _loading = true; last.IsChecked = true; _loading = false; }      // v2.0.6 (review): the box shows what stays in use
         if (on.Count < 2) { StatusText.Text = L.T("Pick at least two modes to step through"); return; }
         Set("wheel", "cycle", string.Join(",", on));
         FlushPending();

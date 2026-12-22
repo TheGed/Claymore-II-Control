@@ -61,7 +61,7 @@ $out = "$env:TEMP\ClaymoreFit-$port"; $data = "$out\data"
 Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $data | Out-Null
 if (-not $Fresh) {
-    Copy-Item "$env:LOCALAPPDATA\ClaymoreIIControl\*" $data -Recurse -Force -Exclude '*.log', 'battery-history.csv', 'Backups'
+    Copy-Item "$env:LOCALAPPDATA\ClaymoreIIControl\*" $data -Recurse -Force -Exclude '*.log', 'battery-history.csv', 'Backups', 'drive-token.bin', 'focus-log.csv'
 }
 $env:CLAYMORE_DATA = $data; $env:CLAYMORE_PORT = "$port"
 $bridge = Start-Process "$Dir\ClaymoreIIBridge.exe" -ArgumentList '--sandbox' -PassThru
@@ -89,5 +89,6 @@ try {
 }
 finally {
     Stop-Process -Id $bridge.Id -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 300; Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue    # v2.0.6: no copy of the user's settings stays in %TEMP%
     Remove-Item Env:CLAYMORE_DATA, Env:CLAYMORE_PORT -ErrorAction SilentlyContinue
 }

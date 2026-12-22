@@ -65,7 +65,17 @@ public partial class MainWindow
             if (from != to) w.Add(("effect", k + "_" + from, now));
             w.Add(("effect", k, Current(k + "_" + to, from == to ? now : d)));
         }
+        // v2.0.6 (review): one colour kept from e.g. Breathing leaves a wave, cycle or gradient flat; the page showed a second
+        // one, but it was only saved with the next edit
+        w.AddRange(PadColours(to));
         return w.ToArray();
+    }
+
+    /// <summary>The write that brings a stored colour list up to the fewest colours <paramref name="eff"/> needs, or none.</summary>
+    List<(string s, string k, string v)> PadColours(string eff)
+    {
+        int stored = Current("colors", "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length;
+        return stored == 0 || stored >= MinColours(eff) ? new() : new() { ("effect", "colors", string.Join(",", EffColours(eff))) };
     }
 
     string ShownEffect => (EffectBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "wave";
@@ -212,6 +222,7 @@ public partial class MainWindow
     internal void AllColours_Click(object sender, RoutedEventArgs e)
     {
         Set("effect", "all_colours", LightingPage.EffAllColours.IsChecked == true ? "true" : "false");
+        foreach (var (s, k, v) in PadColours(ShownEffect)) Set(s, k, v);
         FlushPending();
         ShowColors(ShownEffect);
     }

@@ -177,6 +177,7 @@ public partial class MainWindow
             _slotIni = new IniFile(SlotStore.FileOf(_slot));
             EditLook(LookStore.LookOf(_slot));
             LoadValues();
+            LoadNotify();                              // v2.0.6 (review): the Keyboard Logo card kept (and wrote back) the old values
             BackupInfo.Text = L.T("Restored: ") + string.Join(", ", chosen.Select(pt => pt.Short)) +
                               (chosen.Any(pt => pt.Id == "app") ? L.T(". App options take effect after you restart the app; until then, changes to them aren't saved.") : ".");
             OfferUndo(L.T("Settings restored"), undo);

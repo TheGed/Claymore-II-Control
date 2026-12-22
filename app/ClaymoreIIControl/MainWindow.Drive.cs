@@ -63,6 +63,7 @@ public partial class MainWindow
         if (cancelled) { AppLog.Write("Google Drive sign-in cancelled"); ShowDrive(L.T("Sign-in cancelled.")); return; }
         AppLog.Write(err is null ? "Google Drive connected" : "Google Drive connect failed: " + err);
         ShowDrive(err);
+        if (err is null) DriveSync();              // v2.0.6 (review): "every day" ticked before connecting starts now, not after a restart
         if (err is null) { if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal; Activate(); }   // back from the browser
     }
 
@@ -165,6 +166,21 @@ public partial class MainWindow
             sha.TransformBlock(name, 0, name.Length, null, 0);
             byte[] data;
             try { data = File.ReadAllBytes(f); } catch { continue; }
+            // v2.0.6 (review): notes the app keeps for itself (last update check, last profile ...) are no changed settings;
+            // they made an identical backup every day, and only the newest 10 are kept
+            string fn = Path.GetFileName(f);
+            if (fn.Equals("app.json", StringComparison.OrdinalIgnoreCase))
+                try
+                {
+                    if (System.Text.Json.Nodes.JsonNode.Parse(data) is System.Text.Json.Nodes.JsonObject o)
+                    {
+                        foreach (var k in new[] { nameof(AppSettings.LastUpdateCheck), nameof(AppSettings.EveningBatteryTold), nameof(AppSettings.NotifySeen), nameof(AppSettings.LastSide) }) o.Remove(k);
+                        data = System.Text.Encoding.UTF8.GetBytes(o.ToJsonString());
+                    }
+                }
+                catch (System.Text.Json.JsonException) { }
+            else if (fn.Equals("ClaymoreIIBridge.ini", StringComparison.OrdinalIgnoreCase))
+                data = System.Text.Encoding.UTF8.GetBytes(string.Join("\n", WithoutSection(System.Text.Encoding.UTF8.GetString(data).Split('\n'), "profiles")));
             sha.TransformBlock(data, 0, data.Length, null, 0);
         }
         sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);

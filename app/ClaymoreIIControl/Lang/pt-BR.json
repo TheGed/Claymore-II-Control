@@ -2309,5 +2309,11 @@
  "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "Escolha um par pronto ou escolha uma direção, atribua um atalho / macro abaixo e clique em Salvar. A roda deixa de alterar o volume diretamente pelo teclado.",
  "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "Ex.: notepad.exe, C:\\Games\\game.exe, https://…",
  "next mode / hold use the wheel's settings (Key: Wheel)": "próximo modo / manter pressionado usam as configurações da roda (Tecla: Roda)",
- "Don't use \\ / : * ? \" < > | in the name.": "Não use \\ / : * ? \" < > | no nome."
+ "Don't use \\ / : * ? \" < > | in the name.": "Não use \\ / : * ? \" < > | no nome.",
+ "Still stored on the keyboard: {0}. Switch to the profile they were stored in, wake the keyboard and try again.": "Ainda salvas no teclado: {0}. Mude para o perfil em que foram salvas, ative o teclado e tente de novo.",
+ "Nothing in the app keeps it dark: the lights are on (about {0}%). If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.": "Nada no app o mantém apagado: as luzes estão acesas (cerca de {0}%). Se o teclado estiver escuro, pressione uma tecla (ele pode estar em repouso) ou verifique o cabo / dongle.",
+ "Nothing in the app keeps it dark: the lights are on. If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.": "Nada no app o mantém apagado: as luzes estão acesas. Se o teclado estiver escuro, pressione uma tecla (ele pode estar em repouso) ou verifique o cabo / dongle.",
+ "Open download page": "Abrir página de download",
+ "The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.": "A página de download está aberta no navegador. Baixe a nova versão portátil, feche o app e copie os arquivos dela sobre os desta pasta. A pasta Data mantém suas configurações.",
+ "Don't use two dots in a row in the name.": "Não use dois pontos finais seguidos (“..”) no nome."
 }

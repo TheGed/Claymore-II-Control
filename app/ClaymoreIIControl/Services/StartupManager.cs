@@ -46,8 +46,10 @@ public static class StartupManager
     public static string? StartBridge()
     {
         if (BridgeRunning()) return null;
-        try { Folder().GetTask(TaskName).Run(null); return null; } catch { }
         string? exe = BridgePath();
+        // v2.0.6 (review): only a task that starts THIS copy's bridge. A portable copy used to start the installed one,
+        // which reads other settings, so nothing changed in the app had an effect.
+        try { if (exe is null || TaskExe() is { } t && SamePath(t, exe)) { Folder().GetTask(TaskName).Run(null); return null; } } catch { }
         if (exe is null) return L.T("The app couldn't find ClaymoreIIBridge.exe in its folder.");
         try
         {
@@ -55,6 +57,16 @@ public static class StartupManager
             return null;
         }
         catch (Exception ex) { return ex.Message; }
+    }
+
+    /// <summary>The program the sign-in task starts, or null when there is no task.</summary>
+    static string? TaskExe()
+    {
+        try { return ((string)Folder().GetTask(TaskName).Definition.Actions.Item(1).Path).Trim('"'); } catch { return null; }
+    }
+    static bool SamePath(string a, string b)
+    {
+        try { return Path.GetFullPath(a).Equals(Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase); } catch { return false; }
     }
 
     static dynamic Folder()
@@ -137,8 +149,10 @@ public static class StartupManager
                 TrayDefault(AppSettings.Load());     // v1.9.8: once for existing installs
                 break;
             case "uninstall":
-                err = Set(null);
-                TrayAtSignIn = false;
+                // v2.0.6 (review): not the task / tray entry of another copy (a portable one) that is still there
+                err = TaskExe() is { } te && File.Exists(te) && BridgePath() is { } mine && !SamePath(te, mine) ? null : Set(null);
+                using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
+                    if (!(k?.GetValue(TrayValue) is string tv && tv.Split('"') is { Length: > 2 } q && File.Exists(q[1]) && !SamePath(q[1], Environment.ProcessPath!))) TrayAtSignIn = false;
                 FocusNotification.Unregister();      // v1.9.5: notification id + link handler in HKCU
                 break;
             default:

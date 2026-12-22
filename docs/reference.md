@@ -114,7 +114,7 @@ Some choices look odd until you know what the keyboard can and can't do. In shor
 - **The battery number is the keyboard's own.** Everywhere in the app (tray, Home, Device) you see the percentage the
   keyboard reports. Device › Battery also shows an **app estimate from your usage**: it reads the battery voltage and
   learns how long your battery stays at each voltage, so it can say how much time is left. Low-battery warnings come
-  once at about 20, 15, 10 and 5 %.
+  once at about 20 % and once at 5 %.
 - **No admin rights.** Everything is installed and started for your Windows account only (a sign-in task and a startup
   entry), so the app never asks for administrator rights and can't change anything outside your account.
 - **Keyboard only.** The app never controls other RGB devices. To light the whole PC together, use OpenRGB, unmodified:

@@ -169,21 +169,20 @@ public partial class MainWindow
 
     internal void LookRename_Click(object sender, RoutedEventArgs e)
     {
-        if (_look is null || AskLookName(L.T("Rename preset"), _look) is not { } n) return;
+        if (_look is not { } from || AskLookName(L.T("Rename preset"), from) is not { } n) return;
         FlushPending();
-        try { LookStore.Rename(_look, n); EditLook(n); _slotIni.Load(); }
+        try { LookStore.Rename(from, n); EditLook(n); _slotIni.Load(); }
         catch (Exception ex) { StatusText.Text = L.T("Couldn't rename: ") + ex.Message; }
         LoadValues();
     }
 
     internal void LookDelete_Click(object sender, RoutedEventArgs e)
     {
-        if (_look is null || LookStore.UsedBy(_look).Count > 0) return;
+        if (_look is not { } gone || LookStore.UsedBy(gone).Count > 0) return;
         if (!Dialog.Confirm(this, L.F($"Delete the preset “{_look}”?"), L.T("No profile uses it."), L.T("Delete"), danger: true)) return;
         FlushPending();
         if (TakeUndo() is not { } undo) return;   // v2.0.3 (review H3)
-        string gone = _look;
-        ProfileStore.Delete(_look);
+        ProfileStore.Delete(gone);
         EditLook(LookStore.LookOf(_slot));
         LoadValues();
         OfferUndo(L.F($"Preset “{gone}” deleted"), undo);

@@ -81,7 +81,7 @@ public partial class MainWindow
             on: any && keys.Any(_fixed.ContainsKey)).ToolTip = L.T("Remove these keys' custom colours so they follow the effect");
         if (any && match is null) Btn(L.T("Save as group…"), () => SaveGroupFromTab(keys));
         if (_groupName is not null && match is null && groups.Any(g => g.Name == _groupName && g.Custom))
-            Btn(L.F($"Save to “{_groupName}”"), () => { KeyGroups.Save(_groupName, keys); RenderGroups(); });
+            Btn(L.F($"Save to “{_groupName}”"), () => { KeyGroups.Save(_groupName, keys.Concat(OffMap(_groupName))); RenderGroups(); });
         if (custom)
         {
             Btn(L.T("Rename…"), () => RenameGroup(match!, keys));
@@ -154,12 +154,17 @@ public partial class MainWindow
         RenderGroups();
     }
 
+    /// <summary>v2.0.6 (review): the group's keys that aren't on the map now (numpad off, the other layout): they stay in it.</summary>
+    string[] OffMap(string group) =>
+        KeyGroups.Custom().FirstOrDefault(g => g.Name.Equals(group, StringComparison.OrdinalIgnoreCase)).Keys?.Where(k => !OnMap(k)).ToArray() ?? Array.Empty<string>();
+
     void RenameGroup(string old, string[] keys)
     {
         var dlg = new InputDialog(L.T("Rename group"), L.T("New name:"), old,
             n => n.Equals(old, StringComparison.OrdinalIgnoreCase) ? null : KeyGroups.CheckName(n) ??
                  (KeyGroups.Custom().Any(g => g.Name.Equals(n, StringComparison.OrdinalIgnoreCase)) ? L.T("You already have a group with that name.") : null)) { Owner = this };
         if (dlg.ShowDialog() != true || dlg.Value == old) return;
+        keys = keys.Concat(OffMap(old)).ToArray();
         KeyGroups.Delete(old);
         KeyGroups.Save(dlg.Value, keys);
         _groupName = dlg.Value;

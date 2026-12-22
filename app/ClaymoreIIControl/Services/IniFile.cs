@@ -13,17 +13,42 @@ public sealed class IniFile
     public string Path => _path;
     public bool Exists => File.Exists(_path);
 
+    /// <summary>v2.0.6 (review): the file is there but couldn't be read (another program holds it). Such a file is never
+    /// taken for an empty one: <see cref="Save"/> refuses until a <see cref="Load"/> worked, so it can't be written over.</summary>
+    public bool Unread { get; private set; }
+    string _why = "";
+
     public void Load()
     {
-        try { _lines = File.Exists(_path) ? File.ReadAllLines(_path).ToList() : new List<string>(); }
-        catch (IOException) { /* bridge may be writing; keep previous */ }
+        for (int tryNo = 1; ; tryNo++)
+        {
+            try { _lines = File.Exists(_path) ? File.ReadAllLines(_path).ToList() : new List<string>(); Unread = false; return; }
+            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { _lines = new List<string>(); Unread = false; return; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (tryNo < 5) { Thread.Sleep(25); continue; }        // the bridge or a virus scanner is at it: a moment later it's free
+                Unread = true; _why = e.Message;                       // the lines read before stay (only for showing them)
+                return;
+            }
+        }
     }
 
     public void Save()
     {
+        if (Unread) throw new IOException(L.F($"{System.IO.Path.GetFileName(_path)} couldn't be read, so nothing was changed ({_why})"));
         string tmp = $"{_path}.{Environment.ProcessId}.{Environment.CurrentManagedThreadId}.tmp";   // v2.0.4 (Neon review #8): never the bridge's temporary file
         File.WriteAllLines(tmp, _lines);
-        File.Move(tmp, _path, overwrite: true);
+        for (int tryNo = 1; ; tryNo++)
+        {
+            try { File.Move(tmp, _path, overwrite: true); return; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // v2.0.6 (review): the swap fails while the bridge reads the file; that takes a few ms
+                if (tryNo < 6) { Thread.Sleep(30); continue; }
+                try { File.Delete(tmp); } catch { }
+                throw;
+            }
+        }
     }
 
     (int start, int end) Section(string name)

@@ -163,17 +163,31 @@ static partial class ClaymoreIIBridge
     // the lights stuttered until the dongle was replugged). A key-up the keyboard sent can be lost when the radio link
     // drops; Windows then keeps the key pressed (and repeats it). On every link drop / link-up / momentary unlink the
     // bridge lets go of every key our hook still sees held. Only the count is logged, never which keys.
-    static void ReleaseHeld(string why)
+    // v2.0.6 (review): only = the keys the guard checked (one pressed in between stays held); ghosts = the Claymore still
+    // had keys down, so Windows' keyboard driver goes on repeating them (GhostRepeat). They go up as the virtual key the
+    // hook saw: Right Shift and NumLock have no scan code of their own to send them by.
+    static void ReleaseHeld(string why, int[] only = null, bool ghosts = false)
     {
-        int[] keys;
-        ReleaseRemaps(why);                                // v1.20 (COD-1): their ups are lost too
-        lock (held) { keys = new int[held.Count]; held.CopyTo(keys); held.Clear(); heldSince.Clear(); }
-        if (keys.Length == 0) return;
         var list = new List<INPUT>();
-        foreach (int sc in keys)
-            list.Add(new INPUT { type = 1, wScan = (ushort)(sc & 0xFF), dwFlags = (uint)(0x8 | 0x2 | ((sc & 0x100) != 0 ? 0x1 : 0)), extra = (IntPtr)INJECT_MARK });
+        ReleaseRemaps(why);                                // v1.20 (COD-1): their ups are lost too
+        for (int i = 0; i < 4; i++) Interlocked.Exchange(ref mJobHeldSince[i], 0);
+        long now = DateTime.UtcNow.Ticks;
+        lock (held)
+        {
+            var keys = only;
+            if (keys == null) { keys = new int[held.Count]; held.CopyTo(keys); }
+            foreach (int sc in keys)
+            {
+                int vk; long since;
+                if (!held.Remove(sc)) continue;
+                if (heldVk.TryGetValue(sc, out vk)) list.Add(KeyInput(vk, true));
+                if (ghosts && heldSince.TryGetValue(sc, out since)) ghosts_[sc] = new Ghost { Released = now, Until = Math.Max(now, since + RepeatDelayTicks()) + RepeatGapTicks() };
+                heldSince.Remove(sc); heldVk.Remove(sc);
+            }
+        }
+        if (list.Count == 0) return;
         try { SendInput((uint)list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT))); } catch { }
-        Log("Released " + keys.Length + " held key(s) so none stays down (" + why + ")");   // v1.20 (COD-11): "pressed" is filtered out of bug reports
+        Log("Released " + list.Count + " held key(s) so none stays down (" + why + ")");   // v1.20 (COD-11): "pressed" is filtered out of bug reports
     }
 
     // ---- v2.0.5 (owner: Tab / Shift / Ctrl sometimes stayed held, on the dongle): a key-up lost on the radio leaves
@@ -184,14 +198,32 @@ static partial class ClaymoreIIBridge
     // own auto-repeat that may still come from Windows' keyboard driver is swallowed while it runs on without a gap.
     // Only counts are kept, never which key. [input] stuck_guard = false turns it off.
     static readonly Dictionary<int, long> heldSince = new Dictionary<int, long>();   // under the held lock: first down
-    static readonly Dictionary<int, long> ghostLast = new Dictionary<int, long>();   // under the held lock: let go by the guard
+    static readonly Dictionary<int, int> heldVk = new Dictionary<int, int>();         // under the held lock: its virtual key (0x1000 = extended)
+    sealed class Ghost { public long Released, Until; public bool Sure; }              // Sure = a first repeat was told from a new press
+    static readonly ManualResetEvent ksBitsEvent = new ManualResetEvent(false);        // set by a report 03 with bits (GhostRepeat waits on it)
+    static readonly Dictionary<int, Ghost> ghosts_ = new Dictionary<int, Ghost>();    // under the held lock: let go by us, maybe still repeating
     static long ksEmptyTicks;                                                          // the newest report 03, 0 = it had bits
+    static long ksBitsTicks;                                                           // v2.0.6: when a report 03 last had bits
+    [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint action, uint param, out int value, uint winIni);
+    /// <summary>Windows' keyboard repeat delay (0-3 = 250-1000 ms) and the gap allowed between two repeats (speed 0-31 =
+    /// 2.5-30 a second), with room for a busy PC.</summary>
+    static long RepeatDelayTicks()
+    {
+        int d; if (!SystemParametersInfo(0x16, 0, out d, 0)) d = 1;
+        return TimeSpan.TicksPerMillisecond * 250 * (Math.Max(0, Math.Min(3, d)) + 1);
+    }
+    static long RepeatGapTicks()
+    {
+        int v; if (!SystemParametersInfo(0x0A, 0, out v, 0)) v = 31;
+        double ms = 1000 / (2.5 + Math.Max(0, Math.Min(31, v)) * 27.5 / 31);
+        return (long)(TimeSpan.TicksPerMillisecond * Math.Max(120, ms * 1.5 + 60));
+    }
     static System.Threading.Timer stuckTimer;
 
     static void KeyStateReport(int bits)
     {
         long now = DateTime.UtcNow.Ticks;
-        if (bits != 0) { Interlocked.Exchange(ref ksEmptyTicks, 0); return; }
+        if (bits != 0) { Interlocked.Exchange(ref ksBitsTicks, now); Interlocked.Exchange(ref ksEmptyTicks, 0); ksBitsEvent.Set(); return; }
         Interlocked.Exchange(ref ksEmptyTicks, now);
         if (!cfg.StuckGuard) return;
         lock (held) if (held.Count == 0) return;
@@ -211,25 +243,36 @@ static partial class ClaymoreIIBridge
                 if (held.Count == 0) return;
                 foreach (int sc in held) { long t; if (!heldSince.TryGetValue(sc, out t) || t > empty - TimeSpan.TicksPerMillisecond * 30) return; }
                 keys = new int[held.Count]; held.CopyTo(keys);
-                long now = DateTime.UtcNow.Ticks;
-                foreach (int sc in keys) ghostLast[sc] = now;
             }
-            ReleaseHeld("the keyboard says no key is held");
+            ReleaseHeld("the keyboard says no key is held", keys, true);
         }
         catch (Exception e) { Log("Stuck-key check: " + e.Message); }
     }
 
-    /// <summary>A down from Windows for a key the guard let go: true while it is the driver's auto-repeat running on
-    /// (downs less than 120 ms apart); a real new press comes after a gap.</summary>
+    /// <summary>A down from Windows for a key we let go: true while it is the driver's auto-repeat running on. v2.0.6
+    /// (review): the first repeat may come only after Windows' repeat delay (up to 1 s after the press), the next ones a
+    /// repeat gap apart. A real new press shows up in the keyboard's own key-state report: when none came since the
+    /// release, one short wait is given to it, once per key let go (every key on the PC waits for this thread). After that
+    /// it is a repeat until it stops or the key goes up, also when another key is pressed meanwhile.</summary>
     static bool GhostRepeat(int scan)
     {
+        Ghost g;
         lock (held)
         {
-            long last, now = DateTime.UtcNow.Ticks;
-            if (!ghostLast.TryGetValue(scan, out last)) return false;
-            if (now - last < TimeSpan.TicksPerMillisecond * 120 && Interlocked.Read(ref ksEmptyTicks) != 0) { ghostLast[scan] = now; return true; }
-            ghostLast.Remove(scan);
-            return false;
+            if (!ghosts_.TryGetValue(scan, out g)) return false;
+            if (DateTime.UtcNow.Ticks > g.Until) { ghosts_.Remove(scan); return false; }
+        }
+        if (!g.Sure)
+        {
+            ksBitsEvent.Reset();
+            if (Interlocked.Read(ref ksBitsTicks) <= g.Released) ksBitsEvent.WaitOne(10);
+        }
+        lock (held)
+        {
+            if (!g.Sure && Interlocked.Read(ref ksBitsTicks) > g.Released) { ghosts_.Remove(scan); return false; }
+            g.Sure = true;
+            g.Until = DateTime.UtcNow.Ticks + RepeatGapTicks();
+            return true;
         }
     }
 
@@ -264,6 +307,7 @@ static partial class ClaymoreIIBridge
     {
         SentDown[] all;
         CancelCombos();                                    // v2.0.3 (review H7): no delayed combo job presses after this
+        wheelHeld = false;                                 // v2.0.6 (review): the key's release may not be its job any more
         ReleaseTapHold();                                  // v2.0.4 (Neon review #4): a held [hold] key's job lets go too
         lock (sentDown) { if (sentDown.Count == 0) return; all = new SentDown[sentDown.Count]; sentDown.Values.CopyTo(all, 0); sentDown.Clear(); }
         foreach (var s in all) try { SendUp(s); } catch { }
@@ -461,16 +505,28 @@ static partial class ClaymoreIIBridge
             if (k.vkCode == 0x13) scan = 0x45;            // Pause
             else if (k.vkCode == 0x90) scan = 0x145;      // NumLock
             else if (k.vkCode == 0x2C) scan = 0x137;      // PrintScreen
+            else if (k.vkCode == 0xA1 && (k.scanCode & 0x200) == 0) scan = 0x36;       // v2.0.6: Right Shift (the hook marks it extended, the key table and Raw Input don't)
             bool down = msg == 0x100 || msg == 0x104, up = msg == 0x101 || msg == 0x105;
             if (up) LangKeyUp();                         // v1.12 F3: Win + Space / Alt + Shift may have switched the language
             // v1.9.11 gaming mode (per profile): Alt + Tab / Alt + F4 swallowed (LLKHF_ALTDOWN = 0x20). Only the Tab / F4
             // press is dropped; Alt itself goes through. Paused while the app records a key.
+            // v2.0.6 (review): presses only; a Tab held before Alt went down keeps its release
             var gm = cfg;
-            if ((gm.BlockAltTab || gm.BlockAltF4) && (k.flags & 0x20) != 0 && DateTime.UtcNow >= macrosPausedUntil &&
+            if (down && (gm.BlockAltTab || gm.BlockAltF4) && (k.flags & 0x20) != 0 && DateTime.UtcNow >= macrosPausedUntil &&
                 ((gm.BlockAltTab && k.vkCode == 0x09) || (gm.BlockAltF4 && k.vkCode == 0x73)))
+            {
+                bool seen; lock (held) seen = held.Contains(scan);
+                if (!seen) downEaten.Add(scan);
                 return (IntPtr)1;
-            if (down && ghostLast.Count > 0 && GhostRepeat(scan)) return (IntPtr)1;   // v2.0.5: repeat of a key let go above
-            bool first; int heldN; lock (held) { first = down && held.Add(scan); if (first) heldSince[scan] = DateTime.UtcNow.Ticks; heldN = held.Count; }
+            }
+            if (down && ghosts_.Count > 0 && GhostRepeat(scan)) return (IntPtr)1;   // v2.0.5: repeat of a key let go above
+            bool first; int heldN;
+            lock (held)
+            {
+                first = down && held.Add(scan);
+                if (first) { heldSince[scan] = DateTime.UtcNow.Ticks; heldVk[scan] = (int)k.vkCode | ((k.flags & 1) != 0 ? 0x1000 : 0); }
+                heldN = held.Count;
+            }
             if (first) KsNote('h', heldN);
             if (first)
             {
@@ -481,11 +537,30 @@ static partial class ClaymoreIIBridge
                 // v2.0.1: other keyboards' presses are filtered out (Bridge.RawInput.cs, [input] claymore_only)
                 if (ripple || heat) ReactiveKey(scan, ripple, heat);
             }
-            else if (up) { lock (held) { held.Remove(scan); heldSince.Remove(scan); ghostLast.Remove(scan); heldN = held.Count; } KsNote('h', heldN); }
+            else if (up) { lock (held) { held.Remove(scan); heldSince.Remove(scan); heldVk.Remove(scan); ghosts_.Remove(scan); heldN = held.Count; } KsNote('h', heldN); }
             if (scan == 0x45) { if (first) PanicDown(); else if (up) PanicUp(); }   // v2.0.0 panic key: Pause held 3 s
 
+            // v2.0.6 (review): Windows gets the release of exactly those keys whose press it got, whatever the settings are by
+            // then: a W held while a profile with "W = disabled" comes in is still let go, and the up of a key recorded in
+            // the macro editor isn't lost. Hook thread only.
+            downResent = false;
+            bool eat = KeyJob(ref k, scan, down, up, first);
+            if (down) { if (!eat || downResent) downEaten.Remove(scan); else if (first) downEaten.Add(scan); }
+            else if (up) eat = downEaten.Remove(scan);
+            if (eat) return (IntPtr)1;
+        }
+        return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+    }
+
+    static readonly HashSet<int> downEaten = new HashSet<int>();     // keys whose press never reached Windows (hook thread)
+    static bool downResent;                                          // the press was taken but sent again by us (hook thread)
+
+    /// <summary>The key's job (remap, macro, tap / hold). True = keep the press from Windows. For a release the return
+    /// value doesn't matter (see the caller).</summary>
+    static bool KeyJob(ref KBDLLHOOKSTRUCT k, int scan, bool down, bool up, bool first)
+    {
             // v1.20 (COD-1): the up of a key a remap pressed for lets go of what was sent, whatever cfg says now
-            if (up && ReleaseRemap("s:" + scan)) return (IntPtr)1;
+            if (up && ReleaseRemap("s:" + scan)) return true;
 
             // macros / remap
             var s = cfg;
@@ -498,8 +573,8 @@ static partial class ClaymoreIIBridge
                 if (DateTime.UtcNow < learnUntil) { if (first) LearnAdd("vk:" + k.vkCode.ToString("X2"), false); }
                 else if (s.SpecialVk.TryGetValue((int)k.vkCode, out sname) && s.Keys.ContainsKey(sname))
                 {
-                    if (first && !RunSpecial(sname)) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
-                    if (s.MacrosEnabled && DateTime.UtcNow >= macrosPausedUntil) return (IntPtr)1;
+                    if (first && !RunSpecial(sname)) return false;
+                    if (s.MacrosEnabled && DateTime.UtcNow >= macrosPausedUntil) return true;
                 }
             }
             string action = null;
@@ -508,51 +583,53 @@ static partial class ClaymoreIIBridge
             // a waiting press, then a new press of a key with a [hold] job
             if (idx >= 0 && thCount > 0)
             {
-                if (up && TapHoldUp(idx)) return (IntPtr)1;
-                if (down && !first && TapHoldIsHeld(idx)) return (IntPtr)1;
+                if (up && TapHoldUp(idx)) return true;
+                if (down && !first && TapHoldIsHeld(idx)) return true;
             }
             if (first && thPendingAny && idx >= 0 && TapHoldDecideOther(idx) && !s.Keys.ContainsKey(KEY_NAMES[idx]) && !s.Hold.ContainsKey(KEY_NAMES[idx]))
             {
                 SendVk((int)k.vkCode | ((k.flags & 1) != 0 ? 0x1000 : 0), false);   // after the held key, in that order
-                return (IntPtr)1;
+                downResent = true;                                                            // its own release goes through
+                return true;
             }
             string holdJob;
             if (first && s.MacrosEnabled && !paused && idx >= 0 && s.Hold.TryGetValue(KEY_NAMES[idx], out holdJob))
             {
                 TapHoldDown(idx, (int)k.vkCode | ((k.flags & 1) != 0 ? 0x1000 : 0), holdJob.Trim(), s);
-                return (IntPtr)1;
+                return true;
             }
             if (s.MacrosEnabled && !paused && idx >= 0 && (s.Keys.TryGetValue(KEY_NAMES[idx], out action)
                 || (idx == ISO_HASH && s.Keys.TryGetValue(KEY_NAMES[ANSI_BACKSLASH], out action))))
             {
                 string a = action.Trim();
                 // v1.9.11: "hw:..." = stored in the keyboard itself; the keyboard already sends the new key, so let it be
-                if (a.StartsWith("hw:", StringComparison.OrdinalIgnoreCase)) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
-                if (a.Equals("disabled", StringComparison.OrdinalIgnoreCase)) return (IntPtr)1;
+                if (a.StartsWith("hw:", StringComparison.OrdinalIgnoreCase))
+                {
+                    // v2.0.6 (review): the keyboard keeps the job in one profile, the key set is shared: in the other profiles we run it
+                    int slots, p = activeProfile;
+                    if (p < 1 || p > 6 || !s.HwSlots.TryGetValue(KEY_NAMES[idx], out slots) || (slots & (1 << (p - 1))) != 0) return false;
+                    a = a.Substring(3).Trim();
+                }
+                if (a.Equals("disabled", StringComparison.OrdinalIgnoreCase)) return true;
                 if (a.StartsWith("wheel:", StringComparison.OrdinalIgnoreCase))
                 {
                     if (first || up) WheelAction(a.Substring(6), !up);     // hold: while the key is down
-                    return (IntPtr)1;
+                    return true;
                 }
-                // v1.20 (COD-1): an up that reaches here was not pressed by us (the job came while the key was held):
-                // Windows saw the key's own down, so its own up goes through
                 if (a.StartsWith("mouse:", StringComparison.OrdinalIgnoreCase) && IsMouseButton(a.Substring(6)))
                 {
-                    if (up) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
                     if (down) PressRemap("s:" + scan, -1, a.Substring(6).Trim().ToLowerInvariant());   // held like the button (no auto-repeat clicks)
-                    return (IntPtr)1;
+                    return true;
                 }
                 int vk;
                 if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk))
                 {
-                    if (up) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
                     if (down) PressRemap("s:" + scan, vk, null);       // true remap: hold and auto-repeat work
-                    return (IntPtr)1;
+                    return true;
                 }
                 if (first) ThreadPool.QueueUserWorkItem(_ => RunAction(a));
-                return (IntPtr)1;
+                return true;
             }
-        }
-        return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+            return false;
     }
 }

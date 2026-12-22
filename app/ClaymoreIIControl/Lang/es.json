@@ -2309,5 +2309,11 @@
  "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "Elige un par predefinido o elige una dirección, asígnale un atajo o una macro abajo y pulsa Guardar. Se desactiva el ajuste de volumen desde el teclado.",
  "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "p. ej., notepad.exe, C:\\Games\\game.exe, https://…",
  "next mode / hold use the wheel's settings (Key: Wheel)": "siguiente modo / mantener pulsada usan los ajustes de la rueda (Tecla: Rueda)",
- "Don't use \\ / : * ? \" < > | in the name.": "No uses \\ / : * ? \" < > | en el nombre."
+ "Don't use \\ / : * ? \" < > | in the name.": "No uses \\ / : * ? \" < > | en el nombre.",
+ "Still stored on the keyboard: {0}. Switch to the profile they were stored in, wake the keyboard and try again.": "Siguen guardadas en el teclado: {0}. Cambia al perfil en el que se guardaron, activa el teclado e inténtalo de nuevo.",
+ "Nothing in the app keeps it dark: the lights are on (about {0}%). If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.": "Nada en la aplicación lo mantiene a oscuras: las luces están encendidas (aprox. {0}%). Si el teclado está oscuro, pulsa una tecla (puede estar en reposo) o revisa el cable / dongle.",
+ "Nothing in the app keeps it dark: the lights are on. If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.": "Nada en la aplicación lo mantiene a oscuras: las luces están encendidas. Si el teclado está oscuro, pulsa una tecla (puede estar en reposo) o revisa el cable / dongle.",
+ "Open download page": "Abrir la página de descarga",
+ "The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.": "La página de descarga está abierta en el navegador. Descarga la nueva versión portable, cierra la aplicación y copia sus archivos sobre los de esta carpeta. La carpeta Data conserva tus ajustes.",
+ "Don't use two dots in a row in the name.": "No uses dos puntos seguidos («..») en el nombre."
 }

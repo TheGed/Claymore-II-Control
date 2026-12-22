@@ -42,6 +42,7 @@ public static class ProfileStore
         if (name.Length == 0) return L.T("Enter a name.");
         if (name.Length > 40) return L.T("Use 40 characters or fewer.");
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.EndsWith('.')) return L.T("Don't use \\ / : * ? \" < > | in the name.");
+        if (name.Contains("..")) return L.T("Don't use two dots in a row in the name.");      // v2.0.6: the bridge refuses such a name (SafeName)
         return null;
     }
 

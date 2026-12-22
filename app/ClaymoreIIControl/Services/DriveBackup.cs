@@ -188,7 +188,17 @@ sealed partial class DriveBackup
 
     async Task<string> FolderAsync()
     {
-        if (!string.IsNullOrEmpty(St.FolderId)) return St.FolderId!;
+        if (!string.IsNullOrEmpty(St.FolderId))
+        {
+            // v2.0.6 (review): a folder the user put into Drive's trash still takes uploads, and goes for good after 30 days
+            try
+            {
+                var f = await Send(HttpMethod.Get, $"https://www.googleapis.com/drive/v3/files/{St.FolderId}?fields=trashed", null);
+                if (!(f.TryGetProperty("trashed", out var t) && t.ValueKind == JsonValueKind.True)) return St.FolderId!;
+                St.FolderId = null;
+            }
+            catch (IOException) when (St.FolderId is null) { }        // deleted: Send forgot it
+        }
         string q = Uri.EscapeDataString($"name='{FolderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false");
         var doc = await Send(HttpMethod.Get, $"https://www.googleapis.com/drive/v3/files?q={q}&fields=files(id)", null);
         string? id = doc.GetProperty("files").EnumerateArray().Select(f => f.GetProperty("id").GetString()).FirstOrDefault();

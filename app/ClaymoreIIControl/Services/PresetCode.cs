@@ -49,7 +49,7 @@ public static class PresetCode
         return null;
     }
 
-    static readonly HashSet<string> ValidKeys = new(KeyboardLayout.NamesFor(true).Concat(KeyboardLayout.NamesFor(false)), StringComparer.Ordinal);
+    static readonly HashSet<string> ValidKeys = new(KeyboardLayout.NamesFor(true).Concat(KeyboardLayout.NamesFor(false)).Concat(KeyboardLayout.LightOnly), StringComparer.Ordinal);
 
     static bool ValueOk(Kind kind, string v) => kind switch
     {

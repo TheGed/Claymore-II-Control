@@ -25,18 +25,33 @@ public sealed class NamedIndex
     bool IsId(string fileName) => Regex.IsMatch(fileName, "^" + _prefix + @"-\d+$", RegexOptions.IgnoreCase);
 
     /// <summary>id → name, only entries whose file is there; the first entry wins for a name.</summary>
-    List<(string Id, string Name)> Read()
+    /// <remarks>v2.0.6 (review): an index that can't be read right now is not an empty one (writing that back lost every
+    /// name): the last good list is used, or <paramref name="write"/> = the list will be saved, so throw instead.</remarks>
+    List<(string Id, string Name)> Read(bool write = false) => Read(write, out _);
+
+    List<(string Id, string Name)>? _lastGood;
+
+    List<(string Id, string Name)> Read(bool write, out int lines)
     {
         var list = new List<(string, string)>();
+        lines = 0;
+        if (!File.Exists(IndexPath)) return list;
+        var ini = new IniFile(IndexPath);
+        if (ini.Unread)
+        {
+            string file = Path.GetFileName(IndexPath);
+            if (write) throw new IOException(L.F($"{file} couldn't be read, so nothing was changed ({D})"));
+            return _lastGood is { } good ? good.ToList() : list;
+        }
         try
         {
-            if (!File.Exists(IndexPath)) return list;
-            var ini = new IniFile(IndexPath);
+            lines = ini.Entries("names").Count;
             foreach (var (id, name) in ini.Entries("names"))
                 if (IsId(id) && name.Trim().Length > 0 && !list.Any(e => e.Item2.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)) && File.Exists(Path.Combine(D, id + ".ini")))
                     list.Add((id, name.Trim()));
         }
-        catch { }
+        catch when (!write) { }
+        _lastGood = list.ToList();
         return list;
     }
 
@@ -77,7 +92,7 @@ public sealed class NamedIndex
         name = name.Trim();
         lock (Gate)
         {
-            var list = Read();
+            var list = Read(true);
             var e = list.FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (e.Id is not null) return Path.Combine(D, e.Id + ".ini");
             string id = NextId(list);
@@ -116,7 +131,7 @@ public sealed class NamedIndex
         lock (Gate)
         {
             if (!Read().Any(e => e.Name.Equals(from, StringComparison.OrdinalIgnoreCase))) MoveOld(from);
-            var list = Read();
+            var list = Read(true);
             if (list.Any(e => e.Name.Equals(to, StringComparison.OrdinalIgnoreCase) && !e.Name.Equals(from, StringComparison.OrdinalIgnoreCase)))
                 throw new IOException(L.T("A file with that name already exists."));
             int i = list.FindIndex(e => e.Name.Equals(from, StringComparison.OrdinalIgnoreCase));
@@ -130,9 +145,14 @@ public sealed class NamedIndex
     {
         lock (Gate)
         {
-            try { File.Delete(PathOf(name)); } catch { }
-            var list = Read();
-            if (list.RemoveAll(e => e.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)) > 0 || File.Exists(IndexPath)) try { Write(list); } catch { }
+            // the index line goes with the next write when this one fails (Read skips names without a file)
+            try
+            {
+                File.Delete(PathOf(name));
+                var list = Read(true);
+                if (list.RemoveAll(e => e.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)) > 0 || File.Exists(IndexPath)) Write(list);
+            }
+            catch (Exception e) { AppLog.Write("Deleting a preset / key set: " + e.Message); }
         }
     }
 
@@ -140,7 +160,7 @@ public sealed class NamedIndex
     {
         string old = SafeNames.FileIn(D, name);
         if (!File.Exists(old) || IsId(name)) return;
-        var list = Read();
+        var list = Read(true);
         string id = NextId(list);
         File.Move(old, Path.Combine(D, id + ".ini"));
         list.Add((id, name));
@@ -156,8 +176,8 @@ public sealed class NamedIndex
             if (!Directory.Exists(D)) return;
             lock (Gate)
             {
-                var list = Read();
-                bool changed = File.Exists(IndexPath) && new IniFile(IndexPath).Entries("names").Count != list.Count;
+                var list = Read(true, out int lines);
+                bool changed = lines != list.Count;
                 var moved = new List<string>();
                 foreach (var f in Directory.GetFiles(D, "*.ini"))
                 {

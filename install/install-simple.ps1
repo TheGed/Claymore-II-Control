@@ -16,6 +16,13 @@ $run  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $lnk  = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Claymore II Control.lnk'
 $arp  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ClaymoreIIControl'
 
+# v2.0.6 (review): the released Setup's own entry, when it installed to the same folder. Its uninstaller (unins*) then
+# stays, and no second "Installed apps" entry is made.
+$inno = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F0C2D41-9B7E-4E52-A3C8-2D7A1B5E9C40}_is1'
+$innoLoc = (Get-ItemProperty $inno -ErrorAction SilentlyContinue).InstallLocation
+$overSetup = $innoLoc -and $innoLoc.TrimEnd('\') -eq $dest -and (Test-Path "$dest\unins000.exe")
+if (-not ($innoLoc -and $innoLoc.TrimEnd('\') -eq $dest)) { $inno = $arp }       # a Setup install elsewhere is left alone
+
 # v1.20 (review SEC-12): ask the bridge to close first (WM_CLOSE: it hands the lighting back and lets go of held keys)
 if (Get-Process ClaymoreIIBridge -ErrorAction SilentlyContinue) {
     & "$env:SystemRoot\System32\taskkill.exe" /IM ClaymoreIIBridge.exe 2>&1 | Out-Null
@@ -28,7 +35,8 @@ if ($Uninstall) {
     Remove-ItemProperty $run -Name 'Claymore II Control (tray)' -ErrorAction SilentlyContinue
     Unregister-ScheduledTask -TaskName 'Claymore II Control' -Confirm:$false -ErrorAction SilentlyContinue
     Remove-Item $lnk -ErrorAction SilentlyContinue
-    Remove-Item $arp -Recurse -ErrorAction SilentlyContinue
+    Remove-Item $arp, $inno -Recurse -ErrorAction SilentlyContinue
+    Remove-Item 'HKCU:\Software\Classes\claymoreii-control', 'HKCU:\Software\Classes\AppUserModelId\ClaymoreIIControl' -Recurse -ErrorAction SilentlyContinue   # focus notifications
     Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue
     'Uninstalled (settings in %LOCALAPPDATA%\ClaymoreIIControl kept; delete that folder to remove them too).'; return
 }
@@ -44,7 +52,7 @@ $delay = if ($old) { ($old.Triggers | Where-Object { $_.Delay } | Select-Object 
 $startupOff = (-not $old) -and (Test-Path "$dest\ClaymoreIIBridge.exe")
 
 # clean copy (only program files live here; settings are in %LOCALAPPDATA%\ClaymoreIIControl)
-if (Test-Path $dest) { Get-ChildItem $dest -Force | Remove-Item -Recurse -Force }
+if (Test-Path $dest) { Get-ChildItem $dest -Force | Where-Object { -not ($overSetup -and $_.Name -like 'unins*') } | Remove-Item -Recurse -Force }
 New-Item -ItemType Directory -Force $dest | Out-Null
 Copy-Item "$src\ClaymoreIIBridge.exe" $dest -Force
 if (Test-Path "$src\app") { Copy-Item "$src\app\*" $dest -Recurse -Force }
@@ -74,7 +82,8 @@ if (Test-Path $appExe) {
     $l.TargetPath = $appExe; $l.WorkingDirectory = $dest; $l.Save()
 }
 
-# Windows Settings > Apps > Installed apps (per-user entry, no admin)
+# Windows Settings > Apps > Installed apps (per-user entry, no admin); over a Setup install, the Setup's entry stays
+if (-not $overSetup) {
 $ver = if (Test-Path $appExe) { (Get-Item $appExe).VersionInfo.ProductVersion -replace '\+.*$', '' } else { '' }
 $kb = [int]((Get-ChildItem $dest -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
 New-Item $arp -Force | Out-Null
@@ -84,6 +93,7 @@ $vals = @{ DisplayName = 'Claymore II Control'; DisplayVersion = $ver; Publisher
 foreach ($k in $vals.Keys) { Set-ItemProperty $arp -Name $k -Value $vals[$k] }
 foreach ($k in 'NoModify', 'NoRepair') { Set-ItemProperty $arp -Name $k -Value 1 -Type DWord }
 Set-ItemProperty $arp -Name EstimatedSize -Value $kb -Type DWord
+}
 
 # The everyday build of the app needs the .NET 10 Desktop Runtime (the release zip brings its own: coreclr.dll is
 # there). Without it the app only shows a Windows error when opened, so say it here.

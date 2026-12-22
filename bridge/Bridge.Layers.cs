@@ -353,7 +353,7 @@ static partial class ClaymoreIIBridge
             if (k == "on") s.EveningOn = on;
             else if (k == "from") { int t = ParseClock(v); if (t >= 0) s.EveningFrom = t; }
             else if (k == "to") { int t = ParseClock(v); if (t >= 0) s.EveningTo = t; }
-            else if (k == "level" && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out d)) s.EveningLevel = Math.Max(0, Math.Min(100, d)) / 100.0;
+            else if (k == "level" && Fin(v, out d)) s.EveningLevel = Math.Max(0, Math.Min(100, d)) / 100.0;
             return true;
         }
         if (section == "levelbar") { if (k == "on") s.LevelBar = on; return true; }

@@ -236,11 +236,12 @@ public partial class MainWindow
                 if (label is not null) label.Text = L.T("Not enough room");      // spec B: a resize that would overflow is refused
                 span = cur;
             }
-            if (idx >= 0 && span != cur)
+            int own = _homeCards.FindIndex(c => c.Id == (string)cell.Tag);      // v2.0.6 (review): the list also holds cards that don't fit on the board
+            if (idx >= 0 && own >= 0 && span != cur)
             {
                 MasonryPanel.SetSpan(cell, span);
-                _homeCards[idx] = (_homeCards[idx].Id, span == 3 ? "L" : span == 2 ? "M" : "S");
-                ApplyCardSize(_homeCards[idx].Id, span);      // v1.9.11 (user): the inside reflows while dragging, not after
+                _homeCards[own] = (_homeCards[own].Id, span == 3 ? "L" : span == 2 ? "M" : "S");
+                ApplyCardSize(_homeCards[own].Id, span);      // v1.9.11 (user): the inside reflows while dragging, not after
                 if (label is not null) label.Text = span == 3 ? L.T("3 columns") : span == 2 ? L.T("2 columns") : L.T("1 column");
             }
         };
@@ -383,8 +384,10 @@ public partial class MainWindow
         {
             if (j == from || !board.Slots[j].Contains(p)) continue;
             _lastSwap = DateTime.UtcNow;
-            var item = _homeCards[from];
-            _homeCards.RemoveAt(from); _homeCards.Insert(j, item);
+            int a = _homeCards.FindIndex(c => c.Id == (string)cell.Tag), b = _homeCards.FindIndex(c => c.Id == (board.Children[j] as Grid)?.Tag as string);
+            if (a < 0 || b < 0) break;
+            var item = _homeCards[a];
+            _homeCards.RemoveAt(a); _homeCards.Insert(b, item);
             board.Children.RemoveAt(from); board.Children.Insert(j, cell);
             board.UpdateLayout();
             from = j;
@@ -565,9 +568,14 @@ public partial class MainWindow
 
         // quick switches: read straight from the files (the active look for lighting switches)
         var list = HP.HomeQuickList;
-        list.Children.Clear();
+        // v2.0.6 (review): the rows stay as long as the same switches are shown: every status (each few seconds on the
+        // dongle) built them anew, which took the keyboard focus away and could swallow a click
+        var ids = QuickIds().Where(i => QuickAll.Any(q => q.Id == i) && (i != "notify" || ExtraOn("notify"))).ToList();
+        string shownIds = string.Join(",", ids);
+        bool keep = ids.Count > 0 && list.Tag as string == shownIds && list.Children.Count == ids.Count;
+        if (!keep) { list.Children.Clear(); list.Tag = shownIds; }
         _ini.Load();
-        foreach (var id in QuickIds())
+        foreach (var id in ids)
         {
             var (_, label) = QuickAll.FirstOrDefault(q => q.Id == id);
             if (label is null) continue;
@@ -590,10 +598,18 @@ public partial class MainWindow
                 "notify" => on ? L.T("The logo lights up for apps you picked") : L.T("Off"),
                 _ => on ? L.T("Light bars show the battery level") : L.T("Light bars match the keyboard lighting"),
             };
+            if (keep && list.Children[ids.IndexOf(id)] is DockPanel old && old.Children.OfType<CheckBox>().FirstOrDefault() is { } sw)
+            {
+                if (sw.IsChecked != on) { _quickShowing = true; sw.IsChecked = on; _quickShowing = false; }
+                old.ToolTip = status;
+                continue;
+            }
             var t = new CheckBox { IsChecked = on, VerticalAlignment = VerticalAlignment.Center, Style = (Style)FindResource("Switch") };
             System.Windows.Automation.AutomationProperties.SetName(t, label);
             string qid = id;
-            t.Click += (_, _) => QuickToggle(qid, t.IsChecked == true);
+            // v2.0.6: Checked / Unchecked, not Click: a screen reader toggles the box without a Click
+            t.Checked += (_, _) => { if (!_quickShowing) QuickToggle(qid, true); };
+            t.Unchecked += (_, _) => { if (!_quickShowing) QuickToggle(qid, false); };
             // v1.24 (spec B §2): one 28 px line per switch, what it does now in its tooltip
             var row = new DockPanel { Height = 29, LastChildFill = true, ToolTip = status, Background = Brushes.Transparent };
             DockPanel.SetDock(t, Dock.Right);
@@ -609,6 +625,8 @@ public partial class MainWindow
         if (qc.Id is not null) ApplyCardSize("quick", qc.Size == "L" ? 3 : qc.Size == "M" ? 2 : 1);
     }
 
+    bool _quickShowing;               // the switch is only shown as it is now, nobody clicked it
+
     void QuickToggle(string id, bool on)
     {
         var look = ActiveLookIni();
@@ -621,7 +639,7 @@ public partial class MainWindow
                 break;
             case "locks": TrayWrite(("locks", "on", on ? "true" : "false")); break;
             case "notify": SetNotifyOn(on); break;
-            case "openrgb": TrayWrite(("keyboard", "base", on ? "follow" : "effect")); break;
+            case "openrgb": SetSync(on); break;
             // v1.9.3 (user): switching on brings back what this profile uses ("battery" = the keyboard's own level,
             // "levels" = my colours), not always the keyboard's own; kept in the profile as [battery] indicator_on
             case "battery":

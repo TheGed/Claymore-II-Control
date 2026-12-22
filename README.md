@@ -94,7 +94,7 @@ sources listed below the tables.
 | **Key-press ripples, lock-key lights, key groups** | ✅ Ripples over any effect; Caps / Num / Scroll Lock lights; WASD, arrows, F keys … and your own groups | ❌ Only a ripple effect of its own, on a black background |
 | **Profiles stored on the keyboard** | ✅ All six: edit and sync | ✅ All six **(tested)** |
 | **Profiles that follow the game in front** | ✅ Profile, key set and wheel per program; a rule can have its own profile | ✅ "Scenario Profiles" link a profile to a program **(tested)** |
-| **Remap and macros** | ✅ Other key, combination, text (with date / time / clipboard fields), program or URL, media key, mouse button, off, recorded macros with waits and repeat. Simple ones can also be **stored on the keyboard** (not yet checked on a real keyboard) | ✅ The same kinds; simple ones are stored on the keyboard, the rest need Armoury running **(tested)**. Recording macros needs an extra download **(tested)**; mine broke after updates (others report it too [4]) |
+| **Remap and macros** | ✅ Other key, combination, text (with date / time / clipboard fields), program or URL, media key, mouse button, off, recorded macros with waits and repeat. Simple ones can also be **stored on the keyboard** | ✅ The same kinds; simple ones are stored on the keyboard, the rest need Armoury running **(tested)**. Recording macros needs an extra download **(tested)**; mine broke after updates (others report it too [4]) |
 | **Block Alt + Tab / Alt + F4** | ✅ Per profile | ✅ "Gaming mode" **(tested)** |
 | **Numpad wheel and M1–M4** | ✅ Volume, scroll, sideways scroll, zoom, screen brightness or your own macros, per profile; switch modes on the fly | ❌ No wheel options |
 | **Battery** | ✅ The keyboard's level, plus voltage, an estimate from your own usage, time left, 90-day chart, charge reminders, a battery bar on the tray icon | ⚠️ Level, a taskbar notification **(tested)** |
@@ -141,7 +141,7 @@ Compare the hash with the entry for that exact file in `SHA256SUMS.txt`. If it d
 
 Connect by USB cable or the 2.4 GHz dongle. You can leave the dongle plugged in while charging: the app prefers the cable when both are connected and returns to the dongle when you unplug the cable. Don't run Armoury Crate or SignalRGB alongside it; they'll compete for the keyboard.
 
-**From source** (needs the .NET 10 SDK)
+**From source** (needs the .NET 10 SDK, version 10.0.4xx)
 
 ```powershell
 .\build.ps1
@@ -264,7 +264,7 @@ The optional session log stays on your PC and can be cleared or disabled. **Lock
 
 - **General:** Start lighting at sign-in, after a 5–60 second delay, or not at all. Choose whether the window closes or minimises to the tray, and whether the tray icon starts at sign-in. **Let go of stuck keys** (on by default) releases a key that stays pressed because the dongle lost its release. Check for updates manually or opt into automatic checks; installation still needs your click.
 - **Features:** Enable Focus Timer, Lock Me In, Google Drive Backup or Notification Light as needed. Disabled features don't run in the background. An optional pop-up shows profile changes.
-- **Backup:** Save your settings to a local ZIP or restore selected parts of a backup. Optional Google Drive backup uses browser sign-in and only accesses the app's own backup folder. Any Google account can connect; until Google finishes checking the app's branding, its sign-in page may not show the app's name and logo.
+- **Backup:** Save your settings to a local ZIP or restore selected parts of a backup. Optional Google Drive backup uses browser sign-in and only accesses the app's own backup folder. Any Google account can connect.
 - **Appearance:** Choose from seven window themes and five keyboard-map styles. Follow Windows light or dark mode, pick an accent, and choose side or top navigation.
 - **Language:** The app comes in **12 languages**: English, Deutsch, Türkçe, Русский, Français, Español, Italiano, Português (Brasil), Polski, 日本語, 한국어 and 中文（简体）. Change it under **Appearance** and restart the app. The AI-assisted translations are being checked; wording fixes are welcome.
 - **About:** Find the version (also shown at the bottom of the page list), project links, privacy information and third-party notices.

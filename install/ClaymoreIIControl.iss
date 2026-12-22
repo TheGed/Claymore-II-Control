@@ -118,7 +118,7 @@ Filename: "https://github.com/TheGed/Claymore-II-Control"; Description: "{cm:Git
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM ClaymoreIIControl.exe"; Flags: runhidden waituntilterminated; RunOnceId: "killapp"
-Filename: "{app}\ClaymoreIIControl.exe"; Parameters: "--uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "startup"
+; "--uninstall" (sign-in task, tray entry) runs from CurUninstallStepChanged since v2.0.6
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM ClaymoreIIBridge.exe"; Flags: runhidden waituntilterminated; RunOnceId: "killbridge"
 
 [Code]
@@ -351,10 +351,26 @@ begin
   RegDeleteKeyIncludingSubkeys(HKCU, UninstKey + 'ClaymoreIIControl');
 end;
 
+{ v2.0.6 (review): the sign-in task and the tray's Run entry go even when .NET 10 was uninstalled first: the app can't
+  start then (Windows would show "install .NET" instead), so Setup removes both itself. }
+procedure RemoveStartup;
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ClaymoreIIControl.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if not NetMissing then
+    Exec(ExpandConstant('{app}\ClaymoreIIControl.exe'), '--uninstall', '', SW_HIDE, ewWaitUntilTerminated, Code)
+  else begin
+    Exec(ExpandConstant('{sys}\schtasks.exe'), '/Delete /TN "Claymore II Control" /F', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Claymore II Control (tray)');
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Data: String;
 begin
+  if CurUninstallStep = usUninstall then RemoveStartup;
   if CurUninstallStep = usUninstall then CloseBridgeGently;     { v1.20 (SEC-12); [UninstallRun] still ends it with /F after }
   if (CurUninstallStep <> usPostUninstall) or UninstallSilent then Exit;
   Data := ExpandConstant('{localappdata}\ClaymoreIIControl');

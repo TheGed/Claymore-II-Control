@@ -95,6 +95,8 @@ public partial class MainWindow
         // keyboard charges. After an app restart the steps start over, so a still-low battery is told once more (user).
         if (known && (charging || onCable)) { _lowToldAt = int.MaxValue; _lowLevel = int.MaxValue; }
         int steady = known && !onCable && !charging && BatteryMath.Steady ? BatteryMath.Shown(s) : -1;
+        // v2.0.6 (review): well above it = charged where the app couldn't see it (a wall charger, the PC off): a new discharge
+        if (steady >= 0 && _lowLevel != int.MaxValue && steady >= _lowLevel + 10) { _lowToldAt = int.MaxValue; _lowLevel = int.MaxValue; }
         if (steady >= 0) _lowLevel = Math.Min(_lowLevel, steady);
         int lowLevel = _lowLevel == int.MaxValue ? -1 : _lowLevel;
         if (known && !onCable && !charging && lowLevel >= 0 && lowLevel <= LowPct) low = true;

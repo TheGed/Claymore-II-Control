@@ -324,13 +324,15 @@ def cmd_check():
         if not f.endswith('.json') or f == 'keys.json' or f.startswith('_'):
             continue
         tr = json.load(io.open(os.path.join(LANG, f), encoding='utf-8-sig'))
-        missing = [k for k in keys if k not in tr]
+        missing = [k for k in keys if not (tr.get(k) or '').strip()]
         unused = [k for k in tr if k not in keys]
         broken = [k for k, v in tr.items() if k in keys and holes(k) != holes(v)]
         print(f'{f}: {len(tr)} entries, missing {len(missing)}, unused {len(unused)}, placeholder errors {len(broken)}')
         for k in broken[:20]:
             print('   placeholders:', json.dumps(k, ensure_ascii=False)[:120])
-        bad += len(broken)
+        for k in missing[:20]:
+            print('   missing:', json.dumps(k, ensure_ascii=False)[:120])
+        bad += len(broken) + len(missing)
     return bad
 
 

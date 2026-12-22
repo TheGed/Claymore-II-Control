@@ -2309,5 +2309,11 @@
  "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "定義済みの組み合わせを選ぶか、回転方向を選んで下でショートカットまたはマクロを割り当て、[保存] を押してください。キーボードの音量調整はオフになります。",
  "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "例: notepad.exe、C:\\Games\\game.exe、https://…",
  "next mode / hold use the wheel's settings (Key: Wheel)": "次のモードへの切り替え / 長押しにはホイールの設定を使用 (キー: ホイール)",
- "Don't use \\ / : * ? \" < > | in the name.": "名前に \\ / : * ? \" < > | は使わないでください。"
+ "Don't use \\ / : * ? \" < > | in the name.": "名前に \\ / : * ? \" < > | は使わないでください。",
+ "Still stored on the keyboard: {0}. Switch to the profile they were stored in, wake the keyboard and try again.": "キーボードにまだ保存されています：{0}。保存したときのプロファイルに切り替え、キーボードをスリープから復帰させて、もう一度お試しください。",
+ "Nothing in the app keeps it dark: the lights are on (about {0}%). If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.": "アプリの設定が原因ではありません。ライトは点灯しています（約{0}%）。キーボードが暗い場合は、キーを押すか（スリープ中の可能性があります）、ケーブル / ドングルを確認してください。",
+ "Nothing in the app keeps it dark: the lights are on. If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.": "アプリの設定が原因ではありません。ライトは点灯しています。キーボードが暗い場合は、キーを押すか（スリープ中の可能性があります）、ケーブル / ドングルを確認してください。",
+ "Open download page": "ダウンロードページを開く",
+ "The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.": "ブラウザーでダウンロードページを開きました。新しいポータブル版をダウンロードし、アプリを終了してから、そのファイルをこのフォルダーに上書きコピーしてください。設定は Data フォルダーに残ります。",
+ "Don't use two dots in a row in the name.": "名前にピリオドを2つ続けて使わないでください。"
 }

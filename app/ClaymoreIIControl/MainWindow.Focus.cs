@@ -362,6 +362,8 @@ public partial class MainWindow
             case "every": _app.LongBreakEvery = Math.Clamp(v, 1, 12); break;
         }
         _app.Save();
+        LoadFocusSettings();               // v2.0.6 (review): a number outside the range shows what is used
+        _focus?.RefreshReady();
         ShowFocus();
     }
 
@@ -415,6 +417,7 @@ public partial class MainWindow
         _app.Save();
         LoadFocusSettings();
         LoadFocusExtras();
+        _focus?.RefreshReady();
         ShowFocus();
     }
 
@@ -588,10 +591,10 @@ public partial class MainWindow
     /// <summary>"M1", "M1 + M2", or the key cap name.</summary>
     static string FocusKeyText(string key) => key.Contains('+') ? key.Replace("+", " + ") : key is "M1" or "M2" or "M3" or "M4" ? key : KeyboardLayout.DisplayName(key);
 
-    void FocusKey_Changed(object sender, SelectionChangedEventArgs e)
+    async void FocusKey_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_focusKeysLoading || sender is not ComboBox { Tag: string job, SelectedItem: ComboBoxItem { Tag: string key } }) return;
-        if (!AssignFocusKeys(new[] { (job, key) })) { BuildFocusKeys(); return; }
+        await AssignFocusKeys(new[] { (job, key) });
         BuildFocusKeys();
     }
 
@@ -654,15 +657,15 @@ public partial class MainWindow
         _app.Save();
     }
 
-    internal void FocusSuggestedKeys()
+    internal async void FocusSuggestedKeys()
     {
-        AssignFocusKeys(FocusSuggested);
+        await AssignFocusKeys(FocusSuggested);
         BuildFocusKeys();
     }
 
     /// <summary>Gives each job its key (key "" = none). A key that already has another job is only replaced after asking.
     /// Returns false when the user said no.</summary>
-    bool AssignFocusKeys(IEnumerable<(string Job, string Key)> pairs)
+    async Task<bool> AssignFocusKeys(IEnumerable<(string Job, string Key)> pairs)
     {
         var ini = KeysIni();
         var list = pairs.ToList();
@@ -672,6 +675,10 @@ public partial class MainWindow
         if (taken.Count > 0 && !Dialog.Confirm(this, L.T("Replace this key assignment?"),
                 string.Join("\n", taken.Select(t => L.F($"{KeyboardLayout.DisplayName(t.Key)} now: {DescribeAction(t.Old)}"))) + L.T("\n\nThe key will control the focus timer instead."), L.T("Replace")))
             return false;
+        // v2.0.6 (review): a key stored in the keyboard gets its normal job back there first, or the timer never sees it
+        string set = CurrentSet;
+        if (!await HwToApp(ini, taken.Select(t => t.Key)) || set != CurrentSet) return false;
+        ini = KeysIni();
         foreach (var (job, key) in list)
         {
             // one key per job: the job leaves the key it had before

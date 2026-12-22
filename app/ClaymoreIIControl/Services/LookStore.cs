@@ -17,6 +17,7 @@ public static class LookStore
 
     public static bool IsLookKey(string section, string key) =>
         ProfileStore.Keys.Any(k => k.Section == section && k.Key == key) || section is "fixed" or "locks"
+        || (section == "keyboard" && key == "before_sync")          // v2.0.6: what the preset showed before OpenRGB sync (app only)
         || (section == "effect" && (key.StartsWith("speed_") || key.StartsWith("beam_width_") || key.StartsWith("reverse_")));   // v1.9.6: per effect
 
     public static string? LookOf(int slot) => new IniFile(SlotStore.FileOf(slot)).Get("profile", "look") is { Length: > 0 } l ? l : null;
@@ -26,9 +27,19 @@ public static class LookStore
         var f = new IniFile(SlotStore.FileOf(slot)); f.Set("profile", "look", look); f.Save();
     }
 
-    /// <summary>Profiles using a look, as their slot tags (1–5, Default).</summary>
-    public static List<string> UsedBy(string look) =>
-        Enumerable.Range(1, SlotStore.Count).Where(n => string.Equals(LookOf(n), look, StringComparison.OrdinalIgnoreCase)).Select(SlotStore.Tag).ToList();
+    /// <summary>What uses a look: profiles as their slot tags (1–5, Default), then (v2.0.6, review) the programs whose app
+    /// rule has a profile of its own with it, or an older rule that names it.</summary>
+    public static List<string> UsedBy(string look)
+    {
+        var used = Enumerable.Range(1, SlotStore.Count).Where(n => string.Equals(LookOf(n), look, StringComparison.OrdinalIgnoreCase)).Select(SlotStore.Tag).ToList();
+        try
+        {
+            foreach (var r in AppRuleStore.List())
+                if (string.Equals(r.Own ? new IniFile(GameStore.FileOf(r.Exe)).Get("profile", "look") : r.Slot == 0 ? r.Profile : null, look, StringComparison.OrdinalIgnoreCase)) used.Add(r.Exe);
+        }
+        catch (Exception e) { AppLog.Write("Preset use in app rules: " + e.Message); }
+        return used;
+    }
 
     /// <summary>A new look: the lighting of <paramref name="from"/> (or the defaults), lock-key lights on and white.</summary>
     public static void Create(string name, string? from)
@@ -45,6 +56,23 @@ public static class LookStore
     {
         ProfileStore.Rename(from, to);
         for (int n = 1; n <= SlotStore.Count; n++) if (string.Equals(LookOf(n), from, StringComparison.OrdinalIgnoreCase)) SetLook(n, to);
+        FollowRename(new(StringComparer.OrdinalIgnoreCase) { [from] = to });
+    }
+
+    /// <summary>App rules (Apps.ini) and their own profiles (Games\*.ini) name a renamed preset by its new name.</summary>
+    static void FollowRename(Dictionary<string, string> map)
+    {
+        if (Directory.Exists(GameStore.Dir))
+            foreach (var f in Directory.GetFiles(GameStore.Dir, "*.ini"))
+            {
+                var g = new IniFile(f);
+                if (g.Get("profile", "look") is { } l && map.TryGetValue(l, out var to)) { g.Set("profile", "look", to); g.Save(); }
+            }
+        var apps = new IniFile(AppRuleStore.FilePath);
+        bool changed = false;
+        foreach (var s in apps.Sections())
+            if (apps.Get(s, "profile") is { } l && map.TryGetValue(l, out var to)) { apps.Set(s, "profile", to); changed = true; }
+        if (changed) apps.Save();
     }
 
     /// <summary>First v1.6 start: each profile's own lighting (v1.4 kept it in the profile file) becomes a look named
@@ -82,27 +110,14 @@ public static class LookStore
     {
         if (!Directory.Exists(Dir)) return;
         var rx = new System.Text.RegularExpressions.Regex(@"^(.*\S) look( \d+)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var n in ProfileStore.List())
         {
             var m = rx.Match(n);
             if (!m.Success) continue;
             string stem = m.Groups[1].Value, to = stem + " preset" + m.Groups[2].Value;
             for (int i = 2; ProfileStore.Exists(to); i++) to = $"{stem} preset {i}";
-            try { Rename(n, to); map[n] = to; } catch { }
+            try { Rename(n, to); } catch { }          // profiles, app rules and their own profiles follow
         }
-        if (map.Count == 0) return;
-        if (Directory.Exists(GameStore.Dir))
-            foreach (var f in Directory.GetFiles(GameStore.Dir, "*.ini"))
-            {
-                var g = new IniFile(f);
-                if (g.Get("profile", "look") is { } l && map.TryGetValue(l, out var to)) { g.Set("profile", "look", to); g.Save(); }
-            }
-        var apps = new IniFile(AppRuleStore.FilePath);
-        bool changed = false;
-        foreach (var s in apps.Sections())
-            if (apps.Get(s, "profile") is { } l && map.TryGetValue(l, out var to)) { apps.Set(s, "profile", to); changed = true; }
-        if (changed) apps.Save();
     }
 
     public static void Migrate(IniFile main)

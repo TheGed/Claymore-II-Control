@@ -32,10 +32,15 @@ function Send($s, [uint32]$dev, [uint32]$id, [byte[]]$data = @()) {
     [BitConverter]::GetBytes([uint32]$data.Length).CopyTo($h, 12); $data.CopyTo($h, 16)
     $s.Write($h, 0, $h.Length)
 }
+function ReadAll($s, [int]$n) {
+    $b = [byte[]]::new($n); $o = 0
+    while ($o -lt $n) { $r = $s.Read($b, $o, $n - $o); if ($r -eq 0) { throw 'OpenRGB closed the connection' }; $o += $r }
+    return , $b
+}
 function Wait($s, [uint32]$id) {
     while ($true) {
-        $h = [byte[]]::new(16); $o = 0; while ($o -lt 16) { $o += $s.Read($h, $o, 16 - $o) }
-        $n = [BitConverter]::ToUInt32($h, 12); $b = [byte[]]::new($n); $o = 0; while ($o -lt $n) { $o += $s.Read($b, $o, $n - $o) }
+        $h = ReadAll $s 16
+        $n = [BitConverter]::ToUInt32($h, 12); $b = ReadAll $s $n
         if ([BitConverter]::ToUInt32($h, 8) -eq $id) { return $b }
     }
 }

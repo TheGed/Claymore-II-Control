@@ -63,12 +63,8 @@ static partial class ClaymoreIIBridge
         foreach (var p in all)
         {
             if (p.T != null) try { p.T.Dispose(); } catch { }
-            lock (p)
-            {
-                p.Fired = true; p.Released = true;
-                try { if (p.HoldVk >= 0) SendVk(p.HoldVk, true); if (p.HoldMouse != null) SendMouse(p.HoldMouse, true); } catch { }
-                p.HoldVk = -1; p.HoldMouse = null;
-            }
+            lock (p) p.Fired = true;
+            try { LetGo(p); } catch { }
         }
     }
 
@@ -85,13 +81,19 @@ static partial class ClaymoreIIBridge
         }
         if (p.T != null) p.T.Dispose();
         if (tap) ThreadPool.QueueUserWorkItem(_ => RunTap(p));
-        else lock (p)
-        {
-            p.Released = true;
-            if (p.HoldVk >= 0) { SendVk(p.HoldVk, true); p.HoldVk = -1; }
-            if (p.HoldMouse != null) { SendMouse(p.HoldMouse, true); p.HoldMouse = null; }
-        }
+        else LetGo(p);
         return true;
+    }
+
+    /// <summary>v2.0.6 (review): nothing is sent inside lock (p). SendInput waits for our own key hook, and the hook thread
+    /// may be waiting for that lock (a [hold] key let go just as its timer fires): every key on the PC stood still until
+    /// Windows gave up on the hook.</summary>
+    static void LetGo(TapHoldPress p)
+    {
+        int vk; string mouse;
+        lock (p) { p.Released = true; vk = p.HoldVk; mouse = p.HoldMouse; p.HoldVk = -1; p.HoldMouse = null; }
+        if (vk >= 0) SendVk(vk, true);
+        if (mouse != null) SendMouse(mouse, true);
     }
 
     /// <summary>Another key went down while a press waits: it counts as held now. True when that put a key down
@@ -107,23 +109,15 @@ static partial class ClaymoreIIBridge
 
     static void FireHold(TapHoldPress p)
     {
-        lock (p)
-        {
-            if (p.Fired) return;
-            p.Fired = true;
-            string a = p.Hold; int vk;
-            if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk))
-            {
-                SendVk(vk, false);
-                if (p.Released) SendVk(vk, true); else p.HoldVk = vk;
-            }
-            else if (a.StartsWith("mouse:", StringComparison.OrdinalIgnoreCase) && IsMouseButton(a.Substring(6)))
-            {
-                SendMouse(a.Substring(6), false);
-                if (p.Released) SendMouse(a.Substring(6), true); else p.HoldMouse = a.Substring(6);
-            }
-            else ThreadPool.QueueUserWorkItem(_ => RunAction(a));
-        }
+        lock (p) { if (p.Fired) return; p.Fired = true; }
+        string a = p.Hold, mouse = null; int vk;
+        if (a.StartsWith("key:", StringComparison.OrdinalIgnoreCase) && a.IndexOf('+') < 0 && VK.TryGetValue(a.Substring(4).Trim(), out vk)) SendVk(vk, false);
+        else if (a.StartsWith("mouse:", StringComparison.OrdinalIgnoreCase) && IsMouseButton(a.Substring(6))) { vk = -1; mouse = a.Substring(6); SendMouse(mouse, false); }
+        else { ThreadPool.QueueUserWorkItem(_ => RunAction(a)); return; }
+        bool gone;
+        lock (p) { gone = p.Released; if (!gone) { p.HoldVk = vk; p.HoldMouse = mouse; } }
+        if (!gone) return;                                  // let go while it was being pressed: up again
+        if (vk >= 0) SendVk(vk, true); else SendMouse(mouse, true);
     }
 
     static void RunTap(TapHoldPress p)
@@ -193,7 +187,8 @@ static partial class ClaymoreIIBridge
     }
 
     // ---- F7: recorded step macros ------------------------------------------------------------------------
-    class SeqRun { public volatile bool Stop; }
+    class SeqRun { public volatile bool Stop, Endless; }
+    static int seqActive;                     // v2.0.6: macros playing right now (also ones already told to stop)
     static readonly Dictionary<string, SeqRun> seqRunning = new Dictionary<string, SeqRun>();
 
     /// <summary>Plays a seq: macro on the calling (thread-pool) thread; a second trigger of the same macro stops it.</summary>
@@ -207,6 +202,7 @@ static partial class ClaymoreIIBridge
             seqRunning[action] = run;
         }
         var down = new List<int>();               // keys this macro holds right now
+        Interlocked.Increment(ref seqActive);
         try
         {
             string[] parts = arg.Split('|');
@@ -224,6 +220,7 @@ static partial class ClaymoreIIBridge
                 if (steps.Count >= 500) break;
             }
             if (steps.Count == 0) return;
+            run.Endless = repeat == 0;
             int totalWait = 0;
             foreach (var st in steps) if (st.Key == 'w') totalWait += st.Value;
             for (int round = 0; repeat == 0 || round < repeat; round++)
@@ -248,12 +245,41 @@ static partial class ClaymoreIIBridge
         {
             for (int i = down.Count - 1; i >= 0; i--) try { SendVk(down[i], true); } catch { }
             lock (seqRunning) { SeqRun cur; if (seqRunning.TryGetValue(action, out cur) && cur == run) seqRunning.Remove(action); }
+            Interlocked.Decrement(ref seqActive);
         }
     }
 
     static void SeqSleep(SeqRun run, int ms)
     {
         while (ms > 0 && !run.Stop) { int d = Math.Min(ms, 50); Thread.Sleep(d); ms -= d; }
+    }
+
+    /// <summary>v2.0.6 (review): the bridge is about to end: stop the playing macros and give them up to 300 ms to let go
+    /// of the keys they hold (their clean-up doesn't run once the process ends).</summary>
+    static void EndSequences()
+    {
+        StopSequences();
+        for (int i = 0; i < 30 && Thread.VolatileRead(ref seqActive) > 0; i++) Thread.Sleep(10);
+    }
+
+    /// <summary>v2.0.6 (review): a "repeat until pressed again" macro whose key set is no longer in use stops: the key that
+    /// would stop it has another job now. Macros with an end play on (one may have started the program that switched).</summary>
+    static void StopOrphanSequences(Settings s)
+    {
+        lock (seqRunning)
+        {
+            if (seqRunning.Count == 0) return;
+            var gone = new List<string>();
+            foreach (var r in seqRunning)
+            {
+                if (!r.Value.Endless) continue;
+                bool there = false;
+                foreach (var a in s.Keys.Values) if (a.Trim() == r.Key) { there = true; break; }
+                if (!there) foreach (var a in s.Hold.Values) if (a.Trim() == r.Key) { there = true; break; }
+                if (!there) { r.Value.Stop = true; gone.Add(r.Key); }
+            }
+            foreach (string a in gone) seqRunning.Remove(a);
+        }
     }
 
     /// <summary>Stops every playing step macro (panic keys, macros turned off).</summary>

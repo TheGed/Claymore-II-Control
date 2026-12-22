@@ -2309,5 +2309,11 @@
  "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "Wählen Sie ein fertiges Paar oder wählen Sie eine Drehrichtung, weisen Sie ihr unten einen Kurzbefehl / ein Makro zu und klicken Sie auf „Speichern“. Das Rad ändert die Lautstärke nicht mehr.",
  "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "z. B. notepad.exe, C:\\Games\\game.exe, https://…",
  "next mode / hold use the wheel's settings (Key: Wheel)": "nächster Modus / halten verwenden die Radeinstellungen (Taste: Rad)",
- "Don't use \\ / : * ? \" < > | in the name.": "Verwenden Sie im Namen keine dieser Zeichen: \\ / : * ? \" < > |"
+ "Don't use \\ / : * ? \" < > | in the name.": "Verwenden Sie im Namen keine dieser Zeichen: \\ / : * ? \" < > |",
+ "Still stored on the keyboard: {0}. Switch to the profile they were stored in, wake the keyboard and try again.": "Noch auf der Tastatur gespeichert: {0}. Wechseln Sie zu dem Profil, in dem sie gespeichert wurden, wecken Sie die Tastatur auf und versuchen Sie es erneut.",
+ "Nothing in the app keeps it dark: the lights are on (about {0}%). If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.": "Die App hält die Tastatur nicht dunkel: Die Beleuchtung ist an (etwa {0}%). Wenn die Tastatur trotzdem dunkel ist, drücken Sie eine Taste (sie ist möglicherweise im Ruhezustand) oder prüfen Sie Kabel / Dongle.",
+ "Nothing in the app keeps it dark: the lights are on. If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.": "Die App hält die Tastatur nicht dunkel: Die Beleuchtung ist an. Wenn die Tastatur trotzdem dunkel ist, drücken Sie eine Taste (sie ist möglicherweise im Ruhezustand) oder prüfen Sie Kabel / Dongle.",
+ "Open download page": "Downloadseite öffnen",
+ "The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.": "Die Downloadseite ist im Browser geöffnet. Laden Sie die neue portable Version herunter, beenden Sie die App und kopieren Sie die neuen Dateien über die in diesem Ordner. Ihre Einstellungen bleiben im Ordner Data erhalten.",
+ "Don't use two dots in a row in the name.": "Verwenden Sie im Namen keine zwei Punkte hintereinander."
 }

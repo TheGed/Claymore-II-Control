@@ -51,6 +51,9 @@ sealed class FocusTimer
         _autoAt = DateTime.MinValue;
     }
 
+    /// <summary>v2.0.6 (review): the minutes changed while a phase waits for Start: it takes the new length.</summary>
+    public void RefreshReady() { if (Ready) { TotalSeconds = Minutes(Phase); _pausedLeft = TotalSeconds; } }
+
     /// <summary>Focus mode on: the first focus session waits for Start.</summary>
     public void TurnOn() { if (Active) return; Done = 0; Begin("focus", true); }
 

@@ -381,7 +381,9 @@ public partial class MainWindow
             return new(L.T("OpenRGB sync is on, but the app isn't receiving lighting from OpenRGB."), L.T("Open Lighting"), () => { ShowFromTrayIfHidden(); Select("Lighting", "Looks"); }, true);
         if (dark)
             return new(L.T("The colours of the lighting are very dark or black."), L.T("Open Lighting"), () => { ShowFromTrayIfHidden(); Select("Lighting", "Looks"); }, true);
-        return new($"Nothing in the app keeps it dark: the lights are on{(s.Lit >= 0 ? L.F($" (about {s.Lit}%)") : "")}. If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.", null, null, false);
+        // v2.0.6 (review): whole sentences, so it is translated
+        return new(s.Lit >= 0 ? L.F($"Nothing in the app keeps it dark: the lights are on (about {s.Lit}%). If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.")
+                              : L.T("Nothing in the app keeps it dark: the lights are on. If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle."), null, null, false);
     }
 
     void ShowFromTrayIfHidden() { if (!IsVisible || WindowState == WindowState.Minimized) ShowFromTray(); }

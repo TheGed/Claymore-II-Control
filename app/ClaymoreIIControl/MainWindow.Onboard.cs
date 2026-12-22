@@ -201,7 +201,7 @@ public partial class MainWindow
         // the keyboard's own effects can't show these app effects: take the closest and say so on the slot (user, v1.9)
         string? missing = null;
         if (bas == "off") { s.Effect = "static"; s.Color1 = "000000"; s.Brightness = 0; }      // v1.9.6: lights off
-        else if (bas == "static") { s.Effect = "static"; s.Color1 = Get("keyboard", "base_color", "0040FF").TrimStart('#').ToUpperInvariant(); s.Brightness = 100; }
+        else if (bas == "static") { s.Effect = "static"; s.Color1 = Get("keyboard", "base_color", "0040FF").TrimStart('#').ToUpperInvariant(); }     // v2.0.6 (review): with the preset's brightness (it was always 100)
         else switch (eff)
         {
             case "static": s.Effect = "static"; s.Color1 = c1; break;

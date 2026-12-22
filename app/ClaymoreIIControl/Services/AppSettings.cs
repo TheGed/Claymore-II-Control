@@ -198,9 +198,21 @@ public sealed class AppSettings
         if (!File.Exists(FilePath)) return UiTestMode.On ? new() : new() { Extras = new() };
         try
         {
-            var a = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new();
+            // v2.0.6 (review): the file can be held for a moment at sign-in (virus scanner, sync tool): try for a second
+            string text = "";
+            for (int tryNo = 1; ; tryNo++)
+                try { text = File.ReadAllText(FilePath); break; }
+                catch (Exception e) when (tryNo < 20 && e is not (FileNotFoundException or DirectoryNotFoundException) && e is IOException or UnauthorizedAccessException) { Thread.Sleep(50); }
+            var a = JsonSerializer.Deserialize<AppSettings>(text) ?? new();
             if (a.LegacyClientSecret is { Length: > 0 } l) { a.DriveClientSecret = l; a.Save(); }   // v1.9.15: encrypt the old plain secret
             return a;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException && File.Exists(FilePath))
+        {
+            // v2.0.6 (review): still held: the file is fine, so run on defaults and never write them over it
+            Frozen = true;
+            AppLog.Write("app.json is in use by another program (" + e.Message + "): using defaults, nothing is saved until the app restarts");
+            return new() { FirstRunDone = true, TourDone = true, PresetsRenamed = true, TrayStartDefaultDone = true, FocusKeysDefaulted = true, FocusChordMigrated = true, AskedCloseBehaviour = true, CloseToTray = true };
         }
         catch (Exception e)
         {

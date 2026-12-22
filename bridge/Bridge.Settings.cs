@@ -91,6 +91,7 @@ static partial class ClaymoreIIBridge
         public string RuleExe = "";                 // program whose app rule is active right now ("" = none)
         public Dictionary<string, string> Keys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         // v1.12 F5: [hold] key = job while the key is held ([keys] = its tap job); [macros] hold_ms = when a press counts as held
+        public Dictionary<string, int> HwSlots = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);   // v2.0.6: [hw] key = 1,3: the profiles whose keyboard memory holds its "hw:" job (bit 0 = profile 1)
         public Dictionary<string, string> Hold = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public int HoldMs = 200;
         public bool MacrosEnabled = true;
@@ -492,7 +493,7 @@ static partial class ClaymoreIIBridge
                 if (rule != null && rule.Slot == 0 && !rule.Own && rule.Macros.Length > 0) s.MacroSet = rule.Macros;
                 string setPath = IsDefaultSet(s.MacroSet) ? null : NamedFile("Macros", s.MacroSet);
                 if (setPath != lastSetPath) { lastSetPath = setPath; if (pass < 3) continue; }   // the set changed: redo with its file in the signature
-                if (setPath != null) { s.Keys.Clear(); s.Hold.Clear(); ParseIni(setPath, s, 2); }
+                if (setPath != null) { s.Keys.Clear(); s.Hold.Clear(); s.HwSlots.Clear(); ParseIni(setPath, s, 2); }
                 s.RuleExe = rule != null ? exe : "";
                 s.Slot = slotPath != null || gamePath != null ? slot : 0;
                 if (panicOverride >= 0) { if (s.MacrosEnabled != panicFileWas) panicOverride = -1; else s.MacrosEnabled = panicOverride == 1; }   // v2.0.3 (review H8)
@@ -501,6 +502,7 @@ static partial class ClaymoreIIBridge
                 appliedSig = sig;
                 cfg = s;
                 ReleaseRemaps("settings changed");               // v1.20 (COD-1): a held remap of the old settings lets go
+                StopOrphanSequences(s);
                 ProfileSignal(s.Slot, rule != null && rule.Slot > 0 && !rule.Own ? "" : s.RuleExe);   // v2.0.0: plain profile rule = only the slot counts
                 dirty = true; resendFrame = true;
                 lastBridgeActivity = DateTime.UtcNow;            // a settings change counts as activity (idle pause)
@@ -508,8 +510,7 @@ static partial class ClaymoreIIBridge
                 if (s.RuleExe != loggedRule)
                 {
                     loggedRule = s.RuleExe;
-                    Log(rule == null ? "App rule ended (normal settings)" : "App rule -> " + exe + (rule.Own ? " (own game profile" + (gamePath == null ? ", file missing" : "") + ")" : rule.Slot > 0 ? " (profile " + rule.Slot + ")" :
-                        " (look " + (rule.Profile.Length > 0 ? rule.Profile : "-") + ", macros " + (rule.Macros.Length > 0 ? rule.Macros : "-") + ")"));
+                    Log(rule == null ? "App rule ended (normal settings)" : "App rule on" + (rule.Own ? " (own game profile" + (gamePath == null ? ", file missing" : "") + ")" : rule.Slot > 0 ? " (profile " + rule.Slot + ")" : " (preset / key set)"));   // v2.0.6: never the program's name (PRIVACY.md)
                 }
                 return;
             }
@@ -531,7 +532,7 @@ static partial class ClaymoreIIBridge
                 if (line[0] == '[') { section = line.Trim('[', ']').Trim().ToLowerInvariant(); continue; }
                 int eq = line.IndexOf('='); if (eq < 0) continue;
                 string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
-                if (mode == 2 && section != "keys" && section != "hold") continue;
+                if (mode == 2 && section != "keys" && section != "hold" && section != "hw") continue;
                 if (section == "profile") { if (k == "look" && mode == 3) s.Look = SafeName(v, "look"); continue; }
                 bool lighting = (section == "effect" && k != "fps") || section == "ripple" || (section == "keyboard" && (k == "base" || k == "base_color" || k == "fixed_brightness"));
                 if (mode >= 4)
@@ -628,12 +629,13 @@ static partial class ClaymoreIIBridge
                     if (fi >= 0 && fc != null) s.Fixed[fi] = fc;
                     continue;
                 }
-                if (section == "performance" && k == "still_resend") { double sr; if (double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out sr)) s.StillResend = Math.Max(1, Math.Min(10, sr)); continue; }
+                if (section == "performance" && k == "still_resend") { double sr; if (Fin(v, out sr)) s.StillResend = Math.Max(1, Math.Min(10, sr)); continue; }
                 if (section == "performance" && k == "device_watch") { s.DeviceWatch = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1"; continue; }
                 if (section == "debug" && k == "read_only") { s.ReadOnly = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1"; continue; }
                 if (section == "debug" && k == "desk_tests") { s.DeskTests = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1"; continue; }
                 if (section == "macros" && k == "set") { s.MacroSet = SafeName(v, "macro set"); continue; }
                 if (section == "keys") { if (v.Length > 0) s.Keys[line.Substring(0, eq).Trim()] = v; continue; }
+                if (section == "hw") { int hs = 0, hn; foreach (string p in v.Split(',')) if (int.TryParse(p.Trim(), out hn) && hn >= 1 && hn <= 6) hs |= 1 << (hn - 1); if (hs != 0) s.HwSlots[line.Substring(0, eq).Trim()] = hs; continue; }   // v2.0.6
                 if (section == "hold") { if (v.Length > 0) s.Hold[line.Substring(0, eq).Trim()] = v; continue; }   // v1.12 F5
                 if (section == "macros" && k == "hold_ms") { int hm; if (int.TryParse(v, out hm)) s.HoldMs = Math.Max(100, Math.Min(1000, hm)); continue; }
                 if (section == "battery" && k == "low") { int lo; if (int.TryParse(v, out lo)) s.GaugeLow = Math.Max(1, Math.Min(99, lo)); continue; }

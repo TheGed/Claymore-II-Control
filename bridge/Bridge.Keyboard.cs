@@ -713,7 +713,7 @@ static partial class ClaymoreIIBridge
     // suspended keyboard could stop the loop (no frames, no answers to the app: "Helper not responding"). Now the control
     // handle is a second, overlapped handle on the same interface: each write waits at most WRITE_LIMIT_MS, then it is
     // cancelled and fails like any other write (callers already handle IOException).
-    const int WRITE_LIMIT_MS = 1000;
+    const int WRITE_LIMIT_MS = 1000, LOCK_LIMIT_MS = WRITE_LIMIT_MS + 100;   // v2.0.6: a slow write of another thread is waited for, not taken for a dead keyboard
     static volatile bool ctrlOverlapped;
     static ManualResetEvent writeEvent = new ManualResetEvent(false);   // v2.0.4 (Neon review #5): replaced with the blocks below
     static IntPtr writeOv, writeBuf;                     // unmanaged: the driver may touch them until the write completes
@@ -748,7 +748,7 @@ static partial class ClaymoreIIBridge
             if (err != 997) throw new IOException("HID write failed: " + err);       // 997 = ERROR_IO_PENDING
             if (!writeEvent.WaitOne(WRITE_LIMIT_MS))
             {
-                CancelIoEx(h, writeOv);
+                try { CancelIoEx(h, writeOv); } catch (ObjectDisposedException) { }     // v2.0.6: closed meanwhile (that cancels it too)
                 if (!writeEvent.WaitOne(1000))
                 {
                     // the driver didn't finish the cancel yet: it may still use these blocks, so never reuse them
@@ -806,7 +806,7 @@ static partial class ClaymoreIIBridge
         }
         if (pairingActive && !pairWriter) throw new IOException("dongle pairing in progress");
         if (!sandbox && usbKind == "dongle" && !linkProbe && !pairWriter && ctrl != null && !FramesReady()) throw new IOException("keyboard not linked (dongle link " + LinkWord() + ")");
-        if (!Monitor.TryEnter(writeLock, 500)) throw new IOException("keyboard busy / not responding");
+        if (!Monitor.TryEnter(writeLock, LOCK_LIMIT_MS)) throw new IOException("keyboard busy / not responding");
         try
         {
             var h = ctrl;
@@ -817,6 +817,9 @@ static partial class ClaymoreIIBridge
             if (data.Length >= 2 && data[1] == 0x12) { LinkQuerySent(); Interlocked.Exchange(ref queryQuietUntil, DateTime.UtcNow.Ticks + QUERY_QUIET_MS * TimeSpan.TicksPerMillisecond); }
             if (sandbox) Sandbox.Write(buf);
         }
+        // v2.0.6 (review): the keyboard was closed (unplugged, reopened) under this write. Callers on pool threads only expect
+        // an IOException; anything else would end the bridge.
+        catch (ObjectDisposedException) { throw new IOException("HID write failed: closed"); }
         finally { Monitor.Exit(writeLock); }
     }
 
@@ -886,7 +889,9 @@ static partial class ClaymoreIIBridge
         else
         {
             linkDownAt = now;
-            ReleaseHeld("dongle link down");
+            // v2.0.6 (review): the keyboard's last report still had keys down: Windows' driver goes on repeating them, and a
+            // repeat pressed the key (or its remap) again 30 ms after we had let go of it
+            ReleaseHeld("dongle link down", null, Interlocked.Read(ref ksBitsTicks) != 0 && Interlocked.Read(ref ksEmptyTicks) == 0);
             linkDownWhy = onboardMode ? 2 : (kbIdlePaused || blackout || KbMaySleep()) ? 0 : 1;
             Log("Dongle link down (" + src + "): " + (linkDownWhy == 0 ? "the keyboard sleeps (lights were off, or no key pressed for the sleep time + 1 min)" : linkDownWhy == 1 ? "a key was pressed within the sleep time + 1 min, so the keyboard was probably switched off or is out of range" : "the keyboard sleeps or is off") + "; sending nothing until it links up");
         }
@@ -1087,7 +1092,7 @@ static partial class ClaymoreIIBridge
         // status query) waits for the frame to finish instead of landing in the middle of it.
         if (framePkt == null || framePkt.Length != Math.Max(65, reportLen)) framePkt = new byte[Math.Max(65, reportLen)];
         byte[] pkt = framePkt;
-        if (!Monitor.TryEnter(writeLock, 500)) throw new IOException("keyboard busy / not responding");
+        if (!Monitor.TryEnter(writeLock, LOCK_LIMIT_MS)) throw new IOException("keyboard busy / not responding");
         try
         {
             for (int n = 0; n < 8; n++)

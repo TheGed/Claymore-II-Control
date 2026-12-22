@@ -236,6 +236,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
         byte[] sentFrame = null; object sentSide = null, sentTest = null, sentIds = null;   // what the keyboard shows now
         DateTime lastQuery = DateTime.MinValue, lastSend = DateTime.MinValue, lastIni = DateTime.MinValue, lastBattery = DateTime.MinValue, lastHistory = DateTime.UtcNow;
         bool animating = false;
+        DateTime lastPass = DateTime.UtcNow;
         // While the keyboard is gone the loop doesn't sleep: it waits for the next open try in Socket.Select, so app
         // commands are still answered and OpenRGB packets don't pile up.
         DateTime retryAt = DateTime.MinValue;
@@ -246,12 +247,32 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
         {
             SlowPass(passSw); passSw.Restart(); loopPhase = "settings";
             DateTime now = DateTime.UtcNow;
+            // v2.0.6 (review): the PC's clock was set back: everything the loop times would wait that long (no frames over the
+            // dongle, no questions, no reconnect). Start all of it anew.
+            if ((lastPass - now).TotalSeconds > 1)
+            {
+                Log("The PC's clock went back " + (lastPass - now).TotalSeconds.ToString("0") + " s");
+                lastSend = lastQuery = lastBattery = lastIni = retryAt = linkProbeAt = lastDeviceList = lastWiredLook = lastLightSample = lastHookLog = lastPowerFix = DateTime.MinValue;
+                lastHistory = openedAt = e131Retry = appCheckAt = now;
+                if (linkDownAt > now) linkDownAt = now;
+                if (watchdogUntil > now.AddSeconds(90)) watchdogUntil = now.AddSeconds(90);
+                Interlocked.Exchange(ref queryQuietUntil, 0);
+                if (Interlocked.Read(ref linkUpTicks) > now.Ticks) Interlocked.Exchange(ref linkUpTicks, 0);
+                dirty = true;
+            }
+            lastPass = now;
+            // v2.0.6 (review): the PC goes to sleep / shuts down and the keyboard has the black frame: nothing more is sent, as
+            // in our idle pause. Before, a black frame a second, questions and settings went on into a USB device being
+            // suspended ("write timed out" 3 s after "Keyboard black (sleep)") and kept restarting the keyboard's own
+            // sleep countdown.
+            bool dark = blackout && blackShown;
             if (quitRequested)
             {
                 // the keyboard gets its own (onboard) lighting back, then the bridge ends (macros, remaps, effects stop)
                 try { if (ctrl != null && FramesReady() && activeProfile >= 1) HandBack(); } catch (Exception ex) { Log("Hand-back on quit failed: " + ex.Message); }
                 Log(quitByClose ? "Stopped: asked to close (Setup or uninstall)" : "Stopped: the user quit the app from the tray (the bridge starts again with the app or at the next sign-in)");
                 PowerEvent(quitByClose ? "close" : "exit");      // v1.23 battery chart: the app was off from here
+                EndSequences();                                  // v2.0.6: a playing macro lets go of its keys
                 ReleaseRemaps("quit");                           // v1.20 (COD-1)
                 try { CloseKeyboard(); } catch { }
                 Environment.Exit(0);
@@ -262,8 +283,8 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             // otherwise every 10 s as a safety net (every second without a watcher).
             double sinceIni = (now - lastIni).TotalSeconds;
             if (settingsTouched || sinceIni > (watching && activeExe.Length == 0 && !settingsFailed ? 10 : 1) || pendingExe != activeExe || activeProfile != loadedKbSlot)
-            { settingsTouched = false; settingsFailed = false; LoadSettings(); ApplyPower(); lastIni = now; }
-            else if (ctrl != null && FocusAwake() != focusAwakeApplied) ApplyPower();      // v1.9.8: focus mode on / off -> keyboard sleep code
+            { settingsTouched = false; settingsFailed = false; LoadSettings(); if (!dark) ApplyPower(); lastIni = now; }
+            else if (ctrl != null && !dark && FocusAwake() != focusAwakeApplied) ApplyPower();      // v1.9.8: focus mode on / off -> keyboard sleep code
             if (reopenKeyboard)
             {
                 // after a wake Windows often re-plugs the keyboard a few seconds later: drop the old handle, wait,
@@ -290,11 +311,13 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                 else
                 {
                     dirty = true; resendFrame = true; appliedPower = ""; lastQuery = DateTime.MinValue; openedAt = now; answerLogged = false; LinkReset(); DiagReset(now);
+                    idleBlackSent = false;                       // v2.0.6: a reconnect during the idle pause gets its black frame again
+                    if (blackout) { blackShown = false; dark = false; }
                     lastBattery = DateTime.MinValue;               // v2.0.3 (review M3): a new connection (dongle -> cable) asks for the battery and charging state at once
                     if (onboardMode) handBackPending = true;     // after a reconnect / wake: make sure the keyboard shows its own lighting
                 }
             }
-            if (ctrl != null && DateTime.UtcNow < watchdogUntil && !pairingActive)   // pairing: our writes are held back, no "not answering"
+            if (ctrl != null && !dark && DateTime.UtcNow < watchdogUntil && !pairingActive)   // pairing: our writes are held back, no "not answering"
             {
                 // v1.9.11: on the dongle the dongle itself answers the status probe even while the keyboard sleeps, so
                 // "not answering" here means the dongle's USB side is stuck, never that the keyboard is asleep
@@ -322,26 +345,28 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             }
             // missed link-up event (fallback): while the link is down and someone uses the PC, ask the dongle at most
             // once a minute whether the keyboard is linked (the dongle answers this itself; the keyboard isn't touched)
-            if (ctrl != null && usbKind == "dongle" && linkState == 0 && IdleSeconds() < 2 && (now - linkProbeAt).TotalSeconds > 60)
+            if (ctrl != null && !dark && usbKind == "dongle" && linkState == 0 && IdleSeconds() < 2 && (now - linkProbeAt).TotalSeconds > 60)
             { linkProbeAt = now; LinkProbe(); }
             // v2.0.3 (review M4): the first answer after opening the dongle got lost: the link stays "unknown" and nothing
             // would ask again, so ask every 5 s until the dongle says linked or not
-            else if (ctrl != null && usbKind == "dongle" && linkState == -1 && (now - openedAt).TotalSeconds > 3 && (now - linkProbeAt).TotalSeconds > 5)
+            else if (ctrl != null && !dark && usbKind == "dongle" && linkState == -1 && (now - openedAt).TotalSeconds > 3 && (now - linkProbeAt).TotalSeconds > 5)
             { linkProbeAt = now; LinkProbe(); }
             loopPhase = "query";
             // status query (numpad side, active profile): every 3 s, so switching the profile on the keyboard is picked up
             // quickly (UNVERIFIED whether the keyboard also sends an event for that; the learn window shows it)
             // v1.9.7: our own sleep timer (SleepLimit): lights off after the chosen time without input, then no writes
             double limit = SleepLimit();
-            bool idleNow = ctrl != null && !blackout && limit > 0 && cfg.Control != "onboard" &&
+            // v2.0.6 (review): also not with a preset on "Stored lighting" (nothing is drawn then; the keyboard's own timer
+            // gets the chosen time, see ApplyPower)
+            bool idleNow = ctrl != null && limit > 0 && !onboardMode &&
                            Math.Min(IdleSeconds(), (DateTime.UtcNow - lastBridgeActivity).TotalSeconds) >= limit;
             // v1.21 (review COD-9, owner: yes): PCs with Modern Standby never send "suspend", only "display off". With
             // "When the PC sleeps" on, a screen that is off with no input for a minute turns the lights off the same way
             // (on a desktop too, whenever the monitor turns off); input / screen on brings them back. Unverified on a
             // Modern Standby laptop (DT-6).
-            bool screenDark = ctrl != null && !blackout && cfg.BlackOnSleep && cfg.Control != "onboard" && displayOff && IdleSeconds() >= 60;
+            bool screenDark = ctrl != null && cfg.BlackOnSleep && !onboardMode && displayOff && IdleSeconds() >= 60;
             if (screenDark && !idleNow) { idleNow = true; if (!kbIdlePaused) screenDarkLogged = true; }
-            if (idleNow != kbIdlePaused)
+            if (idleNow != kbIdlePaused && !blackout)              // v2.0.6: a PC sleep leaves the pause as it is
             {
                 kbIdlePaused = idleNow; idleBlackSent = false;
                 if (idleNow && screenDarkLogged) { screenDarkLogged = false; dirty = true; Log("Screen off for a minute (\"When the PC sleeps\" is on): lights off"); }
@@ -358,7 +383,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                 if (WiredPresent(HidPaths())) { Log("USB cable plugged in: switching from the dongle to the cable (seen right after the link drop)"); CloseKeyboard(); retryAt = now.AddSeconds(1); continue; }
             }
             // v1.9.11: on the dongle a question waits until no frame went out for 100 ms (one in flight made the keyboard drop the answer)
-            if (ctrl != null && (now - lastQuery).TotalSeconds > QueryGap(now) && !(usbKind == "dongle" && !sandbox && readyNow && (now - lastSend).TotalMilliseconds < 100 && (now - lastQuery).TotalSeconds < QueryGap(now) + 5))   // never held back more than 5 s (an animation sends every 67 ms)
+            if (ctrl != null && !dark && (now - lastQuery).TotalSeconds > QueryGap(now) && !(usbKind == "dongle" && !sandbox && readyNow && (now - lastSend).TotalMilliseconds < 100 && (now - lastQuery).TotalSeconds < QueryGap(now) + 5))   // never held back more than 5 s (an animation sends every 67 ms)
             {
                 // v1.9.11: the status query only goes out when the keyboard can take it (dongle linked and settled) and
                 // isn't in our idle pause; the cable / dongle check below only looks at Windows' device list
@@ -378,12 +403,12 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             }
             // v1.9.8: on the cable the keyboard never sleeps, so the battery is still read during our idle pause (the
             // charging history goes on overnight); on the dongle a sleeping keyboard is left alone
-            if (readyNow && (!kbIdlePaused || usbKind == "wired") && (now - lastBattery).TotalSeconds > (battery >= 0 && battery <= cfg.GaugeLow && cfg.Gauge == "low" ? 5 : 30)) { QueryBattery(); lastBattery = now; }   // v2.0.3 (review M3): every 5 s while Esc pulses, so plugging in stops it quickly
-            if (readyNow && usbKind == "dongle" && !kbIdlePaused && !sandbox) DiagBattery(now);       // v1.9.10 link diagnostics
+            if (readyNow && !dark && (!kbIdlePaused || usbKind == "wired") && (now - lastBattery).TotalSeconds > (battery >= 0 && battery <= cfg.GaugeLow && cfg.Gauge == "low" ? 5 : 30)) { QueryBattery(); lastBattery = now; }   // v2.0.3 (review M3): every 5 s while Esc pulses, so plugging in stops it quickly
+            if (readyNow && usbKind == "dongle" && !kbIdlePaused && !dark && !sandbox) DiagBattery(now);       // v1.9.10 link diagnostics
             // v1.9.6: the keyboard read back "shows the battery" while we had set "follows the lighting" (the write came
             // with a profile switch and was dropped while the keyboard loaded the profile). Send it again when the
             // read-back differs (at most every 10 s).
-            if (readyNow && appliedPower != "" && indicatorMode >= 0 && (now - lastPowerFix).TotalSeconds > 10 && (DateTime.UtcNow - powerAppliedAt).TotalSeconds > 3)
+            if (readyNow && !dark && appliedPower != "" && indicatorMode >= 0 && (now - lastPowerFix).TotalSeconds > 10 && (DateTime.UtcNow - powerAppliedAt).TotalSeconds > 3)
             {
                 string im = cfg.Indicator;
                 int want = im == "battery" ? (noBattery ? 0 : 1) : (im == "lighting" || im == "levels" || im == "off" || im == "lighting_levels") ? 0 : -1;
@@ -418,12 +443,12 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                                DateTime.UtcNow < watchdogUntil || activeProfile != loadedKbSlot || cfg.LocksOn || LangChecking ||
                                (ctrl != null && usbKind == "dongle" && linkState == 1 && !readyNow);        // v1.9.11: link settling
                 // no frames go out while the keyboard shows its own lighting or isn't connected: nothing is "due" then
-                bool sending = ctrl != null && !((onboardShow || onboardMode) && !(blackout && !blackShown));
+                bool sending = ctrl != null && !dark && !((onboardShow || onboardMode) && !(blackout && !blackShown));
                 double due = sending ? 1000 - (now - lastSend).TotalMilliseconds : 1000;
                 waitUs = (int)Math.Max(20, Math.Min(pending ? 250 : 1000, due + 5)) * 1000;
             }
             if (ctrl == null) waitUs = (int)Math.Max(20000, Math.Min(waitUs, (retryAt - now).TotalMilliseconds * 1000));
-            else if (dirty || animating)
+            else if ((dirty || animating) && FramesReady())      // v2.0.6 (review): with the dongle link down nothing can go out; the loop woke every 5 ms for it
             {
                 // v1.9.11 P1: on the dongle the next frame waits for the frame gap (no busy loop, no 250 ms delay either)
                 double g = DongleGap(now, lastSend);
@@ -457,7 +482,9 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                             Array.Copy(buf, 126, g, 0, count);
                             Array.Clear(g, count, g.Length - count);
                             lastGrid = g; lastGridTime = now;
-                            if (cfg.Base == "follow") dirty = true;   // v1.20 (review SEC-7): no redraws while sync is off
+                            // v1.20 (review SEC-7): no redraws while sync is off; v2.0.6: locked / screen off with "pause when locked":
+                            // the picture moves on with the once-a-second frame, like our own effects
+                            if (cfg.Base == "follow" && !((sessionLocked || displayOff) && cfg.PauseLocked)) dirty = true;
                         }
                         if (sock.Available <= 0) break;
                     }
@@ -496,6 +523,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             if (handBackPending && activeProfile >= 1 && !blackout) handBackPending = !HandBack();
             // the keyboard shows its onboard effect; a blackout still sends its one black frame
             if ((onboardShow || onboardMode) && !(blackout && !blackShown)) { dirty = false; animating = false; loopAnimating = false; continue; }
+            if (blackout && blackShown) { dirty = false; animating = false; loopAnimating = false; continue; }     // v2.0.6: dark for the PC's sleep, see above
             // v1.9.7 sleep timer: after the one black frame nothing more is sent (so the keyboard's own 1-min sleep runs)
             bool idleBlack = kbIdlePaused && !(blackout && !blackShown);
             if (idleBlack && idleBlackSent) { animating = false; loopAnimating = false; dirty = false; continue; }
@@ -508,6 +536,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             // sets it again and gets its own frame (it used to be lost until the next once-a-second frame)
             dirty = false;
             byte[] rgb;
+            bool black = blackout;      // v2.0.6 (review): asked before drawing: a lit frame already on its way never counts as the black one
             animating = Render(DateTime.UtcNow, out rgb);
             if (idleBlack) { rgb = new byte[rgb.Length]; animating = false; resendFrame = true; }   // everything black: fixed keys, bars, lock lights
             // Nobody is looking while the PC is locked or the screen is off: the effect then stands still (it moves on
@@ -521,13 +550,13 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
             byte[] test = indTest; int[] ids = cfg.IndicatorLeds; string sideNow = side;
             if (sentFrame != null && !resendFrame && (now - lastSend).TotalSeconds < cfg.StillResend && ReferenceEquals(sentSide, sideNow) && ReferenceEquals(sentTest, test) &&
                 ReferenceEquals(sentIds, ids) && SameBytes(sentFrame, rgb))
-            { if (blackout) { blackShown = true; blackSent.Set(); } continue; }
+            { if (black) { blackShown = true; blackSent.Set(); } continue; }
             try
             {
                 ioFrame = rgb; loopPhase = "frame";
                 if (!TimedIo(sendFrameJob, 1500, "write")) { dirty = true; CloseKeyboard(); retryAt = DateTime.UtcNow.AddSeconds(1); continue; }
                 lastSend = now;
-                if (blackout) { blackShown = true; blackSent.Set(); }
+                if (black) { blackShown = true; blackSent.Set(); }
                 if (sentFrame == null || sentFrame.Length != rgb.Length) sentFrame = new byte[rgb.Length];
                 Buffer.BlockCopy(rgb, 0, sentFrame, 0, rgb.Length);
                 sentSide = sideNow; sentTest = test; sentIds = ids; resendFrame = false;
@@ -596,7 +625,7 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
         blackout = true; dirty = true;
         Wake();
         // v1.9.11: over the dongle with the link down the keyboard is asleep (already dark): nothing is sent then
-        bool asleep = ctrl != null && !KbReady();
+        bool asleep = ctrl != null && !FramesReady();         // v2.0.6: frames go out 1 s after link-up, not 6
         bool done = ctrl != null && !asleep && blackSent.WaitOne(1500);
         Log("Keyboard black (" + why + ")" + (done ? "" : ctrl == null ? " - not connected" : asleep ? " - keyboard asleep / link settling, nothing sent" : " - the keyboard didn't take the frame in time"));
     }
@@ -667,7 +696,8 @@ else if (req == "APP EXIT") { appExitedByUser = true; reply = "APP ok"; Log("App
                     // v1.9.11 (Armoury's way): on the dongle nothing is done on resume. The dongle reports the link
                     // itself (03 81 03 00 01) and we start again 6 s after it; if Windows re-plugged the dongle, the
                     // failing read on the old handle reopens it (Reader).
-                    blackout = false; dirty = true; resendFrame = true;
+                    blackout = false; dirty = true; resendFrame = true; idleBlackSent = false;
+                    if (onboardMode) handBackPending = true;                                // v2.0.6 (review): the black frame took the lighting over; the keyboard gets its own back
                     Rehook("resume");                                                       // v1.20 (COD-5)
                     if (usbKind == "dongle" && ctrl != null) Log("Resume: waiting for the dongle to report the keyboard's link (link " + LinkWord() + ")");
                     else { reopenKeyboard = true; Log("Resume: reopening the keyboard and restoring the lighting"); }

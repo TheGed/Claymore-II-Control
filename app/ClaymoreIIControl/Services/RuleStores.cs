@@ -44,6 +44,8 @@ public static class MacroSetStore
             lines.AddRange(main.Entries("keys").Select(kv => kv.Key + " = " + kv.Value));
             var hold = main.Entries("hold").ToList();      // v1.12 F5
             if (hold.Count > 0) { lines.Add("[hold]"); lines.AddRange(hold.Select(kv => kv.Key + " = " + kv.Value)); }
+            var hw = main.Entries("hw").ToList();          // v2.0.6: which profiles store the "hw:" keys
+            if (hw.Count > 0) { lines.Add("[hw]"); lines.AddRange(hw.Select(kv => kv.Key + " = " + kv.Value)); }
             File.WriteAllLines(Index.NewPathOf(to), lines);
         }
         else File.Copy(FileOf(from), Index.NewPathOf(to), true);

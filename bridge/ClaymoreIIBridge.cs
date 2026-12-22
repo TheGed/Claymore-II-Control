@@ -411,6 +411,10 @@ static partial class ClaymoreIIBridge
         LoadLastSide();
         if (test) return Test();
 
+        // v2.0.6 (review): an error nobody caught on a pool / reader thread ends the bridge: say so in the log (it used to
+        // stop without a line) and let go of keys first
+        AppDomain.CurrentDomain.UnhandledException += (o, e) => { try { Log("Fatal (unhandled): " + e.ExceptionObject); PowerEvent("fatal"); ReleaseRemaps("fatal"); } catch { } };
+
         bool created;
         // v1.10: one mutex per sandbox id, so test runs in parallel (other checkouts) don't block each other
         using (new Mutex(true, sandbox ? "Local\\ClaymoreIIBridgeSandbox-" + CONTROL_PORT : "Local\\ClaymoreIIBridge", out created))
@@ -455,7 +459,7 @@ static partial class ClaymoreIIBridge
                             DateTime t = DateTime.UtcNow;
                             fails.Enqueue(t);
                             while (fails.Count > 0 && (t - fails.Peek()).TotalSeconds > 60) fails.Dequeue();
-                            if (fails.Count >= 5) { Log("Fatal (5 errors within a minute): " + e); PowerEvent("fatal"); ReleaseRemaps("fatal"); Environment.Exit(1); }
+                            if (fails.Count >= 5) { Log("Fatal (5 errors within a minute): " + e); PowerEvent("fatal"); EndSequences(); ReleaseRemaps("fatal"); Environment.Exit(1); }
                             Log("Worker loop error, starting it again: " + e);
                             dirty = true; resendFrame = true;
                             Thread.Sleep(1000);

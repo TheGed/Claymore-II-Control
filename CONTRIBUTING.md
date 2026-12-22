@@ -32,7 +32,7 @@ These are not up for change in a pull request:
 
 ## Building
 
-Windows 10/11, the .NET 10 SDK, nothing else (the background helper is built with the `csc.exe` that ships with
+Windows 10/11, the .NET 10 SDK (10.0.4xx, see `global.json`), nothing else (the background helper is built with the `csc.exe` that ships with
 Windows' .NET Framework 4.8).
 
 ```powershell

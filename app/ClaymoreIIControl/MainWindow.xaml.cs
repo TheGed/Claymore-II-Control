@@ -98,7 +98,7 @@ public partial class MainWindow : Window
             else { _misses = 3; ApplyStatus(new BridgeStatus(false, false, "right", -1, -1, false, "")); }
         });
         _saveTimer.Tick += (_, _) => FlushPending();
-        IsVisibleChanged += (_, _) => UpdateTimers();
+        IsVisibleChanged += (_, _) => { UpdateTimers(); LayersShown(); };        // v2.0.6: Lighting › Overview goes on after the tray
         HookWide();                                               // v1.17 (user): no scaling; a wide window gets more card columns
         StateChanged += (_, _) => { UpdateTimers(); if (WindowState == WindowState.Minimized) { TrimMemory(); TrimWhileHidden(); } };
         Loaded += async (_, _) =>
@@ -264,7 +264,10 @@ public partial class MainWindow : Window
         }
         // the keyboard's profile was switched (with its own key, or elsewhere): follow it
         if (s.Profile == _switchTarget) { _switchTarget = 0; _switchingUntil = DateTime.MinValue; }   // v1.9.6: the bridge confirmed our switch
-        if (s.Connected && s.Profile is >= 1 and <= SlotStore.Count && s.Profile != _slot && s.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil)
+        if (s.Connected && s.Profile is >= 1 and <= SlotStore.Count && s.Profile != _slot && s.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil
+            // v2.0.6 (review): not while a dialog is open: a colour picker's preview, OK and Cancel went into the other profile's
+            // preset. The next status after it (every few seconds) is followed.
+            && !System.Windows.Interop.ComponentDispatcher.IsThreadModal)
         {
             UseSlot(s.Profile);
             try { _ini.Load(); _ini.Set("profiles", "active", _slot.ToString(CultureInfo.InvariantCulture)); _ini.Save(); } catch (Exception ex) { AppLog.Write("Saving the active profile: " + ex.Message); }
@@ -408,6 +411,7 @@ public partial class MainWindow : Window
     void UseSlot(int n)
     {
         FlushPending();
+        ParkPending();
         int before = _slot;
         _slot = Math.Clamp(n, 1, SlotStore.Count);
         if (_slot != before && Ready) ShowSwitched();
@@ -462,27 +466,59 @@ public partial class MainWindow : Window
     {
         if (_loading) return;
         _pending[(section, key)] = value;
+        _saveFails = 0;
         _saveTimer.Stop(); _saveTimer.Start();                 // debounce slider drags
     }
 
     void FlushPending()
     {
         _saveTimer.Stop();
-        if (_pending.Count == 0) return;
+        if (_pending.Count == 0 && _late.Count == 0) return;
+        static void Put(IniFile f, string s, string k, string v) { if (s == "fixed" && v.Length == 0) f.Remove(s, k); else f.Set(s, k, v); }   // empty = key no longer fixed
         try
         {
+            Exception? late = null;
+            foreach (var g in _late.GroupBy(x => x.File).ToList())
+                try
+                {
+                    g.Key.Load();
+                    foreach (var (f, s, k, v) in g) Put(f, s, k, v);
+                    g.Key.Save();
+                    _late.RemoveAll(x => x.File == g.Key);
+                }
+                catch (Exception ex) { late = ex; }            // the edits of the profile in use are saved all the same
             _ini.Load(); _slotIni.Load(); _lookIni.Load();
             var touched = new HashSet<IniFile>();
             foreach (var ((s, k), v) in _pending)
             {
                 var f = FileFor(s, k);
-                if (s == "fixed" && v.Length == 0) f.Remove(s, k); else f.Set(s, k, v);   // empty = key no longer fixed
+                Put(f, s, k, v);
                 touched.Add(f);
             }
             foreach (var f in touched) f.Save();
             _pending.Clear();
+            if (late is not null) throw late;
+            _saveFails = 0;
         }
-        catch (Exception ex) { StatusText.Text = L.T("Couldn't save settings: ") + ex.Message; }
+        catch (Exception ex)
+        {
+            StatusText.Text = L.T("Couldn't save settings: ") + ex.Message;
+            if (++_saveFails <= 20) _saveTimer.Start();        // v2.0.6 (review): try again by itself (it used to wait for the next change)
+        }
+    }
+
+    int _saveFails;
+    /// <summary>v2.0.6 (review): edits that couldn't be saved before another profile / preset came up, with the file they
+    /// belong to (they used to land in the new one).</summary>
+    readonly List<(IniFile File, string S, string K, string V)> _late = new();
+    void ParkPending()
+    {
+        foreach (var ((s, k), v) in _pending.ToList())
+        {
+            var f = FileFor(s, k);
+            if (f == _ini) continue;
+            _late.Add((f, s, k, v)); _pending.Remove((s, k));
+        }
     }
 
     void LoadValues()
@@ -599,6 +635,7 @@ public partial class MainWindow : Window
     internal void Source_Changed(object sender, RoutedEventArgs e)
     {
         UpdateLightingCards();
+        if (!_loading && SrcFollow.IsChecked == true && Get("keyboard", "base", "effect") is var was && was != "follow") Set("keyboard", "before_sync", was);   // v2.0.6
         Set("keyboard", "base", SrcFollow.IsChecked == true ? "follow" : SrcStatic.IsChecked == true ? "static" : SrcOff.IsChecked == true ? "off" : SrcOnboard.IsChecked == true ? "onboard" : "effect");
         if (SrcFollow.IsChecked == true) _ = RefreshOpenRgbStatus();
     }
@@ -1380,10 +1417,14 @@ public partial class MainWindow : Window
         if (t is "key" or "text" or "run" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = L.T("Enter a value"); return; }
         if (t == "seq" && MacroValue.Text.Trim().Length == 0) { StatusText.Text = L.T("Select “Record or edit steps…” to record the steps first"); return; }
         var ini = KeysIni();
+        string set = CurrentSet; int slot = _slot;       // v2.0.6: what the keyboard is asked for, even if the profile changes meanwhile
         bool wasOnKb = (ini.Get("keys", key) ?? "").TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase);
         bool onKb = MacroOnKeyboard.Visibility == Visibility.Visible && MacroOnKeyboard.IsChecked == true && hold.Length == 0;
         if (onKb || wasOnKb)
         {
+            // stored in another profile: it can only be taken back there; and two profiles can't store different jobs from one set
+            bool others = HwSlots(ini, key).Any(n => n != slot);
+            if (!onKb && HwElsewhere(ini, key) || onKb && others && (ini.Get("keys", key) ?? "").Trim() != "hw:" + action) { StatusText.Text = HwLeftText(new[] { key }); ShowSaved(L.T("Not saved")); return; }   // v2.0.6
             // v1.9.11: write it into the keyboard (or give the key back its normal job there) before saving
             string? r = await _bridge.SlowCommandAsync("HW " + key + " " + (onKb ? action : "default"));
             if (r != "HW ok")
@@ -1401,11 +1442,16 @@ public partial class MainWindow : Window
                 return;
             }
         }
+        if (onKb || wasOnKb) ini.Load();
+        if (!MarkHw(ini, key, slot, onKb))
+        {
+            ini.Save(); StatusText.Text = HwLeftText(new[] { key }); ShowSaved(L.T("Not saved")); return;       // still stored in another profile
+        }
         ini.Set("keys", key, onKb ? "hw:" + action : action);
         if (hold.Length > 0 && MacrosPage.MacroHoldRow.Visibility == Visibility.Visible) ini.Set("hold", key, hold); else ini.Remove("hold", key);   // v1.12 F5
         ini.Save();
-        _holdShown = ini.Get("hold", key) ?? "";
         RefreshMacroList();
+        if (set == CurrentSet) _holdShown = ini.Get("hold", key) ?? "";
         // owner 2026-12-06: say where the job now lives - unticking a stored key and saving moves it to the app
         if (wasOnKb && !onKb)
         {
@@ -1428,14 +1474,20 @@ public partial class MainWindow : Window
     internal async void MacroRemove_Click(object sender, RoutedEventArgs e)
     {
         if (EditKey is not string key) return;
-        var ini = KeysIni();
+        var ini = KeysIni(); int slot = _slot;
         bool hw = (ini.Get("keys", key) ?? "").TrimStart().StartsWith("hw:", StringComparison.OrdinalIgnoreCase);
         if (hw)
         {
+            if (HwElsewhere(ini, key)) { StatusText.Text = HwLeftText(new[] { key }); return; }        // v2.0.6
             // v1.9.11: give the key its normal job back in the keyboard too
             if (await _bridge.SlowCommandAsync("HW " + key + " default") != "HW ok") { StatusText.Text = L.T("Couldn't restore this key on the keyboard. Wake the keyboard or connect it, then try again."); return; }
         }
         if (TakeUndo() is not { } undo) return;   // v2.0.3 (review H3)
+        if (hw)
+        {
+            ini.Load();
+            if (!MarkHw(ini, key, slot, false)) { ini.Save(); StatusText.Text = HwLeftText(new[] { key }); return; }     // still stored in another profile
+        }
         ini.Remove("keys", key); ini.Remove("hold", key); ini.Save();
         _holdShown = "";
         RefreshMacroList();
@@ -1588,7 +1640,7 @@ public partial class MainWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         FlushPending();
-        if (!_app.AskedCloseBehaviour)
+        if (!_app.AskedCloseBehaviour && !_exiting)       // v2.0.6 (review): not on tray › Exit (the bridge came back while the question was open)
         {
             bool? tray = Dialog.Choose(this, L.T("Keep the app in the system tray?"),
                 L.T("Closing the window can either keep Claymore II Control running in the system tray or exit the app. Your lighting stays on either way.\n\nYou can change this later in Settings."),
@@ -1691,7 +1743,7 @@ public partial class MainWindow : Window
         FlushPending();
         // v2.0.3 (review M9): the hidden window doesn't follow profile switches; the menu (ticks, Lights off) must use the
         // keyboard's active profile, so catch up with the last status first
-        if (_last is { Connected: true } ls && ls.Profile is >= 1 && ls.Profile <= SlotStore.Count && ls.Profile != _slot && ls.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil) UseSlot(ls.Profile);
+        if (_last is { Connected: true } ls && ls.Profile is >= 1 && ls.Profile <= SlotStore.Count && ls.Profile != _slot && ls.Onboard != "syncing" && DateTime.UtcNow > _switchingUntil && !System.Windows.Interop.ComponentDispatcher.IsThreadModal) UseSlot(ls.Profile);
         _ini.Load(); _slotIni.Load(); _lookIni.Load();
         string bas = Get("keyboard", "base", "effect"), eff = Get("effect", "name", "wave"), rip = Get("ripple", "mode", "auto");
         // v2.0.4 (Neon review #9): the old items (and their handles) go with the old menu
@@ -1738,7 +1790,7 @@ public partial class MainWindow : Window
         bool onb = Get("keyboard", "control", "app") == "onboard";
         menu.Items.Add(new WinForms.ToolStripMenuItem(L.T("Keyboard's stored lights"), null, (_, _) => SetControl(!onb)) { Checked = onb });
         menu.Items.Add(new WinForms.ToolStripMenuItem(L.T("OpenRGB sync"), null, (_, _) =>
-            TrayWrite(("keyboard", "base", bas == "follow" ? "effect" : "follow"))) { Checked = bas == "follow" });
+            SetSync(bas != "follow")) { Checked = bas == "follow" });
         menu.Items.Add(new WinForms.ToolStripMenuItem(L.T("Ripples"), null, (_, _) =>
         {
             if (rip != "off") { _app.LastRippleMode = rip; _app.Save(); }
@@ -1758,6 +1810,15 @@ public partial class MainWindow : Window
             if (IsLoaded) Close();
             else { FlushPending(); _tray?.Dispose(); _bridge.Dispose(); Application.Current.Shutdown(); }   // started in the tray, never shown
         });
+    }
+
+    /// <summary>v2.0.6 (review): OpenRGB sync on / off from Home or the tray; off brings back what the preset showed before
+    /// (a solid colour or the stored lighting used to become the effect).</summary>
+    void SetSync(bool on)
+    {
+        string bas = Get("keyboard", "base", "effect");
+        if (!on) TrayWrite(("keyboard", "base", Get("keyboard", "before_sync", "effect") is ("static" or "onboard") and var before ? before : "effect"));
+        else if (bas != "follow") TrayWrite(("keyboard", "before_sync", bas), ("keyboard", "base", "follow"));
     }
 
     void TrayWrite(params (string s, string k, string v)[] values)
@@ -1873,7 +1934,8 @@ public partial class MainWindow : Window
         _app.FirstRunDone = true; _app.Save();     // skipping also counts; it can be run again from Settings
         if (!_app.TourDone) { _app.TourDone = true; _app.Save(); Dispatcher.BeginInvoke(ShowTour, System.Windows.Threading.DispatcherPriority.ApplicationIdle); }
         if (!done) return;
-        _ini.Load();
+        _ini.Load(); _slotIni.Load();
+        EditLook(LookStore.LookOf(_slot));          // v2.0.6 (review): the preset picked in the setup, not the one from before it
         SetLayout(!string.Equals(_ini.Get("keyboard", "layout"), "ansi", StringComparison.OrdinalIgnoreCase));
         LoadValues();
         if (w.WantsOpenRgb) Select("Lighting", "Looks");

@@ -234,6 +234,29 @@ $tests['mode-off'] = {
     $off = Until { (LookText) -match '(?m)^base = off' }; $hint = Visible (ById $win 'OffHint')
     Choose 'SrcEffect'; [void](Until { (LookText) -match '(?m)^base = effect' })
     Check 'lighting mode Off (+ hint)' ($off -and $hint) "saved=$([bool]$off) hint=$hint"
+    # v2.0.6: OpenRGB sync switched off on Home brings the solid colour back
+    Choose 'SrcStatic'; [void](Until { (LookText) -match '(?m)^base = static' })
+    Page 'Home'
+    $sw = ById $win 'HomeQuickList'; if (-not $sw) { $sw = $win }
+    $tg = $sw.FindFirst($TS::Descendants, (And (Cond $AE::NameProperty 'OpenRGB sync') (Cond $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::CheckBox))))
+    if ($tg) {
+        (Pat $tg $TOG).Toggle()
+        $on = Until { (LookText) -match '(?m)^base = follow' }
+        (Pat $tg $TOG).Toggle()
+        $backTo = Until { (LookText) -match '(?m)^base = static' }
+        Check 'sync off brings the solid colour back' ($on -and $backTo) "on=$([bool]$on) back=$([bool]$backTo)"
+    } else { Skip 'sync off brings the solid colour back' 'no OpenRGB switch on Home' }
+    Page 'Lighting'; Tab 'Effects'; Choose 'SrcEffect'; [void](Until { (LookText) -match '(?m)^base = effect' })
+    # v2.0.6: one colour kept from Breathing becomes two for a wave
+    SelectItem (ById $win 'EffectBox') 'Breathing'; Start-Sleep -Milliseconds 500
+    $lf = NamedPath $looks ([regex]'(?m)^look = (.+)$').Match((SlotText)).Groups[1].Value.Trim()
+    $old = [regex]::Match((LookText), '(?m)^colors = .*$').Value.Trim()
+    (Get-Content $lf) -replace '^colors = .*$', 'colors = FF0000' | Set-Content $lf -Encoding UTF8
+    Choose 'SrcStatic'; [void](Until { (LookText) -match '(?m)^base = static' }); Choose 'SrcEffect'; [void](Until { (LookText) -match '(?m)^base = effect' })   # the app reads the file again
+    SelectItem (ById $win 'EffectBox') 'Colour wave'
+    $two = Until { (LookText) -match '(?m)^colors = [0-9A-F]{6},[0-9A-F]{6}' }
+    Check 'a wave gets a second colour' $two ([regex]::Match((LookText), '(?m)^colors = .*$').Value.Trim())
+    if ($old) { (Get-Content $lf) -replace '^colors = .*$', $old | Set-Content $lf -Encoding UTF8 }
 }
 $tests['preset-preview'] = {
     # v1.9.6: picking another preset shows it on the keyboard with a banner; Back ends it
@@ -482,6 +505,13 @@ $tests['game-profile'] = {
     Check 'game profile made' ($apps -match 'own = true' -and $gl -and (Test-Path (NamedPath $looks $gl))) "look=$gl msg=$((ById $win 'AppMsg').Current.Name)"
     SelectItem (ById $win 'AppOwnWheel') 'Vertical scroll'
     Check 'game profile edited in the rule' ((Get-Content $gf -Raw) -match '(?m)^mode = scroll') ''
+    # v2.0.6: Edit opens the game's preset also when Lighting was left on another tab; a used preset can't be deleted
+    Page 'Lighting'; Tab 'Key Colours'
+    Page 'Apps'
+    Click (ByName $win 'Edit'); Start-Sleep -Milliseconds 500
+    $shownLook = (Pat (ById $win 'LookBox') ([System.Windows.Automation.SelectionPattern]::Pattern)).Current.GetSelection() | ForEach-Object { $_.Current.Name }
+    Check 'Edit opens the game preset' ($shownLook -eq $gl) "shown=$shownLook want=$gl"
+    Page 'Apps'
     Click (ByName $win 'Remove rule')
     Check 'game profile removed with its rule' (-not (Test-Path $gf)) ''
 }
@@ -706,7 +736,7 @@ public static class UiTestDesk {
             # stopped with Ctrl+C: end the hidden run too, and what it started
             if ([UiTestDesk]::WaitForSingleObject($pi.hp, 0) -ne 0) {
                 Stop-Process -Id $pi.pid -Force -ErrorAction SilentlyContinue
-                Get-CimInstance Win32_Process -Filter "Name like 'ClaymoreII%'" | Where-Object { $_.CommandLine -match '--sandbox|--uitest' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+                Get-CimInstance Win32_Process -Filter "Name like 'ClaymoreII%'" | Where-Object { $_.CommandLine -match '--sandbox|--uitest' -and $_.ExecutablePath -like "$Dir\*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
             }
             [void][UiTestDesk]::CloseHandle($pi.hp); [void][UiTestDesk]::CloseHandle($pi.ht)
         }
@@ -722,7 +752,7 @@ $errors = @(); $failed = @()
 $env:CLAYMORE_DATA = $data; $env:CLAYMORE_PORT = "$port"       # only this script and the programs it starts see these
 $script:bridge = $null; $script:app = $null; $script:win = $null
 try {
-    Get-CimInstance Win32_Process -Filter "Name like 'ClaymoreII%'" | Where-Object { $_.CommandLine -match '--sandbox|--uitest' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Get-CimInstance Win32_Process -Filter "Name like 'ClaymoreII%'" | Where-Object { $_.CommandLine -match '--sandbox|--uitest' -and $_.ExecutablePath -like "$Dir\*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $data | Out-Null
     StartBridge
     StartApp

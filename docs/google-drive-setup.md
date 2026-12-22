@@ -4,12 +4,9 @@ Users only click **Settings › General › Backup › Connect Google Drive…**
 **one** Google Cloud "Desktop app" client, made once by the owner (not by every user). Until it is set, the app says
 "Not set up in this copy of the app." and never contacts Google.
 
-**Status (2026-11-30): the owner's client exists** (project "Claymore II Control" on the owner's second Google account;
-Google Cloud now requires 2-step verification on the account). Its values are in the git-ignored `Services/DriveClient.local.cs` and built into releases (v1.9.13).
-Test 2026-11-30 (owner): Connect + Back up now worked (folder and zip in Drive); tests 3-7 still to run. Before v2.0 (public repo) decide whether the values stay in the source.
-The app is in **Testing** with the owner's sign-in account as the only test user (sign-ins expire after 7 days).
-**Publish app** stays greyed out until Branding has a public home page + privacy policy link (+ their authorized
-domain); the repo is private, so there is nothing public to link yet - do it for v2.0 (repo page + PRIVACY.md).
+**Status:** the client exists (Google Cloud requires 2-step verification on its account), the app is **In production**
+and its branding is verified, so any Google account can connect. The values are in the git-ignored
+`Services/DriveClient.local.cs` and built into releases.
 
 ## 1. Make the client (about 10 minutes, free)
 1. Open <https://console.cloud.google.com/> with the Google account that should own the project.
@@ -95,8 +92,7 @@ Sources: developers.google.com/identity/protocols/oauth2/native-app, support.goo
 `https://theged.github.io/` verified; Branding: home + privacy + authorised domain `theged.github.io` saved (Google
 accepted it); Data Access: only `drive.file` (non-sensitive); Audience: **In production**. Verification Center: data
 access verification "not required"; branding "not shown to users" until brand verification (optional, not
-submitted at first). **Tested 2026-12-02 16:35:** Connect Google Drive with `theged129` (not a test user) on the
-owner's PC → connected, Back up now uploaded, Restore from Drive listed only that new backup (fresh Drive). Later the same
+submitted at first). **Tested 2026-12-02 16:35:** Connect Google Drive with an account that is not a test user → connected, Back up now uploaded, Restore from Drive listed only that new backup (fresh Drive). Later the same
 day: 120 x 120 logo (`Assets/logo.png` scaled) saved in Branding and **Verify branding** started (Branding › Information
 and summary panel). Result: "The website of your home page URL … is not registered to you. Verify ownership …, then
 wait 24 hours before retrying" (the Search Console property was verified the same day). **Next (2026-12-03 or later):**

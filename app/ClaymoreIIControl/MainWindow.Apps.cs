@@ -164,8 +164,13 @@ public partial class MainWindow
         UseMacroSet((string)MacroSetBox.SelectedItem);
     }
 
+    string CurrentSet => MacroSetBox.SelectedItem as string ?? MacroSetStore.Default;
+    string? _shownSet;
+
     void UseMacroSet(string name)
     {
+        bool other = _shownSet is not null && !_shownSet.Equals(name, StringComparison.OrdinalIgnoreCase);
+        _shownSet = name;
         _setIni = MacroSetStore.IsDefault(name) ? null : new IniFile(MacroSetStore.FileOf(name));
         MacroSetDelete.IsEnabled = MacroSetRename.IsEnabled = _setIni is not null;
         // v1.12 (D3): the keys belong to the profile; sharing is named only when it happens
@@ -174,6 +179,9 @@ public partial class MainWindow
             : L.F($"These key assignments are shared with {string.Join(", ", others)}. Changes here also apply there.");
         if (_page == "Macros") RefreshMacroList();
         else UpdateKeyTips();          // v1.17 (user): the map's M badges follow the set on every page, not only after visiting Macros
+        // v2.0.6 (review): the editor shows the new set's action, not the old one's (Save would have written that into it)
+        if (other && MacroKey.SelectedItem is not null) ShowMacro();
+        if (other && _page == "Focus") BuildFocusKeys();
     }
 
     internal void MacroSet_Changed(object sender, SelectionChangedEventArgs e)
@@ -223,7 +231,7 @@ public partial class MainWindow
     }
 
     /// <summary>v1.9.5 (user): clears every key of the selected macro set after a warning (the set itself stays).</summary>
-    internal void MacroSetReset_Click(object sender, RoutedEventArgs e)
+    internal async void MacroSetReset_Click(object sender, RoutedEventArgs e)
     {
         if (MacroSetBox.SelectedItem is not string name) return;
         var ini = KeysIni();
@@ -231,6 +239,8 @@ public partial class MainWindow
         if (n == 0) { MacroSetFor.Text = L.F($"“{name}” already uses the default key assignments — nothing to restore."); return; }
         if (!Dialog.Confirm(this, L.F($"Restore all keys in “{name}”?"), (n == 1 ? L.T("1 key returns to its default action. Its macro, reassigned key or focus action is removed.") : L.F($"{n} keys return to their default actions. Their macros, reassigned keys or focus actions are removed.")),
                 L.T("Restore all keys"), danger: true)) return;
+        if (!await HwToApp(ini, null) || name != CurrentSet) return;        // v2.0.6: also in the keyboard; Undo then brings them back as the app's
+        ini.Load();
         if (TakeUndo() is not { } undo) return;   // v2.0.3 (review H3)
         ini.RemoveSection("keys"); ini.RemoveSection("hold"); ini.Save();
         RefreshMacroList();
@@ -238,12 +248,13 @@ public partial class MainWindow
         OfferUndo(L.F($"Keys in “{name}” restored"), undo);
     }
 
-    internal void MacroSetDelete_Click(object sender, RoutedEventArgs e)
+    internal async void MacroSetDelete_Click(object sender, RoutedEventArgs e)
     {
         if (MacroSetBox.SelectedItem is not string name || MacroSetStore.IsDefault(name)) return;
         if (!Dialog.Confirm(this, L.F($"Delete the key set “{name}”?"), L.T("This also deletes its key assignments. Profiles that use it switch to the Default key set."),
                 L.T("Delete"), danger: true)) return;
         FlushPending();
+        if (!await HwToApp(KeysIni(), null) || name != CurrentSet) return;  // v2.0.6
         if (TakeUndo() is not { } undo) return;   // v2.0.3 (review H3)
         MacroSetStore.Delete(name);
         SlotStore.ForgetMacroSet(name);
@@ -417,7 +428,8 @@ public partial class MainWindow
         string? exe = AppRuleStore.Normalise(AppExe.Text);
         string tag = (AppProfile.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
         var rules = AppRuleStore.List();
-        bool dup = exe is not null && _appEditExe is null && rules.Any(r => string.Equals(r.Exe, exe, StringComparison.OrdinalIgnoreCase));
+        // v2.0.6 (review): also when an existing rule is given the name of another one (it was replaced without a word)
+        bool dup = exe is not null && !string.Equals(exe, _appEditExe, StringComparison.OrdinalIgnoreCase) && rules.Any(r => string.Equals(r.Exe, exe, StringComparison.OrdinalIgnoreCase));
         var cur = _appEditExe is null ? null : rules.FirstOrDefault(r => r.Exe == _appEditExe);
         bool same = cur is not null && exe == cur.Exe && tag == (cur.Own ? "own" : cur.Slot.ToString());
         string msg = exe is null ? L.T("Choose an app to continue.") : dup ? L.T("Rule already exists.") : tag.Length == 0 ? L.T("Choose a profile to continue.")
@@ -450,7 +462,12 @@ public partial class MainWindow
         string? msg;
         try
         {
-            if (_appEditExe is { } old && old != exe) { AppRuleStore.Remove(old); }
+            if (_appEditExe is { } old && old != exe)
+            {
+                // v2.0.6 (review): the program's own profile goes with the rule (it was left behind and a new one made)
+                if (tag == "own" && GameStore.Exists(old) && !GameStore.Exists(exe)) System.IO.File.Move(GameStore.FileOf(old), GameStore.FileOf(exe));
+                AppRuleStore.Remove(old);
+            }
             if (tag == "own")
             {
                 // v1.9 game profile: made on the first save, as a copy of the active profile (and of its look)
@@ -532,7 +549,9 @@ public partial class MainWindow
     {
         if (AppsPage.AppOwnLook.SelectedItem is not ComboBoxItem { Tag: string look }) return;
         FlushPending();
-        EditLook(look); LoadValues();
+        // v2.0.6 (review): the page first: while its last tab is still up, the page change ends any preview and went back to
+        // the profile's own preset, so the game's changes were saved there
         Select("Lighting", "Looks");
+        EditLook(look); LoadValues();
     }
 }

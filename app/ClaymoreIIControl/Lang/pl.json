@@ -2309,5 +2309,11 @@
  "Pick a ready-made pair, or pick a direction and give it a shortcut / macro below and Save; the keyboard's volume change is switched off.": "Wybierz gotową parę lub wybierz kierunek, przypisz mu poniżej skrót / makro i kliknij „Zapisz”. Zmiana głośności przez klawiaturę jest wyłączona.",
  "e.g. notepad.exe, C:\\Games\\game.exe, https://…": "np. notepad.exe, C:\\Games\\game.exe, https://…",
  "next mode / hold use the wheel's settings (Key: Wheel)": "następny tryb / przytrzymanie korzystają z ustawień pokrętła (Klawisz: Pokrętło)",
- "Don't use \\ / : * ? \" < > | in the name.": "Nie używaj znaków \\ / : * ? \" < > | w nazwie."
+ "Don't use \\ / : * ? \" < > | in the name.": "Nie używaj znaków \\ / : * ? \" < > | w nazwie.",
+ "Still stored on the keyboard: {0}. Switch to the profile they were stored in, wake the keyboard and try again.": "Nadal zapisane w klawiaturze: {0}. Przełącz na profil, w którym je zapisano, wybudź klawiaturę i spróbuj ponownie.",
+ "Nothing in the app keeps it dark: the lights are on (about {0}%). If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.": "Aplikacja jej nie wygasza: podświetlenie jest włączone (około {0}%). Jeśli klawiatura jest ciemna, naciśnij klawisz (może być uśpiona) albo sprawdź kabel / odbiornik.",
+ "Nothing in the app keeps it dark: the lights are on. If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.": "Aplikacja jej nie wygasza: podświetlenie jest włączone. Jeśli klawiatura jest ciemna, naciśnij klawisz (może być uśpiona) albo sprawdź kabel / odbiornik.",
+ "Open download page": "Otwórz stronę pobierania",
+ "The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.": "Strona pobierania jest otwarta w przeglądarce. Pobierz nową wersję przenośną, zamknij aplikację i skopiuj jej pliki w miejsce plików w tym folderze. Ustawienia zostają w folderze Data.",
+ "Don't use two dots in a row in the name.": "Nie używaj w nazwie dwóch kropek obok siebie."
 }

@@ -36,7 +36,7 @@ public partial class MainWindow
                 catch (Exception ex) when (tryNo < 3) { AppLog.Write("Undo snapshot (try " + tryNo + "): " + ex.Message); Thread.Sleep(100); }
                 catch (Exception ex) { throw new IOException(L.F($"{Path.GetFileName(f)} couldn't be read, so nothing was changed ({ex.Message})"), ex); }
             }
-        bool hadApp = snap.ContainsKey(appJson);
+        bool hadApp = snap.ContainsKey(appJson), frozen = AppSettings.Frozen;     // v2.0.6 (review): already frozen by an earlier restore = stays so
         return () =>
         {
             var failed = new List<string>();
@@ -46,7 +46,7 @@ public partial class MainWindow
                         if (!snap.ContainsKey(f)) try { File.Delete(f); } catch (Exception ex) { failed.Add(Path.GetFileName(f)); AppLog.Write("Undo delete: " + ex.Message); }
             foreach (var (f, bytes) in snap)
                 try { Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllBytes(f, bytes); } catch (Exception ex) { failed.Add(Path.GetFileName(f)); AppLog.Write("Undo restore: " + ex.Message); }
-            if (hadApp && !failed.Contains("app.json")) AppSettings.Frozen = false;   // the window's copy matches the file again
+            if (hadApp && !failed.Contains("app.json")) AppSettings.Frozen = frozen;   // the window's copy matches the file again
             if (failed.Count > 0) throw new IOException(L.F($"These files couldn't be put back: {string.Join(", ", failed)}"));
         };
     }
@@ -90,6 +90,7 @@ public partial class MainWindow
             EditLook(Services.LookStore.LookOf(_slot));
             LoadValues();
             try { LoadApps(); } catch { }
+            try { LoadNotify(); } catch { }          // v2.0.6 (review): the Keyboard Logo card too
             try { RenderGroups(); RenderFixedList(); } catch { }
             if (_page == "Home") BuildHome();
             ShowStatusNote(L.T("Undone"));

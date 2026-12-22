@@ -21,11 +21,23 @@ $ErrorActionPreference = 'Stop'
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $data = "$env:LOCALAPPDATA\ClaymoreIIControl"
 $ini = "$data\ClaymoreIIBridge.ini"; $log = "$data\ClaymoreIIBridge.log"
-$backup = "$ini.selftest-backup"; Copy-Item $ini $backup -Force
+$backup = "$ini.selftest-backup"
+$slots = "$data\Slots"; $slotsBak = "$data\Slots.selftest-backup"
+# v2.0.6 (review): backups still here = the last run was cut off before it put the real settings back. They are the real
+# ones and the live files are test files, so they go back first; a new run never overwrites or deletes them.
+if (-not $List) {
+if (Test-Path $slotsBak) {
+    'the last selftest was cut off: putting your profiles back first'
+    if (Test-Path $slots) { Remove-Item $slots -Recurse -Force }
+    Move-Item $slotsBak $slots
+}
+if (Test-Path "$data\Apps.ini.selftest-backup") { Move-Item "$data\Apps.ini.selftest-backup" "$data\Apps.ini" -Force }
+if (Test-Path $backup) { 'the last selftest was cut off: putting your settings back first'; Move-Item $backup $ini -Force }
+Copy-Item $ini $backup -Force
 if (Test-Path "$data\Apps.ini") { Copy-Item "$data\Apps.ini" "$data\Apps.ini.selftest-backup" -Force }   # v1.9: the user's app rules come back at the end
 # profile files (v1.4) would lay their lighting over the test settings: move them aside, put them back at the end
-$slots = "$data\Slots"; $slotsBak = "$data\Slots.selftest-backup"
-if (Test-Path $slots) { Remove-Item $slotsBak -Recurse -Force -ErrorAction SilentlyContinue; Move-Item $slots $slotsBak }
+if (Test-Path $slots) { Move-Item $slots $slotsBak }
+}
 # v1.10 (D1): over the bridge's named pipe (tools\bridge-pipe.ps1)
 . "$PSScriptRoot\bridge-pipe.ps1"
 function Ask($msg) { $r = Ask-Bridge $msg -TimeoutMs 1500; if ($r) { $r } else { 'no reply' } }
@@ -351,7 +363,7 @@ $tests['release'] = {
     Check 'release for a firmware update' ($rel -match 'connected=0' -and $rel -match 'released=1' -and $back -match 'connected=1' -and $back -match 'released=0') "while=$(([regex]'connected=\d').Match($rel).Value) after=$(([regex]'connected=\d').Match($back).Value)"
 }
 
-if ($List) { $tests.Keys; Remove-Item $backup -ErrorAction SilentlyContinue; if (Test-Path $slotsBak) { Move-Item $slotsBak $slots }; Remove-Item "$data\Apps.ini.selftest-backup" -ErrorAction SilentlyContinue; return }
+if ($List) { $tests.Keys; return }      # nothing was moved aside (see the top), so nothing to put back
 $run = @($tests.Keys)
 if ($From) { $i = $run.IndexOf($From); if ($i -ge 0) { $run = $run[$i..($run.Count - 1)] } }
 if ($Only) { $Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ }); $run = @($run | Where-Object { $id = $_; @($Only | Where-Object { $id -like $_ }).Count -gt 0 }) }

@@ -137,14 +137,15 @@ static partial class ClaymoreIIBridge
     {
         if (down && !name.StartsWith("Wheel")) CountSpecial(name);
         if (name == "WheelUp" || name == "WheelDown") return;      // steps come from the consumer interface (ConsumerReader)
+        int mi = Array.IndexOf(SPECIAL_NAMES, name);
+        // up: its media key is held back no longer (one already waiting still belongs to it, see MediaWorker)
+        if (!down && mi >= 0 && mi < 4 && Interlocked.Exchange(ref mJobHeldSince[mi], 0) != 0) Interlocked.Exchange(ref lastMJobTicks, DateTime.UtcNow.Ticks);
         if (!down && ReleaseRemap("n:" + name))                   // v1.20 (COD-1): let go of what its press sent, whatever cfg says now
         {
-            int m = Array.IndexOf(SPECIAL_NAMES, name);
-            if (m >= 0 && m < 4) { Interlocked.Exchange(ref mJobHeldSince[m], 0); Interlocked.Exchange(ref comboDown[m], 0); }
+            if (mi >= 0 && mi < 4) Interlocked.Exchange(ref comboDown[mi], 0);
             return;
         }
         var s = cfg;
-        int mi = Array.IndexOf(SPECIAL_NAMES, name);
         // v2.0.1 (review): a key waiting for its combo partner or holding its own job is always let go, also while
         // macros are off or paused (otherwise the delayed press could start later, or a hold job never end)
         if (!down && mi >= 0 && mi < 4 && Interlocked.Read(ref comboDown[mi]) != 0) { ComboRelease(s, name, mi); return; }
@@ -239,7 +240,9 @@ static partial class ClaymoreIIBridge
     static void CancelCombos()
     {
         comboGen++;
-        for (int k = 0; k < 4; k++) { Interlocked.Exchange(ref comboDown[k], 0); Interlocked.Exchange(ref mJobHeldSince[k], 0); }
+        for (int k = 0; k < 4; k++) Interlocked.Exchange(ref comboDown[k], 0);
+        // v2.0.6 (review): mJobHeldSince stays until the key goes up (SpecialKey) or the link drops (ReleaseHeld): a settings
+        // change while an M key was held let the keyboard's repeats of its media key through (mute on / off / on ...)
         // wait for a delayed job that is running right now (it holds specialLock), so it can't press after the let-go
         if (!Monitor.IsEntered(specialLock) && Monitor.TryEnter(specialLock, 500)) Monitor.Exit(specialLock);
     }
@@ -754,8 +757,8 @@ static partial class ClaymoreIIBridge
     static void ApplyPower()
     {
         var s = cfg;
-        bool awake = FocusAwake();
-        string sig = s.KbSleep + "|" + s.PowerSaving + "|" + s.LowAlert + "|" + s.Indicator + "|" + noBattery + "|" + s.Control + "|" + awake;
+        bool awake = FocusAwake(), stored = s.Control == "onboard" || s.Base == "onboard";   // v2.0.6 (review): a preset with "Stored lighting" too
+        string sig = s.KbSleep + "|" + s.PowerSaving + "|" + s.LowAlert + "|" + s.Indicator + "|" + noBattery + "|" + stored + "|" + awake;
         if (sig == appliedPower || !KbReady()) return;          // v1.9.11: nothing while the dongle link is down / settling
         try
         {
@@ -765,7 +768,7 @@ static partial class ClaymoreIIBridge
             // Onboard-memory mode: we send nothing, so there the keyboard's own timer does the job with the chosen time.
             byte code = s.KbSleep == "never" ? (byte)0xFF : (byte)0x00;
             // v1.9.8 (user): while focus mode is on the keyboard never sleeps (FF), back to the normal code afterwards
-            if (s.Control == "onboard" && !awake) { var real = new Dictionary<string, byte> { { "1", 0 }, { "2", 1 }, { "3", 2 }, { "default", 2 }, { "5", 3 }, { "10", 4 } }; byte rc; if (real.TryGetValue(s.KbSleep, out rc)) code = rc; }
+            if (stored && !awake) { var real = new Dictionary<string, byte> { { "1", 0 }, { "2", 1 }, { "3", 2 }, { "default", 2 }, { "5", 3 }, { "10", 4 } }; byte rc; if (real.TryGetValue(s.KbSleep, out rc)) code = rc; }
             if (awake) code = 0xFF;
             focusAwakeApplied = awake;
             HidWrite(new byte[] { 0x00, 0x51, 0x38, 0x00, 0x00, code });
