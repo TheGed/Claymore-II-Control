@@ -2315,5 +2315,13 @@
  "Nothing in the app keeps it dark: the lights are on. If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.": "アプリの設定が原因ではありません。ライトは点灯しています。キーボードが暗い場合は、キーを押すか（スリープ中の可能性があります）、ケーブル / ドングルを確認してください。",
  "Open download page": "ダウンロードページを開く",
  "The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.": "ブラウザーでダウンロードページを開きました。新しいポータブル版をダウンロードし、アプリを終了してから、そのファイルをこのフォルダーに上書きコピーしてください。設定は Data フォルダーに残ります。",
- "Don't use two dots in a row in the name.": "名前にピリオドを2つ続けて使わないでください。"
+ "Don't use two dots in a row in the name.": "名前にピリオドを2つ続けて使わないでください。",
+ "Dongle Brightness": "ドングル使用時の明るさ",
+ "Dim the keyboard while it runs on the dongle": "ドングル使用中はキーボードを暗くする",
+ "Dongle brightness on": "ドングル使用時の明るさをオン",
+ "Dongle brightness": "ドングル使用時の明るさ",
+ "Share of the normal light, in every profile": "通常の明るさに対する割合 (すべてのプロファイル)",
+ "This applies to every profile, to save battery. On the cable the keyboard returns to its normal brightness. Stored lighting isn't dimmed.": "すべてのプロファイルに適用され、バッテリーを節約します。ケーブル接続時は通常の明るさに戻ります。保存されたライティングは暗くなりません。",
+ "Dongle brightness: {0}%": "ドングル使用時の明るさ: {0}%",
+ "Dongle brightness is on: the lights are at {0}% while the keyboard runs on the dongle.": "ドングル使用時の明るさがオン: ドングル使用中の明るさは {0}% です。"
 }

@@ -2315,5 +2315,13 @@
  "Nothing in the app keeps it dark: the lights are on. If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.": "Die App hält die Tastatur nicht dunkel: Die Beleuchtung ist an. Wenn die Tastatur trotzdem dunkel ist, drücken Sie eine Taste (sie ist möglicherweise im Ruhezustand) oder prüfen Sie Kabel / Dongle.",
  "Open download page": "Downloadseite öffnen",
  "The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.": "Die Downloadseite ist im Browser geöffnet. Laden Sie die neue portable Version herunter, beenden Sie die App und kopieren Sie die neuen Dateien über die in diesem Ordner. Ihre Einstellungen bleiben im Ordner Data erhalten.",
- "Don't use two dots in a row in the name.": "Verwenden Sie im Namen keine zwei Punkte hintereinander."
+ "Don't use two dots in a row in the name.": "Verwenden Sie im Namen keine zwei Punkte hintereinander.",
+ "Dongle Brightness": "Helligkeit am Dongle",
+ "Dim the keyboard while it runs on the dongle": "Tastatur dimmen, solange sie über den Dongle läuft",
+ "Dongle brightness on": "Helligkeit am Dongle an",
+ "Dongle brightness": "Helligkeit am Dongle",
+ "Share of the normal light, in every profile": "Anteil des normalen Lichts, in jedem Profil",
+ "This applies to every profile, to save battery. On the cable the keyboard returns to its normal brightness. Stored lighting isn't dimmed.": "Gilt für jedes Profil und spart Akku. Am Kabel leuchtet die Tastatur wieder normal hell. Gespeicherte Beleuchtung wird nicht gedimmt.",
+ "Dongle brightness: {0}%": "Helligkeit am Dongle: {0} %",
+ "Dongle brightness is on: the lights are at {0}% while the keyboard runs on the dongle.": "Helligkeit am Dongle ist an: Die Lichter sind auf {0} %, solange die Tastatur über den Dongle läuft."
 }

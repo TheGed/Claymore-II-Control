@@ -353,6 +353,22 @@
                 </StackPanel>
             </Border>
             </Grid>
+            <!-- v2.0.7 (owner): one brightness for every profile while the keyboard runs on the dongle ([dongle], bridge Bridge.Layers.cs) -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,4" Text="Dongle Brightness"/>
+                    <CheckBox x:Name="DongleDimBox" Style="{StaticResource SwitchRow}" Content="Dim the keyboard while it runs on the dongle" Checked="NewLights_Click" Unchecked="NewLights_Click"
+                              AutomationProperties.Name="Dongle brightness on"/>
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="80"/><ColumnDefinition Width="*"/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="Brightness" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <Slider x:Name="DongleLevel" Grid.Column="1" Margin="0,0,8,0" Minimum="5" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                ValueChanged="Slider_Changed" Tag="dongle:level:F0" AutomationProperties.Name="Dongle brightness" ToolTip="Share of the normal light, in every profile"/>
+                        <TextBlock Grid.Column="2" Style="{StaticResource RowValue}" Text="{Binding Value, ElementName=DongleLevel, StringFormat={}{0:F0}%}"/>
+                    </Grid>
+                    <TextBlock x:Name="DongleDimNow" Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap" Tag="wrap"/>
+                </StackPanel>
+            </Border>
           </StackPanel>
         </TabItem>
         <!-- v1.9.13 (user): the keyboard logo's two LEDs light up when a Windows notification arrives (MainWindow.Notify.cs) -->

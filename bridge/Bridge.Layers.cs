@@ -67,6 +67,7 @@ static partial class ClaymoreIIBridge
         var sb = new System.Text.StringBuilder("LAYERS on=" + string.Join(",", on.ToArray()));
         sb.Append(" base=" + (s.BaseId == BASE_EFFECT ? "effect:" + s.Effect : s.Base));
         sb.Append(" evening=" + (int)Math.Round(EveningFactor(s) * 100));
+        sb.Append(" dongledim=" + (int)Math.Round(DongleFactor(s) * 100));
         sb.Append(" mic=" + micState);
         sb.Append(" lang=" + (langNow.Length > 0 ? langNow : "-"));
         sb.Append(" idle=" + (kbIdlePaused ? 1 : 0));
@@ -91,9 +92,12 @@ static partial class ClaymoreIIBridge
         double ramp = Math.Min(1, Math.Min(into, len - into) / EVENING_FADE_MIN);
         return 1 - (1 - s.EveningLevel) * ramp;
     }
+    /// <summary>v2.0.7 (owner): [dongle] dim: every light the app draws at level % while the keyboard runs on the dongle, in
+    /// every profile; full light on the cable. On top of evening dimming.</summary>
+    static double DongleFactor(Settings s) { return s.DongleDim && usbKind == "dongle" ? s.DongleLevel : 1; }
     static void ApplyEvening(byte[] rgb, Settings s)
     {
-        double k = EveningFactor(s);
+        double k = EveningFactor(s) * DongleFactor(s);
         if (k >= 1) return;
         for (int i = 0; i < rgb.Length; i++) rgb[i] = (byte)(rgb[i] * k);
     }
@@ -347,6 +351,13 @@ static partial class ClaymoreIIBridge
     static bool ParseNewLights(Settings s, string section, string k, string v)
     {
         bool on = v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1";
+        if (section == "dongle")
+        {
+            double dl;
+            if (k == "dim") s.DongleDim = on;
+            else if (k == "level" && Fin(v, out dl)) s.DongleLevel = Math.Max(5, Math.Min(100, dl)) / 100.0;
+            return true;
+        }
         if (section == "evening")
         {
             double d;

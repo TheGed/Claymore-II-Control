@@ -76,6 +76,7 @@ static partial class ClaymoreIIBridge
         // v1.9.18 new lights (main settings only, Bridge.Layers.cs): [evening] dimming, [levelbar] wheel level on 1..0,
         // [mic] mute light key (+ toggle)
         public bool EveningOn; public int EveningFrom = 23 * 60, EveningTo = 7 * 60; public double EveningLevel = 0.3;
+        public bool DongleDim; public double DongleLevel = 0.5;      // v2.0.7 (owner): [dongle] dim / level (5..100 %), every profile
         public bool LevelBar = true;
         // v1.22: [loadbar] system load on a key row (Bridge.Load.cs): on, source = cpu | ram, row = numrow | frow
         public bool LoadOn; public string LoadSource = "cpu", LoadRow = "numrow";
@@ -580,7 +581,7 @@ static partial class ClaymoreIIBridge
                     else if (k == "brightness" && lnum) s.LogoBright = Math.Max(0, Math.Min(100, ld)) / 100.0;
                     continue;
                 }
-                if (section == "evening" || section == "levelbar" || section == "mic" || section == "langlight" || section == "loadbar") { if (mode == 0) ParseNewLights(s, section, k, v); continue; }   // v1.9.18, v1.12, v1.22
+                if (section == "evening" || section == "dongle" || section == "levelbar" || section == "mic" || section == "langlight" || section == "loadbar") { if (mode == 0) ParseNewLights(s, section, k, v); continue; }   // v1.9.18, v1.12, v1.22
                 if (section == "wheel")
                 {
                     v = v.ToLowerInvariant();

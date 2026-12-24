@@ -326,6 +326,20 @@ $tests['battery-lights'] = {
     $ll = Until { (SlotText) -match '(?m)^indicator = lighting_levels' }
     Check 'battery: follow lighting + charge' ($cbShown -and $barsHidden -and $ll) "checkbox=$cbShown colours hidden=$barsHidden saved=$([bool]$ll)"
 }
+$tests['dongle-dim'] = {
+    # v2.0.7: Lighting > Battery > Dongle Brightness: one setting for every profile (main settings, not the profile's file)
+    Page 'Lighting'; Tab 'Battery'
+    function MainIni() { Get-Content "$data\ClaymoreIIBridge.ini" -Raw }
+    $lv = ById $win 'DongleLevel'; $offFirst = -not $lv.Current.IsEnabled
+    (Pat (ById $win 'DongleDimBox') $TOG).Toggle()
+    $on = Until { (MainIni) -match '(?ms)^\[dongle\][^\[]*^dim = true' }
+    (Pat (ById $win 'DongleLevel') ([System.Windows.Automation.RangeValuePattern]::Pattern)).SetValue(35)
+    $lvl = Until { (MainIni) -match '(?ms)^\[dongle\][^\[]*^level = 35' }
+    $st = Until { (Ask 'STATUS') -match ' dongledim=100 ' }                        # the sandbox keyboard is on the cable: not dimmed
+    (Pat (ById $win 'DongleDimBox') $TOG).Toggle()
+    $off = Until { (MainIni) -match '(?ms)^\[dongle\][^\[]*^dim = false' }
+    Check 'dongle brightness: switch, level, only on the dongle' ($offFirst -and $on -and $lvl -and $st -and $off -and (SlotText) -notmatch '\[dongle\]') "on=$([bool]$on) level=$([bool]$lvl) cable=$([bool]$st) off=$([bool]$off)"
+}
 $tests['new-lights'] = {
     # v1.9.18: Lighting › More Lights (evening dimming, level bar, mic light) and Layers (list + bridge LAYERS)
     Page 'Lighting'; Tab 'Extra Lights'

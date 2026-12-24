@@ -2315,5 +2315,13 @@
  "Nothing in the app keeps it dark: the lights are on. If the keyboard itself is dark, press a key (it may be asleep) or check the cable / dongle.": "不是应用让键盘变暗：灯光已开启。如果键盘仍然不亮，请按任意键（键盘可能处于休眠状态），或检查数据线 / 接收器。",
  "Open download page": "打开下载页面",
  "The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.": "下载页面已在浏览器中打开。请下载新的便携版，退出应用，然后用其中的文件覆盖此文件夹中的文件。设置会保留在 Data 文件夹中。",
- "Don't use two dots in a row in the name.": "名称中不能连续使用两个句点。"
+ "Don't use two dots in a row in the name.": "名称中不能连续使用两个句点。",
+ "Dongle Brightness": "接收器模式亮度",
+ "Dim the keyboard while it runs on the dongle": "使用接收器时调暗键盘",
+ "Dongle brightness on": "接收器模式亮度开启",
+ "Dongle brightness": "接收器模式亮度",
+ "Share of the normal light, in every profile": "占正常亮度的比例，适用于所有配置文件",
+ "This applies to every profile, to save battery. On the cable the keyboard returns to its normal brightness. Stored lighting isn't dimmed.": "适用于所有配置文件，可节省电量。连接数据线后，键盘恢复正常亮度。存储的灯光不会调暗。",
+ "Dongle brightness: {0}%": "接收器模式亮度：{0}%",
+ "Dongle brightness is on: the lights are at {0}% while the keyboard runs on the dongle.": "接收器模式亮度已开启：使用接收器时灯光亮度为 {0}%。"
 }

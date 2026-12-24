@@ -41,6 +41,8 @@ public sealed record BridgeStatus(bool Reachable, bool Connected, string Side, i
     // -1 unknown), microphone mute (1 muted, 0 not, -1 unknown / no mic key)
     public bool IdlePause { get; init; }
     public int Evening { get; init; } = 100;
+    /// <summary>v2.0.7: the dongle brightness in effect now (100 = not dimmed).</summary>
+    public int DongleDim { get; init; } = 100;
     public int Lit { get; init; } = -1;
     public int Mic { get; init; } = -1;
     public string Lang { get; init; } = "";              // v1.12 F3: culture name of the input language in front ("" = off / unknown)
@@ -214,7 +216,7 @@ public sealed class BridgeClient : IDisposable
             Usb = kv.GetValueOrDefault("usb", "-"), Mv = I("mv"), NoBattery = I("nobat") == 1, DonglePresent = I("dongle") == 1,
             Slot = I("slot"), Control = kv.GetValueOrDefault("control", "app"), Released = I("released") == 1, Audio = I("audio") == 1,
             App = kv.GetValueOrDefault("app", "-") is var app && app != "-" ? app : "",
-            IdlePause = I("idlepause") == 1, Evening = kv.ContainsKey("evening") ? I("evening") : 100, Lit = I("lit"), Mic = I("mic"), Lang = kv.GetValueOrDefault("lang", "-") is var lg && lg != "-" ? lg : "",
+            IdlePause = I("idlepause") == 1, Evening = kv.ContainsKey("evening") ? I("evening") : 100, DongleDim = kv.ContainsKey("dongledim") ? I("dongledim") : 100, Lit = I("lit"), Mic = I("mic"), Lang = kv.GetValueOrDefault("lang", "-") is var lg && lg != "-" ? lg : "",
             LinkMs = I("link_ms"), LinkLost = I("link_lost"), LinkN = I("link_n"), LinkState = kv.GetValueOrDefault("link", "")
         };
     }

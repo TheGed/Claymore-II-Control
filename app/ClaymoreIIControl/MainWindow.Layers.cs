@@ -31,6 +31,8 @@ public partial class MainWindow
             SelectClock(LPl.EveningFromBox, Get("evening", "from", "23:00"));
             SelectClock(LPl.EveningToBox, Get("evening", "to", "07:00"));
             LPl.EveningLevel.Value = GetD("evening", "level", 30);
+            LPl.DongleDimBox.IsChecked = GetB("dongle", "dim", false);       // v2.0.7
+            LPl.DongleLevel.Value = GetD("dongle", "level", 50);
             LPl.LevelBarBox.IsChecked = GetB("levelbar", "on", true);
             LPl.LoadOnBox.IsChecked = GetB("loadbar", "on", false);       // v1.22
             SelectTag(LPl.LoadSourceBox, Get("loadbar", "source", "cpu"));
@@ -129,6 +131,11 @@ public partial class MainWindow
         if (sender == LPl.EveningOnBox) Set("evening", "on", LPl.EveningOnBox.IsChecked == true ? "true" : "false");
         else if (sender == LPl.EveningFromBox && LPl.EveningFromBox.SelectedItem is ComboBoxItem { Tag: string f }) Set("evening", "from", f);
         else if (sender == LPl.EveningToBox && LPl.EveningToBox.SelectedItem is ComboBoxItem { Tag: string t }) Set("evening", "to", t);
+        else if (sender == LPl.DongleDimBox)
+        {
+            Set("dongle", "dim", LPl.DongleDimBox.IsChecked == true ? "true" : "false");
+            Set("dongle", "level", LPl.DongleLevel.Value.ToString("F0", CultureInfo.InvariantCulture));
+        }
         else if (sender == LPl.LevelBarBox) Set("levelbar", "on", LPl.LevelBarBox.IsChecked == true ? "true" : "false");
         else if (sender == LPl.LoadOnBox) Set("loadbar", "on", LPl.LoadOnBox.IsChecked == true ? "true" : "false");
         else if (sender == LPl.LoadSourceBox && LPl.LoadSourceBox.SelectedItem is ComboBoxItem { Tag: string ls }) Set("loadbar", "source", ls);
@@ -140,8 +147,19 @@ public partial class MainWindow
         ShowNewLightsState();
     }
 
+    /// <summary>v2.0.7: Lighting › Battery › Dongle Brightness: what it does now.</summary>
+    void ShowDongleState()
+    {
+        bool on = LPl.DongleDimBox.IsChecked == true;
+        LPl.DongleLevel.IsEnabled = on; LPl.DongleLevel.Opacity = on ? 1 : 0.45;
+        int now = _last is { Reachable: true, Connected: true } s ? s.DongleDim : 100;
+        LPl.DongleDimNow.Text = (!on ? "" : now < 100 ? L.F($"Dimmed now ({now}%). ") : L.T("Not dimmed now. "))
+            + L.T("This applies to every profile, to save battery. On the cable the keyboard returns to its normal brightness. Stored lighting isn't dimmed.");
+    }
+
     void ShowNewLightsState()
     {
+        ShowDongleState();
         bool on = LPl.EveningOnBox.IsChecked == true;
         LPl.EveningFromBox.IsEnabled = LPl.EveningToBox.IsEnabled = LPl.EveningLevel.IsEnabled = on;
         string from = (LPl.EveningFromBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "23:00", to = (LPl.EveningToBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "07:00";
@@ -188,7 +206,7 @@ public partial class MainWindow
     LayersInfo? _layers;
     string _hoverKey = "";
 
-    sealed record LayersInfo(HashSet<string> On, string Base, int Evening, int Mic, bool Idle, string Owner);
+    sealed record LayersInfo(HashSet<string> On, string Base, int Evening, int Dongle, int Mic, bool Idle, string Owner);
 
     async Task<LayersInfo?> FetchLayers()
     {
@@ -197,7 +215,7 @@ public partial class MainWindow
         var kv = r.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(p => p.Split('=', 2)).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
         int I(string k, int d) => kv.TryGetValue(k, out var v) && int.TryParse(v, out int n) ? n : d;
         return new LayersInfo(kv.GetValueOrDefault("on", "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet(), kv.GetValueOrDefault("base", ""),
-                              I("evening", 100), I("mic", -1), I("idle", 0) == 1, kv.GetValueOrDefault("owner", "-") is var o && o != "-" ? o : "");
+                              I("evening", 100), I("dongledim", 100), I("mic", -1), I("idle", 0) == 1, kv.GetValueOrDefault("owner", "-") is var o && o != "-" ? o : "");
     }
 
     /// <summary>Called from PageShown: the 1 s LAYERS poll runs only while Lighting › Layers is on screen.</summary>
@@ -284,7 +302,8 @@ public partial class MainWindow
         if (host.Children[^1] is TextBlock overText)
             overText.Text = ly is null ? L.T("Can't show live lighting layers")
                 : ly.Idle ? L.T("Sleep timer: lights off until you press a key")
-                : ly.Evening < 100 ? L.F($"Evening dimming: {ly.Evening}%")
+                : ly.Evening < 100 ? L.F($"Evening dimming: {ly.Evening}%") + (ly.Dongle < 100 ? " · " + L.F($"Dongle brightness: {ly.Dongle}%") : "")
+                : ly.Dongle < 100 ? L.F($"Dongle brightness: {ly.Dongle}%")
                 : GetB("evening", "on", false) ? L.T("Evening dimming: outside scheduled hours") : L.T("Evening dimming off");
     }
 
@@ -346,6 +365,7 @@ public partial class MainWindow
         LPl.LayerHover.Text = $"{label}: {LayerName(id)}";
         LPl.LayerHoverSub.Text = ly.Idle ? L.T("The sleep timer turned the lights off.")
                                : ly.Evening < 100 ? L.F($"Evening dimming sets the lights to {ly.Evening}% of their usual brightness.")
+                               : ly.Dongle < 100 ? L.F($"Dongle brightness: {ly.Dongle}%")
                                : id == "none" ? L.T("No layer lights this key now.") : "";
     }
 
@@ -377,6 +397,8 @@ public partial class MainWindow
             return new(L.F($"The lighting brightness is {bright:0}%."), L.T("Set it to 100%"), () => TrayWrite(("effect", "brightness", "100")), dark);
         if (s.Evening < 100)
             return new(L.F($"Evening dimming is on: the lights are at {s.Evening}% until {Get("evening", "to", "07:00")}."), L.T("Turn it off"), () => TrayWrite(("evening", "on", "false")), dark);
+        if (s.DongleDim < 100 && (dark || !(bas == "follow" && !s.Sync)))
+            return new(L.F($"Dongle brightness is on: the lights are at {s.DongleDim}% while the keyboard runs on the dongle."), L.T("Turn it off"), () => TrayWrite(("dongle", "dim", "false")), dark);
         if (bas == "follow" && !s.Sync && dark)
             return new(L.T("OpenRGB sync is on, but the app isn't receiving lighting from OpenRGB."), L.T("Open Lighting"), () => { ShowFromTrayIfHidden(); Select("Lighting", "Looks"); }, true);
         if (dark)

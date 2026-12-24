@@ -1101,9 +1101,11 @@ static partial class ClaymoreIIBridge
                 Array.Copy(data, n * 60, pkt, 5, 60);
                 HidWrite(pkt);
             }
+            Interlocked.Increment(ref framesSent);
         }
         finally { Monitor.Exit(writeLock); }
     }
+    static int framesSent;                               // v2.0.7: since the last battery history row
     static readonly byte[] frameData = new byte[480];
     static byte[] framePkt;
 }

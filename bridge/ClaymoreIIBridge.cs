@@ -203,6 +203,7 @@ static partial class ClaymoreIIBridge
     static DateTime historyTrimmed = DateTime.MinValue;
     static void WriteHistory()
     {
+        int frames = Interlocked.Exchange(ref framesSent, 0);      // v2.0.7: also when this minute gets no row
         // v1.9.8: only a fresh reading (answered in the last 90 s). While the keyboard sleeps we don't ask it, and the
         // old code kept writing the last value for hours - rows that looked like readings (seen 2026-11-23).
         if (historyPath == null || battery < 0 || (DateTime.UtcNow - batteryReadAt).TotalSeconds > 90) return;
@@ -210,8 +211,8 @@ static partial class ClaymoreIIBridge
         {
             DateTime t = DateTime.Now;
             var inv = System.Globalization.CultureInfo.InvariantCulture;
-            if (!File.Exists(historyPath)) File.WriteAllText(historyPath, "time,percent,charging,mv,usb,light\r\n");   // v1.9.11: + light (older rows have 5 columns)
-            File.AppendAllText(historyPath, t.ToString("yyyy-MM-dd HH:mm", inv) + "," + battery + "," + batteryState + "," + batteryMv + "," + usbKind + "," + TakeLight() + "\r\n");
+            if (!File.Exists(historyPath)) File.WriteAllText(historyPath, "time,percent,charging,mv,usb,light,frames\r\n");   // v1.9.11: + light; v2.0.7: + frames = lighting frames sent in that minute (older rows have 5 / 6 columns)
+            File.AppendAllText(historyPath, t.ToString("yyyy-MM-dd HH:mm", inv) + "," + battery + "," + batteryState + "," + batteryMv + "," + usbKind + "," + TakeLight() + "," + frames + "\r\n");
             if (t.Date != historyTrimmed.Date)
             {
                 historyTrimmed = t;
@@ -351,6 +352,17 @@ static partial class ClaymoreIIBridge
         CheckFrame(sb, "blackout", 1, out rgb);
         check(Array.TrueForAll(rgb, x => x == 0), "blackout is black");
         blackout = false;
+        // v2.0.7: dongle brightness: half the light on the dongle, all of it on the cable
+        {
+            string usb = usbKind; var c0 = cfg; byte[] full, dim;
+            var c1 = new Settings { Effect = "static", Base = "static", BaseColor = new byte[] { 200, 100, 50 }, RippleMode = "off", Gauge = "off", DongleDim = true, DongleLevel = 0.5 };
+            c1.BuildSpecial(); cfg = c1;
+            usbKind = "wired"; Render(DateTime.UtcNow, out full); full = (byte[])full.Clone();
+            usbKind = "dongle"; Render(DateTime.UtcNow, out dim); dim = (byte[])dim.Clone();
+            bool half = false; for (int i = 0; i < full.Length; i++) { if (dim[i] != full[i] / 2) { half = false; break; } if (full[i] > 0) half = true; }
+            check(half, "dongle brightness 50 % halves every light");
+            usbKind = usb; cfg = c0;
+        }
         sb.AppendLine(fails == 0 ? "OK" : "FAILED " + fails);
         if (outPath != null) File.WriteAllText(outPath, sb.ToString()); else Console.Write(sb.ToString());
         return fails;
