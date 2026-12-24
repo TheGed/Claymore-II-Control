@@ -21,7 +21,7 @@ In the files, a preset is still called a "look" and a per-key colour a "fixed" k
 | `Games\<program>.ini` | An app rule's own profile (same format as a profile in `Slots`) |
 | `Macros\<set>.ini` | Key sets other than Default |
 | `Apps.ini`, `Groups.ini`, `Onboard.ini` | App rules, your key groups, the lighting stored on the keyboard |
-| `battery-history.csv` | One battery reading a minute (time, level, charging, voltage, cable/dongle), kept 90 days |
+| `battery-history.csv` | One battery reading a minute (time, level, charging, voltage, cable/dongle, average light, lighting updates sent), kept 90 days |
 | `battery-events.csv` | v1.23: when the background helper started / quit and the PC shut down / slept / woke (time, event), kept 90 days; the battery charts colour their gaps with it |
 | `focus-log.csv` | One line per focus session (Focus page); stays on this PC |
 | `app.json` | The window's own settings: theme, keyboard style, Home cards, reminders |
@@ -59,6 +59,7 @@ In the files, a preset is still called a "look" and a per-key colour a "fixed" k
 | | `keyboard_sleep` | Wireless: lights off after `default` (3), `1`, `2`, `3`, `5`, `10` minutes or `never` |
 | | `cable_sleep` | Plugged in: lights off after `1`–`240` minutes or `never` |
 | | `power_saving` | `default`, `off`, `leds_off` or `dim` |
+| `[dongle]` | `dim`, `level` | `true` / `false`: dim every profile while the keyboard runs on the dongle; to this % (5–100, default 50) |
 | `[macros]` | `enabled`, `set` | Macros on/off; the profile's key set |
 | `[keys]` | `<key> = <action>` | A key's job (see below) |
 | `[profiles]` | `active` | The profile used while the keyboard hasn't reported its own yet |
