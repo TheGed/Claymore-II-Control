@@ -2316,12 +2316,11 @@
  "Open download page": "Открыть страницу загрузки",
  "The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.": "Страница загрузки открыта в браузере. Скачайте новую портативную версию, закройте приложение и скопируйте её файлы поверх файлов в этой папке. Настройки останутся в папке Data.",
  "Don't use two dots in a row in the name.": "Не используйте в имени две точки подряд.",
- "Dongle Brightness": "Яркость через донгл",
- "Dim the keyboard while it runs on the dongle": "Приглушать клавиатуру при работе через донгл",
  "Dongle brightness on": "Яркость через донгл включена",
  "Dongle brightness": "Яркость через донгл",
- "Share of the normal light, in every profile": "Доля от обычного света, во всех профилях",
  "This applies to every profile, to save battery. On the cable the keyboard returns to its normal brightness. Stored lighting isn't dimmed.": "Действует во всех профилях и экономит заряд. По кабелю клавиатура снова светит с обычной яркостью. Сохранённая подсветка не приглушается.",
  "Dongle brightness: {0}%": "Яркость через донгл: {0}%",
- "Dongle brightness is on: the lights are at {0}% while the keyboard runs on the dongle.": "Яркость через донгл включена: при работе через донгл подсветка светит на {0}%."
+ "Dongle brightness is on: the lights are at {0}% while the keyboard runs on the dongle.": "Яркость через донгл включена: при работе через донгл подсветка светит на {0}%.",
+ "On the dongle": "Через донгл",
+ "In every profile": "Во всех профилях"
 }

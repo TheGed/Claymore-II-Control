@@ -2316,12 +2316,11 @@
  "Open download page": "İndirme sayfasını aç",
  "The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.": "İndirme sayfası tarayıcıda açıldı. Yeni taşınabilir sürümü indir, uygulamadan çık ve dosyalarını bu klasördekilerin üzerine kopyala. Ayarların Data klasöründe kalır.",
  "Don't use two dots in a row in the name.": "Adda art arda iki nokta kullanma.",
- "Dongle Brightness": "Dongle parlaklığı",
- "Dim the keyboard while it runs on the dongle": "Klavye dongle ile çalışırken ışıkları kıs",
  "Dongle brightness on": "Dongle parlaklığı açık",
  "Dongle brightness": "Dongle parlaklığı",
- "Share of the normal light, in every profile": "Normal ışığın yüzdesi, her profilde",
  "This applies to every profile, to save battery. On the cable the keyboard returns to its normal brightness. Stored lighting isn't dimmed.": "Pil tasarrufu için her profilde uygulanır. Kabloya takınca klavye normal parlaklığına döner. Klavyede kayıtlı ışıklar kısılmaz.",
  "Dongle brightness: {0}%": "Dongle parlaklığı: %{0}",
- "Dongle brightness is on: the lights are at {0}% while the keyboard runs on the dongle.": "Dongle parlaklığı açık: klavye dongle ile çalışırken ışıklar %{0} düzeyinde."
+ "Dongle brightness is on: the lights are at {0}% while the keyboard runs on the dongle.": "Dongle parlaklığı açık: klavye dongle ile çalışırken ışıklar %{0} düzeyinde.",
+ "On the dongle": "Dongle'da",
+ "In every profile": "Her profilde"
 }

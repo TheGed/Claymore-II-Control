@@ -327,8 +327,8 @@ $tests['battery-lights'] = {
     Check 'battery: follow lighting + charge' ($cbShown -and $barsHidden -and $ll) "checkbox=$cbShown colours hidden=$barsHidden saved=$([bool]$ll)"
 }
 $tests['dongle-dim'] = {
-    # v2.0.7: Lighting > Battery > Dongle Brightness: one setting for every profile (main settings, not the profile's file)
-    Page 'Lighting'; Tab 'Battery'
+    # v2.0.7: Lighting > Effects > On the dongle: one setting for every profile (main settings, not the profile's file)
+    Page 'Lighting'; Tab 'Effects'
     function MainIni() { Get-Content "$data\ClaymoreIIBridge.ini" -Raw }
     $lv = ById $win 'DongleLevel'; $offFirst = -not $lv.Current.IsEnabled
     (Pat (ById $win 'DongleDimBox') $TOG).Toggle()

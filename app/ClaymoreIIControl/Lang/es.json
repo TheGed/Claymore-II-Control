@@ -2316,12 +2316,11 @@
  "Open download page": "Abrir la página de descarga",
  "The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.": "La página de descarga está abierta en el navegador. Descarga la nueva versión portable, cierra la aplicación y copia sus archivos sobre los de esta carpeta. La carpeta Data conserva tus ajustes.",
  "Don't use two dots in a row in the name.": "No uses dos puntos seguidos («..») en el nombre.",
- "Dongle Brightness": "Brillo con el dongle",
- "Dim the keyboard while it runs on the dongle": "Atenuar el teclado mientras funciona con el dongle",
  "Dongle brightness on": "Brillo con el dongle activado",
  "Dongle brightness": "Brillo con el dongle",
- "Share of the normal light, in every profile": "Proporción de la luz normal, en todos los perfiles",
  "This applies to every profile, to save battery. On the cable the keyboard returns to its normal brightness. Stored lighting isn't dimmed.": "Se aplica a todos los perfiles y ahorra batería. Con el cable, el teclado vuelve a su brillo normal. La iluminación guardada no se atenúa.",
  "Dongle brightness: {0}%": "Brillo con el dongle: {0}%",
- "Dongle brightness is on: the lights are at {0}% while the keyboard runs on the dongle.": "El brillo con el dongle está activado: las luces están al {0}% mientras el teclado funciona con el dongle."
+ "Dongle brightness is on: the lights are at {0}% while the keyboard runs on the dongle.": "El brillo con el dongle está activado: las luces están al {0}% mientras el teclado funciona con el dongle.",
+ "On the dongle": "Con el dongle",
+ "In every profile": "En todos los perfiles"
 }

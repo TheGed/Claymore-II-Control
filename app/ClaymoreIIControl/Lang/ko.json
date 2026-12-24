@@ -2316,12 +2316,11 @@
  "Open download page": "다운로드 페이지 열기",
  "The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.": "브라우저에 다운로드 페이지가 열렸습니다. 새 포터블 버전을 내려받고 앱을 종료한 다음, 새 파일을 이 폴더의 파일에 덮어쓰세요. 설정은 Data 폴더에 그대로 남습니다.",
  "Don't use two dots in a row in the name.": "이름에 마침표를 연속으로 두 개 사용하지 마세요.",
- "Dongle Brightness": "동글 사용 시 밝기",
- "Dim the keyboard while it runs on the dongle": "동글로 사용할 때 키보드 어둡게",
  "Dongle brightness on": "동글 사용 시 밝기 켜기",
  "Dongle brightness": "동글 사용 시 밝기",
- "Share of the normal light, in every profile": "평소 밝기에 대한 비율, 모든 프로필",
  "This applies to every profile, to save battery. On the cable the keyboard returns to its normal brightness. Stored lighting isn't dimmed.": "모든 프로필에 적용되며 배터리를 절약합니다. 케이블을 연결하면 평소 밝기로 돌아갑니다. 저장된 조명은 어두워지지 않습니다.",
  "Dongle brightness: {0}%": "동글 사용 시 밝기: {0}%",
- "Dongle brightness is on: the lights are at {0}% while the keyboard runs on the dongle.": "동글 사용 시 밝기가 켜져 있습니다. 동글로 사용하는 동안 조명이 {0}%입니다."
+ "Dongle brightness is on: the lights are at {0}% while the keyboard runs on the dongle.": "동글 사용 시 밝기가 켜져 있습니다. 동글로 사용하는 동안 조명이 {0}%입니다.",
+ "On the dongle": "동글 사용 시",
+ "In every profile": "모든 프로필"
 }

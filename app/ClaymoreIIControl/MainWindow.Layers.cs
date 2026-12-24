@@ -147,14 +147,11 @@ public partial class MainWindow
         ShowNewLightsState();
     }
 
-    /// <summary>v2.0.7: Lighting › Battery › Dongle Brightness: what it does now.</summary>
+    /// <summary>v2.0.7: Lighting › Effects › "On the dongle", the row under Brightness.</summary>
     void ShowDongleState()
     {
         bool on = LPl.DongleDimBox.IsChecked == true;
-        LPl.DongleLevel.IsEnabled = on; LPl.DongleLevel.Opacity = on ? 1 : 0.45;
-        int now = _last is { Reachable: true, Connected: true } s ? s.DongleDim : 100;
-        LPl.DongleDimNow.Text = (!on ? "" : now < 100 ? L.F($"Dimmed now ({now}%). ") : L.T("Not dimmed now. "))
-            + L.T("This applies to every profile, to save battery. On the cable the keyboard returns to its normal brightness. Stored lighting isn't dimmed.");
+        LPl.DongleLevel.IsEnabled = on; LPl.DongleLevel.Opacity = LPl.DongleValue.Opacity = on ? 1 : 0.45;
     }
 
     void ShowNewLightsState()

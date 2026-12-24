@@ -226,7 +226,6 @@ public partial class MainWindow : Window
         UpdateStatusCard(s);
         if (_page == "Home") UpdateHomeDark(s);     // v1.9.18 F1
         if (_page == "Lighting" && OnTab("MoreLights")) ShowNewLightsState();
-        if (_page == "Lighting" && OnTab("BatteryLights")) ShowDongleState();      // v2.0.7
         BatteryWatch(s);
         UpdateBatteryHealth(s);
         UpdateFirmware(s);

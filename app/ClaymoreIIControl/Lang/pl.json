@@ -2316,12 +2316,11 @@
  "Open download page": "Otwórz stronę pobierania",
  "The download page is open in your browser. Download the new portable version, exit the app and copy its files over the ones in this folder. The Data folder keeps your settings.": "Strona pobierania jest otwarta w przeglądarce. Pobierz nową wersję przenośną, zamknij aplikację i skopiuj jej pliki w miejsce plików w tym folderze. Ustawienia zostają w folderze Data.",
  "Don't use two dots in a row in the name.": "Nie używaj w nazwie dwóch kropek obok siebie.",
- "Dongle Brightness": "Jasność z odbiornikiem",
- "Dim the keyboard while it runs on the dongle": "Przyciemniaj klawiaturę, gdy działa przez odbiornik",
  "Dongle brightness on": "Jasność z odbiornikiem wł.",
  "Dongle brightness": "Jasność z odbiornikiem",
- "Share of the normal light, in every profile": "Część normalnego światła, w każdym profilu",
  "This applies to every profile, to save battery. On the cable the keyboard returns to its normal brightness. Stored lighting isn't dimmed.": "Dotyczy każdego profilu i oszczędza baterię. Na kablu klawiatura wraca do normalnej jasności. Zapisane podświetlenie nie jest przyciemniane.",
  "Dongle brightness: {0}%": "Jasność z odbiornikiem: {0}%",
- "Dongle brightness is on: the lights are at {0}% while the keyboard runs on the dongle.": "Jasność z odbiornikiem jest włączona: światła mają {0}%, gdy klawiatura działa przez odbiornik."
+ "Dongle brightness is on: the lights are at {0}% while the keyboard runs on the dongle.": "Jasność z odbiornikiem jest włączona: światła mają {0}%, gdy klawiatura działa przez odbiornik.",
+ "On the dongle": "Z odbiornikiem",
+ "In every profile": "W każdym profilu"
 }
